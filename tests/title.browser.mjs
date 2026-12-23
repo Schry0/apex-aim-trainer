@@ -37,4 +37,8 @@ const show = (P, i, v = 1) => P.eval(([i, v]) => { const q = window.__pad.button
   const P = await load(); await P.fr.evaluate(() => { const q = window.__pad.buttons[7]; q.value = 1; q.pressed = true; window.__pads[0] = window.__pad; }); await P.fr.waitForFunction(() => __AIM__.mode === 'play', null, { timeout: 4000 }); assert.equal(await P.fr.evaluate(() => __AIM__.input.dev), 'pad'); assert.deepEqual(P.errs, []); await P.ctx.close();
   const Q = await load(); await Q.page.mouse.click(500, 150); await Q.fr.waitForFunction(() => __AIM__.mode === 'play' && !!document.pointerLockElement, null, { timeout: 4000 }); assert.deepEqual(Q.errs, []); await Q.ctx.close(); console.log('嵌在沙盒框里也能一按就开局');
 }
+{ // 按钮里的小图标、文字，点在哪都算点了按钮。鼠标按下时按钮上的文字会刷新，真按下、等两帧、再松开
+  const P = await go({ pad: null, web: true }), hit = async (k, q) => { const r = await P.eval(([k, q]) => { const b = document.querySelector(`#title [data-k="${k}"] ${q}`).getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }, [k, q]); await P.page.mouse.move(...r); await P.page.mouse.down(); await P.frames(2); await P.page.mouse.up(); };
+  for (const q of ['kbd:first-of-type', 'kbd:last-of-type']) { await hit('full', q); await P.page.waitForFunction(() => !!document.fullscreenElement, null, { timeout: 4000 }); await P.eval(() => document.exitFullscreen()); await P.page.waitForFunction(() => !document.fullscreenElement); await P.eval(() => { document.activeElement.blur(); }); await P.frames(2); } assert.equal((await at(P))[1], true, '点全屏不会开局'); await hit('menu', 'kbd'); await P.page.waitForFunction(() => !__AIM__.titled, null, { timeout: 4000 }); await end(P); console.log('点在按钮的图标上也算');
+}
 console.log('通过'); await b.close();

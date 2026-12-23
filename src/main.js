@@ -2,7 +2,8 @@
 const App = {
   store: new Store(), pace: new Pace(), mode: 'menu', page: 'train', game: null, run: null, ed: null, live: null, tick: null, grab: null, cal: null, raw: null, wait: false, fsAt: -1e9, fsKeep: -1e9,
   get S() { return this.store.S; }, get T() { return this.store.T; },
-  okBtn() { return this.input.face === 'ns' ? 1 : 0; }, noBtn() { return this.input.face === 'ns' ? 0 : 1; },
+  // 菜单里哪个是确定：平常是第 0 个。用 Switch 图标时总是右边那个键，A、B 对调以后右边的键正好就是第 0 个
+  okBtn() { return this.input.face === 'ns' && !this.input.flip.ab ? 1 : 0; }, noBtn() { return 1 - this.okBtn(); },
   // ── 设备：手柄还是键鼠。这次打开还没碰过任何设备时，按上次开枪用的算 ──
   get kb() { const I = this.input; return I.dev === 'kb' || (I.dev === 'none' && !I.pad && this.S.last === 'kb' && document.body.dataset.dev !== 'touch'); },
   sname(o) { return (this.kb ? mouseName : sensName)(this.S, o); },
@@ -178,7 +179,7 @@ const App = {
     if (this.mode === 'play') {
       const g = this.game; if (I.hit(9) || I.khit.has('Escape') || I.khit.has('KeyP')) { I.end(); return this.pause(); } if ((I.lost && !this.kb) || (!I.pad && I.dev === 'pad')) { I.lost = false; I.end(); return this.pause($t('手柄断开了')); }
       if (this.wait) { this.hud.update(0, g, this.run); this.draw(); I.lost = false; return I.end(); }
-      if (this.sfx.muted && I.anyHit) this.sfx.wake(); const inp = I.frame(); if (this.hold) { if (!I.on[I.btnOf('fire')] && !I.on[0]) this.hold = false; inp.fire = false; }          // 开局时按着的确定键不算开火
+      if (this.sfx.muted && I.anyHit) this.sfx.wake(); const inp = I.frame(); if (this.hold) { if (!I.on[I.btnOf('fire')] && !I.on[this.okBtn()]) this.hold = false; inp.fire = false; }          // 开局时按着的确定键不算开火
       const y = g.view.yaw, p = g.view.pitch; if (this.bot) this.bot(inp, g, dt); if (I.pressed('mulUp')) this.bump(1); if (I.pressed('mulDn')) this.bump(-1); if (I.pressed('opUp')) this.turnOptic(1); if (I.pressed('opDn')) this.turnOptic(-1); g.update(dt, inp); const over = this.flushEvents(); this.vm.update(dt, g, wrap180(g.view.yaw - y) / dt, (g.view.pitch - p) / dt); this.fx.update(dt, g); this.hud.update(dt, g, this.run); this.draw(); if (over) this.finish(g.done);
     } else {
       this.menuInput(t, dt); this.tick?.(); if (this.live) this.live(I.pad ? Math.hypot(I.ax[2], I.ax[3]) : 0);
@@ -207,7 +208,8 @@ const App = {
     cv.addEventListener('mousedown', () => { if (this.mode === 'play' && !this.input.locked && !(this.input.dev === 'pad' && this.sfx.muted)) { this.input.dev = 'kb'; if (!this.wait) this.lock(); } });
     // 另一个标签页存了东西，这边跟着更新
     addEventListener('storage', e => { const h = e.key === 'aim.h'; if (!h && e.key !== 'aim.m') return; let v = null; try { v = JSON.parse(e.newValue); } catch { return; } this.store.join(h ? v : null, h ? null : v); if (this.mode === 'menu' && !this.ed && UI.top === $('menu')) this.render(true); });
-    addEventListener('keydown', e => this.key(e)); document.addEventListener('visibilitychange', () => { if (document.hidden) { this.pause(); this.keep(); } else this.pace.measure(performance.now() + 500); }); addEventListener('blur', () => { if (this.mode !== 'play' || !this.kb) return; if (this.entering) setTimeout(() => { if (!document.hasFocus()) this.pause(); }, 900); else this.pause(); }); addEventListener('pagehide', () => this.keep()); addEventListener('beforeunload', e => { if (EDGE && this.mode === 'play' && this.kb && this.S.adsKey === 'Mouse2' && !this.input.clean) { e.preventDefault(); e.returnValue = ''; setTimeout(() => this.stolen(), 250); } });          // 手势会直接关掉网页或者后退，让浏览器先问一句 document.addEventListener('focusin', e => { UI.soon(e.target); this.hint(); }); document.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') UI.help(e.target.closest?.('.row') || UI.cur(), true); });
+    // 倒数第三个：Edge 的手势会直接关掉网页或者后退，让浏览器先问一句
+    addEventListener('keydown', e => this.key(e)); document.addEventListener('visibilitychange', () => { if (document.hidden) { this.pause(); this.keep(); } else this.pace.measure(performance.now() + 500); }); addEventListener('blur', () => { if (this.mode !== 'play' || !this.kb) return; if (this.entering) setTimeout(() => { if (!document.hasFocus()) this.pause(); }, 900); else this.pause(); }); addEventListener('pagehide', () => this.keep()); addEventListener('beforeunload', e => { if (EDGE && this.mode === 'play' && this.kb && this.S.adsKey === 'Mouse2' && !this.input.clean) { e.preventDefault(); e.returnValue = ''; setTimeout(() => this.stolen(), 250); } }); document.addEventListener('focusin', e => { UI.soon(e.target); this.hint(); }); document.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') UI.help(e.target.closest?.('.row') || UI.cur(), true); });
     this.words(); this.resize(); UI.stack.push($('menu')); $('menu')._back = null; this.tab('train'); $('boot').hidden = true; if (document.fonts?.load) document.fonts.load('700 84px "Barlow Condensed"', '0123456789').then(() => this.R.atlas()).catch(() => {}); this.pace.measure(performance.now() + 250); requestAnimationFrame(x => this.loop(x)); this.cloud.start();
   },
   key(e) {

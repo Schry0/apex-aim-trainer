@@ -37,14 +37,15 @@ const CAL = [['把左摇杆推到最右', 'a0'], ['把左摇杆推到最下', 'a
 
 class Input {
   constructor(S, cv) {
-    this.S = S; this.pad = null; this.b = new Float32Array(17); this.on = new Uint8Array(17); this.was = new Uint8Array(17); this.ax = [0, 0, 0, 0]; this.keys = new Set(); this.khit = new Set(); this.mdx = this.mdy = 0; this.dev = 'none'; this.blockedPads = false; this.seen = {}; this.nav = []; this.rep = {}; this.adsOn = false; this.quiet = 0; this.drift = [0, 0]; this.locked = false; this.own = false; this.escAt = -1e9; this.usedAt = 0; this.px = 1; this.wh = { fwd: 0, jump: 0, swap: 0, off: 0 }; this.wa = 0; this.wt = -1e9; this.rb = false; this.rd = this.rm = 0; this.clean = false; this.side = 0;
+    this.S = S; this.pad = null; this.b = new Float32Array(17); this.on = new Uint8Array(17); this.was = new Uint8Array(17); this.ax = [0, 0, 0, 0]; this.keys = new Set(); this.khit = new Set(); this.mdx = this.mdy = 0; this.dev = 'none'; this.blockedPads = false; this.seen = {}; this.nav = []; this.rep = {}; this.adsOn = false; this.quiet = 0; this.drift = [0, 0]; this.locked = false; this.own = false; this.escAt = -1e9; this.usedAt = 0; this.px = 1; this.wh = { fwd: 0, jump: 0, swap: 0, off: 0 }; this.wa = 0; this.wt = -1e9; this.rb = false; this.rd = this.rm = 0; this.clean = false; this.side = 0; this.fab = this.fxy = false;
     this.out = { lx: 0, ly: 0, rx: 0, ry: 0, fire: false, ads: false, crouch: false, swap: false, sprintHit: false, jumpHit: false, crouchHit: false, reloadHit: false, meleeHit: false, lookHit: false, swapHit: false, stowHit: false, tap: 0, tx: 0, ty: 0, mdx: 0, mdy: 0, pad: false };
     addEventListener('gamepadconnected', e => { this.fresh = e.gamepad.index; }); addEventListener('gamepaddisconnected', e => { if (this.pad && e.gamepad.index === this.pad.index) this.lost = true; });
     addEventListener('keydown', e => { if (this.typing(e)) return; if (!e.repeat) { this.keys.add(e.code); this.khit.add(e.code); } if (this.locked || this.playing) { this.dev = 'kb'; if (e.code !== 'F11' && e.code !== 'F12' && !e.metaKey && !e.ctrlKey) e.preventDefault(); } });
     addEventListener('keyup', e => this.keys.delete(e.code)); addEventListener('blur', () => { this.keys.clear(); });
     addEventListener('mousedown', e => { if (this.locked) { if (e.button === 2) { this.rb = !!(e.buttons & 2); this.rd = this.rm = 0; } if (e.button > 2) this.side++; this.keys.add('Mouse' + e.button); this.khit.add('Mouse' + e.button); this.dev = 'kb'; e.preventDefault(); } }); addEventListener('mouseup', e => { this.keys.delete('Mouse' + e.button); if (e.button === 2 && this.rd > 60) this.clean = true; if (e.button > 2 && (this.side || this.locked || this.playing)) { this.side = 0; e.preventDefault(); } }); addEventListener('auxclick', e => { if (this.locked || this.playing) e.preventDefault(); });          // 侧键松开时，浏览器会前进或后退，得拦住
-    addEventListener('mousemove', e => { if (this.locked) { this.mdx += e.movementX || 0; this.mdy += e.movementY || 0; if (e.movementX || e.movementY) this.dev = 'kb'; const d = Math.abs(e.movementX) + Math.abs(e.movementY); if (d && this.keys.has('Mouse2')) { if (e.buttons & 2) { this.rd += d; this.rm = 0; } else if (this.rb && ++this.rm > 2) { this.keys.delete('Mouse2'); this.clean = false; this.onSteal?.(); } } } });
-    // 上面最后一段：右键没收到松开，再动鼠标时却已经没按着了，就是被浏览器的鼠标手势拿走了。浏览器自己会补发没有移动量、也不带按键的假事件，所以要连着三次真的移动才算 addEventListener('contextmenu', e => { if (this.locked || this.playing) e.preventDefault(); });
+    // 移动鼠标。最后一段：右键没收到松开，再动鼠标时却已经没按着了，就是被浏览器的鼠标手势拿走了。
+    // 浏览器自己会补发没有移动量、也不带按键的假事件，所以要连着三次真的移动才算
+    addEventListener('mousemove', e => { if (this.locked) { this.mdx += e.movementX || 0; this.mdy += e.movementY || 0; if (e.movementX || e.movementY) this.dev = 'kb'; const d = Math.abs(e.movementX) + Math.abs(e.movementY); if (d && this.keys.has('Mouse2')) { if (e.buttons & 2) { this.rd += d; this.rm = 0; } else if (this.rb && ++this.rm > 2) { this.keys.delete('Mouse2'); this.clean = false; this.onSteal?.(); } } } }); addEventListener('contextmenu', e => { if (this.locked || this.playing) e.preventDefault(); });
     addEventListener('wheel', e => { if (!this.locked && !this.playing) { const s = Math.sign(e.deltaY); if (s && s !== this.ws) { this.ws = s; this.onWheel?.(); } return; } e.preventDefault(); if (!this.locked && this.dev !== 'kb') return; const n = this.notch(e); if (n) { this.dev = 'kb'; this.wh[n < 0 ? this.S.wheelUp : this.S.wheelDn] += Math.abs(n); } }, { passive: false });
     document.addEventListener('pointerlockchange', () => { const was = this.locked; this.locked = document.pointerLockElement === cv; this.mdx = this.mdy = 0; if (this.locked || !was) return; if (!this.own) this.escAt = performance.now(); this.own = false; this.onUnlock?.(); });          // own 是页面自己放开的，不是玩家按了 Esc
   }
@@ -77,6 +78,8 @@ class Input {
       const c = this.S.cal[g.id] || (g.mapping !== 'standard' && this.auto(g)), th = TRIG[this.S.trig].v;
       if (c) { for (let i = 0; i < 4; i++) { const q = c['a' + i]; this.ax[i] = q ? clamp(((g.axes[q.a] ?? 0) - q.r) * q.s / (1 - Math.min(.6, Math.abs(q.r))), -1, 1) : 0; } for (let i = 0; i < 17; i++) { const q = c[i]; this.b[i] = !q ? 0 : q.b != null ? g.buttons[q.b]?.value || +!!g.buttons[q.b]?.pressed : q.v != null ? +(Math.abs((g.axes[q.a] ?? 9) - q.v) < .12) : clamp(((g.axes[q.a] ?? q.r) - q.r) * q.s / (1 + Math.abs(q.r)), 0, 1); } }
       else { for (let i = 0; i < 4; i++) this.ax[i] = Number.isFinite(g.axes[i]) ? g.axes[i] : 0; for (let i = 0; i < 17; i++) { const q = g.buttons[i]; this.b[i] = q ? Math.max(q.value || 0, q.pressed && !q.value ? 1 : 0) : 0; } }
+      // A、B 对调，X、Y 对调。开关刚拨动、键还按着的那一帧，把上一帧的记录也对调，不然会当成又按了一下另一个键
+      const f = this.flip, w = this.was, b = this.b, sw = (a, i) => { const t = a[i]; a[i] = a[i + 1]; a[i + 1] = t; }; if (f.ab) sw(b, 0); if (f.xy) sw(b, 2); if (f.ab !== this.fab) { this.fab = f.ab; sw(w, 0); } if (f.xy !== this.fxy) { this.fxy = f.xy; sw(w, 2); }
       let act = false; for (let i = 0; i < 17; i++) { const d = i === 6 || i === 7 ? this.b[i] > th : this.b[i] > .5; this.on[i] = d ? 1 : 0; if (d) act = true; }
       const ml = Math.hypot(this.ax[0], this.ax[1]), mr = Math.hypot(this.ax[2], this.ax[3]); if (act || ml > .3 || mr > .3) { this.dev = 'pad'; this.usedAt = now; this.quiet = 0; } else { this.quiet += dt; if (this.quiet > .5) { const k = 1 - Math.exp(-dt * 6.3); this.drift[0] += (ml - this.drift[0]) * k; this.drift[1] += (mr - this.drift[1]) * k; } }          // 都按秒算，和帧率无关
     }
@@ -116,7 +119,9 @@ class Input {
   get canRumble() { return !!this.pad?.vibrationActuator?.playEffect; }
   // 按键图标，也决定菜单里哪个键是确定：Switch 的在右边，其他的都在下面
   get face() { return this.S.glyph === 'pad' ? this.kind || 'xbox' : this.S.glyph; }
-  glyph(i) { return $t(GLYPH[this.face][i] ?? '?'); }
+  get flip() { return this.S.flip[this.kind] || this.S.flip.xbox; }
+  // 第 i 个功能的图标。对调以后，按的其实是旁边那个键，图标也换过来。只有 Switch 手柄配 Xbox 图标时不用换：对调就是为了让印着的字母和图标一样
+  glyph(i) { const f = this.flip, k = this.face, p = k === 'xbox' && this.kind === 'ns' ? i : i < 2 && f.ab ? 1 - i : (i === 2 || i === 3) && f.xy ? 5 - i : i; return $t(GLYPH[k][p] ?? '?'); }
   // 数一数浏览器一秒能拿到多少次新的手柄数据
   async rate(ms = 1500) {
     const t0 = performance.now(), seen = new Set(), ch = new MessageChannel(); let done; const p = new Promise(r => (done = r));

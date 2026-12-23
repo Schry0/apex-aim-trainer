@@ -18,6 +18,9 @@ test('新加的设置：旧存档换成 Xbox 图标、全屏先关掉一次；�
   // 自己改过按键的旧存档里，近战的默认键（按下右摇杆）已经被占了，就换一个没人用的
   assert.equal(X.cleanS({ btn: 'cus', binds: { crouch: 11, jump: 1 } }).binds.melee, 5); assert.equal(X.cleanS({ btn: 'cus', binds: { crouch: 1 } }).binds.melee, undefined); assert.equal(X.cleanS({ btn: 'cus', binds: { crouch: 11, melee: 3 } }).binds.melee, 3);
 });
+test('按键对调：默认都关；每种手柄各存各的，坏数据不要', () => {
+  const off = { ab: false, xy: false }; assert.deepEqual(X.cleanS({ glyph: 'ns' }).flip, { xbox: off, ps: off, ns: off }); assert.deepEqual(X.cleanS({ flip: { ns: { ab: true, xy: 1 }, zzz: { ab: true }, ps: 5 } }).flip, { xbox: off, ps: off, ns: { ab: true, xy: false } }); assert.notEqual(X.cleanS({}).flip.ns, X.S_DEF.flip.ns, '不共用同一份');
+});
 test('换弹速度：只存改过的，坏数据不要；键鼠开了辅瞄的成绩另算一组', () => {
   const t = X.cleanT({ rel: { r301: 1.5, r99: 1, wingman: 99, zzz: 2, mastiff: 'x' } }); assert.deepEqual(t.rel, { r301: 1.5, wingman: 5 }); assert.deepEqual([X.relOf(t, 'r301'), X.relOf(t, 'r99'), X.relOf({}, 'r99')], [1.5, 1, 1]); assert.deepEqual([X.cleanT({ rel: 5 }).rel, X.cleanT({}).rel, X.cleanT({ fly: 9 }).fly], [{}, {}, 2]);
   assert.deepEqual([X.kbKey('a', false, true), X.kbKey('a', true), X.kbKey('a', true, true)], ['a', 'a|kb', 'a|aa|kb']); const s = o => X.kbAid(X.cleanS(o)); assert.deepEqual([s({}), s({ kaa: true }), s({ kaa: true, kaaPreset: 5 }), s({ kaa: true, kaaPreset: 4, kaaCustom: 0 }), s({ kaaPreset: 1 })], [false, true, false, false, false]);

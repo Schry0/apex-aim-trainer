@@ -8,7 +8,7 @@ const S_DEF = {
   // 键鼠的辅助瞄准：内容和手柄一样，数值各存各的，默认关
   kaa: false, kaaPreset: 0, kaaCustom: 30, kaaSlow: true, kaaRot: true,
   // 手柄与键鼠
-  btn: 'def', binds: {}, swapTrig: false, stick: 0, trig: 1, invX: false, invY: false, adsToggle: false, crouchToggle: false, autoSprint: false, autoReload: true, rumble: 60, glyph: 'xbox', cal: {},          // glyph：不管接的是什么手柄，都先按 Xbox 的布局；pad 是跟着手柄换
+  btn: 'def', binds: {}, swapTrig: false, stick: 0, trig: 1, invX: false, invY: false, adsToggle: false, crouchToggle: false, autoSprint: false, autoReload: true, rumble: 60, glyph: 'xbox', cal: {}, flip: { xbox: { ab: false, xy: false }, ps: { ab: false, xy: false }, ns: { ab: false, xy: false } },          // glyph：不管接的是什么手柄，都先按 Xbox 的布局；pad 是跟着手柄换。flip：A、B 对调，X、Y 对调，每种手柄各记各的
   // 键鼠。last 是上次开枪用的设备，开始画面和菜单按它显示灵敏度
   mouse: 1.5, mouseAds: 1, mousePer: false, mouseMul: [1, 1, 1, 1], mouseInv: false, dpi: 800, wheelUp: 'fwd', wheelDn: 'jump', wheelNat: true, last: 'pad', adsKey: 'Mouse2', told: false,          // adsKey 开镜用哪个键；told 是提醒过 Edge 的鼠标手势了
   // 传家宝：拿哪一把，每一把各自的三种颜色

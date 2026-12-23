@@ -25,6 +25,11 @@ for (const n in FROM) for (const x of Object.values(X[n])) for (const k of FROM[
 for (const w of ['米', '秒', '鼠标', '开镜', '键鼠', '自定义']) add(w, '成绩里单独的词');
 for (const f of ORDER) if (f !== 'lang') for (const q of strings(rd(f))) { if (/\$t\(?$/.test(q.before)) { if (HAN.test(q.v) || /^\{0\}/.test(q.v)) need.set(q.v, f); } else if (HAN.test(q.v)) loose.push([f, q.v]); }
 const ROW = new Map(X.WORDS.map(r => [r[0], r])), holes = s => [...new Set([...s.matchAll(/\{(\d)/g)].map(m => m[1]))].sort().join(','), bad = f => X.WORDS.flatMap(r => f(r).map(x => r[0].slice(0, 24) + ' → ' + x));
+// 一行写了很长的代码时，在中间插注释会把后面的代码一起注释掉，页面不报错，但是功能悄悄没了
+test('行尾的注释里没有混进代码', () => {
+  const tail = s => { let q = '', prev = ''; for (let i = 0; i < s.length; i++) { const c = s[i]; if (q) { if (c === '\\') i++; else if (c === q) q = ''; continue; } if (/['"`]/.test(c)) { q = c; prev = 'x'; continue; } if (c === '/' && s[i + 1] === '/') return s.slice(i); if (c === '/' && s[i + 1] !== '*' && /[=(,:;!&|?{}[+]|^$/.test(prev)) { let set = false; i++; while (i < s.length && (s[i] !== '/' || set)) { if (s[i] === '\\') i++; else if (s[i] === '[') set = true; else if (s[i] === ']') set = false; i++; } prev = 'x'; continue; } if (!/\s/.test(c)) prev = c; } return ''; };
+  const L = ORDER.flatMap(f => rd(f).split('\n').map((l, i) => [`${f}.js:${i + 1}`, tail(l)])).filter(([, c]) => /=>|\);|addEventListener|\bconst \w+ =|\bthis\.\w+\(|\} else/.test(c)); assert.deepEqual(L, []); assert.ok(ORDER.some(f => rd(f).split('\n').some(l => tail(l).length > 30)), '检查本身要能认出注释');
+});
 test('每一句都翻译了，词典里也没有用不到的', () => {
   assert.deepEqual([...need].filter(([k]) => !ROW.has(k)), [], '这些还没翻译'); assert.deepEqual([...ROW.keys()].filter(k => !need.has(k)), [], '这些已经用不到'); assert.equal(ROW.size, X.WORDS.length, '有重复的键'); console.log('   ', ROW.size, '条');
   // 没有套 $t 的中文，只能是表里的字，或者存进成绩、再由 $r 翻译的那几处

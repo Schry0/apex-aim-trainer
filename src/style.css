@@ -98,6 +98,8 @@ body[data-dev=touch] #menu, body[data-dev=touch] #edit { bottom: 0; }
 .it.on { background: var(--p3); }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 6px 18px; background: var(--p3); color: var(--ink); text-align: center; }
 .btn:hover { background: #42474d; }
+/* 按下时文字可能会刷新、图标会换成新的，点击要算在按钮上，不能算在图标上，不然这一下就丢了 */
+.btn *, .it * { pointer-events: none; }
 .btn:disabled { opacity: .45; }
 .btn.sm { padding: 6px 13px; font-size: 16px; }
 .btn.pri { background: var(--red); color: #fff; }
