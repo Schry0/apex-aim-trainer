@@ -52,19 +52,32 @@ uniform vec3 uF,uR,uU;out vec3 d;void main(){vec2 p=vec2(gl_VertexID&1,gl_Vertex
 precision highp float;in vec3 d;uniform vec3 uL,uEye;out vec4 o;
 @common
 void main(){vec3 e=normalize(d),c=skyc(e);if(e.y>.02){vec2 p=e.xz/(e.y+.12);float q=ns(p*vec2(.7,2.1))*.6+ns(p*vec2(1.9,5.3))*.4;c=mix(c,vec3(1.,.97,.92),smoothstep(.56,.86,q)*.5*smoothstep(.02,.2,e.y));}o=vec4(c,1.);}`,
+  // 手：骨头带着皮肤动，颜色和凹凸从贴图来（左半张是手背，右半张是手心）
+  handV: `#version 300 es
+layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec3 aF;layout(location=3) in vec4 aB;layout(location=4) in vec4 aW;layout(location=5) in float aO;
+uniform mat4 uVP;uniform vec4 uB[51];out vec3 vP,vN,vF;out float vO;
+void main(){vec4 p=vec4(aP,1.),n=vec4(aN,0.);vec3 P=vec3(0),N=vec3(0);for(int i=0;i<4;i++){float w=aW[i];int b=int(aB[i]+.5)*3;vec4 r=uB[b],s=uB[b+1],t=uB[b+2];P+=w*vec3(dot(r,p),dot(s,p),dot(t,p));N+=w*vec3(dot(r,n),dot(s,n),dot(t,n));}
+vP=P;vN=N;vF=vec3((aF.x-(BX))/BW,(aF.y-(BY))/BH,aF.z);vO=aO;gl_Position=uVP*vec4(P,1.);}`,
+  handF: `#version 300 es
+precision highp float;in vec3 vP,vN,vF;in float vO;uniform vec3 uL;uniform sampler2D uC,uD;out vec4 o;
+void main(){vec3 n=normalize(vN),v=normalize(-vP);vec2 a=vec2(clamp(vF.x,.002,.998)*.5,vF.y),b=a+vec2(.5,0.),dx=dFdx(a),dy=dFdy(a);float k=smoothstep(-.16,.04,vF.z);
+vec3 c=mix(texture(uC,b).rgb,texture(uC,a).rgb,k),d=mix(texture(uD,b).rgb,texture(uD,a).rgb,k);float hx=mix(texture(uD,b+dx).r,texture(uD,a+dx).r,k)-d.r,hy=mix(texture(uD,b+dy).r,texture(uD,a+dy).r,k)-d.r;
+vec3 sx=dFdx(vP),sy=dFdy(vP),r1=cross(sy,n),r2=cross(n,sx);float e=dot(sx,r1);n=normalize(abs(e)*n-sign(e)*.075*(hx*r1+hy*r2));
+float l=max(dot(n,uL),0.),g=d.g,s=pow(max(dot(n,normalize(uL+v)),0.),mix(7.,64.,g))*mix(.05,.6,g*g);vec3 q=c*(mix(vec3(.58,.47,.40),vec3(.60,.66,.73),n.y*.5+.5)*.74*vO+vec3(1.,.93,.82)*l*.80*mix(1.,vO,.5))+vec3(1.,.95,.86)*s;
+q+=pow(1.-max(dot(n,v),0.),3.5)*mix(c,vec3(.6),.45)*.3*vO;o=vec4(q,1.);}`,
   quadV: `#version 300 es
 layout(location=0) in vec3 aP;layout(location=1) in vec2 aU;layout(location=2) in vec4 aC;uniform mat4 uVP;out vec2 u;out vec4 c;void main(){u=aU;c=aC;gl_Position=uVP*vec4(aP,1.);}`,
   quadF: `#version 300 es
 precision mediump float;in vec2 u;in vec4 c;uniform sampler2D uT;out vec4 o;void main(){o=c*texture(uT,u).a;}`,
 };
-const TIER = ['#ff5747', '#e9eef1', '#38a3ff', '#b45cff', '#ff4040'], HEAD = '#ffd33d', tierHex = t => TIER[Math.max(0, t)];
+const SKINMESH = {}, TIER = ['#ff5747', '#e9eef1', '#38a3ff', '#b45cff', '#ff4040'], HEAD = '#ffd33d', tierHex = t => TIER[Math.max(0, t)];
 const RGB = {}; const rgb = s => RGB[s] ||= hex(s);
 
 class Renderer {
   constructor(cv, lowLat) {
     this.cv = cv; const gl = this.gl = cv.getContext('webgl2', { alpha: false, antialias: true, stencil: true, depth: true, desynchronized: !!lowLat, powerPreference: 'high-performance' }); if (!gl) throw new Error('webgl');
     const mk = (v, f) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const q = gl.createShader(t); gl.shaderSource(q, s.replace('@common', GLSL.common)); gl.compileShader(q); if (!gl.getShaderParameter(q, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(q)); gl.attachShader(p, q); } gl.linkProgram(p); const u = {}; for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) || 0; i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name] = gl.getUniformLocation(p, a.name); } return { p, u }; };
-    this.W = mk(GLSL.worldV, GLSL.worldF); this.C = mk(GLSL.capV, GLSL.capF); this.Y = mk(GLSL.skyV, GLSL.skyF); this.Q = mk(GLSL.quadV, GLSL.quadF);
+    this.W = mk(GLSL.worldV, GLSL.worldF); this.C = mk(GLSL.capV, GLSL.capF); this.Y = mk(GLSL.skyV, GLSL.skyF); this.Q = mk(GLSL.quadV, GLSL.quadF); this.H = mk(GLSL.handV.replace(/BX|BY|BW|BH/g, k => FLATBOX[['BX', 'BY', 'BW', 'BH'].indexOf(k)].toFixed(3)), GLSL.handF);
     this.land = this.vbo(this.terrain()); this.cover = null; this.gunMesh = null; this.gunKey = '';
     // 胶囊体网格 + 实例缓冲
     const D = [], seg = 16, rings = []; for (let i = 0; i <= 5; i++) rings.push([Math.PI - i / 5 * Math.PI / 2, 0]); for (let i = 0; i <= 5; i++) rings.push([Math.PI / 2 - i / 5 * Math.PI / 2, 1]);
@@ -76,11 +89,23 @@ class Renderer {
     this.qv = new Float32Array(2400 * 54); this.qn = 0; this.qVao = gl.createVertexArray(); gl.bindVertexArray(this.qVao); this.qB = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.qB); gl.bufferData(gl.ARRAY_BUFFER, this.qv.byteLength, gl.DYNAMIC_DRAW); [[0, 3, 0], [1, 2, 12], [2, 4, 20]].forEach(([l, n, o]) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 36, o); });
     gl.bindVertexArray(null); this.tex = gl.createTexture(); this.atlas();
     this.P = new Float32Array(16); this.V = new Float32Array(16); this.VP = new Float32Array(16); this.G = new Float32Array(16); this.O = new Float32Array(16); this.I = new Float32Array(16); for (let i = 0; i < 16; i += 5) this.I[i] = 1; this.M = new Float32Array(16);
-    this.f = [0, 0, -1]; this.r = [1, 0, 0]; this.u = [0, 1, 0]; this.e = [0, 60, 0]; this.pt = [0, 0, 0];
+    this.f = [0, 0, -1]; this.r = [1, 0, 0]; this.u = [0, 1, 0]; this.e = [0, 60, 0]; this.pt = [0, 0, 0]; this.gl3 = [0, 1, 0];
   }
   vbo(data) {
     const gl = this.gl, a = gl.createVertexArray(), b = gl.createBuffer(); gl.bindVertexArray(a); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
     [[0, 3, 0], [1, 3, 12], [2, 4, 24], [3, 4, 40]].forEach(([l, n, o]) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 56, o); }); gl.bindVertexArray(null); return { a, b, n: data.length / 14 };
+  }
+  // 皮肤网格算一次，画面丢了再回来时重新传给显卡就行
+  skin() {
+    if (this.hand) return this.hand; const gl = this.gl, m = SKINMESH.m ||= skinMesh(), a = gl.createVertexArray(); gl.bindVertexArray(a); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, m.V, gl.STATIC_DRAW); [[0, 3, 0], [1, 3, 3], [2, 3, 6], [3, 4, 9], [4, 4, 13], [5, 1, 17]].forEach(([l, n, o]) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 72, o * 4); }); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.Q, gl.STATIC_DRAW); gl.bindVertexArray(null); return this.hand = { a, n: m.Q.length };
+  }
+  // 画几只手。L 是 Hand 的列表，要在画枪的那一层里叫
+  hands(L) {
+    if (!L.length || !this.glove) return; const gl = this.gl, m = this.skin(), u = this.H.u, W = this.W.u; gl.useProgram(this.H.p); gl.uniformMatrix4fv(u.uVP, false, this.G); gl.uniform3fv(u.uL, this.gl3); gl.uniform1i(u.uC, 0); gl.uniform1i(u.uD, 1); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.glove[1]); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.glove[0]); gl.bindVertexArray(m.a); for (const h of L) { gl.uniform4fv(u['uB[0]'], h.B); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0); } gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.useProgram(this.W.p);
+  }
+  // 换手套：两张画布，一张是颜色，一张是高低和光泽
+  setGlove(id, c) {
+    const k = id === 'own' ? id + c : id; if (k === this.gloveKey) return; this.gloveKey = k; const gl = this.gl, L = paintGlove(id, c); this.glove ||= [gl.createTexture(), gl.createTexture()]; L.forEach((cv, i) => { gl.bindTexture(gl.TEXTURE_2D, this.glove[i]); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }); gl.bindTexture(gl.TEXTURE_2D, this.tex);
   }
   drop(m) { if (m) { this.gl.deleteVertexArray(m.a); this.gl.deleteBuffer(m.b); } }
   // 峡谷：地面、层状岩壁、远处平顶山
@@ -113,11 +138,11 @@ class Renderer {
     for (const q of boxes) { const h = q[4], cap = Math.min(5, h * .2); m.box(q[0], 0, q[2], q[3], h - cap, q[5], a); m.box(q[0] - .8, h - cap, q[2] - .8, q[3] + .8, h, q[5] + .8, b); if (h > 60) m.box(q[0] - .3, h - cap - 5, q[2] - .3, q[3] + .3, h - cap - 2.4, q[5] + .3, c); if (kick && h > 140) this.brick(m, q, h - cap); }
     this.cover = m.v.length ? this.vbo(new Float32Array(m.v)) : null;
   }
-  setGun(w, optic, hands = true) { const k = w.id + optic.id + hands; if (k === this.gunKey) return; this.gunKey = k; const g = buildGun(w, optic, hands); this.drop(this.gunMesh); this.gunMesh = this.vbo(g.v); this.gunInfo = g; g.dual = !!w.dual; }
+  setGun(w, optic) { const k = w.id + optic.id; if (k === this.gunKey) return; this.gunKey = k; const g = buildGun(w, optic); this.drop(this.gunMesh); this.gunMesh = this.vbo(g.v); this.gunInfo = g; g.dual = !!w.dual; g.hold = gripsOf(w); }
   // 传家宝：拿的是哪把、什么颜色，变了才重新拼
   setBlade(id, c) {
-    const k = id + (c || ''); if (k === this.bladeKey) return; this.bladeKey = k; const mk = f => { const m = new Mesh(), info = f(m); return [this.vbo(new Float32Array(m.v)), info]; }; if (!this.blade) this.blade = { fist: mk(buildFist)[0], arm: mk(buildArm)[0] };
-    const B = this.blade; this.drop(B.item); B.item = B.info = null; B.glow = c ? hex(c[2]) : [1, 1, 1]; if (BUILD[id]) [B.item, B.info] = mk(m => BUILD[id](m, ...c.map(hex)));
+    const k = id + (c || ''); if (k === this.bladeKey) return; this.bladeKey = k; const mk = f => { const m = new Mesh(), info = f(m); return [this.vbo(new Float32Array(m.v)), info]; }; if (!this.blade) this.blade = { arm: mk(buildArm)[0], parts: {} };
+    const B = this.blade, C = c?.map(hex); this.drop(B.item); for (const p in B.parts) this.drop(B.parts[p]); B.item = B.info = null; B.parts = {}; B.glow = C ? C[2] : [1, 1, 1]; B.fit = HOLD[id] ? holdOf(id) : null; if (BUILD[id]) [B.item, B.info] = mk(m => BUILD[id](m, ...C)); for (const p in PIECES[id]) B.parts[p] = mk(m => PIECES[id][p](m, ...C))[0];
   }
   // 字形图集：只有数字和少量符号，给伤害数字、距离标记、准星刻度用
   atlas() {
@@ -187,11 +212,11 @@ class Renderer {
     for (const d of [10, 20, 30, 40, 50, 75, 100]) for (const s of [-1, 1]) { const t = d + 'm', h = 46 + d * .7, W = this.textW(t, h); let x = s * (210 + d * 3) - W / 2; const z = -d * M - 8; for (const ch of t) { const g = this.gly[ch], w = g[4] * h; this.quad(x, .5, z, x + w, .5, z, x + w, .5, z - h * 1.5, x, .5, z - h * 1.5, WHITE3, .5, 0, g); x += w; } }
     fr.fx.world(this, fr); this.flush(this.VP); gl.disable(gl.POLYGON_OFFSET_FILL);
     // 枪
-    const mel = fr.vm?.mel, show = fr.vm?.show === 'heir', melee = mel && this.blade && (show ? this.blade.item : fr.game && (mel.on || mel.grip));
+    const mel = fr.vm?.mel, wear = fr.vm?.show === 'hand', show = fr.vm?.show === 'heir' || wear, melee = mel && this.blade && (wear ? this.glove : show ? this.blade.item : fr.game && (mel.on || mel.grip));
     if (melee || (fr.vm && this.gunMesh && !show && !(fr.game?.away && fr.vm.dr >= 1))) {
-      gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT); gl.disable(gl.BLEND); persp4(this.G, 50, this.asp, .5, 400, fr.shift || 0, fr.vm.show ? fr.vm.lift || 0 : 0); gl.useProgram(this.W.p); gl.uniformMatrix4fv(this.W.u.uVP, false, this.G); const k = this.V; gl.uniform3f(this.W.u.uL, k[0] * SUN[0] + k[4] * SUN[1] + k[8] * SUN[2], Math.abs(k[1] * SUN[0] + k[5] * SUN[1] + k[9] * SUN[2]) + .3, k[2] * SUN[0] + k[6] * SUN[1] + k[10] * SUN[2] + .25); gl.uniform3f(this.W.u.uEye, 0, 0, 0); gl.uniform1f(this.W.u.uMode, 1);
-      if (melee) { mel.draw(this, show); gl.enable(gl.BLEND); gl.depthMask(false); mel.after(this, 0, show); this.flush(this.G); gl.depthMask(true); }
-      else { gl.bindVertexArray(this.gunMesh.a); for (const s of this.gunInfo.dual ? [1, -1] : [1]) { gl.uniformMatrix4fv(this.W.u.uM, false, fr.vm.matrix(this.M, this.gunInfo, s)); gl.drawArrays(gl.TRIANGLES, 0, this.gunMesh.n); } gl.enable(gl.BLEND);
+      gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT); gl.disable(gl.BLEND); persp4(this.G, 50, this.asp, .5, 400, fr.shift || 0, fr.vm.show ? fr.vm.lift || 0 : 0); gl.useProgram(this.W.p); gl.uniformMatrix4fv(this.W.u.uVP, false, this.G); const k = this.V, q = this.gl3; q[0] = k[0] * SUN[0] + k[4] * SUN[1] + k[8] * SUN[2]; q[1] = Math.abs(k[1] * SUN[0] + k[5] * SUN[1] + k[9] * SUN[2]) + .3; q[2] = k[2] * SUN[0] + k[6] * SUN[1] + k[10] * SUN[2] + .25; gl.uniform3fv(this.W.u.uL, q); gl.uniform3f(this.W.u.uEye, 0, 0, 0); gl.uniform1f(this.W.u.uMode, 1);
+      if (wear) mel.pair(this); else if (melee) { mel.draw(this, show); gl.enable(gl.BLEND); gl.depthMask(false); mel.after(this, 0, show); this.flush(this.G); gl.depthMask(true); }
+      else { gl.bindVertexArray(this.gunMesh.a); for (const s of this.gunInfo.dual ? [1, -1] : [1]) { gl.uniformMatrix4fv(this.W.u.uM, false, fr.vm.matrix(this.M, this.gunInfo, s)); gl.drawArrays(gl.TRIANGLES, 0, this.gunMesh.n); if (!fr.vm.show) fr.vm.arms(this, this.M, s); } gl.enable(gl.BLEND);
       fr.vm.flashes(this, fr); this.flush(this.G); }
     }
     // 屏幕层
@@ -235,6 +260,11 @@ class Viewmodel {
     }
     const A = -a * DEG, B = b * DEG, C = -c * DEG, ca = Math.cos(A), sa = Math.sin(A), cb = Math.cos(B), sb = Math.sin(B), cc = Math.cos(C), sc = Math.sin(C);
     o[0] = ca * cc + sa * sb * sc; o[1] = cb * sc; o[2] = -sa * cc + ca * sb * sc; o[3] = 0; o[4] = -ca * sc + sa * sb * cc; o[5] = cb * cc; o[6] = sa * sc + ca * sb * cc; o[7] = 0; o[8] = sa * cb; o[9] = -sb; o[10] = ca * cb; o[11] = 0; o[12] = x; o[13] = y; o[14] = z; o[15] = 1; if (side === this.side) this.m.set(o); this.info = G; return o;
+  }
+  // 拿枪的手：跟着枪走，手肘在屏幕外面。双持时左手就是右手的镜像；M 已经是那把枪的位置
+  arms(R, M, side) {
+    const H = this.hands ||= [new Hand(), new Hand()], h = this.info.hold, L = [], F = this.Mf ||= new Float32Array(16), go = (i, m, q, e) => { L.push(H[i].set(m, q.G, q.pose, e)); }; F.set(M); F[0] = -F[0]; F[1] = -F[1]; F[2] = -F[2];
+    if (side < 0) go(1, F, h.r, flipX(ELBOW_LOW)); else { go(0, M, h.r, h.r.g.yaw ? ELBOW_WIDE : ELBOW_LOW); if (h.l) { const e = ELBOW_FORE, k = this.rl; go(1, F, h.l, [e[0] - 9 * k, e[1] + 9 * k, e[2] - 4 * k]); } } const gl = R.gl, a = R.blade?.arm; if (a) { gl.bindVertexArray(a.a); for (const q of L) { gl.uniformMatrix4fv(R.W.u.uM, false, q.S); gl.drawArrays(gl.TRIANGLES, 0, a.n); } } R.hands(L); gl.bindVertexArray(R.gunMesh.a);
   }
   flashes(R, fr) {
     if (this.show || this.fl > .045 || !fr.S.flash) return; const m = this.m, G = this.info, y = G.muz[0], z = -G.muz[1] - 1, X = m[4] * y + m[8] * z + m[12], Y = m[5] * y + m[9] * z + m[13], Z = m[6] * y + m[10] * z + m[14], a = (1 - this.fl / .045) * fr.S.flash * lerp(1, .5, this.z), c = [1, .82, .5], s = 5.2;

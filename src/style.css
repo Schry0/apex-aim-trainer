@@ -185,6 +185,9 @@ dt { font-size: 14px; color: var(--mut); font-weight: 500; }
 .skins .btn { justify-content: flex-start; padding: 6px 11px; }
 .chips { display: inline-flex; }
 .chips .sw { width: 15px; height: 20px; }
+.gl { display: flex; align-items: center; gap: 11px; }
+.gl .chips { flex: none; }
+.gl .chips .sw { width: 11px; height: 24px; }
 .chips .sw, .tints .sg button .sw { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28); }
 .fillh > .pre { padding: 0 14px 10px; }
 .tints { justify-content: flex-start; gap: 5px; padding-bottom: 10px; }
@@ -393,6 +396,8 @@ body[data-dev=pad] .padonly { display: inline-flex; }
 /* 八个页面的名字在窄一点的窗口里排紧一些 */
 @media (max-width: 1400px) { #menu > header { gap: 14px; } #tabs button { padding: 0 13px; font-size: 17px; } }
 @media (max-width: 1500px) { html[lang=ja] #tabs button { padding: 0 10px; font-size: 16px; } html[lang=ja] #padst { font-size: 13px; } }
+@media (max-width: 1360px) { html[lang=ja] #tabs button { padding: 0 8px; font-size: 15px; } }
+@media (min-width: 900px) and (max-width: 1099px) { #tabs button { padding: 0 9px; font-size: 16px; } html[lang=ja] #tabs button { padding: 0 6px; font-size: 14px; } }
 /* ── 辅助瞄准的三块，放不下时第三块换到下一行 ── */
 @media (min-width: 900px) and (max-width: 1239px) {
   .page.tri { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-auto-rows: max-content; align-content: start; overflow-y: auto; }

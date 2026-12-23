@@ -15,7 +15,7 @@ const S_DEF = {
   // 被打中时：hurtFx 屏幕边缘的效果，hurtMove 画面侧倾，都是 0 关、1 弱、2 正常
   hurtFx: 2, hurtMove: 1,
   // 传家宝：拿哪一把，每一把各自的三种颜色
-  heir: 'claw', skin: Object.fromEntries(HEIRS.filter(h => h.c).map(h => [h.id, [...h.c]])),
+  heir: 'claw', glove: 'tac', own: [...OWN], skin: Object.fromEntries(HEIRS.filter(h => h.c).map(h => [h.id, [...h.c]])),
   // 画面。asp 是对局画面的比例，bars 为真时比例不同就留黑边，否则拉伸铺满
   fov: 110, asp: 'win', bars: false, scale: 100, particles: true, flash: 1, dmgNum: 0, tint: '#ff4a36', cross: '#ffffff', reticle: '#ff4a36', showAA: false, showStick: true, showFps: true,
   // 全屏与帧率：div 是每几次屏幕刷新画一帧
@@ -43,7 +43,7 @@ function cleanS(raw) {
   if (raw && typeof raw === 'object' && !Object.hasOwn(raw, 'kaa')) s.full = false;
   if (!Object.hasOwn(ASPECT, s.asp)) s.asp = 'win';
   s.smoothMul = r3(s.smoothMul); s.mouse = r3(s.mouse); s.mouseAds = r3(s.mouseAds); s.mouseMul = s.mouseMul.map(v => r3(clamp(v, ...S_RANGE.mouseAds))); for (const k of ['wheelUp', 'wheelDn']) if (!WHEEL.some(w => w.v === s[k])) s[k] = S_DEF[k]; if (s.last !== 'kb') s.last = 'pad';
-  if (!Object.hasOwn(HID, s.heir)) s.heir = S_DEF.heir; for (const k in s.skin) s.skin[k] = s.skin[k].map((c, i) => (/^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : S_DEF.skin[k][i]));
+  if (!Object.hasOwn(HID, s.heir)) s.heir = S_DEF.heir; if (!Object.hasOwn(GID, s.glove)) s.glove = S_DEF.glove; s.own = OWN.map((c, i) => (i ? (/^#[0-9a-f]{6}$/i.test(s.own?.[i]) ? s.own[i].toLowerCase() : c) : CLOTHS.some(q => q[0] === s.own?.[0]) ? s.own[0] : c)); for (const k in s.skin) s.skin[k] = s.skin[k].map((c, i) => (/^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : S_DEF.skin[k][i]));
   // 有语言包以前的存档：之前看到的一直是简体，就接着用简体
   if (raw && typeof raw === 'object' && Object.keys(raw).length && !Object.hasOwn(raw, 'lang')) s.lang = 'zh'; else if (!LANGS.some(l => l.v === s.lang)) s.lang = 'auto';
   for (const k of ['tint', 'cross', 'reticle']) if (!/^#[0-9a-f]{6}$/i.test(s[k])) s[k] = S_DEF[k]; s.nick = s.nick.slice(0, 16);

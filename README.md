@@ -26,12 +26,13 @@
 - 视野 70 到 120，画面比例可以选 16:9、16:10、4:3，拉伸铺满或留黑边。
 - 横移压枪：开枪时跟着弹道左右走，屏幕和声音提示什么时候换边，打完告诉你节奏跟对了多少、换边早了还是晚了。
 - 空摘：瓦尔基里开大招起飞、敌人坐跳伞塔上升，趁没飞走打下来。
-- 传家宝：棒球棍、爪子刀、双刀，每一把都能换颜色。跑起来时双刀在手里转一圈、爪子刀翻成反握、棒球棍扛上肩；跳跃、落地、蹬墙时手跟着身体晃，挥砍有光带。
+- 传家宝：棒球棍、爪子刀、双刀、机器人的拳击手套、恶灵的苦无、电妹的能量阅读器，每一把都能换颜色，都有自己的连招、检视动作和声音。跳跃、落地、蹬墙时手跟着身体晃。
+- 手套：八副运动手套，款式和配色参考 CS 的运动手套，有迈阿密风云、夜行衣、超导体、潘多拉之盒、树篱迷宫、双栖、欧米伽、猩红头巾，也能自己配花纹和颜色。手指一节一节照着握把收拢，不会穿进枪和刀里。
 - 14 个训练项目，19 把枪，每把枪的换弹速度都能自己调，手柄和键鼠的成绩分开记。枪的数值来自 B 站 UP 主“老葛你又在打电动”的 31 赛季数据表。
 - 创意工坊：玩家可以自己做练枪项目，用分享码交换。
 - 界面有简体中文、繁體中文、English、日本語，随时能换。
 
-非官方练习工具，与 EA、Respawn 无关。枪械和传家宝的模型、场景和声音都是自己做的，没有使用游戏素材。
+非官方练习工具，与 EA、Respawn、Valve 无关。枪械、传家宝和手的模型、手套的花纹、场景和声音都是自己做的，没有使用游戏素材。
 
 ## 使用
 
@@ -47,7 +48,13 @@ Switch 手柄：A、B 和 X、Y 的位置与 Xbox 相反。想让印着 A 的键
 
 收起武器：手柄按住切换武器键不松，键盘按 3。收起以后跑得快 15%，手里拿的是传家宝，按开火或者瞄准会把枪拿出来。
 
-传家宝：在“传家宝”页里选棒球棍、爪子刀、双刀或者空手。每一把都有 8 套现成配色，刃、柄、发光三个部分也能单独换成任意颜色。键盘按 V、手柄按下右摇杆是近战，拿着枪也能打；收起枪以后，键盘按 N、手柄按 X 是拿起来看看。
+手套：在“手套”页里选一副，右边能看到手背和手心。“照这副改颜色”会把它的花纹和颜色搬到“自己配”里接着改。拿枪、拿传家宝都会戴着；机器人的拳击手套是机械手，不戴手套。
+
+传家宝：在“传家宝”页里选一把，或者空手。每一把都有 11 套现成配色，三个部分也能单独换成任意颜色。键盘按 V、手柄按下右摇杆是近战，拿着枪也能打；收起枪以后，键盘按 N、手柄按 X 是拿起来看看。
+
+- 拳击手套：手背的屏幕会换表情，跑起来是爱心，打中是 KO，挨打了会晕。连着打，第三下两只拳头一起弹出去。
+- 苦无：挥一下会打开小传送门。检视的时候丢进一个门，再从另一个门里掉回手上。
+- 能量阅读器：出手时前臂伸出来，四根天线翻开放电。屏幕里养着一只小水怪，检视时会喂它吃鱼。
 
 换弹速度：在“训练”页调现在这把枪，点“全部武器的换弹速度”可以一把一把调。1 是游戏原版，2 是快一倍。改过换弹速度的成绩单独分一组。
 
@@ -113,13 +120,15 @@ npx playwright install chromium
 npm run build
 ```
 
-跑全部测试，大约四分钟：
+跑全部测试，大约五分钟：
 
 ```bash
 npm test
 ```
 
 只跑其中几个，例如 `node tests/all.mjs io sens`。测试用的是模拟手柄，不能代替用实体手柄试手感。
+
+改枪、传家宝或者动作以后，跑一下 `node tests/all.mjs clip`：它把手指、手掌、袖子和每一把武器的表面一点一点量过去，陷进去超过 5 毫米、或者手指悬空没握住，都会报出来。
 
 改文字：源码里的文字都写简体中文，翻译在 `src/lang.js` 的一张表里，一行四种语言。加了文字却忘了翻译，或者翻译里少了数字，`node tests/all.mjs words lang` 会报出来。`view:en`、`nav:ja` 这样的写法是用那种语言检查排版和手柄操作。
 
@@ -137,7 +146,8 @@ npm test
 | `src/input.js` | 手柄和键鼠输入、改键、震动 |
 | `src/store.js` | 本地存储、在线工坊、`profile.cfg` 和 `settings.cfg` 导入 |
 | `src/render.js`、`src/guns.js` | WebGL2 画面和枪械模型 |
-| `src/melee.js` | 传家宝的模型和动作 |
+| `src/hands.js`、`src/gloves.js` | 手的骨头、皮肤和握法，手套的花纹 |
+| `src/heirs.js`、`src/melee.js` | 传家宝的模型，传家宝的动作和特效 |
 | `src/audio.js`、`src/hud.js` | 声音、对局中的界面 |
 | `src/ui.js`、`src/pages.js`、`src/workshop.js` | 菜单、各个页面、创意工坊和编辑器 |
 | `src/main.js` | 主循环，开始画面、开局、暂停、结算 |
@@ -332,6 +342,8 @@ Chrome 和 Edge 能读到鼠标的原始数据，不受系统的“鼠标加速�
 - 42bug 的 1.8 和 43bug 的 1.0 是按转速折算的起点。
 - 键鼠的辅助瞄准照搬手柄的算法。鼠标停下 0.15 秒、也没按移动键，就算松手。
 - 大招起飞时中间怎么加速，坐跳伞塔时跳下来再挂上去的时间，是估计的。大招的 150 米和 6.5 秒、绳子的速度是查到的。
+- 拳击手套、苦无、能量阅读器的动作没有找到能逐帧看的录像，是照文字介绍和原画里的机械结构自己编的，和游戏里的不完全一样。
+- 手套的花纹是照着面料的分布和配色自己画的，和 CS 里的不完全一样。换弹时左手不会离开护木去拿弹匣。
 - 近战每下 30 点伤害是查到的。出手的快慢（0.62 秒一下）和距离（2.7 米）是估计的，没有做冲向敌人的那一小段位移。
 - 认不出的手柄，按老式手柄、安卓手柄和 Linux 下的 Xbox 手柄三种常见顺序来猜，没有用这些手柄实际试过。
 
@@ -364,10 +376,11 @@ Chrome 和 Edge 能读到鼠标的原始数据，不受系统的“鼠标加速�
 - 爬墙、翻越、MB 和蹬墙跳：apexmovement.tech 的 [Wallbounce](https://apexmovement.tech/wiki/tech/General%20Tech%3EWall%20Tech%3EWallbounce%3EWallbounce%20article)、[Mantle boost](https://apexmovement.tech/wiki/tech/General%20Tech%3EMantle%20Tech%3EMantle%20boost%3EMantle%20boost%20entry)（文字和录像，录像作者 Mokeysniper）、[Amped 补丁说明](https://www.ea.com/games/apex-legends/apex-legends/news/amped-patch-notes)、[27 赛季中文介绍](https://news.17173.com/content/11052025/175416591.shtml)、上面的游戏参数和 Titanfall 2 移动分析
 - 被打中时准星不抖：[Shockwave 补丁说明](https://www.ea.com/games/apex-legends/apex-legends/news/shockwave-patch-notes)
 - 起飞和跳伞塔：[Apex Wiki 的瓦尔基里](https://apexlegends.wiki.gg/wiki/Valkyrie)和[跳伞塔](https://apexlegends.wiki.gg/wiki/Jump_Tower)、上面的速度汇总
-- 传家宝和近战：[Grand Slam Bat](https://www.ea.com/games/apex-legends/news/galactic-games-event)、[Raptor's Claw 的配色](https://dexerto.com/apex-legends/apex-legends-adding-new-karambit-knife-heirloom-with-colorful-variations-2969701)、[Death Duet](https://www.ea.com/games/apex-legends/apex-legends/news/supersonic-event)、[默认按键](https://apexlegends.wiki.gg/wiki/Controls)。只参考了是哪几种武器和配色的思路，模型和动作是自己做的
+- 传家宝和近战：[Grand Slam Bat](https://www.ea.com/games/apex-legends/news/galactic-games-event)、[Raptor's Claw 的配色](https://dexerto.com/apex-legends/apex-legends-adding-new-karambit-knife-heirloom-with-colorful-variations-2969701)、[Death Duet](https://www.ea.com/games/apex-legends/apex-legends/news/supersonic-event)、[Apex Wiki 的传家宝](https://apexlegends.wiki.gg/wiki/Heirloom)（拳击手套、苦无、能量阅读器的样子和原画）、[少见的动作](https://esports.gg/news/apex-legends/the-best-and-rarest-apex-legends-heirloom-animations/)、[能量阅读器的屏幕](https://www.gamespot.com/articles/apex-legends-wattson-can-apparently-play-games-on-her-heirloom/1100-6498778/)、[默认按键](https://apexlegends.wiki.gg/wiki/Controls)。只参考了是哪几种武器和配色的思路，模型和动作是自己做的
 - Edge 的鼠标手势：[微软问答](https://learn.microsoft.com/en-us/answers/questions/1304696/how-to-turn-off-right-click-drag-on-microsoft-edge)、[按网站关闭](https://www.neowin.net/news/microsoft-edge-will-let-you-disable-mouse-gestures-on-specific-websites/)
 - 目标补偿：[Shockwave 补丁说明](https://www.ea.com/games/apex-legends/apex-legends/news/shockwave-patch-notes)、[对局参数表](https://github.com/Mauler125/r5sdk/blob/p4sync/src/resource/playlist/playlists_r5_patch.txt)和[武器文件](https://github.com/Mauler125/scripts_r5)（第 3 赛季）、[2026 年 8 月的官方说明](https://apexranked.com/apex-legends-aim-assist-nerf-anti-cheat)（转载）、[辅助瞄准规格汇总](https://apex-workbook.com/assist.html)、[Titanfall 2 的辅助瞄准配置](https://github.com/Syampuuh/Titanfall2/tree/master/cfg/aimassist)和[变量分析](https://github.com/ht1580/titanfall2-aim-assist-scale)、[辅助瞄准机制](https://forum.gamer.com.tw/C.php?bsn=36072&snA=15992)
 - 传家宝的动作节奏：参考了上面两组录像里手和武器怎么动，模型和动作都是自己做的
+- 手套：[CS 的运动手套](https://csdb.gg/zh-cn/weapon/sport-gloves/)（样子和配色），四种语言的名字来自 [CS2 的语言文件](https://github.com/ByMykel/counter-strike-file-tracker)
 - 鼠标：[设置文件里的鼠标项目](https://metabot.gg/en/apex-legends/settings)、[各游戏灵敏度换算](https://www.recharge.com/blog/en-ca//valorant-sensitivity-converter-cs2-apex-ow2-fortnite)、[Apex 换算讨论](https://www.mouse-sensitivity.com/forums/topic/8049-apex-legends-conversion/)、[网页读取鼠标原始数据](https://web.dev/articles/disable-mouse-acceleration)
 - 视野和画面比例：[视野数值的含义](https://note.com/matoapex/n/nda6a2565ea80)、[拉伸和黑边](https://note.com/matoapex/n/ne33599f2c2c7)、[启动项汇总](https://apexmovement.tech/wiki/articles/Setup%20&%20Hardware%3ELaunch%20commands)、[启动项工具](https://megaweed.github.io/APEX-launch-option-tool/)、[拉伸分辨率](https://tier1settings.com/apex-legends-stretched-resolution-guide/)、[视野系数讨论](https://mouse-sensitivity.com/forums/topic/6892-apex-110-fov-multiplier-155-vs-1571429)
 - 全屏时把 Esc 留给页面：[Keyboard Lock](https://developer.chrome.com/blog/keyboard-lock-pointer-lock-permission)

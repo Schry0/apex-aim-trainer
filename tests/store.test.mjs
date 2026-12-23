@@ -14,7 +14,7 @@ test('平滑后坐力：旧存档的 ×2、×3 照旧，自定义夹在 1 到 10
 test('新加的设置：旧存档换成 Xbox 图标、全屏先关掉一次；键鼠辅瞄默认关；传家宝的颜色检查', () => {
   const a = X.cleanS({ glyph: 'auto', full: true, look: 5 }); assert.deepEqual([a.glyph, a.full, a.look, a.kaa, a.adsKey, a.heir], ['xbox', false, 5, false, 'Mouse2', 'claw']); const b = X.cleanS({ ...X.S_DEF, glyph: 'ps', full: true }); assert.deepEqual([b.glyph, b.full], ['ps', true], '新存档里的全屏照旧'); assert.equal(X.cleanS({ glyph: 'pad' }).glyph, 'pad');
   assert.deepEqual([X.cleanS({ adsKey: 'Mouse4' }).adsKey, X.cleanS({ adsKey: 'KeyW' }).adsKey, X.cleanS({ heir: 'bat' }).heir, X.cleanS({ heir: 'toString' }).heir], ['Mouse4', 'Mouse2', 'bat', 'claw']);
-  const c = X.cleanS({ skin: { bat: ['#ABCDEF', 'red', 5], claw: 'x', zzz: ['#000000'] } }).skin; assert.deepEqual([Object.keys(c), c.bat, c.claw], [['bat', 'claw', 'twin'], ['#abcdef', X.S_DEF.skin.bat[1], X.S_DEF.skin.bat[2]], X.S_DEF.skin.claw]); assert.notEqual(X.cleanS({}).skin.bat, X.S_DEF.skin.bat, '不共用同一份');
+  const c = X.cleanS({ skin: { bat: ['#ABCDEF', 'red', 5], claw: 'x', zzz: ['#000000'] } }).skin; assert.deepEqual([Object.keys(c), c.bat, c.claw], [['bat', 'claw', 'twin', 'glove', 'kunai', 'reader'], ['#abcdef', X.S_DEF.skin.bat[1], X.S_DEF.skin.bat[2]], X.S_DEF.skin.claw]); assert.notEqual(X.cleanS({}).skin.bat, X.S_DEF.skin.bat, '不共用同一份');
   // 自己改过按键的旧存档里，近战的默认键（按下右摇杆）已经被占了，就换一个没人用的
   assert.equal(X.cleanS({ btn: 'cus', binds: { crouch: 11, jump: 1 } }).binds.melee, 5); assert.equal(X.cleanS({ btn: 'cus', binds: { crouch: 1 } }).binds.melee, undefined); assert.equal(X.cleanS({ btn: 'cus', binds: { crouch: 11, melee: 3 } }).binds.melee, 3);
 });

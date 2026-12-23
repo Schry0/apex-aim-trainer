@@ -1,5 +1,5 @@
 // ───────────────────────── 页面：训练、灵敏度、手柄、设置、成绩、暂停、结算 ─────────────────────────
-const TABS = [['train', '训练'], ['work', '创意工坊'], ['sens', '灵敏度'], ['aim', '辅助瞄准'], ['pad', '手柄'], ['heir', '传家宝'], ['set', '设置'], ['rec', '成绩']];
+const TABS = [['train', '训练'], ['work', '创意工坊'], ['sens', '灵敏度'], ['aim', '辅助瞄准'], ['pad', '手柄'], ['heir', '传家宝'], ['hand', '手套'], ['set', '设置'], ['rec', '成绩']];
 const bug = (o, k) => ({ get: () => o()[k], set: v => { o()[k] = v; App.changed(); } });
 const MIXED = '中途改过';                                                    // 一局里换过灵敏度，不参与对比
 const deg = v => $t`${Math.round(v * 10) / 10}°/秒`;
@@ -146,17 +146,33 @@ const Pages = {
     b.append(el('div', 'rows', sw, rows(true)), el('p', 'sm in', $t('Apex 里键鼠没有辅助瞄准，这是给练习用的。开着打的成绩单独一组，不和没开的混在一起比。')));
     both.append(el('h2', '', $t('两边共用')), el('div', 'rows', UI.toggle($t('显示作用范围'), { ...bug(() => S, 'showAA'), d: $t('在目标周围画出辅瞄生效的框。范围大小是近似值。') })), el('h3', '', $t('后坐力')), el('div', 'rows', Pages.smooth())); p.append(a, b, both);
   },
+  // 选颜色的一行：一排色块，最后一块能选任意颜色
+  tint(n, k, get, set) {
+    const r = UI.pick(n, { k, opts: TINTS.map(v => ({ v, n: '', c: v })), get, set, d: $t('左右换颜色。用鼠标可以点最后的方块，选任意颜色。') }), q = el('input', 'own'); r.classList.add('tints'); q.type = 'color'; q.tabIndex = -1; q.setAttribute('aria-label', $t`${n}：任意颜色`);
+    q.addEventListener('input', () => set(q.value)); q.addEventListener('click', () => { App.fsKeep = performance.now(); }); r.append(q); [...r.querySelectorAll('.sg button')].forEach((b, j) => { b.setAttribute('aria-label', TINTS[j]); }); return UI.bind(r, () => { q.value = get(); q.classList.toggle('on', !TINTS.includes(get())); });
+  },
+  // ── 手套：左边选哪一副，中间是说明和自己配的选项，右边戴在手上看 ──
+  hand(p) {
+    const S = App.S, list = el('div', 'list'), opts = el('div', 'opts'), show = el('aside', 'show', el('div', 'wpn hk', el('p', '', $t('拿枪、拿传家宝都会戴着。只有机器人的拳击手套不戴，那是机械手。')))), chips = c => el('span', 'chips', c.map(v => Object.assign(el('i', 'sw'), { style: 'background:' + v }))); p.className = 'page train heir'; p.append(list, opts, show);
+    // 画一副要一点时间，停下来再换，连着往下翻的时候不卡
+    let wait = 0; const fresh = () => { App.changed(); UI.sync(); clearTimeout(wait); wait = setTimeout(() => App.arm(), 80); }, three = g => (g.c ? [g.c[0], g.tip || g.c[6], g.c[5]] : S.own.slice(1));
+    const fill = () => {
+      const g = GID[S.glove], put = i => v => { S.own[i] = v; fresh(); const n = list.querySelector('.on .chips'); if (n) n.replaceWith(chips(S.own.slice(1))); }, R = g.c ? [el('div', 'pre', UI.btn($t('照这副改颜色'), () => { S.own = ownOf(g); UI.focus(list.querySelector('[data-k="g:own"]')); }, 'sm', { k: 'mine' }))]
+        : [el('div', 'rows', UI.pick($t('花纹'), { k: 'cloth', cycle: true, opts: CLOTHS.map(([v, n]) => ({ v, n: $t(n) })), get: () => S.own[0], set: put(0) }), [$t('中间和手心'), $t('侧面和指尖'), $t('胶条和包边')].map((n, i) => Pages.tint(n, 'part' + i, () => S.own[i + 1], put(i + 1)))), el('div', 'pre', UI.btn($t('恢复默认颜色'), () => { S.own = [...OWN]; put(0)(OWN[0]); }, 'sm', { k: 'own0' }))];
+      const go = UI.btn($t('去靶场试试'), () => { App.T.id = 'range'; App.T.map = ''; App.changed(); App.play('hand'); }, 'pri', { id: 'go', k: 'go' }); opts.replaceChildren(el('div', 'hd', el('h2', '', $t(g.n)), el('p', '', $t(g.d))), el('div', 'fillh', R), el('div', 'go', go)); fresh(); App.layout();
+    };
+    for (const g of GLOVES) { const b = el('button', 'f it gl' + (S.glove === g.id ? ' on' : ''), chips(three(g)), el('b', '', $t(g.n))); b.type = 'button'; b.dataset.k = 'g:' + g.id; if (S.glove === g.id) b.dataset.first = ''; b.addEventListener('focus', () => { if (S.glove === g.id) return; for (const x of list.querySelectorAll('.on')) { x.classList.remove('on'); delete x.dataset.first; } b.classList.add('on'); b.dataset.first = ''; S.glove = g.id; if (!g.c) b.querySelector('.chips').replaceWith(chips(three(g))); fill(); }); list.append(b); }
+    fill(); App.showGun('hand');
+  },
   // ── 传家宝：左边选哪一把，中间换颜色，右边是实物 ──
   heir(p) {
-    const S = App.S, I = App.input, list = el('div', 'list'), opts = el('div', 'opts'), show = el('aside', 'show'), chip = c => Object.assign(el('i', 'sw'), { style: 'background:' + c }); keys = el('div', 'wpn hk'); p.className = 'page train heir'; show.append(keys); p.append(list, opts, show);
+    const S = App.S, I = App.input, list = el('div', 'list'), opts = el('div', 'opts'), show = el('aside', 'show'), chip = c => Object.assign(el('i', 'sw'), { style: 'background:' + c }), keys = el('div', 'wpn hk'); p.className = 'page train heir'; show.append(keys); p.append(list, opts, show);
     const w = t => el('kbd', '', t), fresh = () => { App.changed(); App.arm(); UI.sync(); };
     const fill = () => {
       const h = HID[S.heir], c = () => S.skin[h.id], R = [];
       if (h.c) {
         R.push(el('h3', '', $t('现成配色')), el('div', 'pre skins', SKINS.map((k, i) => { const b = UI.btn([el('span', 'chips', k.c.map(chip)), $t(k.n)], () => { S.skin[h.id] = [...k.c]; fresh(); }, 'sm', { k: 'skin:' + i }); return UI.bind(b, () => { const on = String(c()) === String(k.c); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); })), el('h3', '', $t('自己调颜色')));
-        R.push(el('div', 'rows', h.part.map((n, i) => {
-          const r = UI.pick($t(n), { k: 'tint' + i, opts: TINTS.map(v => ({ v, n: '', c: v })), get: () => c()[i], set: v => { c()[i] = v; fresh(); }, d: $t('左右换颜色。用鼠标可以点最后的方块，选任意颜色。') }), q = el('input', 'own'); r.classList.add('tints'); q.type = 'color'; q.tabIndex = -1; q.setAttribute('aria-label', $t`${$t(n)}：任意颜色`);
-          q.addEventListener('input', () => { c()[i] = q.value; fresh(); }); q.addEventListener('click', () => { App.fsKeep = performance.now(); }); r.append(q); [...r.querySelectorAll('.sg button')].forEach((b, j) => { b.setAttribute('aria-label', TINTS[j]); }); return UI.bind(r, () => { q.value = c()[i]; q.classList.toggle('on', !TINTS.includes(c()[i])); }); })));
+        R.push(el('div', 'rows', h.part.map((n, i) => Pages.tint($t(n), 'tint' + i, () => c()[i], v => { c()[i] = v; fresh(); }))));
         R.push(el('div', 'pre', UI.btn($t('恢复默认颜色'), () => { S.skin[h.id] = [...h.c]; fresh(); }, 'sm', { k: 'skin0' })));
       }
       const go = UI.btn($t('去靶场试试'), () => { App.T.id = 'range'; App.T.map = ''; App.changed(); App.play('heir'); }, 'pri', { id: 'go', k: 'go' }), g = id => UI.glyph(I.btnOf(id));
