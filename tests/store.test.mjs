@@ -23,8 +23,12 @@ test('按键对调：默认都关；每种手柄各存各的，坏数据不要',
 });
 test('换弹速度：只存改过的，坏数据不要；键鼠开了辅瞄的成绩另算一组', () => {
   const t = X.cleanT({ rel: { r301: 1.5, r99: 1, wingman: 99, zzz: 2, mastiff: 'x' } }); assert.deepEqual(t.rel, { r301: 1.5, wingman: 5 }); assert.deepEqual([X.relOf(t, 'r301'), X.relOf(t, 'r99'), X.relOf({}, 'r99')], [1.5, 1, 1]); assert.deepEqual([X.cleanT({ rel: 5 }).rel, X.cleanT({}).rel, X.cleanT({ fly: 9 }).fly], [{}, {}, 2]);
-  assert.deepEqual([X.kbKey('a', false, true), X.kbKey('a', true), X.kbKey('a', true, true)], ['a', 'a|kb', 'a|aa|kb']); const s = o => X.kbAid(X.cleanS(o)); assert.deepEqual([s({}), s({ kaa: true }), s({ kaa: true, kaaPreset: 5 }), s({ kaa: true, kaaPreset: 4, kaaCustom: 0 }), s({ kaaPreset: 1 })], [false, true, false, false, false]);
+  assert.deepEqual([X.kbKey('a', false, true), X.kbKey('a', true), X.kbKey('a', true, true)], ['a', 'a|kb', 'a|aa|kb']); const s = o => X.kbAid(X.cleanS(o)); assert.deepEqual([s({}), s({ kaa: true }), s({ kaa: true, kaaPreset: 5 }), s({ kaa: true, kaaPreset: 4, kaaCustom: 0, kaaSlow: 0 }), s({ kaaPreset: 1 })], [false, true, false, false, false]); assert.ok(s({ kaa: true, kaaPreset: 4, kaaCustom: 0 }), '只有减速也算开着');
   const st = new X.Store(); st.join([{ t: 1, k: 'q|aa|kb', v: 3, m: 'kill', p: 0, s: '鼠标 1.5 开镜 1.0', c: 'x' }]); assert.equal(st.hist.find(r => r.v === 3).k, 'q|aa|kb', '不会再加一遍后缀');
+});
+test('辅助瞄准：以前的减速开关变成百分比；坏数据夹住；从 profile.cfg 读腰射和开镜两个开关', () => {
+  const f = o => { const s = X.cleanS(o); return [s.aaSlow, s.kaaSlow, s.aaWhen, s.aaMin, s.aaPreset]; }; assert.deepEqual(f({}), [35, 35, 0, 10, 0]); assert.deepEqual(f({ aaSlow: true, kaaSlow: false }), [35, 0, 0, 10, 0]); assert.deepEqual(f({ aaSlow: false }), [0, 35, 0, 10, 0]); assert.deepEqual(f({ aaSlow: 999, kaaSlow: -4, aaWhen: 7, aaMin: 90, aaPreset: 6 }), [80, 0, 2, 30, 6]); assert.deepEqual(f({ aaSlow: 0 })[0], 0);
+  const c = (hip, ads) => { const r = X.parseCfg(`gamepad_aim_speed "3"\ngamepad_aim_assist_hip_low_power_scopes "${hip}"\ngamepad_aim_assist_ads_low_power_scopes "${ads}"`, X.cleanS()); return [r.S.aaPreset, r.S.aaWhen, r.got.find(g => g[0] === '目标补偿')?.[1]]; }; assert.deepEqual([c(1, 1), c(0, 1), c(1, 0), c(0, 0)], [[0, 0, '开镜和腰射'], [0, 1, '只在开镜时'], [0, 2, '只在腰射时'], [5, 0, '关闭']]); assert.equal(X.parseCfg('gamepad_aim_speed "3"', X.cleanS()).got.some(g => g[0] === '目标补偿'), false, '老版本的文件没有这两行');
 });
 test('浏览器认不出的手柄：按最常见的顺序对应到 Xbox 布局', () => {
   const g = (n, ax) => ({ buttons: Array(n).fill({}), axes: Array(ax).fill(0) }), b = (c, ...k) => k.map(i => c[i]?.b), a = c => [0, 1, 2, 3].map(i => c['a' + i].a);

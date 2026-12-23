@@ -19,6 +19,7 @@ const SHAPES = [{ id: 'man', n: '人形' }, { id: 'ball', n: '球' }, { id: 'hea
 const SCORES = [
   { id: 'dmg', n: '总伤害', u: '伤害' }, { id: 'kill', n: '击倒数', u: '击倒' }, { id: 'hit', n: '命中数', u: '命中' }, { id: 'head', n: '爆头数', u: '爆头' },
   { id: 'track', n: '准星停留率', u: '停留率', pct: true }, { id: 'acc', n: '命中率', u: '命中率', pct: true }, { id: 'time', n: '完成用时', u: '用时', low: true },
+  { id: 'mb', n: 'MB 次数', u: '次 MB' }, { id: 'wb', n: '蹬墙跳次数', u: '次蹬墙' },
   { id: 'beat', n: '节奏准确率', u: '节奏', pct: true, own: true },                     // 只有自带的“横移压枪”用，编辑器里不列
 ];
 const SCORE = Object.fromEntries(SCORES.map(s => [s.id, s]));
@@ -82,14 +83,18 @@ const DIFF = [
 const LANES = [5, 10, 20, 30, 50, 75, 100];
 const ai = d => { const { speed, a, b, crouch, jump, slide } = DIFF[d]; return { speed, a, b, crouch, jump, slide }; };
 const FLY = ['大招', '喷气背包', '两种都有'];
+// “MB 身法”的箱子高度（米）。箱子隔 16 米：弹出去飞 10 到 12 米，落地滑一小段，站稳了正好跳下一个
+const HIGH = [{ n: '矮', h: [1.1] }, { n: '中等', h: [1.7] }, { n: '高', h: [2.6] }, { n: '混着来', h: [1.1, 1.7, 1.1, 2.6, 1.7] }];
 // 自带项目。make(T) 把训练设置变成一份项目数据；dist = [最近, 最远, 默认]
 const BUILTIN = [
   { id: 'range', n: '自由靶场', d: '5 到 100 米都有靶子，不计时。试枪、调灵敏度就用这里。', opts: ['move'], make: T => ({ time: 0, score: 'dmg', groups: [...LANES.map((m, i) => ({ ...GROUP0, ai: 'still', shield: i % 4 + 1, wait: 1.5, pts: [[(i % 2 ? 1 : -1) * (1 + m * .11), m]] })), ...(T.rangeMove ? [{ ...GROUP0, n: 4, ai: 'patrol', span: 7, wait: 1.5, pts: [[-6, 14], [7, 24], [-9, 40], [10, 62]] }] : [])], boxes: [[-9, 8, 2, 2, 1.1], [9, 8, 2, 2, 1.1], [-13, 20, 4, 1.4, 1.7], [13, 20, 4, 1.4, 1.7]] }) },
   { id: 'track', n: '近战跟枪', d: '贴身来回变向的靶子，一直咬住它。打空血立刻补满，跟枪不中断。', dist: [4, 15, 8], opts: ['diff', 'shield', 'dur'], make: T => ({ time: T.dur, score: 'dmg', groups: [{ ...GROUP0, ...ai(T.diff), near: T.d, far: T.d, endless: true, shield: T.shield }] }) },
-  { id: 'duel', n: '1v1 对枪', d: '对手会横移、下蹲、起跳，也会还击。看谁先打空谁。', dist: [5, 40, 14], opts: ['diff', 'shield', 'dur', 'fire'], make: T => ({ time: T.dur, score: 'kill', groups: [{ ...GROUP0, ...ai(T.diff), near: T.d, far: T.d, arc: 25, shield: T.shield, wait: 1.1, fire: T.fireback ? DIFF[T.diff].fire : 0 }] }) },
+  { id: 'duel', n: '1v1 对枪', d: '对手会横移、下蹲、起跳，也会还击。看谁先打空谁。', dist: [5, 40, 14], opts: ['diff', 'shield', 'dur', 'fire', 'box'], make: T => ({ time: T.dur, score: 'kill', groups: [{ ...GROUP0, ...ai(T.diff), near: T.d, far: T.d, arc: 25, shield: T.shield, wait: 1.1, fire: T.fireback ? DIFF[T.diff].fire : 0 }], boxes: T.box ? [[-3, T.d * .4, 2.6, 1.2, 1.1], [3.6, T.d * .5, 2.6, 1.2, 1.7], [-8, T.d * .75, 3, 1.2, 1.7], [9, T.d * .8, 3, 1.2, 1.1], [0, T.d + 6, 4, 1.4, 1.1], [-7, -3, 3, 1.2, 1.1], [7, -4, 3, 1.2, 1.7]] : [] }) },
   { id: 'swap', n: '多目标转火', d: '五个靶子散在前方，打倒一个马上转下一个。', dist: [5, 25, 10], opts: ['diff', 'shield', 'dur'], make: T => ({ time: T.dur, score: 'kill', groups: [{ ...GROUP0, ...ai(T.diff), speed: DIFF[T.diff].speed * .55, n: 5, arc: 50, near: T.d * .75, far: T.d * 1.25, shield: T.shield }] }) },
   { id: 'recoil', n: '压枪训练', d: '固定靶，屏幕上给出压枪方向。每打完一梭子显示命中率和弹着点。', dist: [10, 100, 30], opts: ['guide'], make: T => ({ time: 0, score: 'acc', groups: [{ ...GROUP0, ai: 'still', near: T.d, far: T.d, endless: true, shield: T.shield }], boxes: [[0, T.d + 1.3, 20, .5, 8]] }) },
   { id: 'sway', n: '横移压枪', d: '开枪时跟着弹道左右走，左右后坐力会被抵消一大半。跟着箭头和提示音换方向，视角反着转，跟住靶子。', dist: [10, 100, 25], opts: ['cue'], mag: true, guns: w => !!RHYTHM[w.id], make: T => ({ time: 0, score: 'beat', groups: [{ ...GROUP0, ai: 'still', near: T.d, far: T.d, endless: true, shield: T.shield }], boxes: [[0, T.d + 1.3, 30, .5, 8]] }) },
+  { id: 'mb', n: 'MB 身法', d: '按住前冲向箱子，跳起来就会翻上去。两边的括号碰到圆圈时，再按一次跳跃键，整个人就弹出去。旁边有靶子，可以边飞边打。', opts: ['high', 'mbk', 'dur'], make: T => ({ time: T.dur, score: 'mb', groups: [{ ...GROUP0, n: 4, ai: 'patrol', span: 5, endless: true, shield: 3, pts: [[-9, 15], [9, 31], [-9, 47], [9, 63]] }], boxes: [0, 1, 2, 3, 4].map(i => { const L = (HIGH[T.high] || HIGH[3]).h; return [0, 7 + i * 16, 8, 1.6, L[i % L.length]]; }) }) },
+  { id: 'wall', n: '蹬墙跳', d: '冲向墙，在橙线滑铲、绿线起跳，松开前推，碰到墙的那一下再按跳跃键，整个人就往后上方弹出去。平视时准星落在墙上的绿带里，高度就正好。前后各有一面墙，可以来回蹬。', opts: ['mbui', 'dur'], make: T => ({ time: T.dur, score: 'wb', groups: [{ ...GROUP0, n: 4, ai: 'patrol', span: 5, endless: true, shield: 3, pts: [[-11, 15], [11, 15], [-10, -13], [10, -13]] }], boxes: [[0, 12, 9, 1, 6], [0, -12, 9, 1, 6]] }) },
   { id: 'smooth', n: '平滑跟踪', d: '匀速飘动的球，不会急停急转。练手稳，看准星停在目标上的时间。', dist: [5, 40, 12], opts: ['diff', 'dur'], make: T => ({ time: T.dur, score: 'track', groups: [{ ...GROUP0, shape: 'ball', size: 1.2, ai: 'smooth', arc: 26, speed: [.7, 1, 1.35, 1.7][T.diff], near: T.d, far: T.d, h: 1.7, hv: .9, endless: true }] }) },
   { id: 'air', n: '空中目标', d: '靶子从一侧弹起、划过空中。练上下左右一起跟。', dist: [8, 40, 18], opts: ['diff', 'shield', 'dur'], make: T => ({ time: T.dur, score: 'dmg', groups: [{ ...GROUP0, n: 2, ai: 'air', arc: 30, speed: [.75, 1, 1.15, 1.3][T.diff], near: T.d * .8, far: T.d * 1.2, shield: T.shield }] }) },
   { id: 'valk', n: '瓦基起飞空摘', d: '瓦尔基里开大招往天上冲，趁她没飞走打下来。她越飞越快，子弹要往上多给一点提前量。', dist: [10, 80, 35], opts: ['diff', 'shield', 'dur', 'fly'], make: T => { const k = T.diff, g = { ...GROUP0, arc: 30, near: T.d * .85, far: T.d * 1.15, shield: T.shield, wait: .8, n: T.fly === 2 ? 1 : [1, 1, 2, 2][k] }; return { time: T.dur, score: 'kill', groups: [T.fly !== 1 && { ...g, ai: 'valk', speed: [.8, 1, 1, 1.5][k], a: [1, .6, .4, .3][k], b: [1.4, 1, .9, .7][k] }, T.fly !== 0 && { ...g, ai: 'jets', speed: [.7, 1, 1, 1.1][k], a: [.9, .6, .35, .2][k], b: [1.6, 1.2, .9, .7][k] }].filter(Boolean) }; } },

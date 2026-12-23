@@ -17,14 +17,17 @@
 - 支持 41bug、42bug、43bug。倍率每格 0.1，每个倍镜可以分开调，对局中按十字键左右也能调。
 - 所有手柄都默认用 Xbox 布局。浏览器认不出的手柄也会自动对应，对不上再校准。
 - 键盘鼠标也能玩：灵敏度填和游戏里一样的数字，每个倍镜可以分开调，还能从 CS2、无畏契约等游戏换算。
-- 辅助瞄准单独一页，手柄一块，键盘鼠标一块。键鼠也能打开和手柄一样的辅助瞄准，强度可以自己调。
-- 移动按游戏的参数做：起步、急停、滑铲跳、连跳。键鼠能做 TS（空中转弯）。
+- 辅助瞄准单独一页，手柄一块，键盘鼠标一块。跟随的强度按官方公布的下调比例和游戏文件里的数字做，减速另外调。键鼠也能打开和手柄一样的辅助瞄准。
+- 移动按游戏的参数做：起步、急停、滑铲跳、连跳、爬墙、翻越。键鼠能做 TS（空中转弯）。
+- MB（攀爬加速）：翻箱子、翻墙快翻完时再按一下，整个人弹出去。时机、速度和轨迹是照 120 帧的游戏录像一帧一帧量的，有专门的训练。
+- 蹬墙跳：冲到墙上再按一下跳，整个人往后上方弹出去。照八次蹬墙的录像量的，弹起的速度误差在 2% 以内，也有专门的训练。
+- 1v1 有受击反馈：从哪边打来的、打在护甲上还是身上、护甲碎了没有，看屏幕边缘、听声音、感觉手柄震动都能知道。
 - 能全屏，帧率跟着显示器走：144 赫兹的屏幕就是 144 帧，240 赫兹就是 240 帧。
 - 视野 70 到 120，画面比例可以选 16:9、16:10、4:3，拉伸铺满或留黑边。
 - 横移压枪：开枪时跟着弹道左右走，屏幕和声音提示什么时候换边，打完告诉你节奏跟对了多少、换边早了还是晚了。
 - 空摘：瓦尔基里开大招起飞、敌人坐跳伞塔上升，趁没飞走打下来。
-- 传家宝：棒球棍、爪子刀、双刀，每一把都能换颜色。
-- 12 个训练项目，19 把枪，每把枪的换弹速度都能自己调，手柄和键鼠的成绩分开记。枪的数值来自 B 站 UP 主“老葛你又在打电动”的 31 赛季数据表。
+- 传家宝：棒球棍、爪子刀、双刀，每一把都能换颜色。跑起来时双刀在手里转一圈、爪子刀翻成反握、棒球棍扛上肩；跳跃、落地、蹬墙时手跟着身体晃，挥砍有光带。
+- 14 个训练项目，19 把枪，每把枪的换弹速度都能自己调，手柄和键鼠的成绩分开记。枪的数值来自 B 站 UP 主“老葛你又在打电动”的 31 赛季数据表。
 - 创意工坊：玩家可以自己做练枪项目，用分享码交换。
 - 界面有简体中文、繁體中文、English、日本語，随时能换。
 
@@ -38,7 +41,7 @@
 
 没有手柄时按键盘或点一下鼠标，就用键鼠玩。“灵敏度”页左边是手柄，右边是键盘鼠标，各调各的。
 
-辅助瞄准：在“辅助瞄准”页里，手柄和键鼠分成两块，强度、减速、旋转跟随各调各的。键鼠默认是关的。Apex 里键鼠没有辅助瞄准，所以开着打的成绩会单独分一组。平滑后坐力也在这一页，两边共用。
+辅助瞄准：在“辅助瞄准”页里，手柄和键鼠分成两块，各调各的。强度是镜头自动跟上目标几成，减速是准星在目标附近时转速慢掉多少，还可以选只在开镜或者只在腰射时有。键鼠默认是关的。Apex 里键鼠没有辅助瞄准，所以开着打的成绩会单独分一组。平滑后坐力也在这一页，两边共用。
 
 Switch 手柄：A、B 和 X、Y 的位置与 Xbox 相反。想让印着 A 的键就是 A，在“手柄”页打开“A、B 对调”和“X、Y 对调”，菜单里的确定键也会跟着换。两个开关分开，每种手柄各记各的。
 
@@ -54,6 +57,24 @@ TS（空中转弯，只有键鼠能做）：
 2. 松开 W，按住 D（往右转）或者 A（往左转）。
 3. 滑出大约四分之一秒后按空格。跳早了，滑铲加的速度会被收回去。
 4. 一跳起来就往上滚滚轮，同时把视角往同一边转。
+
+MB（攀爬加速，手柄和键鼠都能做）：
+
+1. 按住前冲向箱子或矮墙，跳起来，会自己翻上去。
+2. 看屏幕正中的圆圈，两边的括号碰到圆圈时，再按一次跳跃键。
+3. 翻完的那一刻会弹出去，往哪边推就往哪边飞。落地会自动滑一小段，接着跳可以翻下一个箱子。
+
+按早了只会普通地跳一下。先玩“MB 身法”这个训练，打完会告诉你按早了几次、晚了几次。用哪个键触发、要不要显示圆圈，在“设置 → 攀爬加速（MB）和蹬墙跳”里改，和游戏里的“攀爬加速激活”是同一项。1v1 打开“场地放箱子”，对枪时也能用。
+
+蹬墙跳（手柄和键鼠都能做）：
+
+1. 朝着墙冲刺，离墙 7 米左右按下蹲滑铲，滑到 3.5 米左右按跳跃。滑得太短就跳，滑铲加的速度会被收回去，飞不到墙上。
+2. 起跳以后松开前推，人会自己飞到墙上。
+3. 碰到墙的那一下再按一次跳跃，就往后上方弹出去。
+
+先玩“蹬墙跳”这个训练：地上画了线，橙线滑铲，绿线起跳。屏幕正中的括号是离墙还有多远，碰到圆圈就是碰到墙；圆圈是绿的说明高度正好，橙的说明太高或太低。墙上有一条绿带，平视时准星落在里面，高度也是正好。打完会告诉你按早了几次、太高太低几次、有没有忘了松开前推。其他地方够高的墙也能蹬，只是没有提示。
+
+受击反馈：对手会还击的项目里都有。屏幕边缘的效果和画面晃动可以在“设置 → 被打中时”里调弱或关掉。被打中时准星不会动，和现在的游戏一样。
 
 滚轮默认往上是“前进”，往下是“跳跃”，在“设置 → 键盘鼠标”里能改，也能从游戏的 `settings.cfg` 导入。Mac 上如果滚轮上下反了，在同一个地方点一下“Mac 的自然滚动”。
 
@@ -109,7 +130,7 @@ npm test
 | `src/lang.js` | 四种语言的文字，按浏览器选语言 |
 | `src/data.js` | 灵敏度表、武器、瞄具、护甲、后坐力数值 |
 | `src/spec.js` | 练枪项目的格式、检查和分享码 |
-| `src/move.js` | 玩家的移动：走跑、急停、滑铲、跳跃、空中转弯 |
+| `src/move.js` | 玩家的移动：走跑、急停、滑铲、跳跃、空中转弯、爬墙、蹬墙跳、翻越、MB |
 | `src/sim.js` | 视角、目标补偿、后坐力、射击、靶子的行为 |
 | `src/beat.js` | 横移压枪：该往哪边走，跟得准不准 |
 | `src/pace.js` | 量显示器的刷新率、数帧数、帧率不够时降清晰度 |
@@ -165,7 +186,7 @@ Chrome 和 Edge 能读到鼠标的原始数据，不受系统的“鼠标加速�
 | 起步 | 0.16 秒到走路的速度，1.03 秒到冲刺的全速 |
 | 急停 | 冲刺中松手，0.21 秒停住。横移时反着按，0.07 秒停下，再过 0.16 秒到反方向的全速 |
 | 滑铲 | 比 200 快才滑得起来，加 150，最多加到 400。2 秒内再滑没有加速。一次大约 1.45 秒 |
-| 滑铲跳 | 滑满 0.24 秒再跳，速度是 350。跳早了，滑铲加的速度会被收回去 |
+| 滑铲跳 | 滑满 0.24 秒再跳，速度是 350，收着枪也一样。跳早了，滑铲加的速度会被收回去 |
 | 跳 | 高 56。连着跳，第二下只有三成高度，落地 0.75 秒后恢复 |
 | 连跳 | 落地 0.1 秒内又跳，比冲刺快的部分最多扣 100 |
 | 空中 | 没有摩擦，只能往一个方向补到 60 |
@@ -174,6 +195,70 @@ Chrome 和 Edge 能读到鼠标的原始数据，不受系统的“鼠标加速�
 | 摇杆 | 速度 = 全速 × (2 − 推杆量) × 推杆量。冲刺推到八成就是全速 |
 
 落地之前按的跳不算，松开下蹲以后要 0.2 秒站直了才能跳，这两点也和游戏一样。手柄做不了 TS。
+
+### 爬墙、翻越和 MB
+
+这些数值是从 [Apex Movement Wiki 的演示录像](https://apexmovement.tech/wiki/tech/General%20Tech%3EMantle%20Tech%3EMantle%20boost%3EMantle%20boost%20entry)里量的。录像是 120 帧，左上角有坐标和速度，一帧一帧读出来，再和模拟的结果对比。
+
+| 动作 | 录像 | 这里 |
+| --- | --- | --- |
+| 翻 94 高的箱子用多久 | 0.558 秒 | 0.562 秒 |
+| 翻高墙的最后一段用多久 | 0.692 秒 | 0.700 秒 |
+| MB 弹出去的速度（收着枪） | 水平 449，向上 288 | 水平 449，向上 288 |
+| MB 最高再升多少 | 55 | 55 |
+| 按早了（收着枪） | 水平 299，向上约 286 | 水平 299，向上 290 |
+| 跳起来多久抓住墙 | 0.25 秒 | 0.246 秒 |
+| 爬到 78、98、115、133 高时的速度 | 185、151、121、89 | 181、147、116、86 |
+
+规则：
+
+- MB 要在翻完前的最后 0.15 秒里按，早按晚按都是翻完那一刻弹出去。水平速度是冲刺速度加 150，方向跟着摇杆，最多往回偏 45°，不推就朝着翻的方向。
+- 按早了，这一次就不能再按了，翻完只是普通的一跳。
+- MB 没有冷却。弹出去以后键盘不能马上做 TS，落地不按下蹲也会滑，低于 350 才站得起来，马上再跳没有力气。
+- 翻的时候不能开镜。从脚下到顶上不超过 97 高的，手里还拿着枪，可以腰射。
+- 推着方向、视线和墙面斜得不超过 50° 才会翻。刚搭上手就松开方向，会挂在边上，挂着以后就不能 MB 了。往回拉或者按下蹲会掉下来。
+- 上升的速度降到 100 以下才抓得住墙。往上爬从每秒 200 慢慢降到 50，收着枪再乘 1.15，最高能翻上大约 6 米。不往上爬，贴 1 秒就掉下来。
+- 不推方向也能贴上墙：往上的劲很快没了，然后慢慢往下滑。
+
+### 蹬墙跳
+
+从 [Apex Movement Wiki 的蹬墙跳录像](https://apexmovement.tech/wiki/tech/General%20Tech%3EWall%20Tech%3EWallbounce%3EWallbounce%20article)里量了八次，和上面是同一种方法。高度是脚离起跳的地面多高，速度往上是正的。
+
+| 哪一次 | 蹬的高度 | 蹬之前 | 录像里蹬完 | 这里 |
+| --- | --- | --- | --- | --- |
+| 站着起跳 | 28 | −198 | 277 | 276 |
+| 滑铲起跳 | 37 | −54 | 329 | 329 |
+| 刚蹲下就起跳 | 39 | −35 | 320 | 319 |
+| 连着跳两下 | 21 | 64 | 401 | 402 |
+| 空中转向以后 | 32 | −80 | 355 | 355 |
+| 一直推着前 | 40 | 20 | 317 | 316 |
+| 一直推着前，斜着来 | 27 | −132 | 343 | 344 |
+| 位置太低 | 18 | −144 | 157 | 157 |
+
+规则：
+
+- 脚离地 19 到 47 时弹得最好。30.5 以下，最高点总是 128.5 左右（3.2 米）；再往上，蹬的位置每高 1，最高点就低 2.4。
+- 蹬之前掉得越快，弹得越低，扣掉的和下落速度的平方成正比。
+- 低于 19 只能再升 28；高于 47 只往外弹，不往上。
+- 往外的速度是 258，低于 19 时是 188。一直推着前就只有 57，所以要先松开。沿着墙的速度会保留，往旁边推再加 75。
+- 蹬完镜头会往下点 4.5°、侧倾 4.2°，0.38 秒回正，准星跟着一起动。这也是录像里量的。
+
+用录像里的位置和速度重新跳一遍：滑铲起跳 0.433 秒碰到墙（录像 0.446 秒），最高 109（录像 110）；站着起跳 0.650 秒碰到墙（录像 0.654 秒），最高 79（录像 80）。
+
+## 辅助瞄准怎么算
+
+| 内容 | 这里 | 依据 |
+| --- | --- | --- |
+| 跟随强度 | 主机 0.60，以前的 PC 0.40 | 第 3 赛季的游戏文件（`aimassist_magnet`、`aimassist_magnet_pc`） |
+| 第 22 赛季以后 | PC 手柄 0.30，主机进 PC 房 0.49，主机 120 帧进 PC 房 0.47 | 官方公布的下调比例：25%、18%、22% |
+| 开镜时把准星拉过去 | 没有 | 同一份游戏文件：`aimassist_adspull_disabled 1` |
+| 哪些瞄具有 | 1 倍到 2–4 倍都有 | 武器文件里只有 6 倍以上的狙击镜关掉了它，这里没有那些瞄具 |
+| 减速 | 最多慢 35%，各平台一样 | 官方下调不影响减速，是玩家的结论；35% 来自同一个引擎的 Titanfall 2 |
+| 推满摇杆的额外转速 | 压在目标上时停掉，移开以后从头加起 | 同上 |
+| 只在腰射或开镜时有 | 可以选 | 现在的游戏配置文件里有这几个开关，能从 `profile.cfg` 导入 |
+| 推多少才触发 | 两个摇杆都没推过 10% 就没有 | 官方说 2026 年 7 月 10 日的更新让辅助有细微变化，远距离更明显；玩家测出推得太轻不触发。10% 是估计的 |
+
+跟随不会把准星拉向目标，只按强度跟上目标和你之间的相对移动。例如目标往右动了 10°，强度 0.3 时镜头自动转 3°。
 
 ## 横移压枪怎么练
 
@@ -233,13 +318,16 @@ Chrome 和 Edge 能读到鼠标的原始数据，不受系统的“鼠标加速�
 ## 近似的部分
 
 - 精细、高速两条曲线，大死角，以及扳机死区的中等到最高三档。
-- 目标补偿的作用范围和边缘衰减，游戏没有公开。
+- 目标补偿的作用范围和边缘衰减，游戏没有公开。减速的 35%、额外转速会停，来自 Titanfall 2 的反汇编分析，没有在 Apex 里验证过。Titanfall 2 里抬头超过 50°、低头超过 65° 没有辅助，Apex 有没有同样的限制没有查到，这里没有做。
 - 2 倍以上瞄具的转速缩放。
 - 后坐力的力度来自较早赛季的公开脚本。左右方向按 31 赛季的横移节奏核对过，哈沃克、转换者、赫姆洛克和喷火有几段按它改过。复仇女神和 RE-45 没有公开的图案，方向按节奏来，力度是估计的。
 - RE-45 的射速按数据表里的击倒用时算。同一张表另写着每分钟 643 发，那样会慢一点。
 - C.A.R. 的腰射扩散。2026 年 12 月 9 日的更新调弱了，官方没有给数值，这里还是更新前的。
 - 30-30 固定按满伤害算。
-- TS 的时间，2019 年的参数是 0.5 秒，现在的资料写 0.4 秒，这里用 0.4 秒。没有做攀爬、翻越、蹬墙跳，玩家自己也不能坐滑索。
+- TS 的时间，2019 年的参数是 0.5 秒，现在的资料写 0.4 秒，这里用 0.4 秒。玩家自己不能坐滑索。
+- 拿着枪做 MB 的速度。录像里手上拿的都是传家宝，拿枪的按冲刺速度加 150 推算，是 410。
+- 翻越时多长时间用哪种动作，规则参考了 Titanfall 2 的引擎分析，时间用 Apex 的参数，和录像差不到 0.03 秒。只有箱子能爬、能蹬，场地四周的岩壁不行。SG（superglide）没有做。
+- 被打中时屏幕边缘的光、碎片、心跳和声音是自己做的，和游戏里的不一样。对手中枪的停顿和倒地也是。
 - 平滑后坐力的强度，按社区实测的大约三分之一（×3），可以改成 ×2、×2.5，或者自己填 1 到 10。这是手柄上的实测，鼠标先用同样的数值。游戏内部怎么算没有公开：这里是反着后坐力转视角时，后坐力变弱，已经跳上去的部分用大约 0.15 秒慢慢收回来。“拉回更快”是以前的做法，后坐力照样跳，视角快几倍把枪口拉回来。
 - 42bug 的 1.8 和 43bug 的 1.0 是按转速折算的起点。
 - 键鼠的辅助瞄准照搬手柄的算法。鼠标停下 0.15 秒、也没按移动键，就算松手。
@@ -273,10 +361,13 @@ Chrome 和 Edge 能读到鼠标的原始数据，不受系统的“鼠标加速�
 - 武器：[老葛你又在打电动的 31 赛季数据表](https://docs.qq.com/sheet/DVHRMRG9Jdm5Udm10?tab=000149)（2026 年 12 月 10 日版，枪的数值以它为准）、[Apex Wiki](https://apexlegends.wiki.gg/wiki/Weapon)、[Cipher 补丁说明](https://www.ea.com/games/apex-legends/news/cipher-patch-notes)、[Marked 补丁说明](https://www.ea.com/games/apex-legends/apex-legends/news/marked-patch-notes)、[28.1 设计说明](https://www.ea.com/games/apex-legends/apex-legends/news/28-1-designers-notes)、[Showdown 补丁说明](https://www.ea.com/games/apex-legends/news/showdown-patch-notes)、[Shockwave 补丁说明](https://www.ea.com/games/apex-legends/apex-legends/news/shockwave-patch-notes)、[2026 年 12 月 9 日的更新](https://patched.gg/games/apex-legends/apex-legends-latest-update-12092026)
 - 弹道方向和横移节奏：[apexrecoilstrafing.com](https://apexrecoilstrafing.com/)（RaVeN_ShP，31 赛季）、[横移节奏文档](https://docs.google.com/document/d/1olISc98UQ2ucUlvm3pGEt5sqG7Qf4LC7I2HnmTOB7w4/edit)（ahn99）。只用了每把枪换边的时间，代码是自己写的。RE-45 开火前的 0.4 秒预热也来自那里
 - 移动和 TS：[R5 player var list（ilses 整理的游戏参数）](https://docs.google.com/document/d/1EwLZ5gqTQRE_Zjc5CvUCiSZeOSrzESn4HIwZoZzY0bM/edit)、apexmovement.tech 的[速度汇总](https://apexmovement.tech/wiki/articles/Wiki%20help%3EVelocities%20collected%20in%20one%20place)、[时间汇总](https://apexmovement.tech/wiki/articles/Wiki%20help%3ETimings%20collected%20in%20one%20place)、[地面移动](https://apexmovement.tech/wiki/tech/General%20Tech%3EFundamentals%3EGround%3EFundamental%20Ground%20Movement%20article)、[滑铲](https://apexmovement.tech/wiki/tech/General_Tech%3EFundamentals%3ESlide%3EFundamental_Slide_Tech_Article)、[空中](https://apexmovement.tech/wiki/tech/General%20Tech%3EFundamentals%3EAir%3EFundamental%20Air%20Movement%20article)和[空中转向](https://apexmovement.tech/wiki/tech/General%20Tech%3ELurch%20Tech%3EBasic%20Lurch%20Tech%3EBasic%20Lurch%20Tech%20article)、[Apex Wiki 的移动页](https://apexlegends.wiki.gg/wiki/Movement)、[游戏控制台变量](https://github.com/240hz/ApexConfigs/blob/master/cvar.txt)、[Titanfall 2 移动分析](https://github.com/Basilm9/TitanFall2Movment)、[Titanfall 2 角色参数](https://github.com/Syampuuh/Titanfall2)。只参考了数值和规则，代码是自己写的
+- 爬墙、翻越、MB 和蹬墙跳：apexmovement.tech 的 [Wallbounce](https://apexmovement.tech/wiki/tech/General%20Tech%3EWall%20Tech%3EWallbounce%3EWallbounce%20article)、[Mantle boost](https://apexmovement.tech/wiki/tech/General%20Tech%3EMantle%20Tech%3EMantle%20boost%3EMantle%20boost%20entry)（文字和录像，录像作者 Mokeysniper）、[Amped 补丁说明](https://www.ea.com/games/apex-legends/apex-legends/news/amped-patch-notes)、[27 赛季中文介绍](https://news.17173.com/content/11052025/175416591.shtml)、上面的游戏参数和 Titanfall 2 移动分析
+- 被打中时准星不抖：[Shockwave 补丁说明](https://www.ea.com/games/apex-legends/apex-legends/news/shockwave-patch-notes)
 - 起飞和跳伞塔：[Apex Wiki 的瓦尔基里](https://apexlegends.wiki.gg/wiki/Valkyrie)和[跳伞塔](https://apexlegends.wiki.gg/wiki/Jump_Tower)、上面的速度汇总
 - 传家宝和近战：[Grand Slam Bat](https://www.ea.com/games/apex-legends/news/galactic-games-event)、[Raptor's Claw 的配色](https://dexerto.com/apex-legends/apex-legends-adding-new-karambit-knife-heirloom-with-colorful-variations-2969701)、[Death Duet](https://www.ea.com/games/apex-legends/apex-legends/news/supersonic-event)、[默认按键](https://apexlegends.wiki.gg/wiki/Controls)。只参考了是哪几种武器和配色的思路，模型和动作是自己做的
 - Edge 的鼠标手势：[微软问答](https://learn.microsoft.com/en-us/answers/questions/1304696/how-to-turn-off-right-click-drag-on-microsoft-edge)、[按网站关闭](https://www.neowin.net/news/microsoft-edge-will-let-you-disable-mouse-gestures-on-specific-websites/)
-- 目标补偿：[辅助瞄准机制](https://forum.gamer.com.tw/C.php?bsn=36072&snA=15992)
+- 目标补偿：[Shockwave 补丁说明](https://www.ea.com/games/apex-legends/apex-legends/news/shockwave-patch-notes)、[对局参数表](https://github.com/Mauler125/r5sdk/blob/p4sync/src/resource/playlist/playlists_r5_patch.txt)和[武器文件](https://github.com/Mauler125/scripts_r5)（第 3 赛季）、[2026 年 8 月的官方说明](https://apexranked.com/apex-legends-aim-assist-nerf-anti-cheat)（转载）、[辅助瞄准规格汇总](https://apex-workbook.com/assist.html)、[Titanfall 2 的辅助瞄准配置](https://github.com/Syampuuh/Titanfall2/tree/master/cfg/aimassist)和[变量分析](https://github.com/ht1580/titanfall2-aim-assist-scale)、[辅助瞄准机制](https://forum.gamer.com.tw/C.php?bsn=36072&snA=15992)
+- 传家宝的动作节奏：参考了上面两组录像里手和武器怎么动，模型和动作都是自己做的
 - 鼠标：[设置文件里的鼠标项目](https://metabot.gg/en/apex-legends/settings)、[各游戏灵敏度换算](https://www.recharge.com/blog/en-ca//valorant-sensitivity-converter-cs2-apex-ow2-fortnite)、[Apex 换算讨论](https://www.mouse-sensitivity.com/forums/topic/8049-apex-legends-conversion/)、[网页读取鼠标原始数据](https://web.dev/articles/disable-mouse-acceleration)
 - 视野和画面比例：[视野数值的含义](https://note.com/matoapex/n/nda6a2565ea80)、[拉伸和黑边](https://note.com/matoapex/n/ne33599f2c2c7)、[启动项汇总](https://apexmovement.tech/wiki/articles/Setup%20&%20Hardware%3ELaunch%20commands)、[启动项工具](https://megaweed.github.io/APEX-launch-option-tool/)、[拉伸分辨率](https://tier1settings.com/apex-legends-stretched-resolution-guide/)、[视野系数讨论](https://mouse-sensitivity.com/forums/topic/6892-apex-110-fov-multiplier-155-vs-1571429)
 - 全屏时把 Esc 留给页面：[Keyboard Lock](https://developer.chrome.com/blog/keyboard-lock-pointer-lock-permission)

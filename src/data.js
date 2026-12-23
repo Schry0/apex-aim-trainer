@@ -27,16 +27,21 @@ const DZ_MOVE = [{ n: '无', v: .02 }, { n: '小', v: .15 }, { n: '大', v: .30,
 const OUTER_DEFAULT = .02;
 const TRIG = [{ n: '无', v: .01 }, { n: '默认', v: 30 / 255 }, { n: '中等', v: .28, approx: true }, { n: '高', v: .5, approx: true }, { n: '最高', v: .8, approx: true }];
 
-// 目标补偿（辅助瞄准）强度
+// 目标补偿（辅助瞄准）的强度：目标和你有相对移动时，镜头自动跟上几成。0.4 和 0.6 是游戏文件里的数字，后来的是照官方公布的下调比例算的。
+// 减速是另一项，各平台一样。编号存在存档里，新的只能加在最后，显示的顺序看 AA_SHOW
 const AA_PRESETS = [
   { n: 'PC 手柄', v: .30, d: '现行 PC 手柄强度，第 22 赛季起从 0.4 下调到 0.3。' },
   { n: '主机', v: .60, d: '主机大厅强度。' },
-  { n: '主机进 PC 房', v: .49, d: '主机玩家进入跨平台 PC 房时，官方下调 18%。' },
+  { n: '主机进 PC 房', v: .492, d: '主机玩家进入跨平台 PC 房时，官方下调 18%。' },
   { n: '旧版 PC', v: .40, d: '第 22 赛季以前的 PC 手柄强度。' },
   { n: '自定义', v: null, d: '自己拖强度。' },
   { n: '关闭', v: 0, d: '没有任何辅助，练纯手感。' },
+  { n: '主机 120 帧进 PC 房', v: .468, d: '主机开着性能模式（120 帧）进入 PC 房时，官方下调 22%。' },
 ];
+const AA_SHOW = [0, 1, 2, 6, 3, 4, 5], AA_WHEN = ['开镜和腰射', '只在开镜时', '只在腰射时'], aaOpts = full => AA_SHOW.map(i => ({ v: i, n: $t(AA_PRESETS[i].n), ...(full && { d: $t(AA_PRESETS[i].d) }) }));
 const aaValue = (preset, custom) => AA_PRESETS[preset].v ?? custom / 100;
+// 按设置算出现在的辅助瞄准。rot 跟上几成，slow 转速慢掉几成，min 摇杆要推过多少才触发，when 对应 AA_WHEN
+const aidOf = (S, kb) => { const q = kb ? 'kaa' : 'aa', off = S[q + 'Preset'] === 5 || (kb ? !S.kaa : S.sensMode === 'alc' && !S.alc.aa); return { rot: off || !S[q + 'Rot'] ? 0 : aaValue(S[q + 'Preset'], S[q + 'Custom']), slow: off ? 0 : S[q + 'Slow'] / 100, min: kb ? 0 : S.aaMin / 100, when: S[q + 'When'] }; };
 // 起飞的速度（单位/秒）。瓦尔基里的大招：慢升 1.33 秒再冲 5 秒，一共 150 米左右；喷气背包往上 436、横着 409.5，油够喷 6 秒；
 // 跳伞塔的绳子每秒 600，气球大约 150 米高。高度和时间是查到的，中间怎么加速是估计的
 const LIFT = { top: 5900, slow: 160, fast: 1190, up: 436.12, side: 409.5, fuel: 6, rope: 600 };
@@ -56,18 +61,18 @@ const SKINS = [
 ];
 // 单独换一个颜色时可以选的
 const TINTS = ['#f4f2ee', '#c9ced4', '#7d848c', '#33363c', '#17181b', '#8d1f1f', '#ff3b30', '#ff7a2e', '#e0b548', '#ffe14d', '#4dff8a', '#1f7a4a', '#45c8ff', '#2b4f9e', '#8a4dff', '#e87fb4', '#b98650', '#5a3a22'];
-// 近战一下的时间（秒）、伤害、够得着的距离。伤害 30 是公开数据，时间和距离是估计的
-const MEL = { dur: .62, hit: .17, dmg: 30, reach: 105, cone: 34 };
+// 近战一下的时间（秒）、伤害、够得着的距离。伤害 30 是公开数据，时间和距离是估计的。back：拿着枪近战时，从这里开始把枪举回来
+const MEL = { dur: .62, back: .44, hit: .17, dmg: 30, reach: 105, cone: 34 };
 // 换弹速度的倍数，玩家给每把枪单独调的，没调过就是 1
 const REL = { min: .2, max: 5, step: .05 }, relOf = (T, id) => T.rel?.[id] ?? 1;
 
 // 瞄具。fov 是视野 70 时的开镜视野；key 对应每倍镜倍率
 const OPTICS = [
-  { id: 'iron', n: '机瞄', s: '机瞄', fov: null, key: 0, aa: true },
-  { id: 'x1', n: '1倍“经典”', s: '1倍', fov: 60, key: 0, aa: true },
-  { id: 'x2', n: '2倍“格斗家”', s: '2倍', fov: 38.5907, key: 1, aa: true, zi: .02 },
-  { id: 'x3', n: '3倍“游侠”', s: '3倍', fov: 26.2756, key: 2, aa: true, zi: .04 },
-  { id: 'x4', n: '2–4倍可调（4倍）', s: '4倍', fov: 19.8583, key: 3, aa: false, zi: .06 },
+  { id: 'iron', n: '机瞄', s: '机瞄', fov: null, key: 0 },
+  { id: 'x1', n: '1倍“经典”', s: '1倍', fov: 60, key: 0 },
+  { id: 'x2', n: '2倍“格斗家”', s: '2倍', fov: 38.5907, key: 1, zi: .02 },
+  { id: 'x3', n: '3倍“游侠”', s: '3倍', fov: 26.2756, key: 2, zi: .04 },
+  { id: 'x4', n: '2–4倍可调（4倍）', s: '4倍', fov: 19.8583, key: 3, zi: .06 },
 ];
 const ZOOM_KEYS = ['1倍 / 机瞄', '2倍', '3倍', '4倍'];
 
@@ -81,7 +86,21 @@ const MOVE = {
   slideMin: 200, slideAir: 90, slideFall: 200, slideBoost: 150, slideCap: 400, slideCd: 2, slideD: 100, slideDrag: 400, slideKeep: .7, slideA: 50, slideEnd: 125, slideHold: 350,
   slideH: 50, slideV: 350, slideT: .24,                                                 // 滑铲跳：高度、速度、至少滑多久
   tapT0: .2, tapT1: .4, tapA: .7, tapMax: 182, tapTop: 1200,                            // 键盘转向：全力 0.2 秒，0.4 秒结束，每次转七成，一次最多改变 182
-  slowV: 189, slowCd: 3, duck: .4, duckS: .2, stand: .2, step: 22, eye: 60, eyeC: 38, hull: 16, h: 72, hC: 47,
+  slowV: 189, slowCd: 3, duck: .4, duckS: .2, stand: .2, step: 22, eye: 60, eyeC: 36, hull: 16, h: 72, hC: 47, tuck: 10.6,          // tuck：空中蹲着和站着，脚差多高
+};
+
+// 爬墙：上升速度降到 v 以下才抓得住墙；往上爬的速度从 v0 慢慢降到 v1（收起武器再乘 1.15），最多爬 h，离开地面最高爬到 top，爬到头再往上窜 end；不往上爬最多贴 hold 秒；
+// view 是视线和墙面最多斜多少（45.57° 的余弦）。slow 是手松开方向以后，每秒上升减多少、下滑减多少；松手掉下来，能爬的范围往下掉 drop
+// 蹬墙跳看脚比起跳的地面高多少：mini 以下弹不高（up0），green 以内弹得最好，再高就只往外弹。out、out0、keep 是往外的速度：正常、mini、按着前不放。
+// green 里最高点总是 peak；蹬的位置高过 knee 以后，每高 1 就少 lose。蹬以前在往下掉的话，按下落速度的平方乘 fall（mini 是 fall0）扣掉。照 8 次蹬墙的 120 帧录像量的，误差在 1% 以内。
+// run 是“蹬墙跳”训练地上画的两条线：离墙多远按下蹲、多远起跳。录像里是 288 和 157，起跳线画近一点更容易成，弹得几乎一样高
+const CLIMB = { v: 100, v0: 200, v1: 50, acc: 500, side: 100, h: 100, top: 147, end: 28, hold: 1, view: .7, slow: [450, 50], drop: 128, mini: 19, green: 47, out: 258, out0: 188, keep: 57, up0: 28.21, peak: 128.5, knee: 30.5, lose: 2.4, fall: 1.9, fall0: .85, run: [280, 138] };
+const wallUp = (z, v, mini) => { const C = CLIMB, h = mini ? C.up0 : C.peak - z - C.lose * Math.max(0, z - C.knee); return Math.sqrt(Math.max(0, 2 * MOVE.g * h - (mini ? C.fall0 : C.fall) * Math.min(0, v) ** 2)); };
+// 翻越：够得着多高（跳着、爬着）；四种动作按眼睛比边缘高多少分：低 10 以上、差不多、高 10 以上、高 30 以上。dur 是整个动作的秒数，from 是从动作的哪里开始，go 是往前挪多少，
+// lift 是每过一成时间升到几成高，nod 是镜头往下点几度。这些是照 120 帧的游戏录像一帧一帧量的。win 是 MB 的时机：最后 0.15 秒；add 是 MB 加的速度；low 是手里还能拿着枪的高度
+const MANTLE = {
+  h: 80, jump: 64, climb: 86, mid: .78, view: .643, wait: .25, win: .15, add: 150, low: 97, dur: [.7, .6, .5, .35], from: [0, .125, .375, .625], go: [20, 20, 26, 26], rest: [.3, .4, .4, .4], nod: [5.8, 5.3, 7.4, 4],
+  lift: [[0, .03, .12, .29, .45, .525, .585, .7, .88, .97, 1], [0, .03, .07, .115, .325, .39, .45, .605, .785, .92, 1], [0, 0, 0, 0, .02, .17, .5, .8, 1, 1, 1], [0, 0, .01, .04, .1, .13, .2, .44, .67, .9, 1]],
 };
 
 // 武器类别的共用参数。扩散是整锥角（度）。zi 开镜、dep 掏枪、hol 收枪、out 冲刺后举枪（秒）都是没装枪托的时间，装上枪托再乘 STOCK；手枪没有枪托，直接就是实际时间

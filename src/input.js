@@ -17,6 +17,8 @@ const MAC = /Mac/.test(navigator.platform);
 const WHEEL = [{ v: 'fwd', n: '前进（TS）' }, { v: 'jump', n: '跳跃' }, { v: 'swap', n: '切换武器' }, { v: 'off', n: '不用' }], MOVE_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD'];
 // 键鼠用哪个键开镜。有些浏览器的“鼠标手势”会抢走右键，所以可以换
 const ADS_KEYS = [{ v: 'Mouse2', n: '右键' }, { v: 'Mouse4', n: '侧键（前）' }, { v: 'Mouse3', n: '侧键（后）' }, { v: 'Mouse1', n: '中键' }, { v: 'KeyE', n: 'E 键' }, { v: 'KeyF', n: 'F 键' }];
+// MB（攀爬加速）用哪个键触发，和游戏里的“攀爬加速激活”一样。单独的键只有键鼠有，手柄选了它就按跳跃键算
+const MB_BY = [{ v: 'jump', n: '跳跃键' }, { v: 'crouch', n: '下蹲键' }, { v: 'key', n: '单独的键' }, { v: 'off', n: '关闭' }], MB_KEYS = [{ v: 'KeyE', n: 'E 键' }, { v: 'KeyF', n: 'F 键' }, { v: 'Mouse4', n: '侧键（前）' }, { v: 'Mouse3', n: '侧键（后）' }];
 const EDGE = /\bEdg\//.test(navigator.userAgent), FS_KEY = MAC ? ['Option', 'Enter'] : ['Alt', 'Enter'];          // 切换全屏的按键
 const PADNAME = { xbox: 'Xbox 手柄', ps: 'PlayStation 手柄', ns: 'Switch 手柄' };
 // 索尼手柄的名字就叫 Wireless Controller，微软的叫 Xbox Wireless Controller，所以先认 Xbox
@@ -38,7 +40,7 @@ const CAL = [['把左摇杆推到最右', 'a0'], ['把左摇杆推到最下', 'a
 class Input {
   constructor(S, cv) {
     this.S = S; this.pad = null; this.b = new Float32Array(17); this.on = new Uint8Array(17); this.was = new Uint8Array(17); this.ax = [0, 0, 0, 0]; this.keys = new Set(); this.khit = new Set(); this.mdx = this.mdy = 0; this.dev = 'none'; this.blockedPads = false; this.seen = {}; this.nav = []; this.rep = {}; this.adsOn = false; this.quiet = 0; this.drift = [0, 0]; this.locked = false; this.own = false; this.escAt = -1e9; this.usedAt = 0; this.px = 1; this.wh = { fwd: 0, jump: 0, swap: 0, off: 0 }; this.wa = 0; this.wt = -1e9; this.rb = false; this.rd = this.rm = 0; this.clean = false; this.side = 0; this.fab = this.fxy = false;
-    this.out = { lx: 0, ly: 0, rx: 0, ry: 0, fire: false, ads: false, crouch: false, swap: false, sprintHit: false, jumpHit: false, crouchHit: false, reloadHit: false, meleeHit: false, lookHit: false, swapHit: false, stowHit: false, tap: 0, tx: 0, ty: 0, mdx: 0, mdy: 0, pad: false };
+    this.out = { lx: 0, ly: 0, rx: 0, ry: 0, fire: false, ads: false, crouch: false, swap: false, sprintHit: false, jump: false, jumpHit: false, boostHit: false, crouchHit: false, reloadHit: false, meleeHit: false, lookHit: false, swapHit: false, stowHit: false, tap: 0, tx: 0, ty: 0, mdx: 0, mdy: 0, pad: false };
     addEventListener('gamepadconnected', e => { this.fresh = e.gamepad.index; }); addEventListener('gamepaddisconnected', e => { if (this.pad && e.gamepad.index === this.pad.index) this.lost = true; });
     addEventListener('keydown', e => { if (this.typing(e)) return; if (!e.repeat) { this.keys.add(e.code); this.khit.add(e.code); } if (this.locked || this.playing) { this.dev = 'kb'; if (e.code !== 'F11' && e.code !== 'F12' && !e.metaKey && !e.ctrlKey) e.preventDefault(); } });
     addEventListener('keyup', e => this.keys.delete(e.code)); addEventListener('blur', () => { this.keys.clear(); });
@@ -110,7 +112,7 @@ class Input {
     const H = c => this.khit.has(c), q = c => (K(c) || H(c) ? 1 : 0), w = K('KeyW') ? 0 : this.wh.fwd; o.tap = Math.max(MOVE_KEYS.some(H) ? 1 : 0, w); o.tx = q('KeyD') - q('KeyA'); o.ty = Math.max(q('KeyW'), w ? 1 : 0) - q('KeyS');
     o.swap = this.down('swap'); o.swapHit = this.pressed('swap') || this.wh.swap > 0; o.stowHit = H('Digit3');
     o.fire = this.down('fire'); if (S.adsToggle) { if (this.pressed('ads')) this.adsOn = !this.adsOn; if (this.pressed('sprint') || o.swapHit || o.stowHit) this.adsOn = false; o.ads = this.adsOn; } else o.ads = this.down('ads');
-    o.crouch = this.down('crouch'); o.sprintHit = this.pressed('sprint'); o.jumpHit = this.pressed('jump') || this.wh.jump > 0; o.crouchHit = this.pressed('crouch'); o.reloadHit = this.pressed('reload'); o.meleeHit = this.pressed('melee'); o.lookHit = H('KeyN');
+    o.crouch = this.down('crouch'); o.sprintHit = this.pressed('sprint'); o.jump = this.down('jump'); o.jumpHit = this.pressed('jump') || this.wh.jump > 0; o.crouchHit = this.pressed('crouch'); o.boostHit = S.mb === 'off' ? false : S.mb === 'crouch' ? o.crouchHit : S.mb === 'key' && !o.pad ? H(S.mbKey) : o.jumpHit; o.reloadHit = this.pressed('reload'); o.meleeHit = this.pressed('melee'); o.lookHit = H('KeyN');
     const m = MOUSE_YAW * S.mouse * this.px; o.mdx = this.mdx * m; o.mdy = -this.mdy * m * (S.mouseInv ? -1 : 1); this.mdx = this.mdy = 0; return o;
   }
   end() { this.khit.clear(); for (const k in this.wh) this.wh[k] = 0; }
@@ -122,6 +124,10 @@ class Input {
   get flip() { return this.S.flip[this.kind] || this.S.flip.xbox; }
   // 第 i 个功能的图标。对调以后，按的其实是旁边那个键，图标也换过来。只有 Switch 手柄配 Xbox 图标时不用换：对调就是为了让印着的字母和图标一样
   glyph(i) { const f = this.flip, k = this.face, p = k === 'xbox' && this.kind === 'ns' ? i : i < 2 && f.ab ? 1 - i : (i === 2 || i === 3) && f.xy ? 5 - i : i; return $t(GLYPH[k][p] ?? '?'); }
+  // MB 现在按哪个键：名字和图标
+  get mbName() { const S = this.S; return S.mb === 'key' && this.dev === 'kb' ? MB_KEYS.find(k => k.v === S.mbKey).n : MB_BY.find(k => k.v === (S.mb === 'key' ? 'jump' : S.mb)).n; }
+  get jumpHint() { return this.dev === 'kb' ? el('kbd', '', $t('空格')) : UI.glyph(this.btnOf('jump')); }
+  get mbHint() { const S = this.S, kb = this.dev === 'kb'; if (S.mb === 'off') return null; if (kb && S.mb === 'key') return el('kbd', '', $t(this.mbName)); const id = S.mb === 'crouch' ? 'crouch' : 'jump'; return kb ? el('kbd', '', id === 'jump' ? $t('空格') : 'C') : UI.glyph(this.btnOf(id)); }
   // 数一数浏览器一秒能拿到多少次新的手柄数据
   async rate(ms = 1500) {
     const t0 = performance.now(), seen = new Set(), ch = new MessageChannel(); let done; const p = new Promise(r => (done = r));

@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const src = ['lang', 'data', 'spec', 'move', 'sim', 'beat'].map(f => readFileSync(new URL(`../src/${f}.js`, import.meta.url), 'utf8')).join('\n');
-const X = new Function(src + ';return{SENS,CURVES,WEAPONS,WBYID,OPTICS,RECOIL,BUILTIN,SAMPLES,GROUP0,SPEC0,cleanSpec,packSpec,unpackCode,resolveSens,Look,Recoil,Gun,Game,Target,recoilPath,ttk,zoomScale,vfov,fovScale,fovOf,realFov,ASPECT,makeRng,rofOf,M,wrap180,mouseMul,mouseZoom,mouseCm,MOVE,stockOf,optsOf,CLS,RHYTHM,shotTimes,swayAt,swayOf,Beat,smoothOf,LIFT,MEL,reloadTime}')();
-export const S0 = { sensMode: 'num', look: 4, ads: 3, curve: 0, dzLook: 1, dzMove: 1, perOptic: false, adsLv: [3, 3, 3, 3], bugBase: 1, bugMul: [[3.2, 3.2, 3.2, 3.2], [1.8, 1.8, 1.8, 1.8], [1, 1, 1, 1]], bugExtra: true, alc: { yaw: 160, pitch: 120, exYaw: 220, exPitch: 0, time: 33, delay: 0, aYaw: 110, aPitch: 75, aExYaw: 30, aExPitch: 30, aTime: 100, aDelay: 25, curve: 10, dz: 15, outer: 2, aa: true, perOptic: false, mul: [1, 1, 1, 1] }, aaPreset: 0, aaCustom: 30, aaSlow: true, aaRot: true, aaWide: false, smoothRecoil: 0, invX: false, invY: false, mouse: 1.5, mouseAds: 1, mousePer: false, mouseMul: [1, 1, 1, 1], dpi: 800, autoSprint: false, crouchToggle: false, autoReload: true, fov: 110 };
+const X = new Function(src + ';return{SENS,CURVES,WEAPONS,WBYID,OPTICS,RECOIL,BUILTIN,SAMPLES,GROUP0,SPEC0,cleanSpec,packSpec,unpackCode,resolveSens,Look,Recoil,Gun,Game,Target,recoilPath,ttk,zoomScale,vfov,fovScale,fovOf,realFov,ASPECT,makeRng,rofOf,M,wrap180,mouseMul,mouseZoom,mouseCm,MOVE,CLIMB,MANTLE,HIGH,pose,stockOf,optsOf,CLS,RHYTHM,shotTimes,swayAt,swayOf,Beat,smoothOf,LIFT,MEL,reloadTime}')();
+export const S0 = { sensMode: 'num', look: 4, ads: 3, curve: 0, dzLook: 1, dzMove: 1, perOptic: false, adsLv: [3, 3, 3, 3], bugBase: 1, bugMul: [[3.2, 3.2, 3.2, 3.2], [1.8, 1.8, 1.8, 1.8], [1, 1, 1, 1]], bugExtra: true, alc: { yaw: 160, pitch: 120, exYaw: 220, exPitch: 0, time: 33, delay: 0, aYaw: 110, aPitch: 75, aExYaw: 30, aExPitch: 30, aTime: 100, aDelay: 25, curve: 10, dz: 15, outer: 2, aa: true, perOptic: false, mul: [1, 1, 1, 1] }, aaPreset: 0, aaCustom: 30, aaSlow: 35, aaRot: true, aaWhen: 0, aaMin: 0, aaWide: false, smoothRecoil: 0, invX: false, invY: false, mouse: 1.5, mouseAds: 1, mousePer: false, mouseMul: [1, 1, 1, 1], dpi: 800, autoSprint: false, crouchToggle: false, autoReload: true, fov: 110 };
 const T0 = { weapon: 'r301', weapon2: 'wingman', optic: 1, optic2: 1, lvl: 3, shield: 3, infinite: false };
 const I0 = { lx: 0, ly: 0, rx: 0, ry: 0, fire: false, ads: false, pad: true };
 const spec = o => X.cleanSpec({ ...X.SPEC0, time: 0, goal: 0, ...o });
@@ -97,9 +97,19 @@ test('扩散：圆盘内均匀，开镜站立 AR 为 0', () => {
   const g = game({}, { weapon: 'r301' }); run(g, 1); const a = []; const y = g.view.yaw; for (let i = 0; i < 4000; i++) { g.spawn(g.gun, 5, 0, 0, i); const s = g.shots.pop(); a.push(Math.hypot(X.wrap180(Math.atan2(s.vx, -s.vz) * 180 / Math.PI - y), Math.asin(s.vy / Math.hypot(s.vx, s.vy, s.vz)) * 180 / Math.PI)); }
   const inner = a.filter(r => r < 5 / Math.SQRT2).length / a.length; near(inner, .5, .04, '半面积内比例'); assert.ok(Math.max(...a) < 5.2); run(g, 1, { ads: true }); assert.equal(g.gun.spread(g.pl), 0);
 });
-test('辅助瞄准：旋转辅助只跟上强度比例，没有摇杆输入就没有，4 倍镜没有', () => {
-  const mk = (S, T, inp) => { const g = game({ dzMove: 0, aaSlow: false, ...S }, { optic: 1, ...T }, { walk: false, groups: [{ ...X.GROUP0, ai: 'patrol', near: 12, far: 12, span: 20 }] }); run(g, .6, { ads: true }); const t = g.targets[0]; let s = 0, n = 0; for (let i = 0; i < 40; i++) { g.pl.yaw = Math.atan2(t.x, -t.z) * 180 / Math.PI; g.pl.pitch = -2; const y = g.pl.yaw, a = Math.atan2(t.x, -t.z); g.update(1 / 240, { ...I0, ads: true, ...inp }); s += X.wrap180(g.pl.yaw - y); n += (Math.atan2(t.x, -t.z) - a) * 180 / Math.PI; } return s / n; };
-  near(mk({ aaPreset: 0 }, {}, { lx: .1 }), .3, .01, 'PC 0.3'); near(mk({ aaPreset: 1 }, {}, { lx: .1 }), .6, .01, '主机 0.6'); for (const v of [mk({ aaPreset: 1 }, {}, {}), mk({ aaPreset: 1 }, { optic: 4 }, { lx: .1 }), mk({ aaPreset: 5 }, {}, { lx: .1 })]) near(v, 0, 1e-9);
+test('辅助瞄准：旋转辅助只跟上强度比例，没有摇杆输入就没有，每个倍镜都有', () => {
+  const mk = (S, T, inp) => { const g = game({ dzMove: 0, aaSlow: 0, ...S }, { optic: 1, ...T }, { walk: false, groups: [{ ...X.GROUP0, ai: 'patrol', near: 12, far: 12, span: 20 }] }); run(g, .6, { ads: true }); const t = g.targets[0]; let s = 0, n = 0; for (let i = 0; i < 40; i++) { g.pl.yaw = Math.atan2(t.x, -t.z) * 180 / Math.PI; g.pl.pitch = -2; const y = g.pl.yaw, a = Math.atan2(t.x, -t.z); g.update(1 / 240, { ...I0, ads: true, ...inp }); s += X.wrap180(g.pl.yaw - y); n += (Math.atan2(t.x, -t.z) - a) * 180 / Math.PI; } return s / n; };
+  near(mk({ aaPreset: 0 }, {}, { lx: .1 }), .3, .01, 'PC 0.3'); near(mk({ aaPreset: 1 }, {}, { lx: .1 }), .6, .01, '主机 0.6'); for (const v of [mk({ aaPreset: 1 }, {}, {}), mk({ aaPreset: 5 }, {}, { lx: .1 }), mk({ aaPreset: 1, aaRot: false }, {}, { lx: .1 })]) near(v, 0, 1e-9);
+  for (const o of [2, 3, 4]) near(mk({ aaPreset: 0 }, { weapon: 'g7', optic: o }, { lx: .1 }), .3, .01, X.OPTICS[o].n); near(mk({ aaPreset: 2 }, {}, { lx: .1 }), .6 * .82, .01, '官方下调 18%'); near(mk({ aaPreset: 6 }, {}, { lx: .1 }), .6 * .78, .01, '120 帧下调 22%'); near(mk({ aaPreset: 4, aaCustom: 25 }, {}, { lx: .1 }), .25, .01, '自定义');
+  // 什么时候有；推多少才触发（死角以外的部分）
+  near(mk({ aaWhen: 1 }, {}, { lx: .1 }), .3, .01, '只在开镜时'); near(mk({ aaWhen: 2 }, {}, { lx: .1 }), 0, 1e-9, '只在腰射时'); near(mk({ aaMin: 10 }, {}, { lx: .1 }), 0, 1e-9, '推得太轻'); near(mk({ aaMin: 10 }, {}, { lx: .15 }), .3, .01, '推够了');
+});
+test('减速：慢掉的比例和跟随强度无关；压在目标上时推满的额外转速会停，移开从头加起', () => {
+  const at = { groups: [{ ...X.GROUP0, ai: 'still', pts: [[0, 8]] }] }, turn = (S, sec = .02, inp = { rx: .6 }) => { const g = game({ curve: 4, aaRot: false, ...S }, {}, at); run(g, .3); g.pl.pitch = -3; const y = g.pl.yaw; run(g, sec, inp); return g.pl.yaw - y; };
+  const free = turn({ aaPreset: 5 }), pc = turn({}), con = turn({ aaPreset: 1 }); near(pc / free, .65, .02, '慢掉 35%'); near(con, pc, 1e-9, '主机一样'); near(turn({ aaSlow: 0 }), free, 1e-9, '调到 0 就没有'); near(turn({ aaSlow: 60 }) / free, .4, .03);
+  // 腰射 4 档：240 加额外 220，0.3 秒加满。准星一直压在目标上
+  const hold = S => { const g = game({ curve: 4, aaRot: false, ...S }, {}, at), t = g.targets[0]; run(g, .3); for (let i = 0; i < 120; i++) { g.update(1 / 240, { ...I0, rx: 1 }); g.pl.yaw = 0; g.pl.pitch = -3; } return [g.look.yaw, g.look.ramp, g, t]; };
+  assert.deepEqual(hold({ aaPreset: 5 }).slice(0, 2), [460, 1]); const [v, r, g] = hold({}); assert.deepEqual([v, r], [240, 0]); g.pl.yaw = 90; run(g, .15, { rx: 1 }); assert.ok(g.look.ramp > .4 && g.look.ramp < .55, '移开以后从头加：' + g.look.ramp); assert.deepEqual(hold({ aaSlow: 0 }).slice(0, 2), [460, 1], '减速关掉就不压');
 });
 // ── 移动。数值的来源写在 README ──
 const sp = g => Math.hypot(g.pl.vx, g.pl.vz), dir = g => Math.atan2(g.pl.vx, -g.pl.vz) * 180 / Math.PI, FAST = { ly: 1, sprintHit: true };
@@ -201,15 +211,15 @@ test('鼠标：每个计数转 0.022° × 灵敏度，和帧率无关', () => {
   const per = { mousePer: true, mouseMul: [1, 1.5, 2, .5], mouseAds: 9 }; assert.deepEqual([0, 1, 2, 3, 4].map(i => X.mouseMul({ ...S0, ...per }, X.OPTICS[i])), [1, 1, 1.5, 2, .5], '机瞄和 1 倍共用一个'); near(X.mouseMul({ ...S0, ...per, mousePer: false }, X.OPTICS[3]), 9, 0);
 });
 test('键鼠的辅助瞄准：默认没有；打开以后减速、跟随和手柄一样，强度各调各的', () => {
-  const at = { groups: [{ ...X.GROUP0, ai: 'still', pts: [[0, 8]] }] }, K = { ...I0, ads: true, pad: false }, on = { kaa: true, kaaPreset: 1, kaaCustom: 30, kaaSlow: true, kaaRot: true };
-  // 鼠标扫过目标：强度 0.6 时明显变慢，关掉就和没有一样
-  const sweep = S => { const g = game(S, {}, at); run(g, 1, K); const y = g.pl.yaw; for (let i = 0; i < 24; i++) g.update(1 / 240, { ...K, mdx: .05 }); return g.pl.yaw - y; }, full = sweep({}); near(sweep({ ...on, kaa: false }), full, 1e-9); near(sweep({ ...on, kaaPreset: 5 }), full, 1e-9, '强度选关闭'); near(sweep({ ...on, kaaSlow: false, kaaRot: false }), full, 1e-9);
-  const slow = sweep({ ...on, kaaRot: false }); assert.ok(slow < full * .75 && slow > full * .35, `${slow} / ${full}`); assert.ok(sweep({ ...on, kaaRot: false, kaaPreset: 0 }) > slow, '强度小就慢得少'); near(sweep({ ...on, kaaRot: false, kaaPreset: 4, kaaCustom: 60 }), slow, 1e-9, '自定义 60 等于主机的 0.6');
+  const at = { groups: [{ ...X.GROUP0, ai: 'still', pts: [[0, 8]] }] }, K = { ...I0, ads: true, pad: false }, on = { kaa: true, kaaPreset: 1, kaaCustom: 30, kaaSlow: 35, kaaRot: true, kaaWhen: 0 };
+  // 鼠标扫过目标：明显变慢，关掉就和没有一样
+  const sweep = S => { const g = game(S, {}, at); run(g, 1, K); const y = g.pl.yaw; for (let i = 0; i < 24; i++) g.update(1 / 240, { ...K, mdx: .05 }); return g.pl.yaw - y; }, full = sweep({}); near(sweep({ ...on, kaa: false }), full, 1e-9); near(sweep({ ...on, kaaPreset: 5 }), full, 1e-9, '强度选关闭'); near(sweep({ ...on, kaaSlow: 0, kaaRot: false }), full, 1e-9);
+  const slow = sweep({ ...on, kaaRot: false }); assert.ok(slow < full * .85 && slow > full * .6, `${slow} / ${full}`); assert.ok(sweep({ ...on, kaaRot: false, kaaSlow: 60 }) < slow, '调大就更慢'); near(sweep({ ...on, kaaRot: false, kaaPreset: 0 }), slow, 1e-9, '和跟随强度无关');
   // 目标横着走：鼠标在动或按着移动键时，镜头跟上一部分；都没有就不跟
   const pull = (S, inp) => { const g = game(S, {}, at); run(g, 1, K); const t = g.targets[0], y = g.pl.yaw; g.moveTarget = (q, dt) => { q.x += 60 * dt; q.build(); }; let my = 0; for (let i = 0; i < 48; i++) { const m = inp.mdx || 0; my += m; g.update(1 / 240, { ...K, ...inp, mdx: m * (i % 2 ? 1 : -1) }); } return [g.pl.yaw - y, Math.atan2(t.x - g.pl.x, -(t.z - g.pl.z)) / Math.PI * 180]; };
-  const [a, real] = pull({ ...on, kaaSlow: false }, { mdx: 1e-4 }); near(a / real, .6, .06, '跟上六成'); near(pull(on, {})[0], 0, 1e-9, '鼠标没动就不跟'); near(pull({ ...on, kaa: false }, { mdx: 1e-4 })[0], 0, 1e-3); assert.ok(pull(on, { lx: .001 })[0] === 0 && pull({ ...on, kaaSlow: false }, { lx: 1 })[0] !== 0);
+  const [a, real] = pull({ ...on, kaaSlow: 0 }, { mdx: 1e-4 }); near(a / real, .6, .06, '跟上六成'); near(pull(on, {})[0], 0, 1e-9, '鼠标没动就不跟'); near(pull({ ...on, kaa: false }, { mdx: 1e-4 })[0], 0, 1e-3); assert.ok(pull(on, { lx: .001 })[0] === 0 && pull({ ...on, kaaSlow: 0 }, { lx: 1 })[0] !== 0);
   // 手柄那边不受影响
-  const pad = S => { const g = game(S, {}, at); run(g, 1, { ads: true }); run(g, .1, { ads: true, rx: .5 }); return g.pl.yaw; }; assert.equal(pad(on), pad({})); const four = game(on, { weapon: 'g7', optic: 4 }, at); run(four, 1.2, K); four.update(1 / 240, { ...K, mdx: .01 }); assert.equal(four.aa.on, false, '4 倍镜没有');
+  const pad = S => { const g = game(S, {}, at); run(g, 1, { ads: true }); run(g, .1, { ads: true, rx: .5 }); return g.pl.yaw; }; assert.equal(pad(on), pad({})); const four = game(on, { weapon: 'g7', optic: 4 }, at); run(four, 1.2, K); four.update(1 / 240, { ...K, mdx: .01 }); assert.equal(four.aa.on, true, '4 倍镜也有');
 });
 test('换弹速度：按倍数变快变慢，只影响调过的那把，一发一发装的也算', () => {
   const secs = (T, empty) => { const g = game({}, T); run(g, 1.2); g.gun.ammo = empty ? 0 : 2; const full = g.gun.magMax; g.update(1 / 240, { ...I0, reloadHit: true }); let t = 0; while (g.gun.state === 'reload' && t < 20) { g.update(1 / 240, I0); t += 1 / 240; } assert.equal(g.gun.ammo, full); return t; };
@@ -235,4 +245,107 @@ test('近战：30 点伤害，够得着才算；打断换弹、这一下打完�
 test('鼠标：转一圈的距离，和常用换算网站一致；没有目标补偿', () => {
   near(X.mouseCm({ ...S0, mouse: 1.5, dpi: 800 }), 34.64, .01); near(X.mouseCm({ ...S0, mouse: 1, dpi: 800 }), 51.95, .01); near(X.mouseCm({ ...S0, mouse: 5, dpi: 400 }), 20.78, .01); near(X.mouseCm(S0, .5), 2 * X.mouseCm(S0), 1e-9);
   const sp = { groups: [{ ...X.GROUP0, ai: 'still', pts: [[0, 8]] }] }, g = game({}, {}, sp); run(g, 1, { ads: true, pad: false }); assert.equal(g.aa.on, false); const y = g.pl.yaw; g.targets[0].x += 10; run(g, .3, { ads: true, pad: false }); assert.equal(g.pl.yaw, y, '镜头不会自己跟');
+});
+// ── 爬墙、翻越、MB：标准答案是 120 帧的游戏录像，画面左上角有坐标和速度 ──
+// 正前方一堵 hu 高的墙，人贴着墙站好；back 是离墙多远
+const crate = (hu, { S, T, back = 0, away, more = [] } = {}) => { const g = game(S, T, { groups: far, boxes: [[0, 4, 12, 3, hu / X.M], ...more] }); g.away = !!away; g.pl.z = g.cover[0][5] + 16 + back; return g; };
+// 跳起来、翻上去，翻完前 lead 秒按 MB 的键。返回等了多久、翻了多久、翻完那一刻的速度
+const vault = (g, { lead = .07, inp = { ly: 1 }, fps = 240 } = {}) => {
+  const p = g.pl, o = {}; let t = 0, hit = false; once(g, { ...inp, jumpHit: true }, fps); while (!p.mt && t < 3) { once(g, inp, fps); t += 1 / fps; } o.wait = t; o.y0 = p.y; if (!p.mt) return o; o.s = p.mt.s; t = 0; g.ev.length = 0;
+  while (p.mt && t < 3) { const now = !hit && lead > 0 && g.pulling <= lead; if (now) hit = true; once(g, { ...inp, boostHit: now }, fps); t += 1 / fps; } return Object.assign(o, { T: t, vx: p.vx, vz: p.vz, vy: p.vy, y: p.y, v: sp(g), ev: g.ev.filter(e => e.k === 'mb') });
+};
+const flight = (g, inp = { ly: 1 }) => { const y0 = g.pl.y; let top = 0, t = 0; while (!g.pl.ground && t < 3) { once(g, inp); t += 1 / 240; top = Math.max(top, g.pl.y - y0); } return { top, t }; };
+test('MB：翻越的时长、弹出去的速度和高度，和录像一致；落地不按下蹲也会滑', () => {
+  const a = crate(94, { away: true }); run(a, .3, { ly: 1, sprintHit: true }); const A = vault(a, { lead: .075 }); near(94 - A.y0, 64, 1.5, '边缘比脚高多少时搭上手'); near(A.T, .558, .012, '翻了多久'); near(A.v, 449, 1, '水平速度'); near(A.vy, 288, 4, '向上的速度'); assert.ok(A.ev[0].ok); near(A.ev[0].at, .075, .006);
+  const F = flight(a); near(F.top, 55.4, 1); assert.ok(a.pl.sliding, '自动滑铲'); near(sp(a), 449, 3, '滑铲没有再加速'); const v0 = sp(a); run(a, .175); near(v0 - sp(a), 92, 12, '没按下蹲，刹得很快'); run(a, .5); assert.ok(!a.pl.sliding && sp(a) < 1, '停下来站好');
+  const B = vault(crate(94), { lead: .1 }); near(B.v, 410, 1, '拿着枪：冲刺 260 加 150'); near(vault(crate(38)).T, .41, .03, '矮的'); near(vault(crate(12, { back: 0 })).T, .25, .03, '很矮的'); console.log('   翻 94 高用了 ' + A.T.toFixed(3) + ' 秒（录像 0.558），弹出去 ' + A.v.toFixed(0) + ' / ' + A.vy.toFixed(0) + '（录像 449 / 288）');
+});
+test('MB 的时机：最后 0.15 秒里按都行；按早了只是普通一跳，按晚了没有', () => {
+  for (const lead of [.148, .1, .05, .01]) { const g = crate(67), r = vault(g, { lead }); assert.ok(r.ev[0].ok, lead + ' 秒'); near(r.v, 410, 1); assert.equal(g.st.mb.ok, 1); }
+  for (const lead of [.16, .3]) { const g = crate(67), r = vault(g, { lead }); assert.equal(r.ev.length, 1); assert.equal(r.ev[0].ok, false); near(r.ev[0].by, lead - .15, .006, '早了多少'); near(r.v, 260, 1, '只有冲刺的速度'); near(r.vy, 290, 4, '普通一跳'); assert.deepEqual([g.st.mb.ok, g.st.mb.early, g.st.mb.n], [0, 1, 1]); }
+  // 按早了以后，在时机里再按一次也没用
+  { const g = crate(67); once(g, { ly: 1, jumpHit: true }); until(g, { ly: 1 }, g => g.pl.mt); once(g, { ly: 1, boostHit: true }); until(g, { ly: 1 }, g => g.pulling < .1); once(g, { ly: 1, boostHit: true }); until(g, { ly: 1 }, g => !g.pl.mt); near(sp(g), 260, 1); assert.equal(g.st.mb.ok, 0); }
+  { const g = crate(67), r = vault(g, { lead: 0 }); assert.ok(g.pl.ground && r.vy === 0, '没按就站在上面'); assert.equal(g.st.mb.miss, 1); run(g, .08, { ly: 1 }); g.ev.length = 0; once(g, { ly: 1, boostHit: true }); const e = g.ev.find(e => e.k === 'mb'); near(e.by, -.08, .012, '晚了多少'); assert.deepEqual([g.st.mb.miss, g.st.mb.late], [0, 1]); run(g, .5, { ly: 1 }); g.ev.length = 0; once(g, { ly: 1, boostHit: true }); assert.ok(!g.ev.some(e => e.k === 'mb'), '早就翻完了，不算'); }
+});
+test('MB 的方向：往哪边推就往哪边弹，最多往回 45°；不推就朝着翻的方向', () => {
+  const go = at => { const g = crate(67); once(g, { ly: 1, jumpHit: true }); until(g, { ly: 1 }, g => g.pl.mt); until(g, { ly: 1 }, g => g.pulling < .12); once(g, { ...at, boostHit: true }); until(g, at, g => !g.pl.mt); near(sp(g), 410, 1); return dir(g); };
+  near(go({ ly: 1 }), 0, .1); near(go({ lx: 1 }), 90, .1, '右'); near(go({ lx: -.7071, ly: .7071 }), -45, .1); near(go({}), 0, .1, '松手'); near(Math.abs(go({ lx: .7071, ly: -.7071 })), 135, .5, '往回 45°');
+});
+test('MB 以后：键盘不能马上空中转弯，落地再跳没力气；落地滑铲不重置滑铲的冷却', () => {
+  const turn = lead => { const g = crate(67); vault(g, { lead }); once(g, { lx: 1, tap: 1, tx: 1, ty: 0, pad: false }); return dir(g); }; assert.ok(Math.abs(turn(.07)) < 3, 'MB 以后转不动 ' + turn(.07)); assert.ok(turn(.3) > 30, '按早了是普通的跳，可以转');
+  const g = crate(67); vault(g); flight(g, { ly: 1, crouch: true }); assert.ok(g.pl.slideCd < 1.2 && g.pl.slideCd > .8, '冷却从起飞那一刻算 ' + g.pl.slideCd); run(g, .05, { ly: 1, crouch: true }); assert.ok(g.pl.sliding); once(g, { ly: 1, crouch: true, jumpHit: true }); near(flight(g, { ly: 1, crouch: true }).top, 50 * .3, 2, '马上再跳');
+});
+test('爬墙：抓墙的时机和每一段的速度，和录像一致；6 米以下能翻上去，再高就掉下来', () => {
+  const g = crate(300, { away: true }), L = []; once(g, { ly: 1, jumpHit: true }); let t = 0, at = 0; while (t < 1.4) { once(g, { ly: 1 }); t += 1 / 240; if (g.pl.wall) { at ||= t; L.push([g.pl.y, g.pl.vy]); } } near(at, .25, .015, '跳起来多久抓住'); near(L[0][0], 50.6, 2); for (const [y, v] of [[78.3, 184.8], [97.9, 151.1], [115.3, 121.1], [132.8, 89.4], [146, 67.3]]) near(L.find(q => q[0] >= y)[1], v, 6, '爬到 ' + y);
+  const up = h => { const g = crate(h); run(g, .2, { ly: 1, sprintHit: true }); once(g, { ly: 1, jumpHit: true }); for (let i = 0; i < 700 && !(g.pl.ground && g.pl.y > 1); i++) once(g, { ly: 1 }); return g.pl.y; }; for (const m of [1.1, 1.7, 2.6, 4, 5.9]) near(up(m * X.M), m * X.M, .5, m + ' 米'); for (const m of [6.4, 8]) assert.equal(up(m * X.M), 0, m + ' 米上不去');
+  const w = crate(232.6, { away: true }); run(w, .2, { ly: 1 }); const r = vault(w, { lead: .5 }); near(r.wait, 1.1, .08, '爬了多久'); near(r.T, .692, .02, '最低的那种翻法'); near(r.v, 299, 1); near(r.vy, 290, 4);
+});
+test('爬墙时：下蹲、往回拉、扭头都会松手；横着爬；蹬墙跳越低弹得越高；场地边的岩壁不能爬', () => {
+  const on = () => { const g = crate(300); once(g, { ly: 1, jumpHit: true }); until(g, { ly: 1 }, g => g.pl.wall); return g; }; for (const [n, f] of [['下蹲', g => run(g, .02, { ly: 1, crouch: true, crouchHit: true })], ['往回拉', g => run(g, .02, { ly: -1 })], ['扭头', g => { g.pl.yaw = 60; run(g, .02, { ly: 1 }); }]]) { const g = on(); f(g); assert.equal(g.pl.wall, null, n); until(g, {}, g => g.pl.ground); near(g.pl.y, 0, .01); }
+  const s = on(); const x = s.pl.x; run(s, .4, { lx: 1 }); assert.ok(s.pl.wall && s.pl.x > x + 20, '横着爬'); run(s, 1, { lx: 1 }); assert.equal(s.pl.wall, null, '不往上爬，最多贴 1 秒');
+  // 蹬：脚在 19 以下弹一点点；19 到 47 弹得最高；更高只往外弹
+  const kick = y => { const g = on(); g.pl.y = y; g.pl.vy = 0; g.pl.wall.y0 = y; once(g, { jumpHit: true }); return [g.pl.vy, sp(g)]; }; near(kick(10)[0], 206, 5); near(kick(10)[1], 188, 1); near(Math.hypot(...kick(20)), 484, 10, '最大'); near(Math.hypot(...kick(46.5)), 350, 14, '最小'); assert.ok(kick(80)[0] < 0); near(kick(80)[1], 258, 1);
+  const e = game({}, {}, { groups: far, start: [0, -14, 180] }); run(e, 3, FAST); once(e, { ly: 1, jumpHit: true }); run(e, .3, { ly: 1 }); assert.ok(!e.pl.wall && !e.pl.mt); run(e, .7, { ly: 1 }); assert.ok(!e.pl.wall && !e.pl.mt && e.pl.ground);
+});
+test('蹬墙跳：八次录像，弹起的速度、最高点、往外的速度都对得上', () => {
+  // [哪一次, 蹬的时候离地多高, 之前的竖直速度, 沿着墙的速度, 按着前, 录像里向上, 合起来的横向, 最高点]
+  for (const [n, z, v, side, held, up, out, top] of [['站着跳', 28, -198, 0, 0, 277, 258, 79.8], ['滑铲跳', 37, -53.5, 0, 0, 329, 258, 110], ['快蹲跳', 38.9, -35, 0, 0, 320, 258, 107.5], ['连跳疲劳', 21, 64, 0, 0, 401, 258, 128.4], ['空中转向', 32.2, -80, 296, 0, 355, 392, 117.5], ['按着前', 39.8, 20, 0, 1, 317, 57, 106.8], ['按着前，斜着来', 27.35, -132, 372, 1, 343, 376, 107], ['太低', 18.4, -144, 0, 0, 157, 188, 35]]) {
+    const g = crate(300), p = g.pl; Object.assign(p, { y: z, vy: v, vx: side, vz: 0, ground: false, jumped: true, airT: 1, base: 0, wall: { b: g.cover[0], nx: 0, nz: 1, y0: z, t: .1 } }); g.ev.length = 0; g.kick(held, 0, -1); near(p.vy / up, 1, .02, n + ' 向上 ' + p.vy.toFixed(0)); near(sp(g), out, 6, n + ' 横向'); const e = g.ev.find(e => e.k === 'kick'); near(e.up, top, 3, n + ' 最高点'); assert.deepEqual([e.ok, e.zone, e.held], [n !== '太低' && !held, n === '太低' ? 0 : 1, !!held], n);
+  }
+});
+test('蹬墙跳：起跳以后松开方向也能贴上墙；和录像里碰墙的时间、高度一致；按早、太高、没松前推分别记下来', () => {
+  // 离墙多远、起跳时多快，照录像摆好。slide 是蹲着跳，跳起来 0.12 秒后松开
+  const fly = (dist, v, slide, inp = {}) => { const g = crate(300, { away: true, back: dist }), p = g.pl; g.ev.length = 0; Object.assign(p, { vz: -v, run: 3 }, slide && { crouch: 1, crouchOn: true, sliding: true, slideT: .4, boost: 0 }); once(g, { jumpHit: true, crouch: slide, ...inp }); g.t0 = 0; return g; }, to = (g, slide, inp = {}) => { let t = 1 / 240; while (!g.pl.wall && t < 1.5 && !g.pl.ground) { once(g, { crouch: slide && t < .12, ...inp }); t += 1 / 240; } return t; };
+  const a = fly(195.3, 293.7), ta = to(a); near(ta, .654, .02, '站着跳，碰墙的时间'); near(a.pl.y, 28, 3); once(a, { jumpHit: true }); near(a.pl.vy, 277, 12); const b = fly(157.6, 354.85, true), tb = to(b, true); near(tb, .446, .02, '滑铲跳，碰墙的时间'); near(b.pl.y, 37, 2); near(b.pl.vy, -53.5, 8); once(b, { jumpHit: true }); near(b.pl.vy, 329, 10); assert.deepEqual([b.st.wb.n, b.st.wb.ok], [1, 1]); let top = 0; until(b, {}, g => (top = Math.max(top, g.pl.y), g.pl.ground)); near(top, 110, 2, '最高点'); assert.ok(b.pl.z > b.cover[0][5] + 200, '弹出去 5 米以上');
+  // 按早了：离碰到还有 0.1 秒。贴上以后不按，1 秒就掉下来
+  const c = fly(157.6, 354.85, true); run(c, .35, {}); c.ev.length = 0; once(c, { jumpHit: true }); const e = c.ev.find(e => e.k === 'kick'); assert.ok(!e.ok && e.early > .04 && e.early < .12, '早了 ' + e?.early); assert.equal(c.st.wb.early, 1); to(c); assert.ok(c.pl.wall); const y = c.pl.y; run(c, .3); assert.ok(c.pl.wall && y - c.pl.y < 25, '不推方向也贴着，慢慢往下滑'); run(c, .9); assert.equal(c.pl.wall, null);
+  const d = fly(60, 293.7); to(d); d.pl.y = 80; once(d, { jumpHit: true }); assert.equal(d.st.wb.high, 1); const h = fly(157.6, 354.85, true); to(h, true, { ly: 1 }); once(h, { ly: 1, jumpHit: true }); assert.deepEqual([h.st.wb.held, h.st.wb.ok], [1, 0]); assert.ok(sp(h) < 70); assert.equal(crate(300).closing, null, '站在地上没有提示'); { const q = fly(157.6, 354.85, true); run(q, .3, {}); const s = q.closing; assert.ok(s.left > .08 && s.left < .16 && s.zone === 1, JSON.stringify(s)); }
+  // 蹬出去以后镜头往下点、侧倾，再回正
+  run(b, .5); assert.equal(b.pl.dip, 0); const k = fly(157.6, 354.85, true); to(k, true); once(k, { jumpHit: true }); let dip = 0, tip = 0; for (let i = 0; i < 110; i++) { once(k, {}); dip = Math.max(dip, k.pl.dip); tip = Math.max(tip, k.pl.tip); } near(dip, 4.4, .3); near(tip, 4.1, .3); near(k.pl.dip, 0, .1);
+});
+test('“蹬墙跳”训练：在两面墙之间来回蹬，成绩是成功的次数', () => {
+  const B = X.BUILTIN.find(b => b.id === 'wall'), g = new X.Game({ ...S0 }, { ...T0 }, X.cleanSpec({ ...X.SPEC0, ...B.make({ dur: 60 }) }), 3), p = g.pl; g.count = 0; let t = 0, back = false; assert.equal(g.cover.length, 2); for (const t of g.targets) for (const b of g.cover) assert.ok(t.x < b[0] - 20 || t.x > b[3] + 20 || t.z < b[2] - 20 || t.z > b[5] + 20, '靶子不在墙里');
+  while (t < 30) { const w = g.wallAt(1e4, .7), d = w ? w.d : 1e9, v = Math.hypot(p.vx, p.vz), slide = p.ground && !p.sliding && !back && d < X.CLIMB.run[0] && d > 200 && v > 215; if (p.ground && !p.sliding && !slide) back = d < (back ? 420 : 200); g.update(1 / 120, { ...I0, ly: p.ground ? (back ? -1 : 1) : 0, sprintHit: true, crouch: slide || p.sliding, crouchHit: slide, jumpHit: (p.sliding && d < X.CLIMB.run[1]) || !!p.wall }); g.ev.length = 0; t += 1 / 120; }
+  assert.ok(g.st.wb.ok >= 5 && g.st.wb.ok === g.st.wb.n, JSON.stringify(g.st.wb)); assert.equal(g.score(), g.st.wb.ok); console.log(`   30 秒蹬成 ${g.st.wb.ok} 次，最高 ${(g.st.wb.top / X.M).toFixed(1)} 米`);
+});
+test('“蹬墙跳”训练地上的线：照着做就能成，前后差半米、按键慢一点也多半能成', () => {
+  const B = X.BUILTIN.find(b => b.id === 'wall'), go = (slideAt, jumpAt, away, late) => { const g = new X.Game({ ...S0 }, { ...T0 }, X.cleanSpec({ ...X.SPEC0, ...B.make({ dur: 60 }) }), 3), p = g.pl; g.count = 0; g.away = away; let on = 0; for (let i = 0; i < 480; i++) { const w = g.wallAt(1e4, .7), d = w ? w.d : 1e9, slide = p.ground && !p.sliding && d < slideAt && p.jumpT > 1; on = p.wall ? on + 1 / 120 : 0; g.update(1 / 120, { ...I0, ly: p.ground ? 1 : 0, sprintHit: true, crouch: slide || p.sliding, crouchHit: slide, jumpHit: (p.sliding && d < jumpAt) || on > late }); const e = g.ev.find(e => e.k === 'kick' && !e.early); g.ev.length = 0; if (e) return e.ok; if (p.ground && i > 60 && p.landT < .02 && p.jumpT < 2) return false; } return false; };
+  const [s, j] = X.CLIMB.run; for (const away of [false, true]) for (const late of [.01, .06, .12]) assert.ok(go(s, j, away, late), `正好在线上 ${away} ${late}`); let n = 0, ok = 0; for (const away of [false, true]) for (const a of [-20, -10, 0, 10, 20]) for (const b of [-20, -10, 0, 10, 20]) for (const late of [.03, .1]) { n++; ok += go(s + a, j + b, away, late); } assert.ok(ok / n > .92, ok + '/' + n); console.log(`   前后差半米以内 ${n} 种起跳成了 ${ok} 种`);
+});
+test('翻的时候：松手会挂住，挂着不能 MB；往回拉或下蹲就掉下来；上面站不下人就不翻', () => {
+  const hang = () => { const g = crate(94); once(g, { ly: 1, jumpHit: true }); until(g, { ly: 1 }, g => g.pl.mt); run(g, 1, {}); assert.ok(g.pl.mt?.hung, '挂住了'); return g; };
+  const a = hang(); assert.equal(g0(a), -1); once(a, { ly: 1, boostHit: true }); until(a, { ly: 1 }, g => !g.pl.mt); assert.ok(a.pl.ground); assert.equal(a.st.mb.ok, 0); near(a.pl.y, 94, .3, '再推就上去'); const b = hang(); once(b, { crouch: true, crouchHit: true }); assert.equal(b.pl.mt, null); until(b, {}, g => g.pl.ground); near(b.pl.y, 0, .01);
+  const c = crate(94); once(c, { ly: 1, jumpHit: true }); until(c, { ly: 1 }, g => g.pl.mt); run(c, .1, { ly: 1 }); once(c, { ly: -1 }); assert.equal(c.pl.mt, null, '往回拉'); assert.ok(c.pl.z >= c.cover[0][5] + 15.9, '退回墙外');
+  const d = crate(67, { more: [[0, 4.6, 12, 2, 5]] }); d.pl.z = d.cover[0][5] + 16; once(d, { ly: 1, jumpHit: true }); run(d, .5, { ly: 1 }); assert.ok(d.pl.y < 190, '紧挨着一堵高墙'); const z = d.cover[0]; assert.ok(!(d.pl.ground && d.pl.y > 60 && d.pl.z < z[5] - 40), '不会卡进高墙里');
+});
+const g0 = g => g.pulling;
+test('翻的时候不能开镜；矮箱子手里还拿着枪能腰射，爬高墙时枪收着', () => {
+  const g = crate(43); run(g, 1.2, { ads: true }); assert.equal(g.gun.z, 1); once(g, { ly: 1, jumpHit: true, ads: true }); until(g, { ly: 1, ads: true }, g => g.pl.mt); run(g, .22, { ly: 1, ads: true, fire: true }); assert.ok(g.pl.mt && !g.pl.hands); assert.ok(g.gun.z < .3, '镜收起来了 ' + g.gun.z); assert.ok(g.st.shots > 0, '能开枪');
+  const h = crate(220); run(h, 1.2); once(h, { ly: 1, jumpHit: true }); until(h, { ly: 1 }, g => g.pl.wall); run(h, .3, { ly: 1, fire: true }); assert.ok(h.pl.hands); assert.equal(h.st.shots, 0, '爬墙时打不了枪');
+});
+test('MB 和帧率无关：30 到 360 帧，速度、高度、翻多久都一样', () => { const R = [30, 60, 144, 240, 360].map(fps => { const g = crate(67), r = vault(g, { lead: .09, fps }); return [r.T, r.v, r.y + flight(g).top - 67]; }); for (const r of R) { near(r[0], R[3][0], .036); near(r[1], 410, 1); near(r[2], 56, 1); } });
+test('在箱子堆里乱跑乱跳：不会卡进箱子、掉到地下、跑出场地', () => {
+  const r = X.makeRng(77); let n = 0, ok = 0; for (let k = 0; k < 40; k++) {
+    const boxes = Array.from({ length: 14 }, () => [r() * 16 - 8, r() * 16 - 4, 1 + r() * 4, .5 + r() * 3, .3 + r() * 6]), g = game({ autoSprint: true, crouchToggle: k % 2 > 0 }, {}, { groups: far, boxes }, k + 1), p = g.pl; let inp = {};
+    for (let i = 0; i < 60 * 40; i++) { if (i % 40 === 0) { const b = g.cover[Math.floor(r() * 14)]; if (r() < .8) p.yaw = Math.atan2((b[0] + b[3]) / 2 - p.x, p.z - (b[2] + b[5]) / 2) * 180 / Math.PI + (r() - .5) * 40; } if (i % 40 === 0) inp = { lx: r() * .8 - .4, ly: r() < .92 ? 1 : -1, rx: (r() - .5) * .6, crouch: r() < .1 }; g.update(1 / 60, { ...I0, ...inp, jump: r() < .3, jumpHit: r() < .1, crouchHit: r() < .004, boostHit: r() < .05, stowHit: r() < .002 }); g.ev.length = 0; assert.ok(Number.isFinite(p.x + p.y + p.z + p.vx + p.vy + p.vz + g.view.pitch) && p.y > -.01 && p.y < 700 && Math.abs(p.x) < 1500 && Math.abs(p.z) < 4500, `${p.x} ${p.y} ${p.z}`); if (!p.mt) for (const b of g.cover) if (p.y < b[4] - X.MOVE.step - 1) { const d = Math.min(p.x - b[0] + 16, b[3] + 16 - p.x, p.z - b[2] + 16, b[5] + 16 - p.z); assert.ok(d < 16, `卡在箱子里 ${d.toFixed(1)}`); } }
+    n += g.st.mb.n; ok += g.st.mb.ok; } console.log(`   翻了 ${n} 次，碰巧 MB ${ok} 次`); assert.ok(n > 40 && ok > 2, `翻了 ${n} 次，成 ${ok} 次`);
+});
+test('“MB 身法”：连着跑五个箱子，每个都能接上；高的箱子先爬一段', () => {
+  const B = X.BUILTIN.find(b => b.id === 'mb'); for (let high = 0; high < 4; high++) for (const away of [false, true]) {
+    const g = new X.Game({ ...S0 }, { ...T0 }, X.cleanSpec({ ...X.SPEC0, ...B.make({ high, dur: 60 }) }), 3); g.count = 0; g.away = away; let t = 0, hit = false, last = 0; assert.equal(g.cover.length, 5); while (t < 14 && g.st.mb.ok < 5) { const p = g.pl, nx = g.cover.find(b => b[5] < p.z && b[4] > p.y + 1), d = nx ? p.z - nx[5] : 1e9, jump = p.ground && d < 40 && t - last > .2; if (jump) last = t; if (!p.mt) hit = false; const now = !hit && g.pulling > 0 && g.pulling < .1; if (now) hit = true; g.update(1 / 120, { ...I0, ly: 1, sprintHit: true, jumpHit: jump, boostHit: now }); g.ev.length = 0; t += 1 / 120; }
+    assert.equal(g.st.mb.ok, 5, `高度 ${high} ${away ? '收枪' : '拿枪'} 只成了 ${g.st.mb.ok} 次`); assert.equal(g.score(), 5); assert.ok(t < 13); if (!away) console.log(`   ${X.HIGH[high].n}：五个箱子 ${t.toFixed(1)} 秒`); }
+});
+// ── 1v1 里的受击反馈 ──
+const duel = (o = {}) => { const g = game({}, {}, { groups: [{ ...X.GROUP0, ai: 'still', fire: 1, shield: 2, pts: [[0, 8]], wait: 1.1, ...o }], shield: 3 }); run(g, .1); g.targets[0].gunT = -99; g.ev.length = 0; return g; }, foe = g => g.targets[0], bang = (g, d = 15) => { g.ev.length = 0; g.hurt(d, { from: foe(g) }); return g.ev.find(e => e.k === 'hurt'); };
+test('被打中：分得清打在护甲上还是身上，护甲碎了、挨了多少、对手还剩多少都报出来；准星不动', () => {
+  const g = duel(), y = g.view.yaw, p = g.view.pitch; let e = bang(g); assert.deepEqual([e.flesh, e.broke, e.tier], [false, false, 3]); near(e.yaw, 0, .5); g.pl.sh = 10; e = bang(g); assert.deepEqual([e.flesh, e.broke], [true, true]); e = bang(g); assert.deepEqual([e.flesh, e.broke], [true, false]); assert.equal(g.pl.got, 45); assert.equal(g.st.got, 45); g.now += 0; assert.deepEqual([g.view.yaw, g.view.pitch], [y, p]); run(g, .1); assert.deepEqual([g.view.yaw, g.view.pitch], [y, p], '被枪打中准星不抖');
+  foe(g).sh = 20; foe(g).hp = 60; g.pl.hp = 5; bang(g); assert.equal(g.ev.find(e => e.k === 'die').left, 80); assert.deepEqual([g.pl.hp, g.pl.got, g.st.deaths], [100, 0, 1]);
+});
+test('对手中枪会顿一下、倒地会往后倒；不还击的靶子不变', () => {
+  const s = (g, part, d = 12) => { const t = foe(g); g.damage(t, part, { dm: { b: d, h: d, l: d }, id: Math.random(), t: 0, x: t.x, y: t.y + 48, z: t.z, vx: 0, vz: -900 }); }, z = (g, i) => foe(g).caps[i * 8 + 2] - foe(g).z; const g = duel(), h0 = z(g, 0), l0 = z(g, 8); bang(g, 30); s(g, 0); once(g, {}); assert.ok(h0 - z(g, 0) > 2 && h0 - z(g, 0) < 5, '头往后 ' + (h0 - z(g, 0))); near(z(g, 8), l0, .01, '脚不动'); for (let i = 0; i < 9; i++) s(g, 0, 1); once(g, {}); assert.ok(h0 - z(g, 0) < 5, '连着打也不会越晃越远'); run(g, .5); near(z(g, 0), h0, .02, '回正');
+  foe(g).sh = 0; g.ev.length = 0; s(g, 1, 500); assert.equal(g.ev.find(e => e.k === 'won').got, 30); assert.equal(g.pl.got, 0); run(g, .55); const c = foe(g).caps; for (let i = 0; i < 11; i++) assert.ok(c[i * 8 + 1] < 24 && c[i * 8 + 1] >= c[i * 8 + 6] - .01, '躺在地上 ' + c[i * 8 + 1]); assert.ok(z(g, 0) < -30, '往后倒'); run(g, .7); assert.ok(foe(g).alive && !foe(g).fall); assert.ok(foe(g).caps[1] > 60, '下一个站着');
+  const q = duel({ fire: 0 }), k = z(q, 0); s(q, 0); once(q, {}); near(z(q, 0), k, 1e-6); foe(q).sh = 0; q.ev.length = 0; s(q, 1, 500); assert.equal(foe(q).fall, null); assert.ok(!q.ev.some(e => e.k === 'won'));
+});
+test('1v1 放箱子：对手不会卡住，隔着箱子打不中', () => {
+  const B = X.BUILTIN.find(b => b.id === 'duel'), T = { d: 14, dur: 30, diff: 2, shield: 3, fireback: true }; assert.equal(B.make(T).boxes.length, 0); for (const d of [5, 14, 40]) { const g = new X.Game(S0, T0, X.cleanSpec({ ...X.SPEC0, ...B.make({ ...T, d, box: true }) }), 9); g.count = 0; assert.equal(g.cover.length, 7); let far = 0; const t = foe(g), x0 = t.x; for (let i = 0; i < 1800; i++) { g.update(1 / 60, I0); g.ev.length = 0; far = Math.max(far, Math.abs(t.x - x0)); for (const b of g.cover) assert.ok(t.y >= b[4] - 23 || !(t.x > b[0] - 15 && t.x < b[3] + 15 && t.z > b[2] - 15 && t.z < b[5] + 15), '卡进箱子'); } assert.ok(far > 40, d + ' 米时对手走动了 ' + far); }
 });
