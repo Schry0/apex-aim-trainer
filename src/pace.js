@@ -1,0 +1,37 @@
+// ───────────────────────── 帧率：量显示器的刷新率、数帧数、帧率不够时降清晰度 ─────────────────────────
+// 浏览器在每次屏幕刷新时最多让网页画一帧，所以帧率的上限就是显示器的刷新率：144 赫兹的屏幕就是 144 帧
+const HZ = [60, 75, 90, 100, 120, 144, 165, 170, 175, 180, 200, 240, 280, 300, 320, 360, 380, 390, 480, 500, 540], SHARP = [1, .85, .72, .6, .5];
+// 靠近常见刷新率就取整（59.94 → 60，143.9 → 144），否则照实显示
+const snapHz = v => { let b = Math.round(v); for (const h of HZ) if (Math.abs(v - h) < h * .025 && (!HZ.includes(b) || Math.abs(v - h) < Math.abs(v - b))) b = h; return b; };
+// 浏览器可能把时间取整到 1 毫秒，中间也可能卡一下，所以不看单个间隔：先估出刷新一次要多久，算出每个间隔里刷新了几次，再用总次数除以总时间
+const rateOf = a => { const h = [...a].sort((x, y) => x - y)[a.length >> 1] * 1.5, b = a.filter(d => d <= h), m = b.reduce((x, y) => x + y, 0) / b.length; let n = 0, t = 0; for (const d of a) { n += Math.max(1, Math.round(d / m)); t += d; } return 1000 * n / t; };
+
+class Pace {
+  constructor() { this.hz = 0; this.fps = 0; this.i = 0; this.last = 0; this.probe = null; this.reset(); this.open(0); }
+  open(t) { this.w0 = t; this.wn = this.wr = 0; this.broken = !t; }
+  reset() { this.lv = 0; this.bad = this.rest = 0; this.old = null; this.stuck = false; }
+  get q() { return SHARP[this.lv]; }
+  // 量刷新率，从 at 这一刻开始：连着二十几次刷新都不画画面，显卡再忙也量得准
+  measure(at = 0) { this.probe = { at, a: [] }; }
+  get blind() { return !!this.probe && this.last >= this.probe.at; }
+  // 每次屏幕刷新都调用，不管这一帧画不画。对局中（busy）不量，等打完再说
+  tick(t, busy) {
+    const d = t - this.last, first = !this.last; this.last = t; if (first || d <= 0) return; this.wr++; if (d > 1000) this.broken = true;          // 切到别的标签页再回来，这半秒不算
+    const p = this.probe; if (!p) return; if (busy) { this.measure(t + 300); return; } if (t < p.at) return; p.a.push(d); p.sum = (p.sum || 0) + d; if (p.a.length < 27 || p.sum < 160) return;
+    this.probe = null; const h = snapHz(rateOf(p.a.slice(3))); if (Math.abs(h - this.hz) > this.hz * .03) this.reset(); this.hz = h;
+  }
+  // 每 n 次刷新画一帧，间隔永远均匀
+  skip(n) { this.i = (this.i + 1) % n; return this.i !== 0; }
+  // 画完一帧调用，满半秒返回 true
+  count(t) {
+    this.wn++; const d = t - this.w0; if (this.blind) this.broken = true; if (this.broken) { this.open(t); return false; } if (d < 500) return false;
+    this.fps = Math.round(1000 * this.wn / d); const r = 1000 * this.wr / d; if (this.wr > 20 && r > this.hz * 1.04) this.hz = snapHz(r); this.open(t); return true;
+  }
+  // 对局里每半秒调用一次：连续一秒半不到目标的九成，就降一档清晰度。降了也没变快，说明不是显卡的问题，改回来。px 是现在每个界面像素画几个点，太糊就不再降
+  tune(target, px) {
+    if (this.rest > 0) { this.rest--; return false; } const low = this.fps < target * .9, o = this.old; this.old = null;
+    if (o && low && this.fps < o.fps * 1.06) { this.stuck = true; this.lv = o.lv; return true; }
+    if (!low) { this.bad = 0; return false; } if (this.stuck || !SHARP[this.lv + 1] || px * SHARP[this.lv + 1] < .55 || ++this.bad < 3) return false;
+    this.bad = 0; this.rest = 1; this.old = { fps: this.fps, lv: this.lv }; this.lv++; return true;
+  }
+}

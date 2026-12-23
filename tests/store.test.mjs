@@ -1,12 +1,16 @@
 // 单元测试：设置检查、成绩、配置导入、项目检查、分享码。node --test tests/store.test.mjs
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
-const src = ['data', 'spec', 'sim', 'input', 'store'].map(f => readFileSync(new URL(`../src/${f}.js`, import.meta.url), 'utf8')).join('\n');
-const load = (init = {}) => { const ls = new Map(Object.entries(init).map(([k, v]) => ['aim.' + k, typeof v === 'string' ? v : JSON.stringify(v)])); const localStorage = { getItem: k => ls.get(k) ?? null, setItem: (k, v) => ls.set(k, String(v)) }; const X = new Function('localStorage', 'window', src + ';return{S_DEF,T_DEF,cleanS,cleanT,sensName,parseCfg,Store,cleanSpec,packSpec,unpackCode,SAMPLES,BUILTIN,GROUP0,SPEC0,LIMIT,AIS,SHAPES,SCORES,WEAPONS,Game,makeRng,toB64,sum4,resolveSens,OPTICS}')(localStorage, {}); return Object.assign(X, { ls }); };
+const src = ['lang', 'data', 'spec', 'move', 'sim', 'input', 'store'].map(f => readFileSync(new URL(`../src/${f}.js`, import.meta.url), 'utf8')).join('\n');
+const load = (init = {}) => { const ls = new Map(Object.entries(init).map(([k, v]) => ['aim.' + k, typeof v === 'string' ? v : JSON.stringify(v)])); const localStorage = { getItem: k => ls.get(k) ?? null, setItem: (k, v) => ls.set(k, String(v)) }; const X = new Function('localStorage', 'window', src + ';return{S_DEF,T_DEF,cleanS,cleanT,sensName,parseCfg,Store,cleanSpec,packSpec,unpackCode,SAMPLES,BUILTIN,GROUP0,SPEC0,LIMIT,AIS,SHAPES,SCORES,WEAPONS,Game,makeRng,toB64,sum4,resolveSens,OPTICS,mouseName,decText,nudge,OTHER,kbKey}')(localStorage, {}); return Object.assign(X, { ls }); };
 const X = load();
 test('设置：坏数据回到默认值，超范围的夹住', () => {
-  for (const bad of [null, 5, 'x', [], { fov: 'a', look: NaN, bugMul: 'x', alc: 7, btn: '__proto__', glyph: 'constructor', cross: 'red', sensMode: 'toString', binds: { fire: 99, zzz: 1 } }]) assert.deepEqual(X.cleanS(bad), X.S_DEF);
-  const s = X.cleanS({ fov: 500, look: -3, bugBase: 9, bugMul: [[3.3, 99, -1, 3.25], [1, 1, 1, 1], [1, 1, 1, 1]], rumble: 33.4, tint: '#12345g', nick: 'x'.repeat(99), binds: { fire: 6 } }); assert.deepEqual([s.fov, s.look, s.bugBase, s.bugMul[0], s.rumble, s.tint, s.nick.length, s.binds], [110, 1, 3, [3.3, 5, .2, 3.25], 33, '#ff4a36', 16, { fire: 6 }]);
+  for (const bad of [null, 5, 'x', [], { fov: 'a', look: NaN, bugMul: 'x', alc: 7, btn: '__proto__', glyph: 'constructor', cross: 'red', sensMode: 'toString', lang: 'constructor', binds: { fire: 99, zzz: 1 } }]) assert.deepEqual(X.cleanS(bad), X.S_DEF);
+  const s = X.cleanS({ fov: 500, look: -3, bugBase: 9, bugMul: [[3.3, 99, -1, 3.25], [1, 1, 1, 1], [1, 1, 1, 1]], rumble: 33.4, tint: '#12345g', nick: 'x'.repeat(99), binds: { fire: 6 } }); assert.deepEqual([s.fov, s.look, s.bugBase, s.bugMul[0], s.rumble, s.tint, s.nick.length, s.binds], [120, 1, 3, [3.3, 5, .2, 3.25], 33, '#ff4a36', 16, { fire: 6 }]);
   const t = X.cleanT({ weapon: '__proto__', weapon2: 'constructor', optic: 77, dur: 1e9, dist: { track: 999 }, lvl: -4 }); assert.deepEqual([t.weapon, t.weapon2, t.optic, t.dur, t.dist.track, t.lvl], ['r301', 'wingman', 4, 600, 15, 0]);
+});
+test('视野和画面比例：旧存档照旧，乱写的比例不认，配置文件里 1.7 就是 120', () => {
+  assert.deepEqual([X.S_DEF.fov, X.S_DEF.asp, X.S_DEF.bars], [110, 'win', false]); const f = o => { const s = X.cleanS(o); return [s.fov, s.asp, s.bars]; }; assert.deepEqual(f({ fov: 104 }), [104, 'win', false]); assert.deepEqual(f({ fov: 120, asp: '4:3', bars: true }), [120, '4:3', true]); assert.deepEqual(f({ fov: 20, asp: 'toString', bars: 1 }), [70, 'win', false]); assert.deepEqual(f({ asp: '21:9' }), [110, 'win', false]);
+  for (const [k, v] of [['1', 70], ['1.275', 90], ['1.4675', 104], ['1.55', 110], ['1.6875', 119], ['1.7', 120], ['3', 120], ['0.5', 70]]) assert.equal(X.parseCfg('cl_fovScale "' + k + '"', X.cleanS()).S.fov, v, k);
 });
 test('灵敏度名字', () => {
   const n = (o, k = 1) => X.sensName(X.cleanS({ ...X.S_DEF, ...o }), X.OPTICS[k]); const m = a => [[a, a, a, a], [a, a, a, a], [a, a, a, a]];
@@ -44,4 +48,23 @@ test('分享码：随机 300 个项目来回转换完全一致', async () => {
 test('分享码：带空格换行能读；漏字、改字、压缩炸弹都报错', async () => {
   const c = await X.packSpec(X.SAMPLES[1]); assert.equal((await X.unpackCode(`来玩这个：\n ${c.slice(0, 30)}\n${c.slice(30)}  \n 很好玩`)).name, '门口架枪'); for (const bad of ['', 'abc', 'APX1.', c.slice(0, -6), c.slice(0, 40) + c.slice(41), c.replace(/(.{20})./, (m, a) => a + (m.at(-1) === 'A' ? 'B' : 'A'))]) await assert.rejects(X.unpackCode(bad), /分享码/);
   const { deflateRawSync } = await import('node:zlib'), wrap = (b, h) => { const t = X.toB64(b); return `${h}.${t}.${X.sum4(t)}`; }; await assert.rejects(X.unpackCode(wrap(deflateRawSync(Buffer.alloc(3e7)), 'APX1')), /读不出来/); await assert.rejects(X.unpackCode(wrap(Buffer.from('{"groups":5}'), 'APX0')), /读不出来/); await assert.rejects(X.unpackCode(wrap(Buffer.from('null'), 'APX0')), /读不出来/); assert.equal((await X.unpackCode(wrap(Buffer.from('{"weapon":"__proto__","groups":[null]}'), 'APX0'))).weapon, '');
+});
+test('鼠标设置：坏数据夹住，数字照原样显示', () => {
+  const s = X.cleanS({ mouse: 1.2345, mouseAds: 99, mouseMul: [1.25, -1, 9, .875], mousePer: 1, dpi: 99.6, div: 9, last: 'x', full: 'yes' }); assert.deepEqual([s.mouse, s.mouseAds, s.mouseMul, s.mousePer, s.dpi, s.div, s.last, s.full], [1.235, 3, [1.25, .1, 3, .875], false, 100, 4, 'pad', false]); assert.equal(X.cleanS({ last: 'kb' }).last, 'kb'); assert.deepEqual(X.cleanS({ mouseMul: [1, 2] }).mouseMul, [1, 1, 1, 1]);
+  assert.deepEqual([1, 1.5, 1.25, .875, 10, 2.3000000000000003].map(X.decText), ['1.0', '1.5', '1.25', '0.875', '10.0', '2.3']); const n = o => X.mouseName(X.cleanS({ mouse: 2.25, ...o }), X.OPTICS[2]); assert.equal(n({}), '鼠标 2.25 开镜 1.0'); assert.equal(n({ mousePer: true, mouseMul: [1, 1.3, 1, 1] }), '鼠标 2.25 开镜 1.3');
+  const g = (v, s) => X.nudge(v, s, .1, .1, 3); assert.deepEqual([g(1.5, 1), g(1.5, -1), g(1.25, 1), g(1.25, -1), g(3, 1), g(.1, -1), g(2.9, 1), g(.3, 1), g(.7, -1)], [1.6, 1.4, 1.3, 1.2, 3, .1, 3, .4, .6]);
+});
+test('从其他游戏换算：同样的 DPI 转同样的角度', () => {
+  const k = Object.fromEntries(X.OTHER.map(o => [o.v, o.k])), deg = (yaw, s) => yaw * s, near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, a + ' ≠ ' + b); for (const [id, yaw, s] of [['cs', .022, 1.1], ['val', .07, .35], ['ow', .0066, 5], ['cod', .0066, 6], ['fn', .005555, 8]]) near(deg(.022, s * k[id]), deg(yaw, s)); near(k.val, 3.1818181818);
+});
+test('导入 settings.cfg：鼠标的几个数字；只有鼠标时不动手柄设置', () => {
+  const S = X.cleanS({ bugMul: [[3.3, 3.3, 3.3, 3.3], [1.8, 1.8, 1.8, 1.8], [1, 1, 1, 1]] }), cfg = o => Object.entries(o).map(([k, v]) => `"${k}"\t"${v}"`).join('\r\n'), z = (...a) => Object.fromEntries(a.map((v, i) => ['mouse_zoomed_sensitivity_scalar_' + i, v]));
+  const a = X.parseCfg(cfg({ m_acceleration: 0, mouse_sensitivity: '2.25', mouse_use_per_scope_sensitivity_scalars: 0, ...z('0.8', '1', '1', '1') }), S); assert.deepEqual([a.mouse, a.pad, a.S.mouse, a.S.mousePer, a.S.mouseAds, X.sensName(a.S)], [true, false, 2.25, false, .8, '41bug 3.3']); assert.ok(!a.got.some(g => g[0] === '鼠标加速'));
+  const b = X.parseCfg(cfg({ m_acceleration: 1, mouse_sensitivity: '1.4', m_invert_pitch: 1, mouse_use_per_scope_sensitivity_scalars: 1, ...z('1.460000', '1.1', '0.510000', '7', '1') }), S); assert.deepEqual([b.S.mousePer, b.S.mouseMul, b.S.mouseInv], [true, [1.46, 1.1, .51, 3], true]); assert.ok(b.got.some(g => g[0] === '鼠标加速'));
+  const c = X.parseCfg(cfg({ mouse_sensitivity: 3, gamepad_aim_speed: 3, cl_fovScale: '1.55' }), S); assert.deepEqual([c.mouse, c.pad, c.S.fov], [true, true, 110]); assert.equal(X.parseCfg('setting.cl_gib_allow "1"\nsetting.mat_vsync_mode "0"', S), null); assert.equal(X.parseCfg(cfg({ mouse_sensitivity: 'abc', gamepad_aim_speed: 3 }), S).S.mouse, 1.5);
+});
+test('成绩：键鼠和手柄分开；以前混在一起的键鼠成绩自动分出来，不会重复', () => {
+  const old = [{ t: 1, k: 'track|8', v: 30, m: 'hit', p: 1, s: '41bug 3.2', c: '8 米' }, { t: 2, k: 'track|8', v: 60, m: 'hit', p: 0, s: '41bug 3.2', c: '8 米' }, { t: 3, k: 'track|8', v: 20, m: 'hit', s: '4-3 线性' }], Y = load({ h: old }), st = new Y.Store();
+  assert.deepEqual(st.hist.map(r => [r.k, r.s, r.c]), [['track|8', '41bug 3.2', '8 米'], ['track|8|kb', '键鼠', '8 米 · 键鼠'], ['track|8', '4-3 线性', undefined]]); assert.equal(st.bestOf(Y.kbKey('track|8', false)).v, 30); assert.equal(st.bestOf(Y.kbKey('track|8', true)).v, 60); st.join(old); st.join(structuredClone(st.hist)); assert.equal(st.hist.length, 3, '云端或另一个标签页的旧数据再并进来也不重复');
+  st.add({ t: 4, k: 'track|8|kb', v: 70, m: 'hit', p: 0, s: '鼠标 1.5 开镜 1.0', c: '8 米 · 键鼠' }); st.join(JSON.parse(Y.ls.get('aim.h'))); assert.equal(st.hist.length, 4); assert.deepEqual([st.hist.at(-1).s, st.hist.at(-1).c, st.hist.at(-1).k], ['鼠标 1.5 开镜 1.0', '8 米 · 键鼠', 'track|8|kb']);
 });

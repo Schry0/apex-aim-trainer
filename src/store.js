@@ -6,21 +6,33 @@ const S_DEF = {
   alc: { yaw: 160, pitch: 120, exYaw: 220, exPitch: 0, time: 33, delay: 0, aYaw: 110, aPitch: 75, aExYaw: 30, aExPitch: 30, aTime: 100, aDelay: 25, curve: 10, dz: 15, outer: 2, aa: true, perOptic: false, mul: [1, 1, 1, 1] },
   aaPreset: 0, aaCustom: 30, aaSlow: true, aaRot: true, smoothRecoil: 2,
   // 手柄与键鼠
-  btn: 'def', binds: {}, swapTrig: false, stick: 0, trig: 1, invX: false, invY: false, adsToggle: false, crouchToggle: false, autoSprint: false, autoReload: true, rumble: 60, glyph: 'auto', mouse: 1.5, mouseAds: 1, cal: {},
-  // 画面
-  fov: 110, scale: 100, particles: true, flash: 1, dmgNum: 0, tint: '#ff4a36', cross: '#ffffff', reticle: '#ff4a36', showAA: false, showStick: true, showFps: true,
+  btn: 'def', binds: {}, swapTrig: false, stick: 0, trig: 1, invX: false, invY: false, adsToggle: false, crouchToggle: false, autoSprint: false, autoReload: true, rumble: 60, glyph: 'auto', cal: {},
+  // 键鼠。last 是上次开枪用的设备，开始画面和菜单按它显示灵敏度
+  mouse: 1.5, mouseAds: 1, mousePer: false, mouseMul: [1, 1, 1, 1], mouseInv: false, dpi: 800, wheelUp: 'fwd', wheelDn: 'jump', wheelNat: true, last: 'pad',
+  // 画面。asp 是对局画面的比例，bars 为真时比例不同就留黑边，否则拉伸铺满
+  fov: 110, asp: 'win', bars: false, scale: 100, particles: true, flash: 1, dmgNum: 0, tint: '#ff4a36', cross: '#ffffff', reticle: '#ff4a36', showAA: false, showStick: true, showFps: true,
+  // 全屏与帧率：div 是每几次屏幕刷新画一帧
+  full: false, div: 1, autoRes: true,
   // 声音
   vol: 70, volShot: 70, volHit: 100, volUi: 60,
-  nick: '', welcomed: false,
+  // 界面语言：auto 是没选过，跟着浏览器走
+  lang: 'auto', nick: '', welcomed: false,
 };
 const T_DEF = { id: 'track', map: '', weapon: 'r301', weapon2: 'wingman', optic: 1, optic2: 1, lvl: 3, shield: 3, diff: 1, dur: 60, dist: { track: 8, duel: 14, swap: 10, recoil: 30, smooth: 12, air: 18, flick: 15, peek: 20 }, rangeMove: true, fireback: true, guide: true, infinite: false };
-const S_RANGE = { look: [1, 8], ads: [1, 8], curve: [0, 4], dzLook: [0, 2], dzMove: [0, 2], bugBase: [1, 3], aaPreset: [0, 5], aaCustom: [0, 100], smoothRecoil: [0, 2], stick: [0, 3], trig: [0, 4], rumble: [0, 100], mouse: [.1, 20], mouseAds: [.1, 3], fov: [70, 110], scale: [40, 100], flash: [0, 1], dmgNum: [0, 3], vol: [0, 100], volShot: [0, 100], volHit: [0, 100], volUi: [0, 100] };
-const MUL = { min: .2, max: 5, step: .1 };
+const S_RANGE = { look: [1, 8], ads: [1, 8], curve: [0, 4], dzLook: [0, 2], dzMove: [0, 2], bugBase: [1, 3], aaPreset: [0, 5], aaCustom: [0, 100], smoothRecoil: [0, 2], stick: [0, 3], trig: [0, 4], rumble: [0, 100], mouse: [.1, 20], mouseAds: [.1, 3], dpi: [100, 32000], div: [1, 4], fov: [70, 120], scale: [40, 100], flash: [0, 1], dmgNum: [0, 3], vol: [0, 100], volShot: [0, 100], volHit: [0, 100], volUi: [0, 100] };
+const MUL = { min: .2, max: 5, step: .1 }, r3 = v => Math.round(v * 1000) / 1000;
+// 加减一档：落到下一个整格，1.25 往上是 1.3，往下是 1.2
+const nudge = (v, s, st, lo, hi) => r3(clamp((s > 0 ? Math.floor(v / st + 1e-6) + 1 : Math.ceil(v / st - 1e-6) - 1) * st, lo, hi));
+// 换算到 Apex 的倍数：鼠标 DPI 相同时，动同样的距离转同样的角度
+const OTHER = [{ v: 'cs', n: 'CS2', k: 1 }, { v: 'val', n: '无畏契约', k: .07 / .022 }, { v: 'ow', n: '守望先锋 2', k: .0066 / .022 }, { v: 'cod', n: '使命召唤', k: .0066 / .022 }, { v: 'fn', n: '堡垒之夜（%）', k: .005555 / .022 }];
 // 只接受类型对得上的值，其余用默认值，所以旧存档、坏存档都不会把页面弄崩
 const fit = (d, r) => Array.isArray(d) ? (Array.isArray(r) && r.length === d.length ? d.map((x, i) => fit(x, r[i])) : structuredClone(d)) : d && typeof d === 'object' ? Object.fromEntries(Object.keys(d).map(k => [k, r && typeof r === 'object' && Object.hasOwn(r, k) ? fit(d[k], r[k]) : structuredClone(d[k])])) : typeof r === typeof d && (typeof d !== 'number' || Number.isFinite(r)) ? r : d;
 function cleanS(raw) {
   const s = fit(S_DEF, raw); for (const k in S_RANGE) { s[k] = clamp(s[k], ...S_RANGE[k]); if (Number.isInteger(S_DEF[k]) && !['mouse', 'mouseAds', 'flash'].includes(k)) s[k] = Math.round(s[k]); }
-  const mul = v => Math.round(clamp(v, MUL.min, MUL.max) * 100) / 100; s.bugMul = s.bugMul.map(a => a.map(mul)); s.alc.mul = s.alc.mul.map(mul); s.adsLv = s.adsLv.map(v => clamp(Math.round(v), 1, 8)); if (!['num', 'alc', 'bug'].includes(s.sensMode)) s.sensMode = S_DEF.sensMode; if (!BTN_SETS.some(b => b.id === s.btn)) s.btn = 'def'; if (s.glyph !== 'auto' && !Object.hasOwn(GLYPH, s.glyph)) s.glyph = 'auto';
+  const mul = v => Math.round(clamp(v, MUL.min, MUL.max) * 100) / 100; s.bugMul = s.bugMul.map(a => a.map(mul)); s.alc.mul = s.alc.mul.map(mul); s.adsLv = s.adsLv.map(v => clamp(Math.round(v), 1, 8)); if (!['num', 'alc', 'bug'].includes(s.sensMode)) s.sensMode = S_DEF.sensMode; if (!BTN_SETS.some(b => b.id === s.btn)) s.btn = 'def'; if (s.glyph !== 'auto' && !Object.hasOwn(GLYPH, s.glyph)) s.glyph = 'auto'; if (!Object.hasOwn(ASPECT, s.asp)) s.asp = 'win';
+  s.mouse = r3(s.mouse); s.mouseAds = r3(s.mouseAds); s.mouseMul = s.mouseMul.map(v => r3(clamp(v, ...S_RANGE.mouseAds))); for (const k of ['wheelUp', 'wheelDn']) if (!WHEEL.some(w => w.v === s[k])) s[k] = S_DEF[k]; if (s.last !== 'kb') s.last = 'pad';
+  // 有语言包以前的存档：之前看到的一直是简体，就接着用简体
+  if (raw && typeof raw === 'object' && Object.keys(raw).length && !Object.hasOwn(raw, 'lang')) s.lang = 'zh'; else if (!LANGS.some(l => l.v === s.lang)) s.lang = 'auto';
   for (const k of ['tint', 'cross', 'reticle']) if (!/^#[0-9a-f]{6}$/i.test(s[k])) s[k] = S_DEF[k]; s.nick = s.nick.slice(0, 16);
   s.binds = Object.fromEntries(Object.entries(raw?.binds || {}).filter(([k, v]) => ACTS.some(a => a.id === k) && Number.isInteger(v) && v >= 0 && v < 17)); s.cal = raw?.cal && typeof raw.cal === 'object' ? raw.cal : {}; return s;
 }
@@ -33,8 +45,14 @@ function sensName(S, optic) {
   if (S.sensMode === 'alc') { const a = S.alc, m = a.perOptic ? a.mul[o.key] : 1; return `自定义 ${Math.round(a.aYaw * m)}/${Math.round(a.aPitch * m)}`; } return `${S.look}-${S.perOptic ? S.adsLv[o.key] : S.ads} ${CURVES[S.curve].n}`;
 }
 
+// 鼠标的数字照玩家填的显示：1.5、1.25、0.875
+const decText = v => { const t = String(r3(v)); return t.includes('.') ? t : t + '.0'; };
+const mouseName = (S, optic) => `鼠标 ${decText(S.mouse)} 开镜 ${decText(mouseMul(S, optic || OPTICS[1]))}`;
+
 const mem = {}; const disk = { get(k) { try { const v = localStorage.getItem('aim.' + k); return v == null ? mem[k] ?? null : JSON.parse(v); } catch { return mem[k] ?? null; } }, set(k, v) { mem[k] = v; try { localStorage.setItem('aim.' + k, JSON.stringify(v)); return true; } catch { return false; } } };
 const okRec = r => !!r && typeof r === 'object' && typeof r.k === 'string' && Number.isFinite(r.v) && Number.isFinite(r.t);
+// 键鼠的成绩单独一组，不和手柄混着比。早先的键鼠成绩没有分开，也没记鼠标灵敏度
+const kbKey = (k, kb) => (kb ? k + '|kb' : k), fixRec = r => (r.p === 0 && !r.k.endsWith('|kb') ? { ...r, k: kbKey(r.k, true), s: '键鼠', c: (r.c || '') + ' · 键鼠' } : { ...r });
 const newId = () => Array.from({ length: 8 }, () => B64[Math.floor(Math.random() * 36) + 26]).join('');
 
 class Store {
@@ -45,7 +63,7 @@ class Store {
   putRaw(k, v) { if (!/^[\w-]{1,24}$/.test(k) || !v || typeof v !== 'object') return; const t = Number.isFinite(v.t) ? v.t : 0; this.maps[k] = v.del ? { del: 1, t } : { t, rev: Number.isFinite(v.rev) ? v.rev : 1, spec: cleanSpec(v.spec), from: v.from && typeof v.from === 'object' && typeof v.from.k === 'string' ? { k: v.from.k.slice(0, 80), t: +v.from.t || 0 } : null }; }
   // 可能同时开着两个标签页：写之前先把硬盘上的内容并进来，不会用旧数据盖掉另一个标签页刚存的东西
   join(h, m) {
-    if (Array.isArray(h)) { const has = new Set(this.hist.map(r => r.t + r.k)); let n = 0; for (const r of h) if (okRec(r) && !has.has(r.t + r.k)) { this.hist.push({ ...r }); n++; } if (n) this.hist.sort((a, b) => a.t - b.t); }
+    if (Array.isArray(h)) { const has = new Set(this.hist.map(r => r.t + r.k)); let n = 0; for (const q of h) { if (!okRec(q)) continue; const r = fixRec(q); if (!has.has(r.t + r.k)) { this.hist.push(r); n++; } } if (n) this.hist.sort((a, b) => a.t - b.t); }
     if (m && typeof m === 'object') for (const [k, v] of Object.entries(m)) if (!this.maps[k] || (Number.isFinite(v?.t) ? v.t : 0) > this.maps[k].t) this.putRaw(k, v);
   }
   later(k, fn, ms = 250) { clearTimeout(this.timers[k]); this.timers[k] = setTimeout(fn, ms); }
@@ -64,26 +82,30 @@ class Store {
   of(k) { return this.hist.filter(r => r.k === k).sort((a, b) => a.t - b.t); }
 }
 
-// ── 读取游戏的 profile.cfg ──
+// ── 读取游戏的 profile.cfg（手柄、视野）和 settings.cfg（鼠标）──
 function parseCfg(text, S) {
   const v = {}; for (const line of String(text).split(/\r?\n/)) { const m = /^\s*"?([A-Za-z_]\w*)"?\s+"?([^"]*?)"?\s*$/.exec(line); if (m) v[m[1]] = m[2]; }
   const N = k => (v[k] != null && v[k] !== '' && Number.isFinite(+v[k]) ? +v[k] : null), s = cleanS(S), got = [], put = (n, val) => got.push([n, val]);
-  if (!Object.keys(v).some(k => k.startsWith('gamepad_') || k === 'cl_fovScale')) return null;
-  const f = N('cl_fovScale'); if (f != null) { s.fov = clamp(Math.round((800 * f - 30) / 11), 70, 110); put('视野', s.fov); }
-  const lk = N('gamepad_aim_speed'); if (lk != null) { s.look = clamp(lk + 1, 1, 8); put('视角灵敏度', s.look); }
-  const a = [0, 1, 2, 3, 4].map(i => N('gamepad_aim_speed_ads_' + i)), base = a[0] != null && a[0] >= 0 ? a[0] : lk; if (base != null) { s.ads = clamp(base + 1, 1, 8); s.adsLv = [0, 1, 2, 3].map(i => clamp((a[i] != null && a[i] >= 0 ? a[i] : base) + 1, 1, 8)); s.perOptic = N('gamepad_use_per_scope_ads_settings') === 1; put('瞄准镜灵敏度', s.perOptic ? s.adsLv.join(' / ') : s.ads); }
-  const c = N('gamepad_look_curve'); if (c != null) { s.curve = clamp(c, 0, 4); put('响应曲线', CURVES[s.curve].n); }
-  const d1 = N('gamepad_deadzone_index_look'); if (d1 != null) { s.dzLook = clamp(d1, 0, 2); put('视角死角', DZ_LOOK[s.dzLook].n); } const d2 = N('gamepad_deadzone_index_move'); if (d2 != null) { s.dzMove = clamp(d2, 0, 2); put('移动死角', DZ_MOVE[s.dzMove].n); }
+  if (!Object.keys(v).some(k => k.startsWith('gamepad_') || k === 'cl_fovScale' || /^mouse_(sens|zoom)/.test(k))) return null;
+  const f = N('cl_fovScale'); if (f != null) { s.fov = clamp(Math.round(fovOf(f)), ...S_RANGE.fov); put($t('视野'), s.fov); }
+  const lk = N('gamepad_aim_speed'); if (lk != null) { s.look = clamp(lk + 1, 1, 8); put($t('视角灵敏度'), s.look); }
+  const a = [0, 1, 2, 3, 4].map(i => N('gamepad_aim_speed_ads_' + i)), base = a[0] != null && a[0] >= 0 ? a[0] : lk; if (base != null) { s.ads = clamp(base + 1, 1, 8); s.adsLv = [0, 1, 2, 3].map(i => clamp((a[i] != null && a[i] >= 0 ? a[i] : base) + 1, 1, 8)); s.perOptic = N('gamepad_use_per_scope_ads_settings') === 1; put($t('瞄准镜灵敏度'), s.perOptic ? s.adsLv.join(' / ') : s.ads); }
+  const c = N('gamepad_look_curve'); if (c != null) { s.curve = clamp(c, 0, 4); put($t('响应曲线'), $t(CURVES[s.curve].n)); }
+  const d1 = N('gamepad_deadzone_index_look'); if (d1 != null) { s.dzLook = clamp(d1, 0, 2); put($t('视角死角'), $t(DZ_LOOK[s.dzLook].n)); } const d2 = N('gamepad_deadzone_index_move'); if (d2 != null) { s.dzMove = clamp(d2, 0, 2); put($t('移动死角'), $t(DZ_MOVE[s.dzMove].n)); }
   const L = s.alc, q = (k, key, mul, lo, hi) => { const x = N('gamepad_custom_' + k); if (x != null) L[key] = clamp(Math.round(x * mul * 10) / 10, lo, hi); };
   q('curve', 'curve', 1, 0, 30); q('deadzone_in', 'dz', 100, 0, 50); q('deadzone_out', 'outer', 100, 1, 30); q('hip_yaw', 'yaw', 1, 0, 500); q('hip_pitch', 'pitch', 1, 0, 500); q('hip_turn_yaw', 'exYaw', 1, 0, 250); q('hip_turn_pitch', 'exPitch', 1, 0, 250); q('hip_turn_time', 'time', 100, 0, 100); q('hip_turn_delay', 'delay', 100, 0, 100);
   q('ads_yaw', 'aYaw', 1, 0, 500); q('ads_pitch', 'aPitch', 1, 0, 500); q('ads_turn_yaw', 'aExYaw', 1, 0, 250); q('ads_turn_pitch', 'aExPitch', 1, 0, 250); q('ads_turn_time', 'aTime', 100, 0, 100); q('ads_turn_delay', 'aDelay', 100, 0, 100); const as = N('gamepad_custom_assist_on'); if (as != null) L.aa = as !== 0;
   const per = N('gamepad_use_per_scope_sensitivity_scalars') === 1, mul = [0, 1, 2, 3].map(i => clamp(N('gamepad_ads_advanced_sensitivity_scalar_' + i) ?? 1, MUL.min, MUL.max)), odd = mul.some(x => Math.abs(x - 1) > .001); L.perOptic = per; if (per) L.mul = mul;
-  if (N('gamepad_custom_enabled') === 1) { s.sensMode = 'alc'; put('模式', '自定义视角控制'); put('ADS 左右 / 上下', `${L.aYaw} / ${L.aPitch}`); if (per) put('每倍镜倍率', mul.map(mulText).join(' / ')); }
-  else if (per && odd && s.look === 4 && s.ads <= 3) { s.sensMode = 'bug'; s.bugBase = s.ads; s.bugMul[s.ads - 1] = mul; s.bugSplit = mul.some(x => x !== mul[0]); put('模式', `4${s.ads}bug`); put('每倍镜倍率', mul.map(mulText).join(' / ')); }
-  else if (N('gamepad_custom_enabled') === 0) { s.sensMode = 'num'; put('模式', '数字灵敏度'); }
-  const st = N('gamepad_stick_layout'); if (st != null) { s.stick = clamp(st, 0, 3); put('摇杆布局', STICKS[s.stick].n); } const ta = N('gamepad_toggle_ads'); if (ta != null) { s.adsToggle = ta === 1; put('瞄准方式', ta === 1 ? '切换' : '按住'); } const hc = N('gamepad_togglecrouch_hold'); if (hc != null) { s.crouchToggle = hc !== 1; put('下蹲方式', hc === 1 ? '按住' : '切换'); }
-  const tr = N('gamepad_trigger_threshold'); if (tr != null) { s.trig = tr <= 5 ? 0 : tr <= 45 ? 1 : tr <= 95 ? 2 : tr <= 160 ? 3 : 4; put('扳机死区', TRIG[s.trig].n); } const iy = N('joy_inverty'); if (iy != null) { s.invY = iy === 1; put('上下反转', iy === 1 ? '开' : '关'); } const rb = N('joy_rumble'); if (rb != null) { s.rumble = rb === 0 ? 0 : s.rumble || 60; put('震动', rb === 0 ? '关' : '开'); }
-  return { S: s, got };
+  if (N('gamepad_custom_enabled') === 1) { s.sensMode = 'alc'; put($t('模式'), $t('自定义视角控制')); put($t('ADS 左右 / 上下'), `${L.aYaw} / ${L.aPitch}`); if (per) put($t('每倍镜倍率'), mul.map(mulText).join(' / ')); }
+  else if (per && odd && s.look === 4 && s.ads <= 3) { s.sensMode = 'bug'; s.bugBase = s.ads; s.bugMul[s.ads - 1] = mul; s.bugSplit = mul.some(x => x !== mul[0]); put($t('模式'), `4${s.ads}bug`); put($t('每倍镜倍率'), mul.map(mulText).join(' / ')); }
+  else if (N('gamepad_custom_enabled') === 0) { s.sensMode = 'num'; put($t('模式'), $t('数字灵敏度')); }
+  const st = N('gamepad_stick_layout'); if (st != null) { s.stick = clamp(st, 0, 3); put($t('摇杆布局'), $t(STICKS[s.stick].n)); } const ta = N('gamepad_toggle_ads'); if (ta != null) { s.adsToggle = ta === 1; put($t('瞄准方式'), ta === 1 ? $t('切换') : $t('按住')); } const hc = N('gamepad_togglecrouch_hold'); if (hc != null) { s.crouchToggle = hc !== 1; put($t('下蹲方式'), hc === 1 ? $t('按住') : $t('切换')); }
+  const tr = N('gamepad_trigger_threshold'); if (tr != null) { s.trig = tr <= 5 ? 0 : tr <= 45 ? 1 : tr <= 95 ? 2 : tr <= 160 ? 3 : 4; put($t('扳机死区'), $t(TRIG[s.trig].n)); } const iy = N('joy_inverty'); if (iy != null) { s.invY = iy === 1; put($t('上下反转'), iy === 1 ? $t('开') : $t('关')); } const rb = N('joy_rumble'); if (rb != null) { s.rumble = rb === 0 ? 0 : s.rumble || 60; put($t('震动'), rb === 0 ? $t('关') : $t('开')); }
+  const lim = v => r3(clamp(v, ...S_RANGE.mouseAds)), ms = N('mouse_sensitivity'), mz = [0, 1, 2, 3].map(i => N('mouse_zoomed_sensitivity_scalar_' + i)), mi = N('m_invert_pitch'); if (ms != null) { s.mouse = r3(clamp(ms, ...S_RANGE.mouse)); put($t('鼠标灵敏度'), decText(s.mouse)); }
+  if (mz[0] != null) { s.mousePer = N('mouse_use_per_scope_sensitivity_scalars') === 1; s.mouseAds = lim(mz[0]); s.mouseMul = mz.map(v => lim(s.mousePer ? v ?? mz[0] : mz[0])); put($t('鼠标开镜倍率'), s.mousePer ? s.mouseMul.map(decText).join(' / ') : decText(s.mouseAds)); } if (mi != null) { s.mouseInv = mi === 1; put($t('鼠标上下反转'), mi === 1 ? $t('开') : $t('关')); } if (N('m_acceleration')) put($t('鼠标加速'), $t('游戏里开着，这里不模拟'));
+  // 滚轮绑了什么：bind_US_standard "MWHEELUP" "+forward" 0。这里没有的功能算“不用”
+  let wheel = false; for (const [k, key, n] of [['MWHEELUP', 'wheelUp', '滚轮往上'], ['MWHEELDOWN', 'wheelDn', '滚轮往下']]) { const m = new RegExp(`^\\s*bind\\w*\\s+"${k}"\\s+"([^"]*)"`, 'im').exec(text); if (!m) continue; wheel = true; s[key] = /\+forward/.test(m[1]) ? 'fwd' : /\+jump/.test(m[1]) ? 'jump' : /weapon_?cycle|weaponSelect|invnext|invprev/i.test(m[1]) ? 'swap' : 'off'; put($t(n), $t(WHEEL.find(w => w.v === s[key]).n)); }
+  return { S: s, got, mouse: ms != null || mz[0] != null || wheel, pad: Object.keys(v).some(k => k.startsWith('gamepad_')) };
 }
 
 // ── 云端：在线工坊 + 自己的存档跨设备同步。只有在 claude.ai 里打开并登录才有 ──
@@ -109,7 +131,7 @@ class Cloud {
   }
   // 同一份文档的写入排队，一次只发一个
   write(path, fn) { const p = (this.q[path] || Promise.resolve()).catch(() => {}).then(fn); this.q[path] = p; return p; }
-  why(e) { return e?.full ? '一个人最多发布 30 个作品，先下架一个再发布。' : { quota_exceeded: '存储空间满了。', resource_exhausted: '操作太频繁，过一会儿再试。', unavailable: '网络不通，过一会儿再试。', revoked: '这个页面的在线权限被收回了。' }[e?.code] || '你没有发布权限。把分享码发给页面的主人，由对方导入并发布。'; }
+  why(e) { return e?.full ? $t('一个人最多发布 30 个作品，先下架一个再发布。') : { quota_exceeded: $t('存储空间满了。'), resource_exhausted: $t('操作太频繁，过一会儿再试。'), unavailable: $t('网络不通，过一会儿再试。'), revoked: $t('这个页面的在线权限被收回了。') }[e?.code] || $t('你没有发布权限。把分享码发给页面的主人，由对方导入并发布。'); }
   // 合并写入：只动自己这一条，不会盖掉同一个人在别的设备上刚发布的作品。读到的是缓存、又说不存在时，不能当真
   async merge(path, body) { const ref = this.db.doc(path), s = await ref.get(); if (s.exists) return ref.update(body); if (s.metadata?.fromCache) throw { code: 'unavailable' }; return ref.set(body); }
   async publish(id, spec) {

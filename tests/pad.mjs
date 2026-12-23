@@ -6,13 +6,13 @@ export const PAD_INIT = id => {
   const pad = { id, index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0, touched: false })), vibrationActuator: { playEffect: (t, o) => { (window.__rumble ||= []).push(o); return Promise.resolve('complete'); } } };
   window.__pads = [pad, null, null, null]; window.__pad = pad; navigator.getGamepads = () => window.__pads;
 };
-export async function open(browser, { w = 1280, h = 720, pad = 'Xbox 360 Controller (XInput STANDARD GAMEPAD)', url = URL_, welcomed = true, dpr = 1, ctx = {}, init, web, title = false } = {}) {
+export async function open(browser, { w = 1280, h = 720, pad = 'Xbox 360 Controller (XInput STANDARD GAMEPAD)', url = URL_, welcomed = true, dpr = 1, ctx = {}, init, web, title = false, lang } = {}) {
   if (web) url = 'https://app.test/';          // 用网页地址打开（仍是本地内容）：反复刷新时，注入脚本会让 file:// 的存储偶尔读成空的
-  const context = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, ...ctx }), page = await context.newPage(), errors = [], net = [];
+  const context = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, locale: 'zh-CN', ...ctx }), page = await context.newPage(), errors = [], net = [];
   page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') { const t = m.text(); if (!/GPU stall|swiftshader|GroupMarkerNotSet|Automatic fallback|AudioContext was not allowed/i.test(t))          // 模拟手柄不是真实操作，浏览器会拦住声音
       errors.push(m.type() + ': ' + t); } }); page.on('pageerror', e => errors.push('pageerror: ' + (e.stack || e.message))); page.on('request', r => { if (!/^(file|data|blob|about):/.test(r.url()) && !r.url().startsWith(url)) net.push(r.url()); });
   if (web) await page.route('https://app.test/**', r => r.fulfill({ contentType: 'text/html; charset=utf-8', body: readFileSync(new URL(URL_), 'utf8') }));
-  if (pad) await page.addInitScript(PAD_INIT, pad); if (welcomed) await page.addInitScript(() => { try { if (!localStorage.getItem('aim.s')) localStorage.setItem('aim.s', JSON.stringify({ welcomed: true })); } catch { /* 沙盒 */ } }); if (init) await page.addInitScript(init);
+  if (pad) await page.addInitScript(PAD_INIT, pad); if (welcomed) await page.addInitScript(lang => { try { if (!localStorage.getItem('aim.s')) localStorage.setItem('aim.s', JSON.stringify({ welcomed: true, lang })); } catch { /* 沙盒 */ } }, lang); if (init) await page.addInitScript(init);          // 不写 lang 就是老存档，界面保持简体中文
   await page.goto(url); try { await page.waitForFunction(() => window.__AIM__?.input && document.getElementById('boot').hidden, null, { timeout: 9000 }); } catch (e) { console.log('页面没有启动：', errors.slice(0, 5)); throw e; }
   if (!title) await page.evaluate(() => window.__AIM__.toMenu());          // 大部分测试从菜单开始，跳过开始画面
   const P = {
@@ -32,3 +32,11 @@ export async function open(browser, { w = 1280, h = 720, pad = 'Xbox 360 Control
     shot: async name => { const dir = process.env.SHOTS || fileURLToPath(new URL('shots', import.meta.url)), f = `${dir}/${name}.png`; mkdirSync(dir, { recursive: true }); await page.screenshot({ path: f }); return f; },
   }; return P;
 }
+// 用内存里的数据库代替在线工坊
+export const FAKE = ({ uid, can, owner, seed, deny }) => {
+  const docs = new Map(Object.entries(seed || {})), subs = []; const clone = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v))), merge = (a, x) => { for (const k in x) { if (x[k] && typeof x[k] === 'object' && !Array.isArray(x[k]) && a[k] && typeof a[k] === 'object') merge(a[k], x[k]); else a[k] = clone(x[k]); } return a; };
+  const snap = p => ({ id: p.split('/').pop(), exists: docs.has(p), data: () => Object.freeze(clone(docs.get(p))), metadata: { fromCache: false } }), list = c => ({ docs: [...docs.keys()].filter(k => k.startsWith(c + '/') && k.split('/').length === c.split('/').length + 1).map(snap), metadata: { fromCache: false } }), fire = () => { for (const s of subs) s.f(list(s.c)); }, tick = () => new Promise(r => setTimeout(r, 5));
+  const guard = p => { if (deny && !p.startsWith('data/users/' + uid)) throw Object.assign(new Error('denied'), { code: 'invalid_argument' }); if (/^(workshop|likes)\//.test(p) && p.split('/')[1] !== uid && !owner) throw Object.assign(new Error('denied'), { code: 'invalid_argument' }); };
+  const db = { doc: p => { if (p.split('/').length % 2) throw new Error('bad doc path ' + p); return { get: async () => { await tick(); return snap(p); }, set: async v => { await tick(); guard(p); docs.set(p, clone(v)); fire(); }, update: async v => { await tick(); guard(p); if (!docs.has(p)) throw Object.assign(new Error('missing'), { code: 'invalid_argument' }); merge(docs.get(p), v); fire(); } }; }, collection: c => { if (c.split('/').length % 2 === 0) throw new Error('bad collection path ' + c); return { get: async () => { await tick(); return list(c); }, onSnapshot: f => { subs.push({ c, f }); setTimeout(() => f(list(c)), 10); } }; } };
+  const user = { id: async () => uid, can: async () => can, canEdit: async () => !!owner, isOwner: async () => !!owner }; window.__docs = docs; window.claude = { use: async n => (n === 'db' ? db : n === 'user' ? user : null) };
+};

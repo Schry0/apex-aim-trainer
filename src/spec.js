@@ -59,13 +59,13 @@ async function packSpec(spec) {
 }
 async function unpackCode(text) {
   const m = /APX([01])\.([\w-]+)\.([\w-]{4})/.exec(String(text).replace(/\s+/g, ''));
-  if (!m) throw new Error('这不是分享码。分享码以 APX1. 开头，要整段复制。');
-  if (sum4(m[2]) !== m[3]) throw new Error('分享码不完整，可能漏了几个字。请重新整段复制。');
+  if (!m) throw new Error($t('这不是分享码。分享码以 APX1. 开头，要整段复制。'));
+  if (sum4(m[2]) !== m[3]) throw new Error($t('分享码不完整，可能漏了几个字。请重新整段复制。'));
   try {
     let u = fromB64(m[2]); if (m[1] === '1') u = await pipe(u, new DecompressionStream('deflate-raw'), 2e5);
     const o = JSON.parse(new TextDecoder().decode(u)); if (!o || !Array.isArray(o.groups)) throw 0;
     return cleanSpec({ ...SPEC0, ...o, groups: o.groups.map(g => ({ ...GROUP0, ...g })) });
-  } catch { throw new Error('分享码读不出来，内容可能被改动过。'); }
+  } catch { throw new Error($t('分享码读不出来，内容可能被改动过。')); }
 }
 
 // 靶子难度：变向间隔、下蹲、起跳、滑铲
@@ -102,3 +102,7 @@ const SAMPLES = [
   { name: '60 米压枪', desc: '3 倍镜、平行步枪，远处来回走的靶子。练远距离控枪。', time: 60, score: 'dmg', weapon: 'flatline', optic: 3, groups: [{ n: 2, ai: 'patrol', span: 8, speed: .8, shield: 3, endless: true, pts: [[-7, 58], [7, 64]] }] },
   { name: '弹跳球', desc: '球一直弹，练上下方向的速度。上下转速太慢的灵敏度在这里最吃亏。', time: 45, score: 'track', groups: [{ shape: 'ball', n: 1, size: 1.4, ai: 'bounce', near: 9, far: 9, arc: 30, speed: 1, h: 0, endless: true, shield: 0 }] },
 ].map((s, i) => ({ id: 'demo' + i, ...cleanSpec({ ...SPEC0, by: '自带示例', ...s, groups: s.groups.map(g => ({ ...GROUP0, ...g })) }) }));
+// 显示用的名字、说明、作者：自带的跟着语言走，玩家写的原样显示
+const ours = s => SAMPLES.includes(s), nameOf = s => (ours(s) || s.name === SPEC0.name ? $t(s.name) : s.name), aboutOf = s => (ours(s) ? $t(s.desc) : s.desc), makerOf = s => (ours(s) ? $t(s.by) : s.by);
+// 分享示例或复制一份时，带上当前语言的文字
+const inWords = s => ({ ...s, name: nameOf(s), desc: aboutOf(s), by: makerOf(s) });
