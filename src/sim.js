@@ -53,16 +53,21 @@ class Look {
 }
 
 // ── 后坐力 ──
+// 平滑后坐力的倍率：反着后坐力转视角时，后坐力剩几分之一。最后一档是玩家自己填的
+const smoothOf = S => [1, 2, 3, 2.5, S.smoothMul][S.smoothRecoil] ?? 1, EASE = 3, BACK = .15;
 class Recoil {
   constructor(rng) { this.rng = rng; this.reset(); }
-  reset() { this.p = this.y = this.vp = this.vy = 0; this.i = 0; this.since = 9; this.def = null; }
+  // hand 是玩家的手：w 视角转得多快（度/秒，带方向，抹平 0.05 秒内的抖动），b 还能多抵掉几度，g 平滑倍率
+  reset() { this.p = this.y = this.vp = this.vy = 0; this.i = 0; this.since = 9; this.def = null; this.hand = { p: { w: 0, b: 0, g: 1 }, y: { w: 0, b: 0, g: 1 } }; }
+  // 还在同一串里：停得够久才从图案开头重来
+  get live() { const r = this.def; return !!r && this.i > 0 && this.since <= r.hold + r.fade; }
   // idx 对应的图案项，超出后从 loop 处循环
   static entry(r, i) { const n = r.pat.length; return r.pat[i < n ? i : r.loop + (i - r.loop) % (n - r.loop)]; }
   static hardSoft(r) { return [r.ph, r.ps, r.yh, r.ys]; }
   rnd(inner) { const u = this.rng() * 2 - 1; return u < 0 ? -(inner - u * (1 - inner)) : inner + u * (1 - inner); }
   kick(r, stab, z, air) {
     if (this.def !== r) { this.def = r; this.i = 0; }
-    if (this.since > r.hold + r.fade) this.i = 0;
+    if (!this.live) this.i = 0;
     let ky, kp;
     if (r.pat) {
       const e = Recoil.entry(r, this.i);
@@ -73,8 +78,8 @@ class Recoil {
     }
     const f = lerp((1 - r.frac) * lerp(1, r.ks || 1, Math.min(1, this.i / 6)), 1, z) * (air ? lerp(1, r.air, z) : 1);
     ky *= f; kp *= f;
-    this.p += kp * r.ph; this.vp += 20 * kp * r.ps;
-    this.y += ky * r.yh; this.vy += 20 * ky * r.ys;
+    this.p += this.ease('p', kp * r.ph); this.vp += 20 * kp * r.ps;
+    this.y += this.ease('y', ky * r.yh); this.vy += 20 * ky * r.ys;
     this.i++; this.since = 0;
   }
   step(dt, z) {
@@ -84,36 +89,40 @@ class Recoil {
       const d = Math.min(left, .001); left -= d;
       const hot = r.hot ? (this.since < r.hold ? 1 : r.fade > 0 ? clamp(1 - (this.since - r.hold) / r.fade, 0, 1) : 0) : 0;
       const g = (j) => lerp(lerp(c[0][j], h[0][j], hot), lerp(c[1][j], h[1][j], hot), z);
-      this.vp = (this.vp - g(0) * this.p * d) / (1 + g(1) * d); this.p += this.vp * d;
-      this.vy = (this.vy - g(2) * this.y * d) / (1 + g(3) * d); this.y += this.vy * d;
+      this.vp = (this.vp - g(0) * this.p * d) / (1 + g(1) * d); this.p += this.ease('p', this.vp * d);
+      this.vy = (this.vy - g(2) * this.y * d) / (1 + g(3) * d); this.y += this.ease('y', this.vy * d);
       this.since += d;
     }
     if (this.since > 1 && Math.abs(this.p) + Math.abs(this.y) < .002 && Math.abs(this.vp) + Math.abs(this.vy) < .02) this.p = this.y = this.vp = this.vy = 0;
   }
-  // 玩家的视角输入 d 先抵消反方向的后坐力，剩下的才转动视角。
-  // gain > 1 就是"平滑后坐力"：反向推时抵消得更快；同向时完全没有帮助。
-  absorb(axis, d, gain) {
-    const off = this[axis];
-    if (off * d >= 0) return d;
-    const need = Math.abs(d) * gain, have = Math.abs(off);
-    if (need <= have) { this[axis] = off + d * gain; return 0; }
-    this[axis] = 0;
-    return d - Math.sign(d) * have / gain;
+  // 平滑后坐力：手正往反方向转的时候，这一下后坐力 x（度）只剩 1 / g；顺着转没有帮助。
+  // 枪口已经偏在手的方向上时，先原样抵掉那一段，只减弱越过正中以后的部分，不然左右来回跳的枪会把准星一点点往一边带
+  // 能减多少还要看手转得多快：每转 1 度，最多替你多抵掉 3 × (g − 1) 度。慢慢地、不中断地转就够用；轻轻碰一下摇杆，后坐力不会整个消失
+  ease(axis, x) { const h = this.hand[axis]; if (x * h.w >= 0) return x; const off = this[axis], past = Math.max(0, Math.abs(x) - (off * x < 0 ? Math.abs(off) : 0)), cut = Math.min(past * (1 - 1 / h.g), h.b); h.b -= cut; return x - Math.sign(x) * cut; }
+  // 玩家这一步转了 d 度。有没压住的后坐力时先拿 d 去抵，剩下的才转动视角，这样停火以后枪口不会往下掉。
+  // 平常视角的快慢永远和手一样；fast 是以前的做法：后坐力照样全力来，抵的时候视角快 gain 倍
+  absorb(axis, d, gain, dt, fast) {
+    const h = this.hand[axis], w = h.w + (d / dt - h.w) * (1 - Math.exp(-dt / .05)); if (w * h.w < 0) h.b = 0; h.w = w; h.g = fast ? 1 : gain; const k = fast ? gain : 1, v = EASE * (gain - 1) * Math.abs(w); h.b = Math.min(h.b + v * dt, v * .15);
+    // 手刚开始往反方向转时，之前已经跳上去的那一段也慢慢收回来，不是一下拽回来
+    if (!fast && this[axis] * w < 0) { const c = Math.min(Math.abs(this[axis]) * (1 - 1 / gain) * (1 - Math.exp(-dt / BACK)), h.b); h.b -= c; this[axis] -= Math.sign(this[axis]) * c; }
+    const off = this[axis]; if (off * d >= 0) return d; const have = Math.abs(off);
+    if (Math.abs(d) * k <= have) { this[axis] = off + d * k; return 0; } this[axis] = 0; return d - Math.sign(d) * have / k;
   }
 }
 // 不压枪时的平均弹着图案（度），用于压枪提示：返回每一发出枪瞬间的 [右, 上]
 function recoilPath(w, lvl, n) {
-  const r = RECOIL[w.id], out = [], k = new Recoil(null), dt = 1 / rofOf(w, lvl), stab = w.bar === 'stab' ? lvl : 0; k.rnd = () => 0;
-  for (let i = 0; i < n; i++) {
-    out.push([k.y, k.p]); k.kick(r, stab, 1, false);
-    const gap = w.mode === 'burst' && (i + 1) % w.burst[0] === 0 ? w.burst[1] : dt;
-    k.step(gap, 1);
-  }
+  const r = RECOIL[w.id], out = [], k = new Recoil(null), T = shotTimes(w, lvl, n + 1), stab = w.bar === 'stab' ? lvl : 0; k.rnd = () => 0;
+  for (let i = 0; i < n; i++) { out.push([k.y, k.p]); k.kick(r, stab, 1, false); k.step(T[i + 1] - T[i], 1); }
   return out;
 }
 
 const rofOf = (w, lvl) => (w.rofs ? w.rofs[lvl] / 60 : w.rof);
-const ttk = (w, hp, head, lvl = 0) => { const n = Math.ceil(hp / ((head ? w.h : w.b) * (w.pel ? w.pel.p.length : 1))), b = w.burst; if (!b) return [n, (n - 1) / rofOf(w, lvl)]; const full = Math.floor((n - 1) / b[0]); return [n, full * ((b[0] - 1) / w.rof + b[1]) + ((n - 1) % b[0]) / w.rof]; };
+// 按住不放，每一发离第一发多久。连发的枪组与组之间会越来越快
+const shotTimes = (w, lvl, n) => { const r = rofOf(w, lvl), b = w.burst; let gap = 0; return Array.from({ length: n }, (_, i) => { if (b && i && i % b[0] === 0) gap += Math.max(b[2], b[1] - .04 * (i / b[0] - 1)) - 1 / r; return i / r + gap; }); };
+const ttk = (w, hp, head, lvl = 0) => { const n = Math.ceil(hp / ((head ? w.h : w.b) * (w.pel ? w.pel.p.length : 1))); return [n, shotTimes(w, lvl, n)[n - 1]]; };
+
+// 还剩 left 发时，换满要多少秒。rel 是玩家自己调的倍数，2 就是快一倍。一发一发装的枪，每一步都按倍数变快
+const reloadTime = (w, lvl, left, rel = 1) => (w.seg ? w.seg[0] + (w.mag[lvl] - left - 1) * w.seg[1] + w.seg[2] : (left ? w.rt : w.re)[lvl]) / rel;
 
 // ── 枪械状态机 ──
 class Gun {
@@ -121,16 +130,14 @@ class Gun {
     Object.assign(this, { w, cls: CLS[w.c], lvl, optic, rng, rec: RECOIL[w.id] });
     this.magMax = w.mag[lvl]; this.ammo = this.magMax; this.z = 0; this.choke = 0; this.sk = 0; this.skT = 9; this.mv = 0; this.spin = 0;
     this.state = 'draw'; this.t = 0; this.dur = (w.dep ?? this.cls.dep) * (this.stock = stockOf(w, lvl)); this.next = 0; this.burst = 0; this.burstN = 0; this.burstEnd = -9; this.edge = -9; this.wasTrig = false; this.filled = false; this.out = 0; this.fireT = 9;
-    this.kick = w.kick || this.cls.kick; this.fov = gunFov(w, optic); this.stab = w.bar === 'stab' ? lvl : 0; this.laser = w.bar === 'laser' ? LASER[lvl] : 1;
+    this.rel = 1; this.kick = w.kick || this.cls.kick; this.fov = gunFov(w, optic); this.stab = w.bar === 'stab' ? lvl : 0; this.laser = w.bar === 'laser' ? LASER[lvl] : 1;
   }
   get reloading() { return this.state === 'reload'; }
   // 这一枪打出的弹丸：霰弹枪一直是，装了粉碎帽的枪只在腰射时是
   get pellets() { return this.w.pel || (this.z < .5 && this.w.shat) || null; }
   startReload() {
     if (this.state !== 'ready' || this.ammo >= this.magMax) return false;
-    const w = this.w, empty = this.ammo === 0;
-    if (w.seg) { this.state = 'reload'; this.t = 0; this.dur = w.seg[0] + (this.magMax - this.ammo - 1) * w.seg[1] + w.seg[2]; this.segAt = w.seg[0]; }
-    else { this.state = 'reload'; this.t = 0; this.dur = (empty ? w.re : w.rt)[this.lvl]; }
+    this.state = 'reload'; this.t = 0; this.dur = reloadTime(this.w, this.lvl, this.ammo, this.rel); if (this.w.seg) this.segAt = this.w.seg[0] / this.rel;
     this.filled = false; this.burst = 0; return true;
   }
   // 当前扩散（整锥角，度）
@@ -148,7 +155,7 @@ class Gun {
     if (this.state === 'draw' && this.t >= this.dur) this.state = 'ready';
     if (this.state === 'reload') {
       if (w.seg) {
-        while (this.t >= this.segAt && this.ammo < this.magMax) { this.ammo++; this.segAt += w.seg[1]; ev.push({ k: 'shell' }); }
+        while (this.t >= this.segAt && this.ammo < this.magMax) { this.ammo++; this.segAt += w.seg[1] / this.rel; ev.push({ k: 'shell' }); }
         if (trig && edge && this.ammo > 0) { this.state = 'ready'; }          // 逐发装填可以随时打断
       } else if (!this.filled && this.t >= this.dur * .78) { this.ammo = this.magMax; this.filled = true; ev.push({ k: 'magin' }); }
       if (this.t >= this.dur) this.state = 'ready';
@@ -166,7 +173,7 @@ class Gun {
     if (pl.sprinting) this.out = (w.out ?? this.cls.out) * this.stock; else if (this.out > 0) this.out -= dt;
     // 预热
     if (w.spin) this.spin = trig && this.state === 'ready' && this.ammo > 0 ? Math.min(w.spin, this.spin + dt) : Math.max(0, this.spin - dt * 3);
-    const ready = this.state === 'ready' && this.out <= 0 && (!w.spin || this.spin >= w.spin - 1e-9);
+    const ready = this.state === 'ready' && this.out <= 0 && (!w.spin || this.burst > 0 || this.spin >= w.spin - 1e-9);
     if (this.ammo <= 0) { this.burst = 0; this.cont = false; if (edge && this.state === 'ready') ev.push({ k: 'dry' }); return; }
     if (!ready) { this.cont = false; return; }
     // 射击时钟：连续按住时按排定的时刻开火，掉帧也不改变射速；松开再按，从按下的那一刻重新排
@@ -199,7 +206,7 @@ class Gun {
 // 每个胶囊 8 个数：ax ay az bx by bz r 组（0 头 1 身体 2 腿）
 const PARTS = 11;
 function pose(t, out) {
-  const q = t.size, c = t.crouch, dn = 18 * c, s = Math.sin(t.phase), k = Math.cos(t.phase), sp = clamp(Math.hypot(t.vx, t.vz) / 170, 0, 1.3), air = t.ground ? 0 : 1;
+  const q = t.size, c = t.crouch, dn = 18 * c, s = Math.sin(t.phase), k = Math.cos(t.phase), sp = t.fly ? 0 : clamp(Math.hypot(t.vx, t.vz) / 170, 0, 1.3), air = t.ground ? 0 : 1;
   const cy = Math.cos(t.yaw * DEG), sy = Math.sin(t.yaw * DEG), px = t.x, py = t.y, pz = t.z;
   // 局部坐标：lx 右、ly 上、lz 前 → 世界
   let n = 0;
@@ -214,8 +221,9 @@ function pose(t, out) {
   put(0, 63.5 - dn + bob, 1 + lean, 0, 65.5 - dn + bob, 1 + lean, 5.2, 0);                       // 头
   put(0, 43 - dn + bob, lean * .5, 0, 53 - dn + bob, lean, 8.4, 1);                             // 胸
   put(0, hip + bob, 0, 0, 41 - dn + bob, lean * .3, 7.4, 1);                                   // 腰
-  put(-9.5, 53 - dn + bob, lean, -11.5, 43 - dn + bob, 4 + lean, 3.1, 1); put(-11.5, 43 - dn + bob, 4 + lean, -4, 45 - dn + bob, 13 + lean, 2.6, 1);   // 左臂
-  put(9.5, 53 - dn + bob, lean, 11.5, 43 - dn + bob, 4 + lean, 3.1, 1); put(11.5, 43 - dn + bob, 4 + lean, 4, 45 - dn + bob, 13 + lean, 2.6, 1);       // 右臂
+  const gp = t.grip || 0, ey = lerp(43 - dn + bob, 62, gp), hy = lerp(45 - dn + bob, 75, gp), hz = lerp(13 + lean, 7, gp), ez = lerp(4 + lean, 5, gp);
+  put(-9.5, 53 - dn + bob, lean, -11.5, ey, ez, 3.1, 1); put(-11.5, ey, ez, lerp(-4, -1.5, gp), hy, hz, 2.6, 1);   // 左臂
+  put(9.5, 53 - dn + bob, lean, 11.5, ey, ez, 3.1, 1); put(11.5, ey, ez, lerp(4, 1.5, gp), hy + 5 * gp, hz, 2.6, 1);       // 右臂
   const kx = 2 * c, kz = 5 + 9 * c;
   put(-4, hip, 0, -4.6 - kx + fx * .5, 19 - 5 * c + up1 * .6, fz * .5 + kz * .5, 4.2, 2); put(-4.6 - kx + fx * .5, 19 - 5 * c + up1 * .6, fz * .5 + kz * .5, -4.8 + fx, 3.2 + up1, fz - 1, 3.2, 2);
   put(4, hip, 0, 4.6 + kx - fx * .5, 19 - 5 * c + up2 * .6, -fz * .5 + kz * .5, 4.2, 2); put(4.6 + kx - fx * .5, 19 - 5 * c + up2 * .6, -fz * .5 + kz * .5, 4.8 - fx, 3.2 + up2, -fz - 1, 3.2, 2);
@@ -225,7 +233,7 @@ function pose(t, out) {
 class Target {
   constructor(g, i) {
     const man = g.shape === 'man';
-    Object.assign(this, { g, i, kind: man ? 'man' : 'ball', part: g.shape === 'head' ? 0 : 1, size: g.size, r: (g.shape === 'head' ? 5.2 : 9) * g.size, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, px: 0, py: 0, pz: 0, pc: 0, yaw: 180, crouch: 0, wantC: 0, slide: 0, phase: 0, ground: true, dir: 0, dirT: 0, fwd: 0, pt: null, home: 0, D: 0, ax: 0, az: 0, a: i * 2.4, shIdx: g.shield, hpMax: g.hp, shMax: SHIELDS[g.shield].v, hp: g.hp, sh: 0, alive: false, gone: false, deadT: 0, waitT: 0, age: 0, hitT: 9, crackT: 9, reveal: 0, firstHit: -1, stage: 0, side: 1, n: 0, gunT: null });
+    Object.assign(this, { g, i, kind: man ? 'man' : 'ball', part: g.shape === 'head' ? 0 : 1, size: g.size, r: (g.shape === 'head' ? 5.2 : 9) * g.size, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, px: 0, py: 0, pz: 0, pc: 0, yaw: 180, crouch: 0, wantC: 0, slide: 0, phase: 0, ground: true, dir: 0, dirT: 0, fwd: 0, pt: null, home: 0, D: 0, ax: 0, az: 0, a: i * 2.4, shIdx: g.shield, hpMax: g.hp, shMax: SHIELDS[g.shield].v, hp: g.hp, sh: 0, alive: false, gone: false, deadT: 0, waitT: 0, age: 0, hitT: 9, crackT: 9, reveal: 0, firstHit: -1, stage: 0, side: 1, n: 0, gunT: null, fly: false, up: 0, grip: 0, rope: null });
     this.caps = new Float32Array(PARTS * 8);
   }
   build() {
@@ -266,25 +274,27 @@ class Game extends Mover {
   // S 玩家设置，T 训练配置（武器等），spec 项目数据
   constructor(S, T, spec, seed) {
     super(); this.S = S; this.T = T; this.sc = spec; this.seed = seed ?? (Date.now() & 0x7fffffff); this.rng = makeRng(this.seed);
-    this.ev = []; this.now = 0; this.look = new Look(); this.recoil = new Recoil(this.rng); this.shotId = 0; this.d3 = [0, 0, 0];
+    this.ev = []; this.now = 0; this.look = new Look(); this.recoil = new Recoil(this.rng); this.beat = new Beat(); this.shotId = 0; this.d3 = [0, 0, 0];
     this.shield = spec.shield >= 0 ? spec.shield : T.shield;
     const [sx, sz, sy] = spec.start; this.home = { x: sx * M, z: -sz * M, yaw: sy };
     this.pl = { x: this.home.x, y: 0, z: this.home.z, vx: 0, vy: 0, vz: 0, yaw: sy, pitch: 0, eye: MOVE.eye, crouch: 0, ground: true, sprinting: false, run: 0, moved: false, sliding: false, slideT: 0, slideCd: 0, boost: -1, crouchOn: false, jumped: false, tired: false, jumpT: 9, landT: 9, airT: 9, ts: null, hp: 100, sh: SHIELDS[this.shield].v, slowCd: 0, hurtT: 9, bob: 0, land: 0 };
     this.cover = spec.boxes.map(boxOf); this.boxes = WALLS.concat(this.cover); this.pl.y = this.floorAt(this.pl.x, this.pl.z, 1e6);
     this.shots = []; this.eshots = []; this.aa = { t: null, w: 0, on: false, e: 9, f: 0, dy: 0, dp: 0, R: 0, d: 0 }; this.over = false; this.on = false; this.elapsed = 0;
     this.st = { shots: 0, hits: 0, heads: 0, dmg: 0, kills: 0, deaths: 0, reach: 0, missed: 0, ttk: [], react: [], onT: 0, aimT: 0, mags: [], errN: 0, err: 0, lagN: 0, lag: 0, errY: 0 };
-    this.clip = { shots: 0, hits: 0, marks: [] }; this.view = { yaw: sy, pitch: 0 }; this.recIdx = 0; this.jumpTry = this.taps = this.fdt = this.holdT = 0; this.away = this.stow = false;
+    this.clip = { shots: 0, hits: 0, marks: [] }; this.view = { yaw: sy, pitch: 0 }; this.recIdx = 0; this.jumpTry = this.taps = this.fdt = this.holdT = 0; this.away = this.stow = false; this.still = 9; this.mel = { t: 9, n: 0, hit: true, next: 0 };
     const lvl = spec.lvl >= 0 ? spec.lvl : T.lvl, w1 = WBYID[spec.weapon || T.weapon], w2 = WBYID[T.weapon2], op = (w, i) => this.opticFor(w, spec.optic >= 0 ? spec.optic : i);
-    this.slots = [new Gun(w1, lvl, op(w1, T.optic), this.rng)]; if (!spec.weapon && w2) this.slots.push(new Gun(w2, lvl, op(w2, T.optic2), this.rng));
+    this.slots = [this.arm(w1, lvl, op(w1, T.optic))]; if (!spec.weapon && w2) this.slots.push(this.arm(w2, lvl, op(w2, T.optic2)));
     this.cur = 0; this.swapTo = -1; this.swapT = 0; this.dur = spec.time; this.left = spec.time; this.count = spec.time || spec.goal ? 3 : 0;
+    this.ropes = spec.groups.filter(g => g.ai === 'tower').flatMap(g => g.pts.map(p => [p[0] * M, -p[1] * M]));
     this.targets = []; for (const g of spec.groups) for (let i = 0; i < g.n; i++) this.targets.push(new Target(g, this.targets.length));
     this.targets.forEach((t, i) => { this.place(t); if (t.g.ai === 'air') t.waitUp = i * .8 + .1; });
     this.sens = resolveSens(S, this.gun.optic);
   }
+  arm(w, lvl, o) { const g = new Gun(w, lvl, o, this.rng); g.rel = relOf(this.T, w.id); return g; }
   opticFor(w, id) { const a = optsOf(w); return OPTICS[a.includes(id) ? id : a[a.length - 1] < id ? a[a.length - 1] : 0]; }
   setOptic(id) { const g = this.gun, o = this.opticFor(g.w, id); g.optic = o; g.fov = gunFov(g.w, o); return o; }
   get gun() { return this.slots[this.cur]; }
-  setWeapon(id, opt) { const w = WBYID[id], g = this.slots[this.cur] = new Gun(w, this.gun.lvl, this.opticFor(w, opt), this.rng); this.recoil.reset(); this.clip = { shots: 0, hits: 0, marks: [] }; this.swapTo = -1; this.away = false; return g; }
+  setWeapon(id, opt) { const w = WBYID[id], g = this.slots[this.cur] = this.arm(w, this.gun.lvl, this.opticFor(w, opt)); this.recoil.reset(); this.clip = { shots: 0, hits: 0, marks: [] }; this.swapTo = -1; this.away = false; return g; }
   R(a, b) { return a + (b - a) * this.rng(); }
   faceYaw(t) { return Math.atan2(this.pl.x - t.x, -(this.pl.z - t.z)) / DEG; }
 
@@ -310,11 +320,14 @@ class Game extends Mover {
       t.x = clamp(t.x, -1440, 1440); t.z = clamp(t.z, -4440, 640);
     }
     t.y = man ? this.floorAt(t.x, t.z, 1e6) : Math.max(t.r + 1, (g.h + this.R(-g.hv, g.hv)) * M);
-    Object.assign(t, { vx: 0, vy: 0, vz: 0, crouch: 0, wantC: 0, slide: 0, ground: true, dirT: g.ai === 'peek' ? this.R(g.a, g.b) * .6 : 0, dir: 0, fwd: 0, age: 0, alive: true, stage: 0, ax: t.x, ay: t.y, az: t.z, born: this.now, gunT: null, waitUp: 0, deadT: 0, slotY: t.y });
+    Object.assign(t, { vx: 0, vy: 0, vz: 0, crouch: 0, wantC: 0, slide: 0, ground: true, dirT: g.ai === 'peek' ? this.R(g.a, g.b) * .6 : 0, dir: 0, fwd: 0, age: 0, alive: true, stage: 0, ax: t.x, ay: t.y, az: t.z, born: this.now, gunT: null, waitUp: 0, deadT: 0, slotY: t.y, fly: false, up: 0, grip: 0 });
     t.home = Math.atan2(t.x - p.x, -(t.z - p.z)) / DEG; t.D = Math.hypot(t.x - p.x, t.z - p.z); t.rx = Math.cos(t.home * DEG); t.rz = Math.sin(t.home * DEG);
     if (g.ai === 'orbit') t.dir = this.rng() < .5 ? 1 : -1;
     if (g.ai === 'patrol') t.dir = this.rng() < .5 ? 1 : -1;
     if (g.ai === 'air') this.toPad(t);
+    if (g.ai === 'valk' || g.ai === 'jets') t.dirT = this.R(g.a, g.b);
+    // 跳伞塔：绳子在选好的位置，人从旁边几米外跑过来
+    if (g.ai === 'tower') { if (!g.pts.length) { if (!t.rope) this.ropes.push(t.rope = [0, 0]); t.rope[0] = t.ax; t.rope[1] = t.az; } const a = this.rng() * TAU, q = this.R(2.5, 4) * M; t.x = clamp(t.ax + Math.cos(a) * q, -1440, 1440); t.z = clamp(t.az + Math.sin(a) * q, -4440, 640); t.dirT = this.R(g.a, g.b); }
     t.refill(); if (man) t.yaw = this.faceYaw(t); t.build(); t.still();
   }
   toPad(t) {
@@ -357,35 +370,39 @@ class Game extends Mover {
     const nx = pl.x, ny = pl.y + pl.eye, nz = pl.z;
     // 2 视角：摇杆 → 减速辅助 → 抵消后坐力 → 旋转辅助
     const s = this.sens; this.look.update(inp.rx, inp.ry, dt, s, gun.z);
-    const moveT = stickT(Math.hypot(inp.lx, inp.ly), DZ_MOVE[S.dzMove].v, OUTER_DEFAULT);
-    const strength = !inp.pad || !s.aa || this.away || (gun.z > .5 && !gun.optic.aa) ? 0 : this.aaStrength();
-    const aa = this.scan(ex, ey, ez, pl.yaw + this.recoil.y, pl.pitch + this.recoil.p), active = strength > 0 && aa.w > 0 && (this.look.t > 0 || moveT > 0);
+    const moveT = stickT(Math.hypot(inp.lx, inp.ly), DZ_MOVE[S.dzMove].v, OUTER_DEFAULT), kb = !inp.pad;
+    // 这一步视角要转多少度：摇杆是转速乘时间，鼠标直接就是移动量，开镜时按视野折算
+    const mz = mdx || mdy ? lerp(1, mouseZoom(S, gun.optic, gun.fov), gun.z) : 1;
+    let ry = this.look.yaw * (S.invX ? -1 : 1) * dt + mdx * mz, rp = this.look.pitch * (S.invY ? -1 : 1) * dt + mdy * mz, aY = 0, aP = 0;
+    // 键鼠的辅助瞄准和手柄完全一样，只是多一个总开关；鼠标停下 0.15 秒就算松手
+    this.still = mdx || mdy ? 0 : this.still + dt;
+    const strength = (kb ? !S.kaa : !s.aa) || this.away || (gun.z > .5 && !gun.optic.aa) ? 0 : this.aaStrength(kb);
+    const aa = this.scan(ex, ey, ez, pl.yaw + this.recoil.y, pl.pitch + this.recoil.p), active = strength > 0 && aa.w > 0 && (this.look.t > 0 || moveT > 0 || (kb && this.still < .15));
     aa.on = active;
-    let ry = this.look.yaw * (S.invX ? -1 : 1), rp = this.look.pitch * (S.invY ? -1 : 1), aY = 0, aP = 0;
     if (active) {
       const t = aa.t;
-      if (S.aaSlow) {
+      if (kb ? S.kaaSlow : S.aaSlow) {
         // 减速：朝目标中心推时减得少，离开时减得多
-        const l = Math.hypot(ry, rp), q = Math.hypot(aa.dy, aa.dp), along = l > 1e-6 && q > 1e-6 ? (ry * aa.dy + rp * aa.dp) / (l * q) : 0;
+        const l = Math.hypot(ry, rp), q = Math.hypot(aa.dy, aa.dp), along = l > 1e-9 && q > 1e-6 ? (ry * aa.dy + rp * aa.dp) / (l * q) : 0;
         const k = 1 - strength * aa.w * lerp(1, .5, clamp(along, 0, 1) * smooth(.2, .6, aa.e)); ry *= k; rp *= k;
       }
-      if (S.aaRot && !t.fresh) {
+      if ((kb ? S.kaaRot : S.aaRot) && !t.fresh) {
         // 旋转：不会把准星拉向目标，只按强度跟上目标和你之间的相对角位移
         const h0 = this.feet(t, true) + aa.f * this.tall(t, true), h1 = this.feet(t) + aa.f * this.tall(t), a = t.px - ex, b = h0 - ey, c = t.pz - ez, d = t.x - nx, e = h1 - ny, f = t.z - nz;
         aY = wrap180((Math.atan2(d, -f) - Math.atan2(a, -c)) / DEG) * strength * aa.w;
         aP = (Math.atan2(e, Math.hypot(d, f)) - Math.atan2(b, Math.hypot(a, c))) / DEG * strength * aa.w;
       }
     }
-    const g = [1, 2, 3][S.smoothRecoil], mz = mdx || mdy ? lerp(1, mouseZoom(S, gun.optic, gun.fov), gun.z) : 1;
-    pl.yaw = wrap180(pl.yaw + this.recoil.absorb('y', ry * dt + mdx * mz, g) + aY);
-    pl.pitch = clamp(pl.pitch + this.recoil.absorb('p', rp * dt + mdy * mz, g) + aP, -89, 89);
+    const g = smoothOf(S);
+    pl.yaw = wrap180(pl.yaw + this.recoil.absorb('y', ry, g, dt, S.smoothWay) + aY);
+    pl.pitch = clamp(pl.pitch + this.recoil.absorb('p', rp, g, dt, S.smoothWay) + aP, -89, 89);
     this.recoil.step(dt, gun.z);
     this.view.yaw = pl.yaw + this.recoil.y; this.view.pitch = clamp(pl.pitch + this.recoil.p, -89, 89);
     // 3 枪械与弹道
-    this.updateGun(dt, inp, live, first);
+    this.updateGun(dt, inp, live, first); this.beat.step(this, dt, inp.lx);
     this.flyShots(dt); if (this.eshots.length) this.flyEnemy(dt);
   }
-  aaStrength() { const p = AA_PRESETS[this.S.aaPreset]; return p.v == null ? this.S.aaCustom / 100 : p.v; }
+  aaStrength(kb) { const S = this.S; return kb ? aaValue(S.kaaPreset, S.kaaCustom) : aaValue(S.aaPreset, S.aaCustom); }
   tall(t, prev) { return t.kind === 'ball' ? t.r * 2 : (72 - 25 * (prev ? t.pc : t.crouch)) * t.size; }
   feet(t, prev) { const y = prev ? t.py : t.y; return t.kind === 'ball' ? y - t.r : y; }
   // 辅助瞄准的作用范围：以角色碰撞体（半宽 16、高 72）为底，随距离略微放大。游戏没公开尺寸，这里是近似值
@@ -396,16 +413,16 @@ class Game extends Mover {
       if (!t.alive) continue;
       const dx = t.px - ex, dz = t.pz - ez, hd = Math.hypot(dx, dz); if (hd < 1 || hd > 90 * M) continue;
       const oy = wrap180(Math.atan2(dx, -dz) / DEG - yaw); if (Math.abs(oy) > 60) continue;
-      const feet = this.feet(t, true), H = this.tall(t, true), R = this.bubble(t, hd), hy = Math.tan(pitch * DEG) * hd + ey - feet, f = clamp(hy / H, .12, .92);
-      const off = hy < 0 ? -hy : hy > H ? hy - H : 0, e = Math.hypot(Math.tan(oy * DEG) * hd / R, off / (R * .6));
+      const feet = this.feet(t, true), H = this.tall(t, true), R = this.bubble(t, Math.hypot(hd, feet + H * .5 - ey)), hy = Math.tan(pitch * DEG) * hd + ey - feet, f = clamp(hy / H, .12, .92), far = Math.hypot(hd, feet + H * f - ey);
+      const off = hy < 0 ? -hy : hy > H ? hy - H : 0, e = Math.hypot(Math.tan(oy * DEG) * hd / R, off * Math.cos(pitch * DEG) / (R * .6));
       if (e >= 1 || e >= aa.e || this.blocked(ex, ey, ez, t)) continue;
-      aa.t = t; aa.e = e; aa.w = (1 - smooth(.8, 1, e)) * (1 - smooth(60 * M, 90 * M, hd)); aa.f = f; aa.dy = oy; aa.dp = Math.atan2(feet + H * f - ey, hd) / DEG - pitch; aa.R = R; aa.d = hd;
+      aa.t = t; aa.e = e; aa.w = (1 - smooth(.8, 1, e)) * (1 - smooth(60 * M, 90 * M, far)); aa.f = f; aa.dy = oy; aa.dp = Math.atan2(feet + H * f - ey, hd) / DEG - pitch; aa.R = R; aa.d = hd;
     }
     return aa;
   }
   blocked(x, y, z, t) { const h = this.feet(t) + this.tall(t) * .7; for (const b of this.cover) if (segBox(x, y, z, t.x - x, h - y, t.z - z, b) < .985) return true; return false; }
   crosshairOn() {
-    const p = this.pl, d = dirOf(this.view.yaw, this.view.pitch, this.d3), L = 5000, y = p.y + p.eye; let u = 2;
+    const p = this.pl, d = dirOf(this.view.yaw, this.view.pitch, this.d3), L = 7000, y = p.y + p.eye; let u = 2;
     for (const t of this.targets) if (t.alive) for (let i = 0; i < t.n; i++) u = Math.min(u, segCapsule(p.x, y, p.z, d[0] * L, d[1] * L, d[2] * L, t.caps, i * 8, 0));
     if (u > 1) return false; for (const b of this.cover) if (segBox(p.x, y, p.z, d[0] * L, d[1] * L, d[2] * L, b) < u) return false; return true;
   }
@@ -456,6 +473,33 @@ class Game extends Mover {
       else if (t.stage === 2) { if (t.dirT <= 0) t.stage = 3; } else { v = -Math.sign(s); if (Math.abs(s) < 6) { t.stage = 0; t.dirT = this.R(g.a, g.b); } }
       wx = t.rx * v * sp; wz = t.rz * v * sp;
     }
+    if (g.ai === 'valk') {
+      free = false; if (!t.stage) { t.wantC = 1; t.dirT -= dt; if (t.dirT <= 0) { t.stage = 1; t.fly = true; t.wantC = 0; t.ground = false; this.ev.push({ k: 'lift', t }); } }
+      else { t.up += dt * g.speed; t.vy = climb(t.up) * g.speed; t.y += t.vy * dt; if (t.y - t.ay > LIFT.top) return this.flee(t); }
+    } else if (g.ai === 'jets') {
+      free = false; t.dirT -= dt; const top = (g.h > 2 ? g.h : 11) * M + t.ay;
+      if (!t.stage) { t.wantC = 0; if (t.dirT <= 0) { t.stage = 1; t.fly = true; t.ground = false; t.up = 0; t.vy = Math.max(t.vy, 180); t.dirT = 0; this.ev.push({ k: 'lift', t }); } }
+      else if (t.stage === 1) {
+        // 往上喷到大约 11 米高，左右来回变向；油用完就掉下来
+        t.up += dt; if (t.dirT <= 0) { t.dir = !t.dir ? (this.rng() < .5 ? 1 : -1) : this.rng() < .75 ? -t.dir : t.dir; t.fwd = this.R(-.5, .5); t.dirT = this.R(g.a, g.b); }
+        const off = wrap180(Math.atan2(t.x - p.x, -(t.z - p.z)) / DEG - this.home.yaw); if (Math.abs(off) > g.arc + 14 && t.dir !== -Math.sign(off)) t.dir = -Math.sign(off);
+        const f = d > t.D * 1.3 ? 1 : d < t.D * .72 ? -1 : t.fwd, l = Math.hypot(1, f), v = LIFT.side * g.speed / l, k = 1 - Math.exp(-dt / .28); t.vx += ((uz * t.dir + ux * f) * v - t.vx) * k; t.vz += ((-ux * t.dir + uz * f) * v - t.vz) * k;
+        const rise = LIFT.up * g.speed, want = clamp((top - t.y) * 2.2, -rise * .35, rise); t.vy += (want - t.vy) * (1 - Math.exp(-dt / .2)); if (t.up > LIFT.fuel) t.stage = 2;
+      } else { t.vy = Math.max(t.vy - MOVE.g * dt * (t.vy > -160 && t.up < LIFT.fuel + 1 ? .35 : 1), -900); t.up += dt; }
+      if (t.fly) { t.x += t.vx * dt; t.z += t.vz * dt; t.y += t.vy * dt; this.collide(t, man ? 16 : t.r, this.feet(t)); const fl = this.floorAt(t.x, t.z, this.feet(t)) + (man ? 0 : t.r); if (t.stage === 2 && t.y <= fl) { t.y = fl; t.vx = t.vy = t.vz = 0; t.fly = false; t.ground = true; t.stage = 0; t.dirT = this.R(.7, 1.5); } }
+    } else if (g.ai === 'tower') {
+      const qx = t.ax - t.x, qz = t.az - t.z, q = Math.hypot(qx, qz) || 1;
+      if (!t.stage) { const v = MOVE.sprint * g.speed; wx = qx / q * v; wz = qz / q * v; if (q < 26) { t.stage = 1; t.fly = true; t.ground = false; t.up = 0; t.dirT = this.R(g.a, g.b); this.ev.push({ k: 'zip', t }); } }
+      if (t.stage) {
+        free = false; t.up += dt; t.dirT -= dt;
+        if (t.stage === 1) {
+          // 挂在绳子上：身体贴到绳子旁边，速度很快升到每秒 600
+          const k = 1 - Math.exp(-dt / .06), v = LIFT.rope * g.speed * smooth(0, .22, t.up); t.vx = qx * k / dt * (1 - 14 / Math.max(14, q)); t.vz = qz * k / dt * (1 - 14 / Math.max(14, q)); t.vy = v; t.grip = Math.min(1, t.grip + dt / .12);
+          if (t.dirT <= 0) { t.dirT = this.R(g.a, g.b); if (this.rng() * 100 < g.jump) { const a = this.rng() * TAU; t.stage = 2; t.up = 0; t.vx = Math.cos(a) * 190; t.vz = Math.sin(a) * 190; t.vy = MOVE.jumpV; } }
+        } else { t.grip = Math.max(0, t.grip - dt / .1); t.vy -= MOVE.g * dt; if (t.up > .22) { t.vx += (qx * 5 - t.vx) * (1 - Math.exp(-dt / .08)); t.vz += (qz * 5 - t.vz) * (1 - Math.exp(-dt / .08)); } if (t.up > .5) { t.stage = 1; t.up = 0; } }
+        t.x += t.vx * dt; t.z += t.vz * dt; t.y += t.vy * dt; if (t.y - t.ay > LIFT.top) return this.flee(t);
+      }
+    }
     if (free && g.ai !== 'still') {
       // 人形靶在空中不改变方向；球没有脚，平滑地变速。速度倍率大于 1 的，整套走路按倍率放大
       if (g.ai !== 'air') { if (!man) { const k = 1 - Math.exp(-dt / .11); t.vx += (wx - t.vx) * k; t.vz += (wz - t.vz) * k; } else if (t.ground) { if (t.slide > 0) skid(t, dt, MOVE.slideD); else { const l = Math.hypot(wx, wz), k = Math.max(1, g.speed); tread(t, l ? wx / l : 0, l ? wz / l : 0, l, dt * k, k, t.wantC > 0); } } }
@@ -463,7 +507,7 @@ class Game extends Mover {
       if (this.collide(t, man ? 16 : t.r, this.feet(t))) { if (g.ai !== 'peek') t.dir = -t.dir; }
     }
     // 竖直方向：人形始终受重力；球只有弹跳和弹起时才受重力
-    if (man || g.ai === 'bounce' || g.ai === 'air') {
+    if (!t.fly && (man || g.ai === 'bounce' || g.ai === 'air')) {
       const rest = man ? 0 : t.r, fl = this.floorAt(t.x, t.z, t.y - rest) + rest;
       if (!t.ground || t.y > fl + 1) { t.vy -= MOVE.g * dt; t.y += t.vy * dt; t.ground = false; if (t.y <= fl && t.vy <= 0) { t.y = fl; t.vy = 0; t.ground = true; } } else t.y = fl;
     }
@@ -473,6 +517,8 @@ class Game extends Mover {
     }
     t.build(); if (g.fire) this.enemyFire(t, dt);
   }
+  // 飞到顶、跑掉了
+  flee(t) { this.st.missed++; t.alive = false; t.deadT = 0; this.ev.push({ k: 'flee', t }); }
   // 还击：先有反应时间，瞄准点总是慢半拍，所以横移能躲掉一部分子弹
   enemyFire(t, dt) {
     const p = this.pl, f = FIREBACK[t.g.fire], w = WBYID.r301, c = t.caps, ball = t.kind === 'ball', mx = ball ? t.x : (c[35] + c[51]) / 2, my = ball ? t.y : c[36] + 2, mz = ball ? t.z : (c[37] + c[53]) / 2;
@@ -507,18 +553,29 @@ class Game extends Mover {
   // 收起武器：键盘按 3；手柄按住换枪键不松，枪收好以后就不再拿出来。之后开火、瞄准、换弹、按换枪键都会把刚才那把拿出来
   updateGun(dt, inp, live, first) {
     const g = this.gun, p = this.pl, put = (to, stow) => { this.swapTo = to; this.stow = stow; this.swapT = (g.w.hol ?? g.cls.hol) * g.stock; if (g.state === 'reload') g.state = 'ready'; g.burst = 0; this.ev.push({ k: 'holster' }); }, draw = () => { const n = this.gun; this.away = false; this.holdT = -1e9; n.state = 'draw'; n.t = 0; n.z = 0; n.cont = false; this.ev.push({ k: 'draw' }); };
-    this.holdT = inp.swap ? this.holdT + dt : 0;
+    this.holdT = inp.swap ? this.holdT + dt : 0; const mel = this.mel; mel.t += dt; if (live && !mel.hit && mel.t >= MEL.hit) this.punch();
+    if (first && inp.meleeHit && live && this.swapTo < 0 && mel.t >= MEL.dur) { mel.t = 0; mel.n++; mel.hit = false; if (!this.away) { if (g.state === 'reload') g.state = 'ready'; g.burst = 0; this.endClip(g); } this.ev.push({ k: 'melee', n: mel.n, id: this.S.heir }); }
+    // 这一下还没打完就按了换枪或收枪，记着，打完马上做
+    if (mel.t < MEL.dur) { if (first && (inp.stowHit || inp.swapHit)) mel.next = inp.stowHit ? 2 : 1; g.t += dt; g.cont = false; g.z = Math.max(0, g.z - dt / .12); return; }
     if (this.swapTo >= 0) { this.swapT -= dt; g.z = Math.max(0, g.z - dt / .15); if (this.swapT <= 0) { const to = this.swapTo; this.endClip(g); this.swapTo = -1; if (this.stow || inp.swap) this.away = true; else { this.cur = to; draw(); } } return; }
-    if (this.away) { if (inp.fire || inp.ads || (first && (inp.reloadHit || inp.swapHit || inp.stowHit))) draw(); return; }
-    if (first && inp.stowHit) return put(this.cur, true); if (first && inp.swapHit && this.slots[1]) return put(1 - this.cur, false); if (!this.slots[1] && this.holdT > .25) return put(0, true);
+    const stow = first && (inp.stowHit || mel.next === 2), swap = first && (inp.swapHit || mel.next === 1); if (first) mel.next = 0;
+    if (this.away && first && (inp.lookHit || (inp.reloadHit && this.S.heir !== 'none'))) { this.ev.push({ k: 'look' }); return; }
+    if (this.away) { if (inp.fire || inp.ads || (first && inp.reloadHit) || swap || stow) draw(); return; }
+    if (stow) return put(this.cur, true); if (swap && this.slots[1]) return put(1 - this.cur, false); if (!this.slots[1] && this.holdT > .25) return put(0, true);
     const reload = () => { if (g.startReload()) { this.endClip(g); this.ev.push({ k: 'reload', dur: g.dur }); } };
     if (first && inp.reloadHit) reload();
     g.update(dt, this.now, live && inp.fire, inp.ads, p, () => this.shoot(g), this.ev);
     if (g.ammo <= 0 && g.state === 'ready' && g.fireT > .06 && !g.burst) { if (this.T.infinite || this.sc.inf) { this.endClip(g); g.ammo = g.magMax; this.ev.push({ k: 'magin' }); } else if (this.S.autoReload || inp.fire) reload(); }
   }
+  // 近战打到的：够得着的人里最靠近准星的那个
+  punch() {
+    const p = this.pl, m = this.mel, ey = p.y + p.eye; let best = null, bo = MEL.cone; m.hit = true;
+    for (const t of this.targets) if (t.alive) { const dx = t.x - p.x, dz = t.z - p.z, d = Math.hypot(dx, dz), lo = this.feet(t), hi = lo + this.tall(t), o = Math.abs(wrap180(Math.atan2(dx, -dz) / DEG - this.view.yaw)); if (d > MEL.reach || lo > ey + 40 || hi < p.y || (d > 24 && o > bo) || this.blocked(p.x, ey, p.z, t)) continue; bo = d > 24 ? o : 0; best = t; }
+    if (!best) return; const t = best, y = clamp(ey + Math.tan(this.view.pitch * DEG) * 40, this.feet(t) + 8, this.feet(t) + this.tall(t) - 6); this.damage(t, 1, { dm: { b: MEL.dmg, h: MEL.dmg, l: MEL.dmg }, id: ++this.shotId, t: 0, x: t.x + (p.x - t.x) * .15, y, z: t.z + (p.z - t.z) * .15, mel: true });
+  }
   endClip(g) {
-    const c = this.clip; if (c.shots >= 3) { const r = { w: g.w.id, shots: c.shots, hits: c.hits, marks: c.marks, acc: c.hits / c.shots }; if (this.st.mags.length < 500) this.st.mags.push({ w: r.w, shots: r.shots, hits: r.hits }); this.last = r; this.ev.push({ k: 'clip', r }); }
-    this.clip = { shots: 0, hits: 0, marks: [] };
+    const c = this.clip; if (c.shots >= 3) { const r = { w: g.w.id, shots: c.shots, hits: c.hits, marks: c.marks, acc: c.hits / c.shots, beat: Beat.sums(this.beat.clip) }; if (this.st.mags.length < 500) this.st.mags.push({ w: r.w, shots: r.shots, hits: r.hits }); this.last = r; this.ev.push({ k: 'clip', r }); }
+    this.clip = { shots: 0, hits: 0, marks: [] }; this.beat.clip = this.beat.blank();
   }
   shoot(g) {
     const p = this.pl, w = g.w, sp = g.spread(p) * .5, id = ++this.shotId; this.st.shots++; this.clip.shots++;
@@ -551,11 +608,11 @@ class Game extends Mover {
   }
   damage(t, part, s) {
     const w = s.dm, st = this.st, sc = this.sc; if (this.count > 0 || !t.alive) return;
-    if (this.lastHit !== s.id) { st.hits++; this.clip.hits++; if (part === 0) st.heads++; this.lastHit = s.id; }
+    if (s.mel) this.lastHit = s.id; else if (this.lastHit !== s.id) { st.hits++; this.clip.hits++; if (part === 0) st.heads++; this.lastHit = s.id; }
     let d = part === 0 ? w.h : part === 2 ? w.l : w.b; if (sc.only && part !== 0) d = 0; else if (sc.one) d = t.hp + t.sh;
     if (t.firstHit < 0 && d) t.firstHit = this.now - s.t;
     const a = Math.min(t.sh, d), tier = t.sh > 0 ? t.shIdx : -1, broke = t.sh > 0 && a >= t.sh, real = Math.min(d, t.sh + t.hp); t.sh -= a; t.hp -= d - a; t.hitT = 0; t.reveal = 4; if (broke) t.crackT = 0; st.dmg += sc.one ? 0 : real;
-    const kill = t.hp <= 0; this.ev.push({ k: 'hit', t, d, head: part === 0, leg: part === 2, tier, broke, kill, x: s.x, y: s.y, z: s.z, id: s.id });
+    const kill = t.hp <= 0; this.ev.push({ k: 'hit', t, d, head: part === 0, leg: part === 2, tier, broke, kill, mel: !!s.mel, x: s.x, y: s.y, z: s.z, id: s.id });
     if (kill) {
       st.kills++; if (st.ttk.length < 2000) { st.ttk.push(this.now - s.t - t.firstHit); st.react.push(this.now - t.born); } t.born = this.now;
       if (t.g.endless) t.refill(); else { t.alive = false; t.deadT = 0; if (t.g.fire) this.eshots.length = 0; }
@@ -565,6 +622,6 @@ class Game extends Mover {
   score() {
     const s = this.st, c = this.sc, pen = c.miss * Math.max(0, s.shots - s.hits), pct = (a, b) => (b > 0 ? Math.round(1000 * a / b) / 10 : 0);
     // 扣分最多扣到 0
-    switch (c.score) { case 'dmg': return Math.max(0, s.dmg - pen); case 'hit': return Math.max(0, s.hits - pen); case 'head': return Math.max(0, s.heads - pen); case 'track': return pct(s.onT, s.aimT); case 'acc': return pct(s.hits, s.shots); case 'time': return Math.round(this.elapsed * 100) / 100; default: return Math.max(0, s.kills - s.reach - pen); }
+    switch (c.score) { case 'dmg': return Math.max(0, s.dmg - pen); case 'hit': return Math.max(0, s.hits - pen); case 'head': return Math.max(0, s.heads - pen); case 'track': return pct(s.onT, s.aimT); case 'acc': return pct(s.hits, s.shots); case 'beat': return Beat.sums(this.beat.sum).p ?? 0; case 'time': return Math.round(this.elapsed * 100) / 100; default: return Math.max(0, s.kills - s.reach - pen); }
   }
 }

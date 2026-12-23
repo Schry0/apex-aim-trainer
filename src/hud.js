@@ -7,14 +7,14 @@ class Hud {
       el('div', 'h-left', T('name', 'b'), T('l1'), T('l2'), T('l3')),
       el('div', 'h-gun', el('div', 'h-am', T('ammo', 'b'), T('mag')), T('wpn'), T('alt'), T('bar', 'i')),
       el('div', 'h-bl', el('div', 'h-ctl', this.stick = el('canvas', 'h-stick'), this.sens = el('div', 'h-sens', T('sn', 'b'), T('sd'), T('sp'), T('sk'))), this.hpbox = el('div', 'h-hp', this.sh = el('div', 'h-sh'), el('div', 'h-hb', this.hp = el('i')))),
-      this.rec = el('div', 'h-rec', this.rcv = el('canvas'), T('rt')), T('count', 'b'), T('clip', 'div'), T('fps'), T('msg', 'div'));
+      this.rec = el('div', 'h-rec', this.rcv = el('canvas'), T('rt')), this.beat = el('div', 'h-beat'), T('count', 'b'), T('clip', 'div'), T('fps'), T('msg', 'div'));
     $('hud').append(this.root); this.pathKey = '';
   }
   set(k, v) { if (this.last[k] !== v) { this.last[k] = v; this[k].textContent = v; } }
   show(k, on) { const id = '_' + k; if (this.last[id] !== on) { this.last[id] = on; this[k].hidden = !on; } }
   start(run) {
     this.last = {}; const g = App.game, s = SCORE[run.spec.score]; this.set('name', run.title); for (const k of ['time', 'score', 'unit', 'l1', 'l2', 'l3', 'ammo', 'mag', 'wpn', 'alt', 'sn', 'sd', 'sp', 'count', 'clip', 'msg', 'fps', 'rt']) this.set(k, '');
-    this.fire = run.spec.groups.some(q => q.fire > 0); this.show('hpbox', this.fire); this.guide = run.id === 'recoil' && App.T.guide; this.show('rec', this.guide); this.show('clip', false); this.show('msg', false); this.show('fps', App.S.showFps); this.t = 0; this.sT = 1; this.device();
+    this.fire = run.spec.groups.some(q => q.fire > 0); this.show('hpbox', this.fire); this.guide = run.id === 'recoil' && App.T.guide; this.show('rec', this.guide); const cue = run.id === 'sway' ? run.T.cue : 3; this.eye = cue < 2; this.ear = cue === 0 || cue === 2; this.show('beat', false); this.barOf = null; this.show('clip', false); this.show('msg', false); this.show('fps', App.S.showFps); this.t = 0; this.sT = 1; this.device();
     if (this.fire) { const n = Math.round(SHIELDS[g.shield].v / 25); this.sh.replaceChildren(...Array.from({ length: n }, () => el('i'))); this.sh.style.setProperty('--c', SHIELDS[g.shield].c); }
     this.clipT = 0; this.msgT = 0; this.countT = 0;
   }
@@ -23,8 +23,10 @@ class Hud {
   message(t, ms = 1800) { this.set('msg', t); this.show('msg', true); this.msgT = ms / 1000; this.msg.classList.remove('in'); void this.msg.offsetWidth; this.msg.classList.add('in'); }
   event(e) {
     if (e.k === 'count') { this.set('count', e.n > 0 ? String(e.n) : $t('开始#倒计时')); this.show('count', true); this.countT = e.n > 0 ? 1.2 : .5; }
-    else if (e.k === 'clip' && (App.run.id === 'recoil' || App.run.id === 'range')) { const r = e.r; this.clip.replaceChildren(el('b', '', Math.round(r.acc * 100) + '%'), el('span', '', $t`${r.hits} / ${r.shots} 发命中`), App.run.id === 'recoil' ? Chart.marks(el('canvas'), r, 190, 150) : ''); this.show('clip', true); this.clipT = App.run.id === 'recoil' ? 6 : 3; }
-    else if (e.k === 'die') this.message($t('你被打倒了，对手回满血'), 1600); else if (e.k === 'reach') this.message($t('被贴到了，扣 1 分'), 1200); else if (e.k === 'ts') this.message($t`TS 转了 ${Math.round(e.a)}°，速度留下 ${Math.round(100 * e.v1 / Math.max(1, e.v0))}%`, 2200);
+    else if (e.k === 'beat') { if (this.ear) App.sfx.fx(e.d > 0 ? 'left' : 'right', 'ui', 1.6, -.8 * e.d, false); }
+    else if (e.k === 'reload' && this.eye && App.game.beat.back && !this.toldBack) { this.toldBack = true; this.message($t('换弹时顺着白箭头走回中间'), 2600); }
+    else if (e.k === 'clip' && ['recoil', 'range', 'sway'].includes(App.run.id)) { const r = e.r, b = App.run.id === 'sway' && r.beat.p != null ? r.beat : null, big = App.run.id !== 'range'; this.clip.replaceChildren(el('b', '', (b ? b.p : Math.round(r.acc * 100)) + '%'), b ? el('span', '', $t('跟对节奏')) : '', b && b.off != null ? el('span', '', offText(b.off)) : '', el('span', '', $t`${r.hits} / ${r.shots} 发命中`), big ? Chart.marks(el('canvas'), r, 190, 150) : ''); this.show('clip', true); this.clipT = big ? 6 : 3; }
+    else if (e.k === 'die') this.message($t('你被打倒了，对手回满血'), 1600); else if (e.k === 'reach') this.message($t('被贴到了，扣 1 分'), 1200); else if (e.k === 'flee') this.message($t('跑掉了一个'), 1000); else if (e.k === 'ts') this.message($t`TS 转了 ${Math.round(e.a)}°，速度留下 ${Math.round(100 * e.v1 / Math.max(1, e.v0))}%`, 2200);
   }
   update(dt, g, run) {
     const S = App.S, st = g.st, q = g.gun, sp = run.spec, sc = SCORE[sp.score]; this.t += dt; if (this.t > 1.5 && !this.told && App.sfx.muted && S.vol) { this.told = true; this.message($t('没有声音的话，用鼠标点一下画面'), 4500); }
@@ -32,14 +34,14 @@ class Hud {
     // 时间与分数
     const tm = sp.time ? g.left : g.elapsed, m = Math.floor(tm / 60); this.set('time', sp.time && tm < 10 ? tm.toFixed(1) : `${m}:${String(Math.floor(sp.time ? Math.ceil(tm) % 60 : tm % 60)).padStart(2, '0')}`); if (sp.time && Math.ceil(tm) % 60 === 0 && tm % 60 > 0) this.set('time', `${Math.ceil(tm / 60)}:00`); this.time.classList.toggle('low', !!sp.time && tm < 5 && g.count <= 0);
     const v = sp.score === 'time' ? `${st.kills} / ${sp.goal}` : g.score(); if (this.last.v !== v) { this.last.v = v; this.set('score', sc.pct ? `${v}%` : String(v)); this.set('unit', sp.score === 'time' ? $t('已打掉') : $t(sc.u, v)); }
-    const pc = (a, b) => (b ? Math.round(100 * a / b) + '%' : '—'); this.set('l1', $t`命中率 ${pc(st.hits, st.shots)}`); this.set('l2', $t`准星停留 ${pc(st.onT, st.aimT)}`); this.set('l3', st.errN > 20 ? $t`平均偏差 ${(st.err / st.errN).toFixed(1)}°` : '');
+    const pc = (a, b) => (b ? Math.round(100 * a / b) + '%' : '—'); this.set('l1', $t`命中率 ${pc(st.hits, st.shots)}`); this.set('l2', $t`准星停留 ${pc(st.onT, st.aimT)}`); const off = run.id === 'sway' ? Beat.sums(g.beat.sum).off : null; this.set('l3', off != null ? offText(off) : st.errN > 20 ? $t`平均偏差 ${(st.err / st.errN).toFixed(1)}°` : '');
     // 枪
-    this.set('ammo', String(q.ammo)); this.set('mag', `/ ${q.magMax}`); this.ammo.classList.toggle('low', q.ammo <= q.magMax * .25); this.set('wpn', g.away ? $t('武器已收起') : $t(q.w.s) + ' · ' + $t(q.optic.s)); const o = g.slots[1 - g.cur]; this.set('alt', o ? $t(o.w.s) : ''); const rt = q.reloading ? clamp(q.t / q.dur, 0, 1) : 0, rw = Math.round(rt * 100); if (this.last.rw !== rw) { this.last.rw = rw; this.bar.style.width = rw + '%'; }
+    this.set('ammo', String(q.ammo)); this.set('mag', `/ ${q.magMax}`); this.ammo.classList.toggle('low', q.ammo <= q.magMax * .25); this.set('wpn', g.away ? (S.heir === 'none' ? $t('武器已收起') : $t(HID[S.heir].n)) : $t(q.w.s) + ' · ' + $t(q.optic.s)); const o = g.slots[1 - g.cur]; this.set('alt', o ? $t(o.w.s) : ''); const rt = q.reloading ? clamp(q.t / q.dur, 0, 1) : 0, rw = Math.round(rt * 100); if (this.last.rw !== rw) { this.last.rw = rw; this.bar.style.width = rw + '%'; }
     // 当前灵敏度
     if (this.kb) { this.set('sn', $t`鼠标 ${decText(S.mouse)}`); this.set('sd', $t`${$t(q.optic.s)} 开镜 ${decText(mouseMul(S, q.optic))}`); if ((this.sT += dt) > .066) { this.sT = 0; this.set('sp', $t`速度 ${(Math.hypot(g.pl.vx, g.pl.vz) / M).toFixed(1)} 米/秒`); } } else { this.set('sn', $r(sensName(S, q.optic))); this.set('sd', $t`${$t(q.optic.s)} 开镜 ${Math.round(g.sens.ads[0])}°/秒`); }
     if (this.fire) { const p = g.pl, w = Math.round(clamp(p.hp, 0, 100)), n = this.sh.children.length; if (this.last.hw !== w) { this.last.hw = w; this.hp.style.width = w + '%'; } const s = Math.round(p.sh); if (this.last.sw !== s) { this.last.sw = s; for (let i = 0; i < n; i++) this.sh.children[i].style.setProperty('--f', clamp((p.sh - i * 25) / 25, 0, 1) * 100 + '%'); } }
     // 摇杆小图一秒画 60 次就够了，高帧率时省点时间
-    if (S.showStick && !this.kb && (this.sT += dt) > .0155) { this.sT %= .0155; this.sticks(g); } if (this.guide) this.recoil(g);
+    if (S.showStick && !this.kb && (this.sT += dt) > .0155) { this.sT %= .0155; this.sticks(g); } if (this.guide) this.recoil(g); if (this.eye) this.rhythm(g);
     if (S.showFps && App.pace.fps) this.set('fps', App.pace.lv ? $t`${App.pace.fps} 帧 · 清晰度 ${Math.round(App.pace.q * 100)}%` : $t`${App.pace.fps} 帧`);
   }
   // 两个摇杆的位置、死角和转速
@@ -48,11 +50,17 @@ class Hud {
     const one = (cx, sx, sy, dz, live, t) => { x.fillStyle = 'rgba(20,21,24,.55)'; x.beginPath(); x.arc(cx, 38, R + 4, 0, TAU); x.fill(); x.strokeStyle = 'rgba(243,239,232,.55)'; x.lineWidth = 1.5; x.beginPath(); x.arc(cx, 38, R, 0, TAU); x.stroke(); if (dz > .01) { x.fillStyle = 'rgba(243,239,232,.16)'; x.beginPath(); x.arc(cx, 38, R * dz, 0, TAU); x.fill(); } const m = Math.hypot(sx, sy), f = m > 1 ? 1 / m : 1; x.strokeStyle = live ? '#ff6a5c' : 'rgba(243,239,232,.5)'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(cx, 38); x.lineTo(cx + sx * f * R, 38 - sy * f * R); x.stroke(); x.fillStyle = live ? '#ff6a5c' : '#f3efe8'; x.beginPath(); x.arc(cx + sx * f * R, 38 - sy * f * R, 5, 0, TAU); x.fill(); x.fillStyle = '#f3efe8'; x.font = '600 13px "Barlow Condensed",sans-serif'; x.textAlign = 'center'; x.fillText(t, cx, 88); };
     const l = g.look, dz = g.sens.dz; one(40, i.lx, i.ly, DZ_MOVE[App.S.dzMove].v, false, `${Math.round(Math.hypot(g.pl.vx, g.pl.vz) / M * 10) / 10} m/s`); one(124, i.rx, i.ry, dz, l.t > 0, `${Math.round(Math.hypot(l.yaw, l.pitch))}°/s`);
   }
-  // 压枪引导：白线是不压枪时弹着会走的路，红箭头是接下来该把摇杆往哪推
+  // 节奏条：白线是现在打到哪了，亮着的一格就是该走的方向
+  rhythm(g) {
+    const b = g.beat, L = b.L, on = !!L && !g.away && g.swapTo < 0 && !g.gun.reloading; this.show('beat', on); if (!on) return;
+    if (this.barOf !== L || this.barKb !== this.kb) { this.barOf = L; this.barKb = this.kb; this.bars = beatBar(L, this.kb); this.beat.replaceChildren(this.bars, this.bp = el('i', 'bp')); this.bk = -1; } if (this.bk !== b.k) { this.bk = b.k; [...this.bars.children].forEach((c, i) => c.classList.toggle('on', i === b.k)); }
+    this.bp.style.transform = `translateX(${(100 * Math.min(1, b.t / L.at(-1)[2])).toFixed(2)}%)`;
+  }
+  // 压枪引导：线是不压枪时弹着会走的路，蓝色一段往左偏、黄色一段往右偏；红箭头是接下来该把摇杆往哪推
   recoil(g) {
     const q = g.gun, r = q.rec; const key = q.w.id + q.lvl; if (this.pathKey !== key) { this.pathKey = key; this.path = recoilPath(q.w, q.lvl, Math.min(q.magMax, 40)); this.ri = -1; } const i = Math.min(g.recoil.since > r.hold + r.fade ? 0 : g.recoil.i, this.path.length - 1); if (i === this.ri) return; this.ri = i;
     const c = this.rcv, k = devicePixelRatio || 1, W = 170, H = 210; if (c.width !== W * k) { c.width = W * k; c.height = H * k; c.style.width = W + 'px'; c.style.height = H + 'px'; } const x = c.getContext('2d'); x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, W, H); const P = this.path, xs = P.map(p => p[0]), ys = P.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y1 = Math.max(...ys, 1), s = Math.min((W - 44) / Math.max(x1 - x0, 2), (H - 34) / y1), X = v => W / 2 + (v - (x0 + x1) / 2) * s, Y = v => H - 16 - v * s;
-    x.lineJoin = 'round'; x.strokeStyle = 'rgba(243,239,232,.45)'; x.lineWidth = 2; x.beginPath(); P.forEach((p, j) => (j ? x.lineTo(X(p[0]), Y(p[1])) : x.moveTo(X(p[0]), Y(p[1])))); x.stroke(); P.forEach((p, j) => { x.fillStyle = j < i ? 'rgba(243,239,232,.4)' : '#f3efe8'; x.beginPath(); x.arc(X(p[0]), Y(p[1]), j === i ? 0 : 2.4, 0, TAU); x.fill(); }); x.fillStyle = '#ff4a36'; x.beginPath(); x.arc(X(P[i][0]), Y(P[i][1]), 5.5, 0, TAU); x.fill();
+    x.lineCap = 'round'; x.lineWidth = 2.6; for (let j = 1; j < P.length; j++) { const d = swayAt(q.w, j); x.strokeStyle = d ? (d > 0 ? '#5ab0ff' : '#ffcf33') : 'rgba(243,239,232,.45)'; x.beginPath(); x.moveTo(X(P[j - 1][0]), Y(P[j - 1][1])); x.lineTo(X(P[j][0]), Y(P[j][1])); x.stroke(); } P.forEach((p, j) => { x.fillStyle = j < i ? 'rgba(243,239,232,.4)' : '#f3efe8'; x.beginPath(); x.arc(X(p[0]), Y(p[1]), j === i ? 0 : 2.4, 0, TAU); x.fill(); }); x.fillStyle = '#ff4a36'; x.beginPath(); x.arc(X(P[i][0]), Y(P[i][1]), 5.5, 0, TAU); x.fill();
     const n = P[Math.min(P.length - 1, i + 4)], dx = -(n[0] - P[i][0]), dy = -(n[1] - P[i][1]), l = Math.hypot(dx, dy); this.pull = l > .05 ? [dx / l, dy / l, l] : null; const ways = [$t('上'), $t('右上'), $t('右'), $t('右下'), $t('下'), $t('左下'), $t('左'), $t('左上')]; this.set('rt', this.pull ? $t`第 ${i + 1} 发，往${ways[Math.round(((Math.atan2(dx, dy) / DEG + 360) % 360) / 45) % 8]}压` : $t('稳住'));
   }
 }

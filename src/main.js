@@ -2,7 +2,7 @@
 const App = {
   store: new Store(), pace: new Pace(), mode: 'menu', page: 'train', game: null, run: null, ed: null, live: null, tick: null, grab: null, cal: null, raw: null, wait: false, fsAt: -1e9, fsKeep: -1e9,
   get S() { return this.store.S; }, get T() { return this.store.T; },
-  okBtn() { return this.input.kind === 'ns' ? 1 : 0; }, noBtn() { return this.input.kind === 'ns' ? 0 : 1; },
+  okBtn() { return this.input.face === 'ns' ? 1 : 0; }, noBtn() { return this.input.face === 'ns' ? 0 : 1; },
   // ── 设备：手柄还是键鼠。这次打开还没碰过任何设备时，按上次开枪用的算 ──
   get kb() { const I = this.input; return I.dev === 'kb' || (I.dev === 'none' && !I.pad && this.S.last === 'kb' && document.body.dataset.dev !== 'touch'); },
   sname(o) { return (this.kb ? mouseName : sensName)(this.S, o); },
@@ -11,16 +11,20 @@ const App = {
   selected() {
     const T = this.T, b = BID[T.id] || BID.track; let spec, id, name, desc, title, src; if (T.map) { const m = this.store.maps[T.map], d = SAMPLES.find(s => s.id === T.map); if (m && !m.del) { spec = m.spec; id = 'm:' + T.map; src = m.rev; } else if (d) { spec = d; id = T.map; } else T.map = ''; }
     if (!spec) { spec = cleanSpec({ ...SPEC0, ...b.make({ ...T, d: T.dist[b.id] }), name: b.n }); id = b.id; name = b.n; title = $t(b.n); desc = $t(b.d); } else { name = spec.name; title = nameOf(spec); desc = aboutOf(spec); }
-    const w = WBYID[spec.weapon || T.weapon], o = this.fitOptic(w, spec.optic >= 0 ? spec.optic : T.optic), lvl = spec.lvl >= 0 ? spec.lvl : T.lvl, has = k => !T.map && b.opts.includes(k);
-    const cfg = [!T.map && b.dist && `${T.dist[b.id]} 米`, has('diff') && DIFF[T.diff].n, has('shield') && SHIELDS[T.shield].n, spec.time ? `${spec.time} 秒` : '', `${w.s} ${o.s}`].filter(Boolean).join(' · ');
-    const key = [id, src || '', !T.map && b.dist ? T.dist[b.id] : '', has('diff') ? T.diff : '', has('shield') ? T.shield : '', spec.time, has('fire') ? +T.fireback : '', w.id, o.id, lvl, +(T.infinite || spec.inf)].join('|'); return { id, spec, name, title, desc, cfg, key, b: T.map ? null : b };
+    const w = WBYID[spec.weapon || (T.map ? T.weapon : this.fitGun(b, T.weapon))], o = this.fitOptic(w, spec.optic >= 0 ? spec.optic : T.optic), lvl = spec.lvl >= 0 ? spec.lvl : T.lvl, inf = !!((T.infinite && (T.map || !b.mag)) || spec.inf), rel = inf ? 1 : relOf(T, w.id), has = k => !T.map && b.opts.includes(k);
+    const cfg = [!T.map && b.dist && `${T.dist[b.id]} 米`, has('diff') && DIFF[T.diff].n, has('shield') && SHIELDS[T.shield].n, has('fly') && FLY[T.fly], spec.time ? `${spec.time} 秒` : '', `${w.s} ${o.s}`, rel !== 1 && `换弹 ${rel}×`].filter(Boolean).join(' · ');
+    const key = [id, src || '', !T.map && b.dist ? T.dist[b.id] : '', has('diff') ? T.diff : '', has('shield') ? T.shield : '', spec.time, has('fire') ? +T.fireback : '', w.id, o.id, lvl, +inf].join('|') + (has('fly') ? '|f' + T.fly : '') + (rel !== 1 ? '|r' + rel : ''); return { id, spec, name, title, desc, cfg, key, w, o, b: T.map ? null : b };
   },
+  // 有的项目只能用一部分枪：选着别的枪时先用 R-301，玩家原来的选择不动
+  fitGun(b, id) { return b?.guns && !b.guns(WBYID[id]) ? 'r301' : id; },
+  // 这一局用的训练设置
+  setup(r) { const T = structuredClone(this.T); if (r.b) { T.weapon = this.fitGun(r.b, T.weapon); if (r.b.mag) T.infinite = false; } return T; },
   fitOptic(w, i) { const a = optsOf(w); return OPTICS[a.includes(i) ? i : Math.min(i, a.at(-1))]; },
-  optic() { const q = this.selected().spec; return this.fitOptic(WBYID[q.weapon || this.T.weapon], q.optic >= 0 ? q.optic : this.T.optic); },
+  optic() { return this.selected().o; },
   changed() { this.store.saveS(); this.resens(); },
   // 一局里换了灵敏度：还没开枪就按新的记成绩，开过枪这一局就不参与对比
   resens() { const r = this.run, g = this.game; if (!r || !g || g.over || this.mode === 'menu') return; const q = this.sig(); if (r.sig === q) return; r.sig = q; if (g.st.shots) r.mixed = true; else r.sens = this.sname(g.slots[0].optic); },
-  sig() { return this.game.slots.map(q => this.sname(q.optic)).join('|'); },
+  sig() { return this.game.slots.map(q => this.sname(q.optic)).join('|') + (this.kb && kbAid(this.S) ? '|' + aaValue(this.S.kaaPreset, this.S.kaaCustom) : ''); },
 
   // ── 开始画面：打开网页先看到它，按任意键就开局；Y、Esc 或“更多训练和设置”进菜单 ──
   get titled() { return !$('title').hidden; },
@@ -39,21 +43,23 @@ const App = {
   setLang(v) { this.S.lang = v; this.store.saveS(); this.words(); if (this.titled) { Panels.title(); UI.first(); this.hint(); } else this.render(true); UI.sync(); },
 
   // ── 菜单 ──
-  tab(k, dev) { if (k === 'sens') { this.sensDev = dev || (this.kb ? 'kb' : 'pad'); if (!this.S.welcomed) { this.S.welcomed = true; this.store.saveS(); } } if (k === 'set') this.pace.measure(performance.now() + 200); this.page = k; $('tabs').querySelectorAll('button').forEach(b => { const on = b.dataset.t === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); if (on) b.scrollIntoView({ block: 'nearest', inline: 'center' }); }); this.render(); },
+  tab(k, dev) { if (k === 'sens' || k === 'aim') { this.sensDev = dev || (this.kb ? 'kb' : 'pad'); if (!this.S.welcomed) { this.S.welcomed = true; this.store.saveS(); } } if (k === 'set') this.pace.measure(performance.now() + 200); this.page = k; $('tabs').querySelectorAll('button').forEach(b => { const on = b.dataset.t === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); if (on) b.scrollIntoView({ block: 'nearest', inline: 'center' }); }); this.render(); },
   render(keep) {
     if (this.ed) return; if (this.said !== this.S.lang) { this.words(); if (this.titled) { Panels.title(); UI.first(); } } const p = $('page'), k = keep && UI.cur()?.dataset.k, y = keep ? [...p.children].map(c => c.scrollTop) : [], top = keep ? p.scrollTop : 0; this.live = this.tick = this.onPadChange = this.onCloud = this.onPace = null; p.replaceChildren(); Pages[this.page](p); const h = el('div', 'help'), dock = p.querySelector('.side, .show, .dock'); h.hidden = true; h.dock = dock; (dock || p).append(h);
-    if (keep) { [...p.children].forEach((c, i) => { c.scrollTop = y[i] || 0; }); p.scrollTop = top; } else p.scrollTop = 0; UI.sync(); if (UI.top === $('menu')) { const n = k && [...p.querySelectorAll('.f')].find(e => e.dataset.k === k); if (n) UI.focus(n); else UI.focus(p.querySelector('[data-first]') || p.querySelector('.f')); } this.hint(); this.layout();
+    if (keep) { [...p.children].forEach((c, i) => { c.scrollTop = y[i] || 0; }); p.scrollTop = top; } else p.scrollTop = 0; UI.sync(); if (UI.top === $('menu')) { const n = k && [...p.querySelectorAll('.f')].find(e => e.dataset.k === k); UI.focus(n || p.querySelector('[data-now] [data-first]') || p.querySelector('[data-first]') || p.querySelector('.f')); } this.hint(); this.layout();
   },
   hint() {
-    if (this.titled) Panels.titleText(); const menu = UI.top === $('menu'), tabs = menu || (this.ed && UI.top === this.ed.root), dev = document.body.dataset.dev, ok = this.okBtn(), no = this.noBtn(), fs = document.fullscreenEnabled && [dev === 'pad' ? 8 : 'F', this.full ? $t('退出全屏') : $t('全屏')]; if (this.ed?.on) return UI.hints([[$t('左摇杆'), $t('移动光标')], [ok, $t('放下 / 拿起')], [2, $t('删除')], [3, this.ed.tool === 'pt' ? $t('换成掩体') : $t('换成点位')], [[4, 5], $t('缩放')], [no, $t('完成')]]);
+    if (this.titled) Panels.titleText(); const menu = UI.top === $('menu'), tabs = menu || (this.ed && UI.top === this.ed.root), dev = document.body.dataset.dev, ok = this.okBtn(), no = this.noBtn(), fs = document.fullscreenEnabled && [dev === 'pad' ? 8 : FS_KEY, this.full ? $t('退出全屏') : $t('全屏')]; if (this.ed?.on) return UI.hints([[$t('左摇杆'), $t('移动光标')], [ok, $t('放下 / 拿起')], [2, $t('删除')], [3, this.ed.tool === 'pt' ? $t('换成掩体') : $t('换成点位')], [[4, 5], $t('缩放')], [no, $t('完成')]]);
     if (dev === 'pad') UI.hints([[ok, UI.cur()?._once || UI.cur()?.dataset.k?.startsWith('wi:') ? $t('开始') : $t('确定')], [no, $t('返回')], UI.cols().length > 1 && [3, $t('换一栏')], tabs && [[4, 5], this.ed ? $t('切换分类') : $t('切换页面')], menu && [9, $t('开始训练')], fs].filter(Boolean)); else UI.hints([[$t('方向键'), $t('移动')], [$t('回车'), $t('确定')], ['Esc', $t('返回')], tabs && [['Q', 'E'], this.ed ? $t('切换分类') : $t('切换页面')], fs].filter(Boolean));
   },
   back() { const t = UI.top; if (t && t !== $('menu')) return t._back?.(); const c = UI.cur(), on = $('page').querySelector('.it.on'); this.sfx.fx('back'); if (on && c !== on) UI.focus(on); else if (this.page !== 'train') this.tab('train'); },
   turn(s) { if (this.ed && UI.top === this.ed.root) { const L = ['rule', 'tgt', 'map']; this.ed.tab = L[(L.indexOf(this.ed.tab) + s + 3) % 3]; this.ed.build(true); return; } if (UI.top !== $('menu')) return; const i = TABS.findIndex(t => t[0] === this.page); this.sfx.fx('move'); this.tab(TABS[(i + s + TABS.length) % TABS.length][0]); },
   // 枪的展示位置跟着版面走
-  showGun(on) { this.gunOn = on; this.vm.show = on; if (on) this.preview(); this.layout(); },
-  preview() { if (this.mode !== 'menu') return; const s = this.selected().spec; this.R.setGun(WBYID[s.weapon || this.T.weapon], this.optic(), false); this.gunKey = null; },
-  layout() { const T = this.titled, a = T ? $('title').querySelector('.t-gun') : $('page').querySelector('.show'); this.gunIn = T || (this.gunOn && innerWidth >= 1100); if (this.gunIn && a) { const r = a.getBoundingClientRect(), w = a.querySelector('.wpn')?.getBoundingClientRect(), h = Math.max(120, (w ? w.top : r.bottom) - r.top); this.sx = ((r.left + r.width / 2) / innerWidth - .5) * 2; this.vm.lift = -((r.top + h / 2) / innerHeight - .5) * 2; this.vm.fit = Math.min(r.width, 2.2 * h) / innerHeight * .94; } else this.sx = 0; },
+  showGun(on) { this.gunOn = !!on; this.vm.show = on; if (on === 'heir') this.arm(); else if (on) this.preview(); this.layout(); },
+  // 传家宝换了哪一把、什么颜色，把模型换上
+  arm() { const S = this.S; this.vm.mel.id = S.heir; this.R.setBlade(S.heir, S.skin[S.heir]); },
+  preview() { if (this.mode !== 'menu') return; const s = this.selected(); this.R.setGun(s.w, s.o, false); this.gunKey = null; },
+  layout() { const T = this.titled, a = T ? $('title').querySelector('.t-gun') : $('page').querySelector('.show'); this.gunIn = T || (this.gunOn && innerWidth >= (this.vm.show === 'heir' ? 900 : 1100)); if (this.gunIn && a) { const r = a.getBoundingClientRect(), w = a.querySelector('.wpn')?.getBoundingClientRect(), h = Math.max(120, (w ? w.top : r.bottom) - r.top); this.sx = ((r.left + r.width / 2) / innerWidth - .5) * 2; this.vm.lift = -((r.top + h / 2) / innerHeight - .5) * 2; this.vm.fit = Math.min(r.width, 2.2 * h) / innerHeight * .94; } else this.sx = 0; },
   // 画布的大小在下一次画之前才真正改，免得改完到画之间闪一下黑
   get dots() { return Math.min(2, devicePixelRatio || 1) * this.S.scale / 100; },
   // 对局画面的形状：选了比例就按这个比例画，再拉伸铺满窗口，或者放在正中、旁边留黑。返回两边留空的 [横, 竖]。菜单和开始画面总是铺满
@@ -63,12 +69,12 @@ const App = {
     css.setProperty('--x', (b ? x : 0) + 'px'); css.setProperty('--y', (b ? y : 0) + 'px'); css.setProperty('--h', clamp(Math.min((b ? h : H) * .0195, (b ? w : W) * .018), 13, 30) + 'px'); this.layout(); this.ed?.draw();
   },
 
-  // ── 全屏：按钮、键盘 F、手柄视图键都走这里。选择会记住，开着的话以后开始训练时自动进全屏 ──
+  // ── 全屏：按钮、键盘 Alt+回车、手柄视图键都走这里。选择会记住，开着的话以后开始训练时自动进全屏 ──
   get full() { return !!document.fullscreenElement; },
   get entering() { return performance.now() - this.fsAt < 1500; },
   async toggleFull() {
     if (this.full) { this.setFull(false); try { await document.exitFullscreen(); } catch { /* 已经退出了 */ } return; } if (!document.fullscreenEnabled) return Panels.noFull();
-    if (await this.enter()) this.setFull(true); else UI.toast($t('浏览器没同意全屏。按一下键盘上的 F，或者用鼠标点“全屏”'), 4500);
+    if (await this.enter()) this.setFull(true); else UI.toast($t`浏览器没同意全屏。按一下键盘上的 ${FS_KEY.join('+')}，或者用鼠标点“全屏”`, 4500);
   },
   setFull(v) { if (this.S.full !== v) { this.S.full = v; this.store.saveS(); } },
   // 进全屏，成功返回 true。浏览器要求刚按过键或点过鼠标；在 Chrome 和 Edge 里，手柄按键也算
@@ -92,11 +98,12 @@ const App = {
   playSpec(r, back = 'menu') { if (!r) return; if (back !== 'edit' && !r.net) { this.T.map = r.key; this.changed(); return this.play(back); } const s = r.spec, w = WBYID[s.weapon || this.T.weapon], o = this.fitOptic(w, s.optic >= 0 ? s.optic : this.T.optic); this.begin({ id: 'x', spec: s, name: s.name, title: nameOf(s), desc: s.desc, cfg: `${s.time ? s.time + ' 秒 · ' : ''}${w.s} ${o.s}`, key: r.net ? ['n', r.net.k, r.net.t, w.id, o.id, s.lvl >= 0 ? s.lvl : this.T.lvl].join('|') : '', back }); },
   playKb(back) { this.kbOk = true; this.input.dev = 'kb'; this.play(back); },
   begin(run) {
-    this.sfx.wake(); const I = this.input; if (!I.pad && !this.kb && !this.kbOk) { this.want = { run, d: UI.dialog(I.blockedPads ? $t('这个页面读不到手柄') : $t('没有检测到手柄'), el('p', '', I.blockedPads ? $t('当前窗口不让网页读手柄，聊天旁边的预览窗口常见这种情况。在浏览器的新标签页里打开这个页面的链接，手柄就能用。也可以先用键盘鼠标玩，那样没有目标补偿。') : $t('连上手柄，按一下手柄上任意一个键就开始。也可以先用键盘鼠标玩，那样没有目标补偿。')), [{ n: $t('用键盘鼠标玩'), f: () => { this.kbOk = true; this.input.dev = 'kb'; this.begin(run); } }, { n: $t('返回') }]) }; return; }
-    this.run = { ...run, T: structuredClone(this.T), mixed: false }; this.launch();
+    this.sfx.wake(); const I = this.input; if (!I.pad && !this.kb && !this.kbOk) { this.want = { run, d: UI.dialog(I.blockedPads ? $t('这个页面读不到手柄') : $t('没有检测到手柄'), el('p', '', I.blockedPads ? $t('当前窗口不让网页读手柄，聊天旁边的预览窗口常见这种情况。在浏览器的新标签页里打开这个页面的链接，手柄就能用。也可以先用键盘鼠标玩。') : $t('连上手柄，按一下手柄上任意一个键就开始。也可以先用键盘鼠标玩。')), [{ n: $t('用键盘鼠标玩'), f: () => { this.kbOk = true; this.input.dev = 'kb'; this.begin(run); } }, { n: $t('返回') }]) }; return; }
+    if (EDGE && this.kb && this.S.adsKey === 'Mouse2' && !this.S.told) return Panels.gesture(() => this.begin(run));
+    this.run = { ...run, T: this.setup(run), mixed: false }; this.launch();
   },
   launch() {
-    const r = this.run; this.leaveTitle(); UI.close($('panel')); $('panel').hidden = true; this.game = new Game(this.S, r.T, r.spec, this.seed); r.sens = this.sname(this.game.gun.optic); r.sig = this.sig(); r.mixed = false; r.used = 0; r.dev = ''; this.R.setCover(this.game.cover); this.fx.reset(); this.vm.show = false; this.vm.reset(); this.gunKey = null; this.gunChanged(); this.sfx.prepare(this.game.slots.map(g => g.w.id)); $('menu').hidden = true; if (this.ed) this.ed.root.hidden = true; $('hud').hidden = false; this.hud.start(r); this.input.clear(); this.input.was.fill(1); this.hold = true; this.mode = 'play'; this.input.playing = true; document.body.classList.add('playing'); document.activeElement?.blur(); this.resize(); this.ready();
+    const r = this.run; this.leaveTitle(); UI.close($('panel')); $('panel').hidden = true; this.game = new Game(this.S, r.T, r.spec, this.seed); r.sens = this.sname(this.game.gun.optic); r.sig = this.sig(); r.mixed = false; r.used = 0; r.dev = ''; this.R.setCover(this.game.cover); this.fx.reset(); this.vm.show = false; this.vm.reset(); this.gunKey = null; this.gunChanged(); this.arm(); if (r.back === 'heir') this.game.away = true; this.sfx.prepare(this.game.slots.map(g => g.w.id)); $('menu').hidden = true; if (this.ed) this.ed.root.hidden = true; $('hud').hidden = false; this.hud.start(r); this.input.clear(); this.input.was.fill(1); this.hold = true; this.mode = 'play'; this.input.playing = true; document.body.classList.add('playing'); document.activeElement?.blur(); this.resize(); this.ready();
   },
   // 用键鼠要先锁住鼠标，选了全屏的要先进全屏，都好了才开始走时间。顺序不能反：进全屏会用掉这次点击，之后浏览器就不让锁鼠标了
   ready() {
@@ -122,18 +129,20 @@ const App = {
     } catch (e) { if (!raw || e?.name !== 'NotSupportedError') return false; } return false;
   },
   unlock() { if (document.pointerLockElement) { this.input.own = true; document.exitPointerLock(); } },
+  // 右键被浏览器的鼠标手势拿走了：停下来，告诉玩家怎么关掉
+  stolen() { if (this.mode === 'play') this.pause($t('右键被浏览器抢走了')); if (this.mode !== 'pause' || UI.top !== $('panel')) return; this.S.told = false; Panels.gesture(() => this.resume(), true); },
   gunChanged() { const g = this.game.gun, k = g.w.id + g.optic.id; if (k !== this.gunKey) { this.gunKey = k; this.R.setGun(g.w, g.optic, true); } },
   pause(why) { if (this.mode !== 'play') return; this.mode = 'pause'; this.wait = false; this.input.playing = false; document.body.classList.remove('playing'); this.unlock(); Panels.pause(why); this.hint(); },
   resume() { if (this.mode !== 'pause') return; UI.close($('panel')); $('panel').hidden = true; this.game.count = this.game.elapsed > 0 && (this.run.spec.time || this.run.spec.goal) ? 1 : this.game.count; this.input.clear(); this.input.was.fill(1); this.hold = true; this.mode = 'play'; this.input.playing = true; document.body.classList.add('playing'); document.activeElement?.blur(); this.hud.start(this.run); this.ready(); },
-  restart() { this.run.T = structuredClone(this.T); if (!this.run.key && this.run.back !== 'edit') { this.quit(); return; } if (this.run.b || this.run.id !== 'x') { const s = this.selected(); if (s.id === this.run.id) Object.assign(this.run, s); } this.launch(); },
+  restart() { this.run.T = this.setup(this.run); if (!this.run.key && this.run.back !== 'edit') { this.quit(); return; } if (this.run.b || this.run.id !== 'x') { const s = this.selected(); if (s.id === this.run.id) Object.assign(this.run, s); } this.launch(); },
   // 离开一局：记下这次开枪用的设备
   left(r) { if (r?.dev && r.dev !== this.S.last) { this.S.last = r.dev; this.store.saveS(); } },
   finish(done) {
-    const g = this.game, r = this.run, kb = r.used ? r.used === 2 : this.kb; this.left(r); r.rk = r.key && kbKey(r.key, kb); if (!g.over) g.finish(false); this.flushEvents(); const ok = r.key && !(this.hud.bot) && ((done && (r.spec.time || r.spec.goal)) || (r.id === 'recoil' && g.st.shots >= 20)); let rec = null, old = null;
-    if (ok) { const st = g.st, pc = (a, b) => (b ? Math.round(1000 * a / b) / 10 : 0); rec = { t: Date.now(), k: r.rk, n: r.name, c: r.cfg + (kb ? ' · 键鼠' : ''), v: g.score(), m: r.spec.score, s: r.mixed ? MIXED : r.sens, w: g.gun.w.id, a: pc(st.hits, st.shots), h: pc(st.heads, st.hits), o: pc(st.onT, st.aimT), p: kb ? 0 : 1 }; old = this.store.add(rec); }
+    const g = this.game, r = this.run, kb = r.used ? r.used === 2 : this.kb; this.left(r); const aid = kb && kbAid(this.S); r.rk = r.key && kbKey(r.key, kb, aid); if (!g.over) g.finish(false); this.flushEvents(); const ok = r.key && !(this.hud.bot) && ((done && (r.spec.time || r.spec.goal)) || (['recoil', 'sway'].includes(r.id) && g.st.shots >= 20)); let rec = null, old = null;
+    if (ok) { const st = g.st, pc = (a, b) => (b ? Math.round(1000 * a / b) / 10 : 0); rec = { t: Date.now(), k: r.rk, n: r.name, c: r.cfg + (kb ? ' · 键鼠' : '') + (aid ? ' · 辅助瞄准' : ''), v: g.score(), m: r.spec.score, s: r.mixed ? MIXED : r.sens, w: g.gun.w.id, a: pc(st.hits, st.shots), h: pc(st.heads, st.hits), o: pc(st.onT, st.aimT), p: kb ? 0 : 1 }; old = this.store.add(rec); }
     this.mode = 'result'; this.input.playing = false; document.body.classList.remove('playing'); this.unlock(); $('hud').hidden = true; Panels.result({ rec, old }); this.hint();
   },
-  quit(silent) { const r = this.run; this.left(r); UI.close($('panel')); $('panel').hidden = true; $('hud').hidden = true; this.mode = 'menu'; this.wait = false; this.input.playing = false; document.body.classList.remove('playing'); this.unlock(); this.game = null; this.fx.reset(); $('menu').hidden = false; this.resize(); this.R.setCover(this.demo.cover); if (r?.back === 'edit' && this.ed) { this.ed.root.hidden = false; this.ed.draw(); UI.first(); } else if (!silent) { if (r?.back === 'sens') this.tab('sens'); else this.render(true); } this.run = null; this.hint(); if (!silent && r?.back !== 'edit') this.ask(); },
+  quit(silent) { const r = this.run; this.left(r); UI.close($('panel')); $('panel').hidden = true; $('hud').hidden = true; this.mode = 'menu'; this.wait = false; this.input.playing = false; document.body.classList.remove('playing'); this.unlock(); this.game = null; this.fx.reset(); $('menu').hidden = false; this.resize(); this.R.setCover(this.demo.cover); if (r?.back === 'edit' && this.ed) { this.ed.root.hidden = false; this.ed.draw(); UI.first(); } else if (!silent) { if (r?.back === 'sens' || r?.back === 'heir') this.tab(r.back); else this.render(true); } this.run = null; this.hint(); if (!silent && r?.back !== 'edit') this.ask(); },
   // 对局中用方向键（键鼠是 [ 和 ]）实时调灵敏度。键鼠开着镜调开镜倍率，没开镜调鼠标灵敏度
   bump(s) {
     if (this.kb) { const S = this.S, q = this.game.gun, k = q.optic.key; let t; if (q.z > .5) { const v0 = mouseMul(S, q.optic), v = nudge(v0, s, .1, ...S_RANGE.mouseAds); if (S.mousePer) S.mouseMul[k] = v; else S.mouseAds = v; t = S.mousePer ? $t`${$t(q.optic.s)}开镜倍率 ${decText(v0)} → ${decText(v)}` : $t`开镜倍率 ${decText(v0)} → ${decText(v)}`; } else { const v0 = S.mouse; S.mouse = nudge(v0, s, .1, ...S_RANGE.mouse); t = $t`鼠标灵敏度 ${decText(v0)} → ${decText(S.mouse)}`; } this.changed(); this.hud.message(t); this.sfx.fx('move'); return; }
@@ -143,8 +152,8 @@ const App = {
   turnOptic(s) { const g = this.game, sp = this.run.spec, q = g.gun, a = optsOf(q.w); if (sp.optic >= 0) return this.hud.message($t('这个项目固定了瞄具')); const i = OPTICS.indexOf(q.optic), n = a[(a.indexOf(i) + s + a.length) % a.length], o = g.setOptic(n); this.T[g.cur ? 'optic2' : 'optic'] = n; this.resens(); if (g.st.shots) this.run.mixed = true; else { const q = this.selected(); if (q.id === this.run.id) { this.run.key = q.key; this.run.cfg = q.cfg; } } this.store.saveS(); this.gunChanged(); this.hud.message($t(o.n) + ' · ' + $r(this.sname(o))); this.sfx.fx('move'); },
   flushEvents() {
     const g = this.game, S = this.S; for (const e of g.ev) {
-      this.fx.event(e, g, S); this.sfx.event(e, g); this.hud.event(e);
-      if (e.k === 'shot') { const r = this.run, d = this.kb ? 2 : 1; if (!r.used) r.used = d; else if (r.used !== d) r.mixed = true; r.dev = this.kb ? 'kb' : 'pad'; this.vm.shot(e.w, e.ads, Math.random); const h = clamp(e.w.b * (e.w.pel ? e.w.pel.p.length : 1) / 60, .18, 1); this.input.rumble(h, h * .8, 28 + h * 60); } else if (e.k === 'draw') this.gunChanged(); else if (e.k === 'hurt') this.input.rumble(.5, .7, 90); else if (e.k === 'hit' && e.kill) this.input.rumble(.3, .5, 70); else if (e.k === 'land') this.input.rumble(.2, .1, 50);
+      this.fx.event(e, g, S); this.sfx.event(e, g); this.hud.event(e); if (e.k === 'look') this.vm.mel.look();
+      if (e.k === 'shot') { const r = this.run, d = this.kb ? 2 : 1; if (!r.used) r.used = d; else if (r.used !== d) r.mixed = true; r.dev = this.kb ? 'kb' : 'pad'; this.vm.shot(e.w, e.ads, Math.random); const h = clamp(e.w.b * (e.w.pel ? e.w.pel.p.length : 1) / 60, .18, 1); this.input.rumble(h, h * .8, 28 + h * 60); } else if (e.k === 'draw') this.gunChanged(); else if (e.k === 'melee') this.input.rumble(.35, .5, 70); else if (e.k === 'hurt') this.input.rumble(.5, .7, 90); else if (e.k === 'hit' && e.kill) this.input.rumble(.3, .5, 70); else if (e.k === 'land') this.input.rumble(.2, .1, 50);
     } const over = g.ev.some(e => e.k === 'over'); g.ev.length = 0; return over;
   },
   toDev(d) { if (document.body.dataset.dev !== d) { document.body.dataset.dev = d; this.hint(); } },
@@ -170,7 +179,7 @@ const App = {
       const g = this.game; if (I.hit(9) || I.khit.has('Escape') || I.khit.has('KeyP')) { I.end(); return this.pause(); } if ((I.lost && !this.kb) || (!I.pad && I.dev === 'pad')) { I.lost = false; I.end(); return this.pause($t('手柄断开了')); }
       if (this.wait) { this.hud.update(0, g, this.run); this.draw(); I.lost = false; return I.end(); }
       if (this.sfx.muted && I.anyHit) this.sfx.wake(); const inp = I.frame(); if (this.hold) { if (!I.on[I.btnOf('fire')] && !I.on[0]) this.hold = false; inp.fire = false; }          // 开局时按着的确定键不算开火
-      const y = g.view.yaw, p = g.view.pitch; if (this.bot) this.bot(inp, g, dt); if (I.pressed('mulUp')) this.bump(1); if (I.pressed('mulDn')) this.bump(-1); if (I.pressed('opUp')) this.turnOptic(1); if (I.pressed('opDn')) this.turnOptic(-1); g.update(dt, inp); const over = this.flushEvents(); this.vm.update(dt, g, wrap180(g.view.yaw - y) / dt, (g.view.pitch - p) / dt); this.fx.update(dt); this.hud.update(dt, g, this.run); this.draw(); if (over) this.finish(g.done);
+      const y = g.view.yaw, p = g.view.pitch; if (this.bot) this.bot(inp, g, dt); if (I.pressed('mulUp')) this.bump(1); if (I.pressed('mulDn')) this.bump(-1); if (I.pressed('opUp')) this.turnOptic(1); if (I.pressed('opDn')) this.turnOptic(-1); g.update(dt, inp); const over = this.flushEvents(); this.vm.update(dt, g, wrap180(g.view.yaw - y) / dt, (g.view.pitch - p) / dt); this.fx.update(dt, g); this.hud.update(dt, g, this.run); this.draw(); if (over) this.finish(g.done);
     } else {
       this.menuInput(t, dt); this.tick?.(); if (this.live) this.live(I.pad ? Math.hypot(I.ax[2], I.ax[3]) : 0);
       if (this.game && this.mode !== 'menu') this.draw(); else { this.demo.update(dt, IDLE); this.demo.ev.length = 0; this.vm.update(dt, null, 0, 0); this.draw(); }
@@ -179,30 +188,31 @@ const App = {
   draw() {
     // 量刷新率时不画，但画面大小或场景刚变过的要先画一次，免得还留着上一个画面
     const R = this.R, Z = this.size; if (this.pace.blind && this.seen === this.mode && R.w === Z[0] && R.h === Z[1]) return; this.seen = this.mode; R.resize(...Z); const S = this.S, g = this.mode === 'menu' ? null : this.game, a = 70 * fovScale(S.fov); const v = this.cam; if (g) { v.x = g.pl.x; v.y = g.pl.y + g.pl.eye - g.pl.land * 3 - this.vm.dip * 6; v.z = g.pl.z; v.yaw = g.view.yaw; v.pitch = g.view.pitch; v.roll = this.vm.roll; v.fov = vfov(lerp(a * (1 + .1 * smooth(0, 1, this.vm.wide)), g.gun.fov * fovScale(S.fov), g.gun.z)); } else { const t = this.t0 / 1000, m = calm.matches ? 0 : 1; v.x = 0; v.y = 74; v.z = 30; v.yaw = -4 + Math.sin(t * .07) * 5 * m; v.pitch = 2.5; v.roll = 0; v.fov = 52; }
-    const f = this.fr; f.targets = g ? g.targets : this.demo.targets; f.game = g; f.vm = g || this.gunIn ? this.vm : null; f.shift = g ? 0 : this.sx || 0; f.S = S; f.k = this.k; f.pull = g && this.hud.guide ? this.hud.pull : null; this.R.draw(f);
+    const f = this.fr; f.targets = g ? g.targets : this.demo.targets; f.game = g; f.vm = g || this.gunIn ? this.vm : null; f.shift = g ? 0 : this.sx || 0; f.S = S; f.k = this.k; f.pull = g && this.hud.guide ? this.hud.pull : null; f.sway = g && this.hud.eye ? g.beat : null; this.R.draw(f);
   },
 
   // ── 启动 ──
   start() {
     const cv = this.cv = $('cv'); document.body.dataset.dev = matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse'; this.input = new Input(this.S, cv); this.sfx = new Sfx(this.S); this.cam = {}; this.fx = new Fx(); this.vm = new Viewmodel(); if (calm.matches) this.vm.calm = true; this.fr = { v: this.cam, fx: this.fx };
     setLang(this.S.lang); try { this.R = new Renderer(cv); } catch (e) { $('boot').textContent = $t('浏览器没有开启 WebGL2，画面出不来。请换新版 Chrome 或 Edge，或者在浏览器设置里打开硬件加速。'); $('boot').hidden = false; console.warn(e); return; }
-    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); this.pause($t('画面中断了')); }); cv.addEventListener('webglcontextrestored', () => { this.R = new Renderer(cv); this.resize(); if (this.game && this.mode !== 'menu') { this.R.setCover(this.game.cover); this.gunKey = null; this.gunChanged(); } else { this.R.setCover(this.demo.cover); this.preview(); } });
+    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); this.pause($t('画面中断了')); }); cv.addEventListener('webglcontextrestored', () => { this.R = new Renderer(cv); this.resize(); this.arm(); if (this.game && this.mode !== 'menu') { this.R.setCover(this.game.cover); this.gunKey = null; this.gunChanged(); } else { this.R.setCover(this.demo.cover); this.preview(); } });
     this.hud = new Hud(); this.demo = new Game(this.S, { ...T_DEF, d: 0 }, cleanSpec({ ...SPEC0, time: 0, groups: [{ ...GROUP0, n: 3, ai: 'patrol', span: 9, wait: 1, pts: [[5, 13], [-7, 22], [13, 30]] }], boxes: [[13, 17, 2.4, 1.6, 1.2], [-4, 26, 2, 2, 1.2], [20, 24, 3, 1.4, 1.7]] }), 11); this.R.setCover(this.demo.cover);
     $('tabs').replaceChildren(...TABS.map(([k]) => { const b = el('button'); b.type = 'button'; b.dataset.t = k; b.setAttribute('role', 'tab'); b.addEventListener('click', () => { this.sfx.wake(); this.sfx.fx('ok'); this.tab(k); }); return b; })); this.cloud = new Cloud(this.store); this.cloud.on(() => this.onCloud?.());
-    this.input.onPad = () => { this.padState(); this.onPadChange?.(); this.hint(); }; this.input.onWheel = () => UI.sync(); this.input.onUnlock = () => { if (this.mode !== 'play' || !this.kb) return; if (this.entering) this.ready(); else this.pause(); }; this.cloud.onPull = () => { this.sfx.mix(); this.resize(); this.resens(); if (this.mode === 'menu' && !this.ed) this.render(true); };
+    this.input.onPad = () => { this.padState(); this.onPadChange?.(); this.hint(); }; this.input.onWheel = () => UI.sync(); this.input.onSteal = () => this.stolen(); this.input.onUnlock = () => { if (this.mode !== 'play' || !this.kb) return; if (this.entering) this.ready(); else this.pause(); }; this.cloud.onPull = () => { this.sfx.mix(); this.resize(); this.resens(); if (this.mode === 'menu' && !this.ed) this.render(true); };
     addEventListener('resize', () => { this.pace.reset(); this.pace.measure(performance.now() + 500); this.resize(); }); document.addEventListener('fullscreenchange', () => this.onFull()); { const b = $('fs'); b.onclick = () => { this.sfx.wake(); this.sfx.fx('ok'); this.toggleFull(); }; UI.bind(b, () => { b.textContent = this.full ? $t('退出全屏') : $t('全屏'); b.hidden = !document.fullscreenEnabled && document.body.dataset.dev === 'touch'; }); } for (const k of ['pointerdown', 'pointerup', 'pointercancel', 'click']) addEventListener(k, () => { UI.held = k === 'pointerdown'; UI.hitAt = performance.now(); if (UI.held) this.sfx.wake(); }, true);
     // 点完再换样式，免得按下时布局一跳、点空
-    addEventListener('click', e => { this.sfx.wake(); if (e.isTrusted && e.pointerType) this.toDev(e.pointerType === 'mouse' ? 'mouse' : 'touch'); }, true);
+    // Safari 点按钮时不会给它焦点，而左边的列表是靠焦点来选的，所以补一下
+    addEventListener('click', e => { this.sfx.wake(); const it = e.target.closest?.('.it'); if (it && document.activeElement !== it) it.focus({ preventScroll: true }); if (e.isTrusted && e.pointerType) this.toDev(e.pointerType === 'mouse' ? 'mouse' : 'touch'); }, true);
     // 用手柄玩又没声音时，点一下只为了让浏览器放声音，不抢走控制权
     cv.addEventListener('mousedown', () => { if (this.mode === 'play' && !this.input.locked && !(this.input.dev === 'pad' && this.sfx.muted)) { this.input.dev = 'kb'; if (!this.wait) this.lock(); } });
     // 另一个标签页存了东西，这边跟着更新
     addEventListener('storage', e => { const h = e.key === 'aim.h'; if (!h && e.key !== 'aim.m') return; let v = null; try { v = JSON.parse(e.newValue); } catch { return; } this.store.join(h ? v : null, h ? null : v); if (this.mode === 'menu' && !this.ed && UI.top === $('menu')) this.render(true); });
-    addEventListener('keydown', e => this.key(e)); document.addEventListener('visibilitychange', () => { if (document.hidden) { this.pause(); this.keep(); } else this.pace.measure(performance.now() + 500); }); addEventListener('blur', () => { if (this.mode !== 'play' || !this.kb) return; if (this.entering) setTimeout(() => { if (!document.hasFocus()) this.pause(); }, 900); else this.pause(); }); addEventListener('pagehide', () => this.keep()); document.addEventListener('focusin', e => { UI.soon(e.target); this.hint(); }); document.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') UI.help(e.target.closest?.('.row') || UI.cur(), true); });
+    addEventListener('keydown', e => this.key(e)); document.addEventListener('visibilitychange', () => { if (document.hidden) { this.pause(); this.keep(); } else this.pace.measure(performance.now() + 500); }); addEventListener('blur', () => { if (this.mode !== 'play' || !this.kb) return; if (this.entering) setTimeout(() => { if (!document.hasFocus()) this.pause(); }, 900); else this.pause(); }); addEventListener('pagehide', () => this.keep()); addEventListener('beforeunload', e => { if (EDGE && this.mode === 'play' && this.kb && this.S.adsKey === 'Mouse2' && !this.input.clean) { e.preventDefault(); e.returnValue = ''; setTimeout(() => this.stolen(), 250); } });          // 手势会直接关掉网页或者后退，让浏览器先问一句 document.addEventListener('focusin', e => { UI.soon(e.target); this.hint(); }); document.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') UI.help(e.target.closest?.('.row') || UI.cur(), true); });
     this.words(); this.resize(); UI.stack.push($('menu')); $('menu')._back = null; this.tab('train'); $('boot').hidden = true; if (document.fonts?.load) document.fonts.load('700 84px "Barlow Condensed"', '0123456789').then(() => this.R.atlas()).catch(() => {}); this.pace.measure(performance.now() + 250); requestAnimationFrame(x => this.loop(x)); this.cloud.start();
   },
   key(e) {
     if (this.mode === 'play') return; const t = e.target, typing = t.tagName === 'TEXTAREA' || t.tagName === 'INPUT', D = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[e.key];
-    if (typing) { if (e.key === 'Escape') { t.blur(); e.preventDefault(); } return; } if (e.metaKey || e.ctrlKey || e.altKey) return; if (e.code === 'KeyF' && !this.grab && !this.cal) { e.preventDefault(); if (!e.repeat) this.toggleFull(); return; } if (UI.top === $('title')) return this.titleKey(e); if (this.grab || this.cal) { if (e.key === 'Escape') this.back(); return; } if (D) { this.toDev('kb'); UI.dir(D, e.repeat ? 12 : 0); e.preventDefault(); } else if (e.key === 'Enter' || e.key === ' ') { if (UI.cur()) { this.toDev('kb'); this.sfx.wake(); UI.act(); e.preventDefault(); } } else if (e.key === 'Escape') { this.back(); e.preventDefault(); } else if (e.key === 'q' || e.key === 'e') { this.turn(e.key === 'q' ? -1 : 1); }
+    if (typing) { if (e.key === 'Escape') { t.blur(); e.preventDefault(); } return; } if (e.altKey && e.key === 'Enter' && !this.grab && !this.cal) { e.preventDefault(); if (!e.repeat) this.toggleFull(); return; } if (e.metaKey || e.ctrlKey || e.altKey) return; if (UI.top === $('title')) return this.titleKey(e); if (this.grab || this.cal) { if (e.key === 'Escape') this.back(); return; } if (D) { this.toDev('kb'); UI.dir(D, e.repeat ? 12 : 0); e.preventDefault(); } else if (e.key === 'Enter' || e.key === ' ') { if (UI.cur()) { this.toDev('kb'); this.sfx.wake(); UI.act(); e.preventDefault(); } } else if (e.key === 'Escape') { this.back(); e.preventDefault(); } else if (e.key === 'q' || e.key === 'e') { this.turn(e.key === 'q' ? -1 : 1); }
   },
   // 开始画面上：Esc 进菜单，Tab 和回车照常选按钮，功能键不管，其余的键都算开始
   titleKey(e) {

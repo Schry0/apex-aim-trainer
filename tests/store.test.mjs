@@ -1,12 +1,35 @@
 // 单元测试：设置检查、成绩、配置导入、项目检查、分享码。node --test tests/store.test.mjs
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
-const src = ['lang', 'data', 'spec', 'move', 'sim', 'input', 'store'].map(f => readFileSync(new URL(`../src/${f}.js`, import.meta.url), 'utf8')).join('\n');
-const load = (init = {}) => { const ls = new Map(Object.entries(init).map(([k, v]) => ['aim.' + k, typeof v === 'string' ? v : JSON.stringify(v)])); const localStorage = { getItem: k => ls.get(k) ?? null, setItem: (k, v) => ls.set(k, String(v)) }; const X = new Function('localStorage', 'window', src + ';return{S_DEF,T_DEF,cleanS,cleanT,sensName,parseCfg,Store,cleanSpec,packSpec,unpackCode,SAMPLES,BUILTIN,GROUP0,SPEC0,LIMIT,AIS,SHAPES,SCORES,WEAPONS,Game,makeRng,toB64,sum4,resolveSens,OPTICS,mouseName,decText,nudge,OTHER,kbKey}')(localStorage, {}); return Object.assign(X, { ls }); };
+const src = ['lang', 'data', 'spec', 'move', 'sim', 'beat', 'input', 'store'].map(f => readFileSync(new URL(`../src/${f}.js`, import.meta.url), 'utf8')).join('\n');
+const load = (init = {}) => { const ls = new Map(Object.entries(init).map(([k, v]) => ['aim.' + k, typeof v === 'string' ? v : JSON.stringify(v)])); const localStorage = { getItem: k => ls.get(k) ?? null, setItem: (k, v) => ls.set(k, String(v)) }; const X = new Function('localStorage', 'window', src + ';return{S_DEF,T_DEF,cleanS,cleanT,sensName,parseCfg,Store,cleanSpec,packSpec,unpackCode,SAMPLES,BUILTIN,GROUP0,SPEC0,LIMIT,AIS,SHAPES,SCORES,WEAPONS,Game,makeRng,toB64,sum4,resolveSens,OPTICS,mouseName,decText,nudge,OTHER,kbKey,kbAid,relOf,HEIRS,ADS_KEYS,guessPad}')(localStorage, {}); return Object.assign(X, { ls }); };
 const X = load();
 test('设置：坏数据回到默认值，超范围的夹住', () => {
   for (const bad of [null, 5, 'x', [], { fov: 'a', look: NaN, bugMul: 'x', alc: 7, btn: '__proto__', glyph: 'constructor', cross: 'red', sensMode: 'toString', lang: 'constructor', binds: { fire: 99, zzz: 1 } }]) assert.deepEqual(X.cleanS(bad), X.S_DEF);
   const s = X.cleanS({ fov: 500, look: -3, bugBase: 9, bugMul: [[3.3, 99, -1, 3.25], [1, 1, 1, 1], [1, 1, 1, 1]], rumble: 33.4, tint: '#12345g', nick: 'x'.repeat(99), binds: { fire: 6 } }); assert.deepEqual([s.fov, s.look, s.bugBase, s.bugMul[0], s.rumble, s.tint, s.nick.length, s.binds], [120, 1, 3, [3.3, 5, .2, 3.25], 33, '#ff4a36', 16, { fire: 6 }]);
   const t = X.cleanT({ weapon: '__proto__', weapon2: 'constructor', optic: 77, dur: 1e9, dist: { track: 999 }, lvl: -4 }); assert.deepEqual([t.weapon, t.weapon2, t.optic, t.dur, t.dist.track, t.lvl], ['r301', 'wingman', 4, 600, 15, 0]);
+});
+test('平滑后坐力：旧存档的 ×2、×3 照旧，自定义夹在 1 到 10', () => {
+  const c = o => { const s = X.cleanS(o); return [s.smoothRecoil, s.smoothMul, s.smoothWay]; }; assert.deepEqual([c({}), c({ smoothRecoil: 0 }), c({ smoothRecoil: 1 }), c({ smoothRecoil: 2 })], [[2, 2.5, 0], [0, 2.5, 0], [1, 2.5, 0], [2, 2.5, 0]]); assert.deepEqual(c({ smoothRecoil: 4, smoothMul: 2.25, smoothWay: 1 }), [4, 2.25, 1]); assert.deepEqual([c({ smoothMul: 99 })[1], c({ smoothMul: 0 })[1], c({ smoothMul: '3' })[1], c({ smoothRecoil: 'x' })[0], c({ smoothWay: 7 })[2]], [10, 1, 2.5, 2, 1]);
+});
+test('新加的设置：旧存档换成 Xbox 图标、全屏先关掉一次；键鼠辅瞄默认关；传家宝的颜色检查', () => {
+  const a = X.cleanS({ glyph: 'auto', full: true, look: 5 }); assert.deepEqual([a.glyph, a.full, a.look, a.kaa, a.adsKey, a.heir], ['xbox', false, 5, false, 'Mouse2', 'claw']); const b = X.cleanS({ ...X.S_DEF, glyph: 'ps', full: true }); assert.deepEqual([b.glyph, b.full], ['ps', true], '新存档里的全屏照旧'); assert.equal(X.cleanS({ glyph: 'pad' }).glyph, 'pad');
+  assert.deepEqual([X.cleanS({ adsKey: 'Mouse4' }).adsKey, X.cleanS({ adsKey: 'KeyW' }).adsKey, X.cleanS({ heir: 'bat' }).heir, X.cleanS({ heir: 'toString' }).heir], ['Mouse4', 'Mouse2', 'bat', 'claw']);
+  const c = X.cleanS({ skin: { bat: ['#ABCDEF', 'red', 5], claw: 'x', zzz: ['#000000'] } }).skin; assert.deepEqual([Object.keys(c), c.bat, c.claw], [['bat', 'claw', 'twin'], ['#abcdef', X.S_DEF.skin.bat[1], X.S_DEF.skin.bat[2]], X.S_DEF.skin.claw]); assert.notEqual(X.cleanS({}).skin.bat, X.S_DEF.skin.bat, '不共用同一份');
+  // 自己改过按键的旧存档里，近战的默认键（按下右摇杆）已经被占了，就换一个没人用的
+  assert.equal(X.cleanS({ btn: 'cus', binds: { crouch: 11, jump: 1 } }).binds.melee, 5); assert.equal(X.cleanS({ btn: 'cus', binds: { crouch: 1 } }).binds.melee, undefined); assert.equal(X.cleanS({ btn: 'cus', binds: { crouch: 11, melee: 3 } }).binds.melee, 3);
+});
+test('换弹速度：只存改过的，坏数据不要；键鼠开了辅瞄的成绩另算一组', () => {
+  const t = X.cleanT({ rel: { r301: 1.5, r99: 1, wingman: 99, zzz: 2, mastiff: 'x' } }); assert.deepEqual(t.rel, { r301: 1.5, wingman: 5 }); assert.deepEqual([X.relOf(t, 'r301'), X.relOf(t, 'r99'), X.relOf({}, 'r99')], [1.5, 1, 1]); assert.deepEqual([X.cleanT({ rel: 5 }).rel, X.cleanT({}).rel, X.cleanT({ fly: 9 }).fly], [{}, {}, 2]);
+  assert.deepEqual([X.kbKey('a', false, true), X.kbKey('a', true), X.kbKey('a', true, true)], ['a', 'a|kb', 'a|aa|kb']); const s = o => X.kbAid(X.cleanS(o)); assert.deepEqual([s({}), s({ kaa: true }), s({ kaa: true, kaaPreset: 5 }), s({ kaa: true, kaaPreset: 4, kaaCustom: 0 }), s({ kaaPreset: 1 })], [false, true, false, false, false]);
+  const st = new X.Store(); st.join([{ t: 1, k: 'q|aa|kb', v: 3, m: 'kill', p: 0, s: '鼠标 1.5 开镜 1.0', c: 'x' }]); assert.equal(st.hist.find(r => r.v === 3).k, 'q|aa|kb', '不会再加一遍后缀');
+});
+test('浏览器认不出的手柄：按最常见的顺序对应到 Xbox 布局', () => {
+  const g = (n, ax) => ({ buttons: Array(n).fill({}), axes: Array(ax).fill(0) }), b = (c, ...k) => k.map(i => c[i]?.b), a = c => [0, 1, 2, 3].map(i => c['a' + i].a);
+  // 老式手柄：X A B Y；安卓手柄：A B _ X Y；Linux 的 Xbox 手柄：扳机是轴
+  const d = X.guessPad(g(13, 10), false); assert.deepEqual(b(d, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11), [1, 2, 0, 3, 4, 5, 6, 7, 8, 9, 10, 11]); assert.deepEqual(a(d), [0, 1, 2, 5]); assert.deepEqual([d[12], d[13], d[14], d[15]].map(q => [q.a, q.v]), [[9, -1], [9, .143], [9, .714], [9, -.429]]);
+  const n = X.guessPad(g(16, 10), true); assert.deepEqual(b(n, 0, 1, 2, 3, 4, 5, 8, 9, 10, 11), [0, 1, 3, 4, 6, 7, 10, 11, 13, 14]); assert.deepEqual(a(n), [0, 1, 3, 4]); assert.deepEqual([n[6], n[7]], [{ a: 2, r: -1, s: 1 }, { a: 5, r: -1, s: 1 }]);
+  const x = X.guessPad(g(11, 8), false); assert.deepEqual(b(x, 0, 1, 2, 3, 4, 5, 8, 9, 10, 11), [0, 1, 2, 3, 4, 5, 6, 7, 9, 10]); assert.deepEqual(a(x), [0, 1, 3, 4]); assert.deepEqual([x[6].a, x[7].a, x[12], x[15]], [2, 5, { a: 7, r: 0, s: -1 }, { a: 6, r: 0, s: 1 }]);
+  const f = X.guessPad(g(17, 4), false); assert.deepEqual(b(f, 0, 1, 12, 13, 14, 15), [1, 2, 13, 14, 15, 16]); assert.deepEqual(a(f), [0, 1, 2, 3]); assert.equal(X.guessPad(g(6, 2), false), null, '键太少就不猜');
 });
 test('视野和画面比例：旧存档照旧，乱写的比例不认，配置文件里 1.7 就是 120', () => {
   assert.deepEqual([X.S_DEF.fov, X.S_DEF.asp, X.S_DEF.bars], [110, 'win', false]); const f = o => { const s = X.cleanS(o); return [s.fov, s.asp, s.bars]; }; assert.deepEqual(f({ fov: 104 }), [104, 'win', false]); assert.deepEqual(f({ fov: 120, asp: '4:3', bars: true }), [120, '4:3', true]); assert.deepEqual(f({ fov: 20, asp: 'toString', bars: 1 }), [70, 'win', false]); assert.deepEqual(f({ asp: '21:9' }), [110, 'win', false]);

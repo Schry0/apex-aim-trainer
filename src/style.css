@@ -29,7 +29,7 @@ kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; 
 kbd.g4, kbd.g5, kbd.g6, kbd.g7 { border-radius: 4px; }
 
 /* ── 菜单框架 ── */
-#menu { position: absolute; inset: 0 0 44px; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+#menu { position: absolute; inset: 0 0 44px; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
 #menu > header, #edit > header { display: flex; align-items: center; gap: 20px; min-height: 60px; padding: 0 20px; background: rgba(19, 20, 23, .92); }
 h1 { font-size: 20px; font-weight: 700; white-space: nowrap; }
 .nav { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -60,10 +60,21 @@ body[data-dev=touch] #menu, body[data-dev=touch] #edit { bottom: 0; }
 .page.train { grid-template-columns: 236px minmax(380px, 470px) minmax(0, 1fr); }
 .page.two { grid-template-columns: minmax(0, 1fr) minmax(340px, 430px); max-width: 1320px; width: 100%; margin: 0 auto; }
 .page.even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); max-width: 1320px; width: 100%; margin: 0 auto; }
+.page.tri { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(330px, 400px); max-width: 1480px; width: 100%; margin: 0 auto; }
 .opts { display: flex; flex-direction: column; scroll-padding-bottom: 76px; }
 .opts .rows { flex: 1 0 auto; }
 .hd { padding: 14px 14px 10px; }
 .hd p { color: var(--mut); font-weight: 500; }
+.ar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; border-bottom: 1px solid var(--line); }
+.info { display: flex; flex-direction: column; align-items: stretch; gap: 10px; padding: 10px 14px 14px; }
+.info > .btn { align-self: flex-start; }
+.info h3 { padding: 8px 0 0; }
+.side.both { padding: 0 0 14px; gap: 0; }
+.side.both > h2 { padding: 14px 14px 10px; }
+.side.both h3 { padding: 18px 14px 6px; }
+.side.both > .help { padding: 12px 14px 2px; }
+.rl .row { min-height: 42px; }
+.rl .rg .ct { flex-basis: 170px; }
 .go { position: sticky; bottom: 0; padding: 12px 14px; background: var(--p1); display: flex; align-items: center; gap: 14px; }
 .go .btn { min-width: 150px; font-size: 19px; }
 .best { font-size: 14px; color: var(--mut); }
@@ -166,6 +177,27 @@ dt { font-size: 14px; color: var(--mut); font-weight: 500; }
 .cs span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
 .cs b { font-size: 22px; font-weight: 700; line-height: 1.2; }
 .cs small { color: var(--mut); font-weight: 500; }
+
+/* ── 传家宝 ── */
+.fillh { flex: 1 0 auto; }
+.skins .btn { justify-content: flex-start; padding: 6px 11px; }
+.chips { display: inline-flex; }
+.chips .sw { width: 15px; height: 20px; }
+.chips .sw, .tints .sg button .sw { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28); }
+.fillh > .pre { padding: 0 14px 10px; }
+.tints { justify-content: flex-start; gap: 5px; padding-bottom: 10px; }
+.tints .lb { flex-basis: 100%; }
+.tints .sg { display: contents; }
+.tints .sg button { padding: 0; min-height: 0; width: 32px; height: 30px; background: none; justify-content: center; }
+.tints .sg button .sw { width: 100%; height: 100%; }
+.tints .sg button.on, body[data-dev] .tints:focus .sg button.on { box-shadow: 0 0 0 2px var(--p1), 0 0 0 4px var(--ink); background: none; }
+body[data-dev=pad] .tints:focus .sg button.on, body[data-dev=kb] .tints:focus .sg button.on { box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--dark); }
+.own { width: 46px; height: 30px; padding: 0; border: 1px solid #6b7077; background: conic-gradient(#ff4a36, #ffd23a, #4dff8a, #45c8ff, #8a4dff, #ff6ad5, #ff4a36); cursor: pointer; }
+.own::-webkit-color-swatch-wrapper { padding: 7px 14px; }
+.own::-webkit-color-swatch { border: 1px solid #15161a; }
+.own.on { box-shadow: 0 0 0 2px var(--p1), 0 0 0 4px var(--ink); }
+.hk { display: grid; gap: 8px; }
+.hk p { display: flex; align-items: center; color: var(--ink); }
 
 /* ── 图表和表格 ── */
 .chart { position: relative; height: 218px; }
@@ -326,6 +358,20 @@ body[data-dev=pad] .padonly { display: inline-flex; }
 .h-sk { margin-top: .25em; }
 .h-sk kbd { background: rgba(20, 21, 24, .8); font-size: 1em; min-width: 1.6em; height: 1.6em; }
 .h-rec { left: 1.8em; top: 9em; display: grid; justify-items: center; background: rgba(20, 21, 24, .55); padding: .6em; min-width: 9em; }
+.h-beat { left: 50%; top: 21%; width: 28em; margin-left: -14em; }
+.bb { display: flex; gap: 2px; height: 1.8em; }
+.bb > i { flex: 1 1 0; min-width: 0; display: grid; place-items: center; font-style: normal; font-size: 1.05em; font-weight: 700; line-height: 1; color: #15181b; text-shadow: none; background: #ffcf33; overflow: hidden; white-space: nowrap; }
+.bb > i.l { background: #5ab0ff; }
+.h-beat .bb { background: rgba(20, 21, 24, .55); padding: 3px; }
+.h-beat .bb > i { opacity: .45; }
+.h-beat .bb > i.on { opacity: 1; }
+.bp { position: absolute; inset: -.35em 3px; }
+.bp::before { content: ''; position: absolute; left: -1.5px; top: 0; bottom: 0; width: 3px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .65); }
+.bt { margin-top: 12px; }
+.bt small { display: block; color: var(--mut); font-size: 14px; margin-bottom: 6px; }
+.bt .bb { height: 26px; }
+.bt .bn { display: flex; gap: 2px; margin-top: 3px; font-size: 13px; color: var(--mut); font-variant-numeric: tabular-nums; }
+.bt .bn span { flex: 1 1 0; min-width: 0; text-align: center; white-space: nowrap; overflow: hidden; }
 .h-count { left: 50%; top: 34%; transform: translate(-50%, -50%); font-size: 5.5em; line-height: 1; }
 .h-clip { right: 2em; top: 24%; display: grid; justify-items: end; }
 .h-clip b { font-size: 2em; line-height: 1.1; }
@@ -335,13 +381,26 @@ body[data-dev=pad] .padonly { display: inline-flex; }
 .h-msg.in { animation: pop .16s ease-out; }
 @keyframes pop { from { opacity: 0; transform: translate(-50%, -6px); } }
 
+/* 八个页面的名字在窄一点的窗口里排紧一些 */
+@media (max-width: 1400px) { #menu > header { gap: 14px; } #tabs button { padding: 0 13px; font-size: 17px; } }
+@media (max-width: 1500px) { html[lang=ja] #tabs button { padding: 0 10px; font-size: 16px; } html[lang=ja] #padst { font-size: 13px; } }
+/* ── 辅助瞄准的三块，放不下时第三块换到下一行 ── */
+@media (min-width: 900px) and (max-width: 1239px) {
+  .page.tri { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-auto-rows: max-content; align-content: start; overflow-y: auto; }
+  .page.tri > * { overflow: visible; }
+  .page.tri > .both { grid-column: 1 / -1; }
+}
 /* ── 窄屏 ── */
 @media (max-width: 1099px) {
   .page.train { grid-template-columns: 210px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
   .page.train .show { grid-column: 1 / -1; }
   .page.train .show .help { display: none; }
-  .wpn > p { display: none; }
+  .wpn:not(.hk) > p, .wpn > .bt { display: none; }
   h1 { display: none; }
+}
+@media (min-width: 900px) and (max-width: 1099px) {
+  .page.train.heir { grid-template: minmax(0, 1fr) / 150px minmax(0, 1fr) minmax(290px, 34%); }
+  .page.train.heir .show { grid-column: auto; }
 }
 @media (max-width: 899px) {
   #menu, #edit { display: flex; flex-direction: column; }
@@ -351,7 +410,7 @@ body[data-dev=pad] .padonly { display: inline-flex; }
   #padst { margin-left: auto; padding-right: 4px; }
   #padst span { display: none; }
   #padst::before { margin: 0; }
-  .page, .page.train, .page.two, .page.even, #edit .page.two { display: flex; flex-direction: column; gap: 10px; padding: 10px; overflow-y: auto; overflow-x: hidden; flex: 1; }
+  .page, .page.train, .page.two, .page.even, .page.tri, #edit .page.two { display: flex; flex-direction: column; gap: 10px; padding: 10px; overflow-y: auto; overflow-x: hidden; flex: 1; }
   .page > * { flex: none; }
   .list, .opts, .main, .side, .work .main { overflow: visible; }
   .page.train > .list { display: grid; grid-template-columns: 1fr 1fr; }

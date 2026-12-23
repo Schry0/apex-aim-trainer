@@ -11,11 +11,15 @@ const AIS = [
   { id: 'air', n: '弹起飞过', d: '从一侧弹起，划过空中落到另一侧。' },
   { id: 'rush', n: '冲向你', d: '一路冲过来。贴到你脸上算失手，扣 1 分。' },
   { id: 'peek', n: '闪身', d: '从原位横着闪出来，停一会儿再缩回去。放在掩体后面用。' },
+  { id: 'valk', n: '大招升空', d: '蹲下蓄一会儿力，然后越冲越快，直上 150 米。飞到顶算跑掉一个。' },
+  { id: 'jets', n: '喷气背包', d: '喷着气往上飞、左右变向，油用完就落地歇一会儿。' },
+  { id: 'tower', n: '坐跳伞塔', d: '跑过去挂上绳子一路上升，到顶算跑掉一个。可以加中途跳下来再挂上。' },
 ];
 const SHAPES = [{ id: 'man', n: '人形' }, { id: 'ball', n: '球' }, { id: 'head', n: '人头' }];
 const SCORES = [
   { id: 'dmg', n: '总伤害', u: '伤害' }, { id: 'kill', n: '击倒数', u: '击倒' }, { id: 'hit', n: '命中数', u: '命中' }, { id: 'head', n: '爆头数', u: '爆头' },
   { id: 'track', n: '准星停留率', u: '停留率', pct: true }, { id: 'acc', n: '命中率', u: '命中率', pct: true }, { id: 'time', n: '完成用时', u: '用时', low: true },
+  { id: 'beat', n: '节奏准确率', u: '节奏', pct: true, own: true },                     // 只有自带的“横移压枪”用，编辑器里不列
 ];
 const SCORE = Object.fromEntries(SCORES.map(s => [s.id, s]));
 const FIREBACK = [{ n: '不还击' }, { n: '手生', react: .6, aim: .28, err: 24 }, { n: '普通', react: .45, aim: .18, err: 16 }, { n: '很准', react: .32, aim: .11, err: 10 }];
@@ -77,6 +81,7 @@ const DIFF = [
 ];
 const LANES = [5, 10, 20, 30, 50, 75, 100];
 const ai = d => { const { speed, a, b, crouch, jump, slide } = DIFF[d]; return { speed, a, b, crouch, jump, slide }; };
+const FLY = ['大招', '喷气背包', '两种都有'];
 // 自带项目。make(T) 把训练设置变成一份项目数据；dist = [最近, 最远, 默认]
 const BUILTIN = [
   { id: 'range', n: '自由靶场', d: '5 到 100 米都有靶子，不计时。试枪、调灵敏度就用这里。', opts: ['move'], make: T => ({ time: 0, score: 'dmg', groups: [...LANES.map((m, i) => ({ ...GROUP0, ai: 'still', shield: i % 4 + 1, wait: 1.5, pts: [[(i % 2 ? 1 : -1) * (1 + m * .11), m]] })), ...(T.rangeMove ? [{ ...GROUP0, n: 4, ai: 'patrol', span: 7, wait: 1.5, pts: [[-6, 14], [7, 24], [-9, 40], [10, 62]] }] : [])], boxes: [[-9, 8, 2, 2, 1.1], [9, 8, 2, 2, 1.1], [-13, 20, 4, 1.4, 1.7], [13, 20, 4, 1.4, 1.7]] }) },
@@ -84,8 +89,11 @@ const BUILTIN = [
   { id: 'duel', n: '1v1 对枪', d: '对手会横移、下蹲、起跳，也会还击。看谁先打空谁。', dist: [5, 40, 14], opts: ['diff', 'shield', 'dur', 'fire'], make: T => ({ time: T.dur, score: 'kill', groups: [{ ...GROUP0, ...ai(T.diff), near: T.d, far: T.d, arc: 25, shield: T.shield, wait: 1.1, fire: T.fireback ? DIFF[T.diff].fire : 0 }] }) },
   { id: 'swap', n: '多目标转火', d: '五个靶子散在前方，打倒一个马上转下一个。', dist: [5, 25, 10], opts: ['diff', 'shield', 'dur'], make: T => ({ time: T.dur, score: 'kill', groups: [{ ...GROUP0, ...ai(T.diff), speed: DIFF[T.diff].speed * .55, n: 5, arc: 50, near: T.d * .75, far: T.d * 1.25, shield: T.shield }] }) },
   { id: 'recoil', n: '压枪训练', d: '固定靶，屏幕上给出压枪方向。每打完一梭子显示命中率和弹着点。', dist: [10, 100, 30], opts: ['guide'], make: T => ({ time: 0, score: 'acc', groups: [{ ...GROUP0, ai: 'still', near: T.d, far: T.d, endless: true, shield: T.shield }], boxes: [[0, T.d + 1.3, 20, .5, 8]] }) },
+  { id: 'sway', n: '横移压枪', d: '开枪时跟着弹道左右走，左右后坐力会被抵消一大半。跟着箭头和提示音换方向，视角反着转，跟住靶子。', dist: [10, 100, 25], opts: ['cue'], mag: true, guns: w => !!RHYTHM[w.id], make: T => ({ time: 0, score: 'beat', groups: [{ ...GROUP0, ai: 'still', near: T.d, far: T.d, endless: true, shield: T.shield }], boxes: [[0, T.d + 1.3, 30, .5, 8]] }) },
   { id: 'smooth', n: '平滑跟踪', d: '匀速飘动的球，不会急停急转。练手稳，看准星停在目标上的时间。', dist: [5, 40, 12], opts: ['diff', 'dur'], make: T => ({ time: T.dur, score: 'track', groups: [{ ...GROUP0, shape: 'ball', size: 1.2, ai: 'smooth', arc: 26, speed: [.7, 1, 1.35, 1.7][T.diff], near: T.d, far: T.d, h: 1.7, hv: .9, endless: true }] }) },
   { id: 'air', n: '空中目标', d: '靶子从一侧弹起、划过空中。练上下左右一起跟。', dist: [8, 40, 18], opts: ['diff', 'shield', 'dur'], make: T => ({ time: T.dur, score: 'dmg', groups: [{ ...GROUP0, n: 2, ai: 'air', arc: 30, speed: [.75, 1, 1.15, 1.3][T.diff], near: T.d * .8, far: T.d * 1.2, shield: T.shield }] }) },
+  { id: 'valk', n: '瓦基起飞空摘', d: '瓦尔基里开大招往天上冲，趁她没飞走打下来。她越飞越快，子弹要往上多给一点提前量。', dist: [10, 80, 35], opts: ['diff', 'shield', 'dur', 'fly'], make: T => { const k = T.diff, g = { ...GROUP0, arc: 30, near: T.d * .85, far: T.d * 1.15, shield: T.shield, wait: .8, n: T.fly === 2 ? 1 : [1, 1, 2, 2][k] }; return { time: T.dur, score: 'kill', groups: [T.fly !== 1 && { ...g, ai: 'valk', speed: [.8, 1, 1, 1.5][k], a: [1, .6, .4, .3][k], b: [1.4, 1, .9, .7][k] }, T.fly !== 0 && { ...g, ai: 'jets', speed: [.7, 1, 1, 1.1][k], a: [.9, .6, .35, .2][k], b: [1.6, 1.2, .9, .7][k] }].filter(Boolean) }; } },
+  { id: 'tower', n: '跳伞塔空摘', d: '敌人跑去坐跳伞塔，挂在绳子上一路往上升。到顶之前把人打下来。', dist: [15, 90, 40], opts: ['diff', 'shield', 'dur'], make: T => { const k = T.diff, x = Math.min(30, T.d * .5); return { time: T.dur, score: 'kill', groups: [{ ...GROUP0, ai: 'tower', n: [1, 1, 1, 2][k], speed: [.8, 1, 1, 1.4][k], jump: [0, 0, 45, 60][k], a: .8, b: 2, shield: T.shield, wait: .8, pts: [[0, T.d], [-x, T.d * 1.05], [x, T.d * 1.05]] }] }; } },
   { id: 'flick', n: '甩枪定位', d: '球随机出现，准星甩过去，一枪打掉。', dist: [8, 40, 15], opts: ['diff', 'dur'], make: T => ({ time: T.dur, score: 'kill', one: true, groups: [{ ...GROUP0, shape: 'ball', size: [1.5, 1.1, .8, .6][T.diff], ai: 'still', arc: 34, near: T.d * .75, far: T.d * 1.25, h: 1.9, hv: 1.1, wait: 0, shield: 0 }] }) },
   { id: 'peek', n: '架枪闪身', d: '靶子在掩体后面左右闪出来，停一下又缩回去。', dist: [8, 60, 20], opts: ['diff', 'shield', 'dur'], make: T => ({ time: T.dur, score: 'kill', groups: [{ ...GROUP0, n: 2, ai: 'peek', span: 2.2, speed: [.8, 1, 1.2, 1.4][T.diff], a: [.9, .6, .4, .25][T.diff], b: [1.8, 1.3, 1, .8][T.diff], shield: T.shield, wait: .8, pts: [[-6, T.d], [0, T.d * 1.1], [6, T.d]] }], boxes: [[-6, T.d - 1.2, 1.8, .6, 2.4], [0, T.d * 1.1 - 1.2, 1.8, .6, 2.4], [6, T.d - 1.2, 1.8, .6, 2.4]] }) },
 ];

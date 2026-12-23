@@ -1,7 +1,7 @@
 // 语言包：每一句会显示的中文都有繁体、英文、日文，占位符、用字、长度都对。node --test tests/words.test.mjs
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { ORDER } from '../build.mjs';
 const rd = f => readFileSync(new URL(`../src/${f}.js`, import.meta.url), 'utf8'), HAN = /[\u3400-\u9fff\u3000-\u303f\uff00-\uffef“”]/;
-const NAMES = 'LANGS,WORDS,$t,$r,$j,when,guessLang,setLang,CURVES,DZ_LOOK,DZ_MOVE,TRIG,AA_PRESETS,OPTICS,ZOOM_KEYS,SHIELDS,CLS,WEAPONS,AIS,SHAPES,SCORES,FIREBACK,SPEC0,DIFF,BUILTIN,SAMPLES,ACTS,BTN_SETS,STICKS,GLYPH,PADNAME,CAL,OTHER,WHEEL,TABS,MIXED,N1,N2,PRESET,cleanS,cleanSpec,nameOf,aboutOf,makerOf,sensName,mouseName';
+const NAMES = 'LANGS,WORDS,$t,$r,$j,when,guessLang,setLang,CURVES,DZ_LOOK,DZ_MOVE,TRIG,AA_PRESETS,OPTICS,ZOOM_KEYS,SHIELDS,CLS,WEAPONS,AIS,SHAPES,SCORES,FIREBACK,SPEC0,DIFF,BUILTIN,SAMPLES,HEIRS,SKINS,ADS_KEYS,FLY,ACTS,BTN_SETS,STICKS,GLYPH,PADNAME,CAL,OTHER,WHEEL,TABS,MIXED,N1,N2,PRESET,cleanS,cleanSpec,nameOf,aboutOf,makerOf,sensName,mouseName';
 const X = new Function('window', 'document', 'matchMedia', 'localStorage', ORDER.filter(f => f !== 'main').map(rd).join('\n') + `;return{${NAMES}}`)({}, {}, () => ({}), {});
 // 找出源码里的所有字符串和模板（模板里的 ${…} 记成 {0} {1}…），跳过注释和正则
 function strings(src) {
@@ -20,7 +20,7 @@ function strings(src) {
 }
 // 会显示的所有键：代码里的 $t，加上各张表里的名字和说明
 const need = new Map(), loose = [], add = (k, w) => { if (HAN.test(k || '')) need.set(k, w); };
-const FROM = { TABS: x => [x[1]], CURVES: x => [x.n, x.d], DZ_LOOK: x => [x.n], DZ_MOVE: x => [x.n], TRIG: x => [x.n], AA_PRESETS: x => [x.n, x.d], OPTICS: x => [x.n, x.s], ZOOM_KEYS: x => [x], SHIELDS: x => [x.n, x.n.replace('甲', '')], WEAPONS: x => [x.n, x.s, x.d], AIS: x => [x.n, x.d], SHAPES: x => [x.n], SCORES: x => [x.n, x.u], FIREBACK: x => [x.n], DIFF: x => [x.n], BUILTIN: x => [x.n, x.d], SAMPLES: x => [x.name, x.desc, x.by], ACTS: x => [x.n], BTN_SETS: x => [x.n], STICKS: x => [x.n, x.d], CAL: x => [x[0]], OTHER: x => [x.n], WHEEL: x => [x.n], N1: x => [x], N2: x => [x], PRESET: x => [x[0]], CLS: x => [x.n], GLYPH: x => x, PADNAME: x => [x] };
+const FROM = { TABS: x => [x[1]], CURVES: x => [x.n, x.d], DZ_LOOK: x => [x.n], DZ_MOVE: x => [x.n], TRIG: x => [x.n], AA_PRESETS: x => [x.n, x.d], OPTICS: x => [x.n, x.s], ZOOM_KEYS: x => [x], SHIELDS: x => [x.n, x.n.replace('甲', '')], WEAPONS: x => [x.n, x.s, x.d], AIS: x => [x.n, x.d], SHAPES: x => [x.n], SCORES: x => [x.n, x.u], FIREBACK: x => [x.n], DIFF: x => [x.n], BUILTIN: x => [x.n, x.d], SAMPLES: x => [x.name, x.desc, x.by], ACTS: x => [x.n], BTN_SETS: x => [x.n], STICKS: x => [x.n, x.d], CAL: x => [x[0]], OTHER: x => [x.n], WHEEL: x => [x.n], HEIRS: x => [x.n, x.d, ...(x.part || [])], SKINS: x => [x.n], ADS_KEYS: x => [x.n], FLY: x => [x], N1: x => [x], N2: x => [x], PRESET: x => [x[0]], CLS: x => [x.n], GLYPH: x => x, PADNAME: x => [x] };
 for (const n in FROM) for (const x of Object.values(X[n])) for (const k of FROM[n](x)) add(k, n); add(X.SPEC0.name, 'SPEC0'); add(X.MIXED, 'MIXED');
 for (const w of ['米', '秒', '鼠标', '开镜', '键鼠', '自定义']) add(w, '成绩里单独的词');
 for (const f of ORDER) if (f !== 'lang') for (const q of strings(rd(f))) { if (/\$t\(?$/.test(q.before)) { if (HAN.test(q.v) || /^\{0\}/.test(q.v)) need.set(q.v, f); } else if (HAN.test(q.v)) loose.push([f, q.v]); }
@@ -28,7 +28,7 @@ const ROW = new Map(X.WORDS.map(r => [r[0], r])), holes = s => [...new Set([...s
 test('每一句都翻译了，词典里也没有用不到的', () => {
   assert.deepEqual([...need].filter(([k]) => !ROW.has(k)), [], '这些还没翻译'); assert.deepEqual([...ROW.keys()].filter(k => !need.has(k)), [], '这些已经用不到'); assert.equal(ROW.size, X.WORDS.length, '有重复的键'); console.log('   ', ROW.size, '条');
   // 没有套 $t 的中文，只能是表里的字，或者存进成绩、再由 $r 翻译的那几处
-  const own = new Set(['甲', '自定义 {0}/{1}', '鼠标 {0} 开镜 {1}', ' · 键鼠', ' 秒 · ']); assert.deepEqual(loose.filter(([, v]) => !need.has(v) && !own.has(v)), [], '这些中文忘了套 $t'); assert.ok(loose.length > 150 && need.size > 850);
+  const own = new Set(['甲', '自定义 {0}/{1}', '鼠标 {0} 开镜 {1}', ' · 键鼠', ' · 辅助瞄准', '换弹 {0}×', ' 秒 · ']); assert.deepEqual(loose.filter(([, v]) => !need.has(v) && !own.has(v)), [], '这些中文忘了套 $t'); assert.ok(loose.length > 150 && need.size > 850);
 });
 test('每一行都是四种文字，占位符一个不多一个不少', () => {
   assert.deepEqual(bad(r => (r.length !== 4 || r.some(x => typeof x !== 'string' || !x.trim()) ? ['不是四列'] : [])), []); const own = (x, k) => (/\{0/.test(k) ? x : x.replace(/\{0\|[^}]*\}/g, ''));          // “击倒”这样的单位，英文要按数字分单复数

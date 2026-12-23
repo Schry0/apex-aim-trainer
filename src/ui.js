@@ -21,7 +21,8 @@ const UI = {
   move(d) {
     const c = this.cur(); if (!c) { this.first(); return true; } const r = c.getBoundingClientRect(), v = d === 'up' || d === 'down', s = d === 'up' || d === 'left' ? -1 : 1, L = this.items(), col = e => e.closest('.page > *, .pp > *'), cc = v && col(c), foot = e => !!e.closest('.go'); let best = null, bs = 1e9;
     // 吸在底部的按钮（.go）会盖住列表，所以总是排在所有行的后面
-    for (const ok of cc ? [e => col(e) === cc && !foot(e) && !(foot(c) && s > 0), e => col(e) === cc && foot(e), e => !col(e)] : [() => true]) if (!best) for (const e of L) {
+    const past = e => { const o = col(e); if (!o || o === cc) return false; const a = o.getBoundingClientRect(), b = cc.getBoundingClientRect(); return s > 0 ? a.top >= b.bottom - 6 : a.bottom <= b.top + 6; };
+    for (const ok of cc ? [e => col(e) === cc && !foot(e) && !(foot(c) && s > 0), e => col(e) === cc && foot(e), past, e => !col(e)] : [() => true]) if (!best) for (const e of L) {
       if (e === c || c.contains(e) || !ok(e)) continue; const q = e.getBoundingClientRect(), main = v ? (s > 0 ? q.top - r.bottom : r.top - q.bottom) : (s > 0 ? q.left - r.right : r.left - q.right); if (main < -6) continue;
       const lo = v ? Math.max(q.left, r.left) : Math.max(q.top, r.top), hi = v ? Math.min(q.right, r.right) : Math.min(q.bottom, r.bottom), gap = Math.max(0, lo - hi), off = v ? Math.abs(q.left + q.right - r.left - r.right) / 2 : Math.abs(q.top + q.bottom - r.top - r.bottom) / 2, sc = Math.max(0, main) + gap * 3 + off * .1; if (sc < bs) { bs = sc; best = e; }
     }
@@ -85,7 +86,7 @@ const UI = {
   soon(n) { clearTimeout(this.ht); if (!this.held && performance.now() - this.hitAt > 500) return this.help(n); this.ht = setTimeout(() => this.soon(document.activeElement), 250); },
   help(n, hover) {
     const h = this.top?.querySelector('.help'); if (!h) return; const side = this.side; if (hover && !side) return; const r = n?.closest?.('.row'); if (!r?._d) { h.hidden = true; return; }
-    if (side) { if (h.parentNode !== h.dock) h.dock.append(h); } else if (r.nextSibling !== h) r.after(h); h.hidden = false; h.replaceChildren(side ? el('b', '', r._t) : '', el('p', '', r._d));
+    if (side) { const d = r.closest('.dock') || h.dock; if (h.parentNode !== d) d.append(h); } else if (r.nextSibling !== h) r.after(h); h.hidden = false; h.replaceChildren(side ? el('b', '', r._t) : '', el('p', '', r._d));
   },
   glyph(i) { return el('kbd', 'g g' + i, App.input.glyph(i)); },
   hints(list) { const n = $('hints'); n.replaceChildren(...list.map(([k, t]) => el('span', '', [k].flat().map(x => (typeof x === 'number' ? this.glyph(x) : el('kbd', '', x))), t))); },

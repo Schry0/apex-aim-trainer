@@ -4,11 +4,15 @@ const S_DEF = {
   sensMode: 'bug', look: 4, ads: 3, perOptic: false, adsLv: [3, 3, 3, 3], curve: 4, dzLook: 1, dzMove: 1,
   bugBase: 1, bugSplit: false, bugMul: [[3.2, 3.2, 3.2, 3.2], [1.8, 1.8, 1.8, 1.8], [1, 1, 1, 1]], bugExtra: true, aaWide: false,
   alc: { yaw: 160, pitch: 120, exYaw: 220, exPitch: 0, time: 33, delay: 0, aYaw: 110, aPitch: 75, aExYaw: 30, aExPitch: 30, aTime: 100, aDelay: 25, curve: 10, dz: 15, outer: 2, aa: true, perOptic: false, mul: [1, 1, 1, 1] },
-  aaPreset: 0, aaCustom: 30, aaSlow: true, aaRot: true, smoothRecoil: 2,
+  aaPreset: 0, aaCustom: 30, aaSlow: true, aaRot: true, smoothRecoil: 2, smoothMul: 2.5, smoothWay: 0,          // smoothRecoil：0 关，1 ×2，2 ×3，3 ×2.5，4 自定义（用 smoothMul）。smoothWay：0 减弱后坐力，1 拉回更快
+  // 键鼠的辅助瞄准：内容和手柄一样，数值各存各的，默认关
+  kaa: false, kaaPreset: 0, kaaCustom: 30, kaaSlow: true, kaaRot: true,
   // 手柄与键鼠
-  btn: 'def', binds: {}, swapTrig: false, stick: 0, trig: 1, invX: false, invY: false, adsToggle: false, crouchToggle: false, autoSprint: false, autoReload: true, rumble: 60, glyph: 'auto', cal: {},
+  btn: 'def', binds: {}, swapTrig: false, stick: 0, trig: 1, invX: false, invY: false, adsToggle: false, crouchToggle: false, autoSprint: false, autoReload: true, rumble: 60, glyph: 'xbox', cal: {},          // glyph：不管接的是什么手柄，都先按 Xbox 的布局；pad 是跟着手柄换
   // 键鼠。last 是上次开枪用的设备，开始画面和菜单按它显示灵敏度
-  mouse: 1.5, mouseAds: 1, mousePer: false, mouseMul: [1, 1, 1, 1], mouseInv: false, dpi: 800, wheelUp: 'fwd', wheelDn: 'jump', wheelNat: true, last: 'pad',
+  mouse: 1.5, mouseAds: 1, mousePer: false, mouseMul: [1, 1, 1, 1], mouseInv: false, dpi: 800, wheelUp: 'fwd', wheelDn: 'jump', wheelNat: true, last: 'pad', adsKey: 'Mouse2', told: false,          // adsKey 开镜用哪个键；told 是提醒过 Edge 的鼠标手势了
+  // 传家宝：拿哪一把，每一把各自的三种颜色
+  heir: 'claw', skin: Object.fromEntries(HEIRS.filter(h => h.c).map(h => [h.id, [...h.c]])),
   // 画面。asp 是对局画面的比例，bars 为真时比例不同就留黑边，否则拉伸铺满
   fov: 110, asp: 'win', bars: false, scale: 100, particles: true, flash: 1, dmgNum: 0, tint: '#ff4a36', cross: '#ffffff', reticle: '#ff4a36', showAA: false, showStick: true, showFps: true,
   // 全屏与帧率：div 是每几次屏幕刷新画一帧
@@ -18,8 +22,8 @@ const S_DEF = {
   // 界面语言：auto 是没选过，跟着浏览器走
   lang: 'auto', nick: '', welcomed: false,
 };
-const T_DEF = { id: 'track', map: '', weapon: 'r301', weapon2: 'wingman', optic: 1, optic2: 1, lvl: 3, shield: 3, diff: 1, dur: 60, dist: { track: 8, duel: 14, swap: 10, recoil: 30, smooth: 12, air: 18, flick: 15, peek: 20 }, rangeMove: true, fireback: true, guide: true, infinite: false };
-const S_RANGE = { look: [1, 8], ads: [1, 8], curve: [0, 4], dzLook: [0, 2], dzMove: [0, 2], bugBase: [1, 3], aaPreset: [0, 5], aaCustom: [0, 100], smoothRecoil: [0, 2], stick: [0, 3], trig: [0, 4], rumble: [0, 100], mouse: [.1, 20], mouseAds: [.1, 3], dpi: [100, 32000], div: [1, 4], fov: [70, 120], scale: [40, 100], flash: [0, 1], dmgNum: [0, 3], vol: [0, 100], volShot: [0, 100], volHit: [0, 100], volUi: [0, 100] };
+const T_DEF = { id: 'track', map: '', weapon: 'r301', weapon2: 'wingman', optic: 1, optic2: 1, lvl: 3, shield: 3, diff: 1, dur: 60, dist: { track: 8, duel: 14, swap: 10, recoil: 30, sway: 25, smooth: 12, air: 18, valk: 35, tower: 40, flick: 15, peek: 20 }, rangeMove: true, fireback: true, guide: true, cue: 0, fly: 0, infinite: false, rel: {} };          // rel：改过换弹速度的枪，{ r301: 1.2 } 是快到 1.2 倍
+const S_RANGE = { look: [1, 8], ads: [1, 8], curve: [0, 4], dzLook: [0, 2], dzMove: [0, 2], bugBase: [1, 3], aaPreset: [0, 5], aaCustom: [0, 100], kaaPreset: [0, 5], kaaCustom: [0, 100], smoothRecoil: [0, 4], smoothMul: [1, 10], smoothWay: [0, 1], stick: [0, 3], trig: [0, 4], rumble: [0, 100], mouse: [.1, 20], mouseAds: [.1, 3], dpi: [100, 32000], div: [1, 4], fov: [70, 120], scale: [40, 100], flash: [0, 1], dmgNum: [0, 3], vol: [0, 100], volShot: [0, 100], volHit: [0, 100], volUi: [0, 100] };
 const MUL = { min: .2, max: 5, step: .1 }, r3 = v => Math.round(v * 1000) / 1000;
 // 加减一档：落到下一个整格，1.25 往上是 1.3，往下是 1.2
 const nudge = (v, s, st, lo, hi) => r3(clamp((s > 0 ? Math.floor(v / st + 1e-6) + 1 : Math.ceil(v / st - 1e-6) - 1) * st, lo, hi));
@@ -29,14 +33,21 @@ const OTHER = [{ v: 'cs', n: 'CS2', k: 1 }, { v: 'val', n: '无畏契约', k: .0
 const fit = (d, r) => Array.isArray(d) ? (Array.isArray(r) && r.length === d.length ? d.map((x, i) => fit(x, r[i])) : structuredClone(d)) : d && typeof d === 'object' ? Object.fromEntries(Object.keys(d).map(k => [k, r && typeof r === 'object' && Object.hasOwn(r, k) ? fit(d[k], r[k]) : structuredClone(d[k])])) : typeof r === typeof d && (typeof d !== 'number' || Number.isFinite(r)) ? r : d;
 function cleanS(raw) {
   const s = fit(S_DEF, raw); for (const k in S_RANGE) { s[k] = clamp(s[k], ...S_RANGE[k]); if (Number.isInteger(S_DEF[k]) && !['mouse', 'mouseAds', 'flash'].includes(k)) s[k] = Math.round(s[k]); }
-  const mul = v => Math.round(clamp(v, MUL.min, MUL.max) * 100) / 100; s.bugMul = s.bugMul.map(a => a.map(mul)); s.alc.mul = s.alc.mul.map(mul); s.adsLv = s.adsLv.map(v => clamp(Math.round(v), 1, 8)); if (!['num', 'alc', 'bug'].includes(s.sensMode)) s.sensMode = S_DEF.sensMode; if (!BTN_SETS.some(b => b.id === s.btn)) s.btn = 'def'; if (s.glyph !== 'auto' && !Object.hasOwn(GLYPH, s.glyph)) s.glyph = 'auto'; if (!Object.hasOwn(ASPECT, s.asp)) s.asp = 'win';
-  s.mouse = r3(s.mouse); s.mouseAds = r3(s.mouseAds); s.mouseMul = s.mouseMul.map(v => r3(clamp(v, ...S_RANGE.mouseAds))); for (const k of ['wheelUp', 'wheelDn']) if (!WHEEL.some(w => w.v === s[k])) s[k] = S_DEF[k]; if (s.last !== 'kb') s.last = 'pad';
+  const mul = v => Math.round(clamp(v, MUL.min, MUL.max) * 100) / 100; s.bugMul = s.bugMul.map(a => a.map(mul)); s.alc.mul = s.alc.mul.map(mul); s.adsLv = s.adsLv.map(v => clamp(Math.round(v), 1, 8)); if (!['num', 'alc', 'bug'].includes(s.sensMode)) s.sensMode = S_DEF.sensMode; if (!BTN_SETS.some(b => b.id === s.btn)) s.btn = 'def'; if (s.glyph !== 'pad' && !Object.hasOwn(GLYPH, s.glyph)) s.glyph = 'xbox';          // 以前的 auto 是默认值，不是玩家选的
+  if (!ADS_KEYS.some(k => k.v === s.adsKey)) s.adsKey = S_DEF.adsKey;
+  // 以前全屏能用键盘 F 打开，挨着 WASD 很容易误按，还会记住。换成新按键以后，旧存档里的全屏先关掉一次
+  if (raw && typeof raw === 'object' && !Object.hasOwn(raw, 'kaa')) s.full = false;
+  if (!Object.hasOwn(ASPECT, s.asp)) s.asp = 'win';
+  s.smoothMul = r3(s.smoothMul); s.mouse = r3(s.mouse); s.mouseAds = r3(s.mouseAds); s.mouseMul = s.mouseMul.map(v => r3(clamp(v, ...S_RANGE.mouseAds))); for (const k of ['wheelUp', 'wheelDn']) if (!WHEEL.some(w => w.v === s[k])) s[k] = S_DEF[k]; if (s.last !== 'kb') s.last = 'pad';
+  if (!Object.hasOwn(HID, s.heir)) s.heir = S_DEF.heir; for (const k in s.skin) s.skin[k] = s.skin[k].map((c, i) => (/^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : S_DEF.skin[k][i]));
   // 有语言包以前的存档：之前看到的一直是简体，就接着用简体
   if (raw && typeof raw === 'object' && Object.keys(raw).length && !Object.hasOwn(raw, 'lang')) s.lang = 'zh'; else if (!LANGS.some(l => l.v === s.lang)) s.lang = 'auto';
   for (const k of ['tint', 'cross', 'reticle']) if (!/^#[0-9a-f]{6}$/i.test(s[k])) s[k] = S_DEF[k]; s.nick = s.nick.slice(0, 16);
-  s.binds = Object.fromEntries(Object.entries(raw?.binds || {}).filter(([k, v]) => ACTS.some(a => a.id === k) && Number.isInteger(v) && v >= 0 && v < 17)); s.cal = raw?.cal && typeof raw.cal === 'object' ? raw.cal : {}; return s;
+  s.binds = Object.fromEntries(Object.entries(raw?.binds || {}).filter(([k, v]) => ACTS.some(a => a.id === k) && Number.isInteger(v) && v >= 0 && v < 17)); { const L = Object.values(s.binds); if (s.btn === 'cus' && s.binds.melee == null && L.includes(11)) s.binds.melee = [1, 5, 4, 3, 2].find(i => !L.includes(i)) ?? 11; }          // 近战是后来加的，自己改过按键的存档里，它的默认键可能已经被占了
+  s.cal = raw?.cal && typeof raw.cal === 'object' ? raw.cal : {}; return s;
 }
-function cleanT(raw) { const t = fit(T_DEF, raw); if (!Object.hasOwn(WBYID, t.weapon)) t.weapon = 'r301'; if (!Object.hasOwn(WBYID, t.weapon2)) t.weapon2 = 'wingman'; for (const k of ['optic', 'optic2', 'shield']) t[k] = clamp(Math.round(t[k]), 0, 4); for (const k of ['lvl', 'diff']) t[k] = clamp(Math.round(t[k]), 0, 3); t.dur = clamp(Math.round(t.dur), 15, 600); for (const b of BUILTIN) if (b.dist) t.dist[b.id] = clamp(t.dist[b.id], b.dist[0], b.dist[1]); return t; }
+function cleanT(raw) { const t = fit(T_DEF, raw); if (!Object.hasOwn(WBYID, t.weapon)) t.weapon = 'r301'; if (!Object.hasOwn(WBYID, t.weapon2)) t.weapon2 = 'wingman'; for (const k of ['optic', 'optic2', 'shield']) t[k] = clamp(Math.round(t[k]), 0, 4); for (const k of ['lvl', 'diff', 'cue']) t[k] = clamp(Math.round(t[k]), 0, 3); t.fly = clamp(Math.round(t.fly), 0, 2); t.dur = clamp(Math.round(t.dur), 15, 600); for (const b of BUILTIN) if (b.dist) t.dist[b.id] = clamp(t.dist[b.id], b.dist[0], b.dist[1]);
+  t.rel = Object.fromEntries(Object.entries(raw?.rel && typeof raw.rel === 'object' ? raw.rel : {}).filter(([k, v]) => Object.hasOwn(WBYID, k) && Number.isFinite(v)).map(([k, v]) => [k, r3(clamp(v, REL.min, REL.max))]).filter(([, v]) => v !== 1)); return t; }
 
 // 灵敏度的短名字：HUD、成绩、对比都用它
 const mulText = v => (Math.abs(v * 10 - Math.round(v * 10)) < 1e-6 ? v.toFixed(1) : v.toFixed(2));
@@ -52,7 +63,8 @@ const mouseName = (S, optic) => `鼠标 ${decText(S.mouse)} 开镜 ${decText(mou
 const mem = {}; const disk = { get(k) { try { const v = localStorage.getItem('aim.' + k); return v == null ? mem[k] ?? null : JSON.parse(v); } catch { return mem[k] ?? null; } }, set(k, v) { mem[k] = v; try { localStorage.setItem('aim.' + k, JSON.stringify(v)); return true; } catch { return false; } } };
 const okRec = r => !!r && typeof r === 'object' && typeof r.k === 'string' && Number.isFinite(r.v) && Number.isFinite(r.t);
 // 键鼠的成绩单独一组，不和手柄混着比。早先的键鼠成绩没有分开，也没记鼠标灵敏度
-const kbKey = (k, kb) => (kb ? k + '|kb' : k), fixRec = r => (r.p === 0 && !r.k.endsWith('|kb') ? { ...r, k: kbKey(r.k, true), s: '键鼠', c: (r.c || '') + ' · 键鼠' } : { ...r });
+// 键鼠开了辅助瞄准又是另一组
+const kbKey = (k, kb, aid) => (kb ? k + (aid ? '|aa' : '') + '|kb' : k), kbAid = S => S.kaa && aaValue(S.kaaPreset, S.kaaCustom) > 0, fixRec = r => (r.p === 0 && !r.k.endsWith('|kb') ? { ...r, k: kbKey(r.k, true), s: '键鼠', c: (r.c || '') + ' · 键鼠' } : { ...r });
 const newId = () => Array.from({ length: 8 }, () => B64[Math.floor(Math.random() * 36) + 26]).join('');
 
 class Store {
