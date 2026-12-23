@@ -35,3 +35,10 @@ class Pace {
     this.bad = 0; this.rest = 1; this.old = { fps: this.fps, lv: this.lv }; this.lv++; return true;
   }
 }
+
+// 按显卡的名字先猜一档画质：0 流畅，1 均衡，2 高清。极致要玩家自己选。猜得不准没关系，打起来帧率不够会自动往下降
+const guessGfx = gl => {
+  let n = ''; try { const x = gl.getExtension('WEBGL_debug_renderer_info'); n = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); } catch { /* 浏览器不说 */ } const mem = navigator.deviceMemory || 8, small = matchMedia('(pointer: coarse)').matches;
+  if (/swiftshader|llvmpipe|software|basic render/i.test(n)) return 0; if (/adreno/i.test(n)) { const v = +(n.match(/adreno[^0-9]*(\d+)/i)?.[1] || 0); return v >= 730 ? 2 : v >= 610 ? 1 : 0; } if (/immortalis/i.test(n)) return 2; if (/mali/i.test(n)) { const v = +(n.match(/mali-g(\d+)/i)?.[1] || 0); return v >= 710 ? 2 : v === 77 || v === 78 || v === 76 || v >= 610 ? 1 : 0; } if (/powervr|vivante|videocore|tegra/i.test(n)) return 0;
+  if (/apple/i.test(n)) return small ? 1 : 2; if (/nvidia|geforce|rtx|gtx|radeon (rx|pro)|arc\W/i.test(n)) return 2; if (/iris|uhd|radeon|vega/i.test(n)) return 1; if (/intel/i.test(n)) return 0; return small || mem < 4 ? (mem < 4 ? 0 : 1) : 1;
+};

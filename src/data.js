@@ -40,12 +40,29 @@ const AA_PRESETS = [
 ];
 const AA_SHOW = [0, 1, 2, 6, 3, 4, 5], AA_WHEN = ['开镜和腰射', '只在开镜时', '只在腰射时'], aaOpts = full => AA_SHOW.map(i => ({ v: i, n: $t(AA_PRESETS[i].n), ...(full && { d: $t(AA_PRESETS[i].d) }) }));
 const aaValue = (preset, custom) => AA_PRESETS[preset].v ?? custom / 100;
-// 按设置算出现在的辅助瞄准。rot 跟上几成，slow 转速慢掉几成，min 摇杆要推过多少才触发，when 对应 AA_WHEN
-const aidOf = (S, kb) => { const q = kb ? 'kaa' : 'aa', off = S[q + 'Preset'] === 5 || (kb ? !S.kaa : S.sensMode === 'alc' && !S.alc.aa); return { rot: off || !S[q + 'Rot'] ? 0 : aaValue(S[q + 'Preset'], S[q + 'Custom']), slow: off ? 0 : S[q + 'Slow'] / 100, min: kb ? 0 : S.aaMin / 100, when: S[q + 'When'] }; };
+// 按设置算出现在的辅助瞄准。rot 跟上几成，slow 转速慢掉几成，min 摇杆要推过多少才触发，when 对应 AA_WHEN。
+// dk 是哪种设备：false 手柄，true 键鼠，'tp' 触屏。三边的数值各存各的，名字的开头不同
+const AID = dk => (dk === 'tp' ? 'taa' : dk ? 'kaa' : 'aa');
+const aidOf = (S, dk) => { const q = AID(dk), kb = !!dk, off = S[q + 'Preset'] === 5 || (dk === 'tp' ? false : dk ? !S.kaa : S.sensMode === 'alc' && !S.alc.aa); return { rot: off || !S[q + 'Rot'] ? 0 : aaValue(S[q + 'Preset'], S[q + 'Custom']), slow: off ? 0 : S[q + 'Slow'] / 100, min: kb ? 0 : S.aaMin / 100, when: S[q + 'When'] }; };
 // 起飞的速度（单位/秒）。瓦尔基里的大招：慢升 1.33 秒再冲 5 秒，一共 150 米左右；喷气背包往上 436、横着 409.5，油够喷 6 秒；
 // 跳伞塔的绳子每秒 600，气球大约 150 米高。高度和时间是查到的，中间怎么加速是估计的
 const LIFT = { top: 5900, slow: 160, fast: 1190, up: 436.12, side: 409.5, fuel: 6, rope: 600 };
 const climb = u => (u < 1.33 ? LIFT.slow * smooth(0, .3, u) : lerp(LIFT.slow, LIFT.fast, smooth(0, .6, u - 1.33)));
+// ── 场景：只换样子。场地大小、边界、靶子都一样，成绩能放在一起比。地形、天空和材质在 scenes.js ──
+const SCENES = [
+  { id: 'canyon', n: '峡谷', d: '傍晚的沙漠峡谷，太阳从右前方照过来。' },
+  { id: 'snow', n: '雪山', d: '雪地和冰崖，山坡上长着松树，天上飘着小雪。' },
+  { id: 'isle', n: '云上花园', d: '飘在云海上的白色平台，四周开满了花，远处还有浮空岛。' },
+  { id: 'city', n: '霓虹夜城', d: '夜里的楼顶，地面湿亮，映着两边墙上的霓虹灯。' },
+  { id: 'lab', n: '训练室', d: '干净的方格房间，没有多余的东西，最容易看清靶子，也最省性能。' },
+];
+// ── 画质：dot 一个界面像素最多画几个点，sh 影子贴图多大（0 是压平了贴在地上的影子）。材质和光照做到多细，着色器里看编号 ──
+const GFX = [
+  { n: '流畅', dot: 1, sh: 0, d: '给老手机和核显笔记本：只留最基本的光和影子，帧率最高。' },
+  { n: '均衡', dot: 1.5, sh: 0, d: '地面、岩石和枪有质感，影子是平的。大多数手机和笔记本选它。' },
+  { n: '高清', dot: 2, sh: 2048, d: '真的影子、凹凸、金属反光。近几年的旗舰手机和有独立显卡的电脑选它。' },
+  { n: '极致', dot: 2, sh: 3072, d: '再加上泛光、更软的影子和更好的抗锯齿，要好一点的独立显卡。' },
+];
 // ── 传家宝：收枪以后手里拿的近战武器。c 是默认的三种颜色：主体、握把、发光；造型和动作在 melee.js ──
 const HEIRS = [
   { id: 'bat', n: '棒球棍', d: '又长又沉，横着抡、竖着砸，棍身上冒火。', c: ['#b98650', '#33363c', '#ff7a2e'], part: ['棍身', '握把', '火焰'] },

@@ -12,7 +12,7 @@ function swayOf(w, lvl) {
 // 换边早了还是晚了，差 0.04 秒以内算准
 const offText = o => (Math.abs(o) < .04 ? $t('换边很准') : o > 0 ? $t`换边晚 ${o.toFixed(2)} 秒` : $t`换边早 ${(-o).toFixed(2)} 秒`);
 // 节奏条：一格是一个方向，长短就是走多久。对局里和选枪时用的是同一个
-const beatBar = (L, kb) => el('div', 'bb', L.map(([d, a, b]) => { const i = el('i', d > 0 ? 'l' : 'r', d > 0 ? (kb ? '« A' : '«') : kb ? 'D »' : '»'); i.style.flexGrow = b - a; return i; }));
+const beatBar = (L, kb) => el('div', 'bb', L.map(([d, a, b]) => { const i = el('i', d > 0 ? 'l' : 'r', d > 0 ? (kb ? '« ' + kb.keyName('left') : '«') : kb ? kb.keyName('right') + ' »' : '»'); i.style.flexGrow = b - a; return i; }));
 
 class Beat {
   constructor() { this.w = null; this.L = null; this.side = 0; this.sideT = -9; this.sum = this.blank(); this.clip = this.blank(); this.rest(); }

@@ -56,19 +56,24 @@ const fromB64 = s => { const o = []; let v = 0, n = 0; for (const ch of s) { con
 const sum4 = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); h >>>= 0; return B64[h & 63] + B64[h >> 6 & 63] + B64[h >> 12 & 63] + B64[h >> 18 & 63]; };
 const pipe = async (u8, stream, max) => { const w = stream.writable.getWriter(); w.write(u8).catch(() => {}); w.close().catch(() => {}); const r = stream.readable.getReader(), parts = []; let n = 0; for (;;) { const { done, value } = await r.read(); if (done) break; n += value.length; if (n > max) { r.cancel().catch(() => {}); throw new Error('big'); } parts.push(value); } const o = new Uint8Array(n); let k = 0; for (const p of parts) { o.set(p, k); k += p.length; } return o; };
 const slim = (o, d) => Object.fromEntries(Object.entries(o).filter(([k, v]) => k in d && k !== 'groups' && JSON.stringify(v) !== JSON.stringify(d[k])));
-async function packSpec(spec) {
-  const s = cleanSpec(spec), j = JSON.stringify({ ...slim(s, SPEC0), groups: s.groups.map(g => slim(g, GROUP0)) }), u = new TextEncoder().encode(j);
-  let head = 'APX0', body = u;
-  try { body = await pipe(u, new CompressionStream('deflate-raw'), 1e6); head = 'APX1'; } catch { body = u; }
-  const b = toB64(body); return `${head}.${b}.${sum4(b)}`;
+// 开头三个字说明装的是什么：APX 是练枪项目，APS 是设置。后面的数字：1 压缩过，0 没有
+async function packText(tag, text) {
+  const u = new TextEncoder().encode(text); let z = 0, body = u;
+  try { body = await pipe(u, new CompressionStream('deflate-raw'), 1e6); z = 1; } catch { body = u; }
+  const b = toB64(body); return `${tag}${z}.${b}.${sum4(b)}`;
 }
-async function unpackCode(text) {
-  const m = /APX([01])\.([\w-]+)\.([\w-]{4})/.exec(String(text).replace(/\s+/g, ''));
-  if (!m) throw new Error($t('这不是分享码。分享码以 APX1. 开头，要整段复制。'));
+// wrong 是开头不对时说的话，other 是贴成了另一种码时说的话
+async function unpackText(tag, text, wrong, other) {
+  const t = String(text).replace(/\s+/g, ''), m = new RegExp(tag + '([01])\\.([\\w-]+)\\.([\\w-]{4})').exec(t);
+  if (!m) throw new Error(/AP[XS][01]\./.test(t.replaceAll(tag, '')) ? other : wrong);
   if (sum4(m[2]) !== m[3]) throw new Error($t('分享码不完整，可能漏了几个字。请重新整段复制。'));
+  try { let u = fromB64(m[2]); if (m[1] === '1') u = await pipe(u, new DecompressionStream('deflate-raw'), 2e5); return JSON.parse(new TextDecoder().decode(u)); } catch { return null; }
+}
+const packSpec = spec => { const s = cleanSpec(spec); return packText('APX', JSON.stringify({ ...slim(s, SPEC0), groups: s.groups.map(g => slim(g, GROUP0)) })); };
+async function unpackCode(text) {
+  const o = await unpackText('APX', text, $t('这不是分享码。分享码以 APX1. 开头，要整段复制。'), $t('这是设置的分享码。到“设置”里点“粘贴分享码”。'));
   try {
-    let u = fromB64(m[2]); if (m[1] === '1') u = await pipe(u, new DecompressionStream('deflate-raw'), 2e5);
-    const o = JSON.parse(new TextDecoder().decode(u)); if (!o || !Array.isArray(o.groups)) throw 0;
+    if (!Array.isArray(o.groups)) throw 0;
     return cleanSpec({ ...SPEC0, ...o, groups: o.groups.map(g => ({ ...GROUP0, ...g })) });
   } catch { throw new Error($t('分享码读不出来，内容可能被改动过。')); }
 }

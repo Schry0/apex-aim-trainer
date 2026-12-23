@@ -1,9 +1,8 @@
 // ───────────────────────── 输入层：手柄、键鼠、按键映射、校准、震动 ─────────────────────────
 // 按键编号用浏览器“标准手柄”的编号：0 下 1 右 2 左 3 上 4 LB 5 RB 6 LT 7 RT 8 视图 9 菜单 10 左摇杆 11 右摇杆 12–15 方向键 上下左右
 const ACTS = [
-  { id: 'fire', n: '开火', b: 7, k: 'Mouse0' }, { id: 'ads', n: '瞄准', b: 6, k: 'Mouse2' }, { id: 'jump', n: '跳跃', b: 0, k: 'Space' }, { id: 'crouch', n: '下蹲 / 滑铲', b: 1, k: 'KeyC' },
-  { id: 'reload', n: '换弹', b: 2, k: 'KeyR' }, { id: 'swap', n: '切换武器', b: 3, k: 'KeyQ' }, { id: 'sprint', n: '冲刺', b: 10, k: 'ShiftLeft' }, { id: 'melee', n: '近战', b: 11, k: 'KeyV' },
-  { id: 'opUp', n: '下一个瞄具', b: 12, k: 'KeyT' }, { id: 'opDn', n: '上一个瞄具', b: 13, k: 'KeyG' }, { id: 'mulDn', n: '灵敏度减一档', b: 14, k: 'BracketLeft' }, { id: 'mulUp', n: '灵敏度加一档', b: 15, k: 'BracketRight' },
+  { id: 'fire', n: '开火', b: 7 }, { id: 'ads', n: '瞄准', b: 6 }, { id: 'jump', n: '跳跃', b: 0 }, { id: 'crouch', n: '下蹲 / 滑铲', b: 1 }, { id: 'reload', n: '换弹', b: 2 }, { id: 'swap', n: '切换武器', b: 3 }, { id: 'sprint', n: '冲刺', b: 10 }, { id: 'melee', n: '近战', b: 11 },
+  { id: 'opUp', n: '下一个瞄具', b: 12 }, { id: 'opDn', n: '上一个瞄具', b: 13 }, { id: 'mulDn', n: '灵敏度减一档', b: 14 }, { id: 'mulUp', n: '灵敏度加一档', b: 15 },
 ];
 const BTN_SETS = [{ id: 'def', n: '默认' }, { id: 'lb', n: 'LB 跳', m: { jump: 4 } }, { id: 'lbrb', n: 'LB 跳 RB 蹲', m: { jump: 4, crouch: 5 } }, { id: 'r3', n: '右摇杆蹲', m: { crouch: 11, melee: 1 } }, { id: 'cus', n: '自定义' }];
 const STICKS = [{ n: '默认', d: '左摇杆移动，右摇杆转视角。' }, { n: '左撇子', d: '左右摇杆功能对调。' }, { n: '传统#摇杆', d: '左摇杆前后移动加左右转，右摇杆左右平移加上下看。' }, { n: '传统左撇子', d: '传统布局，左右摇杆对调。' }];
@@ -13,12 +12,40 @@ const GLYPH = {
   ns: ['B', 'A', 'Y', 'X', 'L', 'R', 'ZL', 'ZR', '−', '+', '左摇杆', '右摇杆', '↑', '↓', '←', '→', '主页'],
 };
 const MAC = /Mac/.test(navigator.platform);
-// 滚轮每转一格做什么。游戏里 TS 就是把滚轮绑成“前进”
-const WHEEL = [{ v: 'fwd', n: '前进（TS）' }, { v: 'jump', n: '跳跃' }, { v: 'swap', n: '切换武器' }, { v: 'off', n: '不用' }], MOVE_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD'];
-// 键鼠用哪个键开镜。有些浏览器的“鼠标手势”会抢走右键，所以可以换
-const ADS_KEYS = [{ v: 'Mouse2', n: '右键' }, { v: 'Mouse4', n: '侧键（前）' }, { v: 'Mouse3', n: '侧键（后）' }, { v: 'Mouse1', n: '中键' }, { v: 'KeyE', n: 'E 键' }, { v: 'KeyF', n: 'F 键' }];
+// ── 键鼠的按键。每个动作最多三个键，键盘、鼠标键、滚轮都行，一个键只管一个动作 ──
+// g 是分组，k 是默认的键，c 是游戏的 settings.cfg 里的命令（按游戏自己的按键绑定清单）。滚轮绑成“前进”就是 TS 用的那种
+const KEYGROUPS = ['移动', '武器', '练枪工具'], KEYS = [
+  { id: 'fwd', g: 0, n: '前进', k: ['KeyW', 'WheelUp'], c: '+forward' }, { id: 'back', g: 0, n: '后退', k: ['KeyS'], c: '+backward' }, { id: 'left', g: 0, n: '左移', k: ['KeyA'], c: '+moveleft' }, { id: 'right', g: 0, n: '右移', k: ['KeyD'], c: '+moveright' }, { id: 'sprint', g: 0, n: '冲刺', k: ['ShiftLeft'], c: '+speed' },
+  { id: 'jump', g: 0, n: '跳跃', k: ['Space', 'WheelDown'], c: '+jump' }, { id: 'crouch', g: 0, n: '下蹲（按住）', k: ['KeyC'], c: '+duck' }, { id: 'duck', g: 0, n: '下蹲（切换）', k: [], c: '+toggle_duck' }, { id: 'boost', g: 0, n: '攀爬加速', k: [] },
+  { id: 'fire', g: 1, n: '开火', k: ['Mouse0'], c: '+attack' }, { id: 'ads', g: 1, n: '瞄准（按住）', k: ['Mouse2'], c: '+zoom' }, { id: 'zoom', g: 1, n: '瞄准（切换）', k: [], c: '+toggle_zoom' }, { id: 'reload', g: 1, n: '换弹', k: ['KeyR'], c: '+reload' }, { id: 'swap', g: 1, n: '切换武器', k: ['KeyQ'], c: '+weaponcycle' },
+  { id: 'w1', g: 1, n: '拿第一把枪', k: ['Digit1'], c: 'weaponselectprimary0' }, { id: 'w2', g: 1, n: '拿第二把枪', k: ['Digit2'], c: 'weaponselectprimary1' }, { id: 'stow', g: 1, n: '收起武器', k: ['Digit3'], c: 'weaponselectprimary2' }, { id: 'melee', g: 1, n: '近战', k: ['KeyV'], c: '+melee' }, { id: 'look', g: 1, n: '检视传家宝', k: ['KeyN'], c: 'weapon_inspect' },
+  { id: 'opUp', g: 2, n: '下一个瞄具', k: ['KeyT'] }, { id: 'opDn', g: 2, n: '上一个瞄具', k: ['KeyG'] }, { id: 'mulDn', g: 2, n: '灵敏度减一档', k: ['BracketLeft'] }, { id: 'mulUp', g: 2, n: '灵敏度加一档', k: ['BracketRight'] }, { id: 'pause', g: 2, n: '暂停', k: ['KeyP'] },
+], KID = Object.fromEntries(KEYS.map(a => [a.id, a])), KEYMAX = 3, stockKeys = () => Object.fromEntries(KEYS.map(a => [a.id, [...a.k]]));
+// 能绑的键。Esc 总是暂停；F11、F12 和 Win / Command 键浏览器和系统要用
+const OKKEY = /^(Key[A-Z]|Digit\d|F([1-9]|10)|Numpad(\d|Add|Subtract|Multiply|Divide|Decimal|Enter|Equal|Comma)|Arrow(Up|Down|Left|Right)|Mouse\d|Wheel(Up|Down)|(Shift|Control|Alt)(Left|Right)|Space|Tab|CapsLock|Enter|Backspace|Backquote|Minus|Equal|Bracket(Left|Right)|Backslash|Semicolon|Quote|Comma|Period|Slash|Insert|Delete|Home|End|PageUp|PageDown|Intl(Backslash|Ro|Yen)|Convert|NonConvert|KanaMode)$/;
+const KEYNAME = { Space: '空格', Enter: '回车', Backspace: '退格', Mouse0: '左键', Mouse1: '中键', Mouse2: '右键', Mouse3: '侧键（后）', Mouse4: '侧键（前）', WheelUp: '滚轮往上', WheelDown: '滚轮往下', ShiftLeft: '左 Shift', ShiftRight: '右 Shift', ControlLeft: '左 Ctrl', ControlRight: '右 Ctrl', AltLeft: '左 Alt', AltRight: '右 Alt' };
+const KEYSIGN = { Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Backslash: '\\', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', CapsLock: 'Caps Lock', PageUp: 'Page Up', PageDown: 'Page Down', IntlBackslash: '\\', IntlRo: '\\', IntlYen: '¥', KanaMode: 'Kana', Add: '+', Subtract: '-', Multiply: '*', Divide: '/', Decimal: '.' };
+// 键帽上写什么。字母和符号按玩家的键盘来：法语键盘上，美式键盘 Q 的位置印的是 A。数字键不用管，都是数字
+let KEYCAPS = null; const capText = c => { const t = /^Digit/.test(c) ? '' : KEYCAPS?.get(c) || '', u = t.toUpperCase(); return u.length === t.length ? u : t; }, keyText = c => (KEYNAME[c] ? $t(KEYNAME[c]) : /^Numpad/.test(c) ? $t`小键盘 ${KEYSIGN[c.slice(6)] || c.slice(6)}` : /^Mouse/.test(c) ? $t`鼠标键 ${+c.slice(5) + 1}` : capText(c) || KEYSIGN[c] || c.replace(/^(Key|Digit)/, ''));
+// 只有电脑上的 Chrome 和 Edge 能读键盘的排列，读不到就按美式键盘写
+const loadCaps = async done => { try { const m = await navigator.keyboard?.getLayoutMap?.(); if (m?.size) { KEYCAPS = m; done(); } } catch { /* 嵌在别的页面里，不让读 */ } };
+// 把键 c 放到动作 id 的第 i 个位置。别的动作正用着它，就把换下来的那个键给人家。返回 [被动到的动作, 给了它什么]
+function putKey(S, id, i, c) {
+  const L = S.keys[id]; if (L.includes(c)) return null; const old = L[i], q = KEYS.find(a => S.keys[a.id].includes(c)); if (q) { const M = S.keys[q.id], j = M.indexOf(c); if (old) M[j] = old; else M.splice(j, 1); }
+  L[Math.min(i, L.length)] = c; if (id === 'boost') S.mb = 'key'; fixMb(S); return q ? [q, old] : null;
+}
+// MB 选了“单独的键”才有自己的键；键被拿走了就回到跳跃键
+const fixMb = S => { if (S.mb !== 'key') S.keys.boost = []; else if (!S.keys.boost.length) S.mb = 'jump'; };
+// 存档里的按键：不认识的、重复的去掉；后来新加的动作，默认键没被占用才给。以前的存档里，开镜键、滚轮、攀爬加速键是分开存的，瞄准和下蹲的方式和手柄共用
+function cleanKeys(raw) {
+  const used = new Set(), take = L => (Array.isArray(L) ? L : []).filter(c => typeof c === 'string' && OKKEY.test(c) && !used.has(c) && used.add(c)).slice(0, KEYMAX), out = {}; let k = raw?.keys;
+  if (!k || typeof k !== 'object') { const s = raw && typeof raw === 'object' ? raw : {}, one = (v, a) => (/^(Mouse[1-4]|Key[EF])$/.test(v) ? v : a), ads = one(s.adsKey, 'Mouse2'); k = stockKeys(); k.fwd.pop(); k.jump.pop(); for (const [c, v] of [['WheelUp', s.wheelUp ?? 'fwd'], ['WheelDown', s.wheelDn ?? 'jump']]) if (['fwd', 'jump', 'swap'].includes(v)) k[v].push(c); k[s.adsToggle === true ? 'zoom' : 'ads'] = [ads]; if (s.adsToggle === true) k.ads = []; if (s.crouchToggle === true) { k.duck = k.crouch; k.crouch = []; } if (s.mb === 'key') { const b = one(s.mbKey, 'KeyE'); k.boost = [b !== ads ? b : ads === 'KeyF' ? 'KeyE' : 'KeyF']; } }
+  for (const a of KEYS) if (Object.hasOwn(k, a.id)) out[a.id] = take(k[a.id]); for (const a of KEYS) out[a.id] ||= take(a.k); return out;
+}
+// 有些浏览器的“鼠标手势”会抢走右键，这几个是换着用的开镜键
+const ADS_ALT = ['Mouse4', 'Mouse3', 'Mouse1', 'KeyE', 'KeyF'];
 // MB（攀爬加速）用哪个键触发，和游戏里的“攀爬加速激活”一样。单独的键只有键鼠有，手柄选了它就按跳跃键算
-const MB_BY = [{ v: 'jump', n: '跳跃键' }, { v: 'crouch', n: '下蹲键' }, { v: 'key', n: '单独的键' }, { v: 'off', n: '关闭' }], MB_KEYS = [{ v: 'KeyE', n: 'E 键' }, { v: 'KeyF', n: 'F 键' }, { v: 'Mouse4', n: '侧键（前）' }, { v: 'Mouse3', n: '侧键（后）' }];
+const MB_BY = [{ v: 'jump', n: '跳跃键' }, { v: 'crouch', n: '下蹲键' }, { v: 'key', n: '单独的键' }, { v: 'off', n: '关闭' }];
 const EDGE = /\bEdg\//.test(navigator.userAgent), FS_KEY = MAC ? ['Option', 'Enter'] : ['Alt', 'Enter'];          // 切换全屏的按键
 const PADNAME = { xbox: 'Xbox 手柄', ps: 'PlayStation 手柄', ns: 'Switch 手柄' };
 // 索尼手柄的名字就叫 Wireless Controller，微软的叫 Xbox Wireless Controller，所以先认 Xbox
@@ -39,16 +66,17 @@ const CAL = [['把左摇杆推到最右', 'a0'], ['把左摇杆推到最下', 'a
 
 class Input {
   constructor(S, cv) {
-    this.S = S; this.pad = null; this.b = new Float32Array(17); this.on = new Uint8Array(17); this.was = new Uint8Array(17); this.ax = [0, 0, 0, 0]; this.keys = new Set(); this.khit = new Set(); this.mdx = this.mdy = 0; this.dev = 'none'; this.blockedPads = false; this.seen = {}; this.nav = []; this.rep = {}; this.adsOn = false; this.quiet = 0; this.drift = [0, 0]; this.locked = false; this.own = false; this.escAt = -1e9; this.usedAt = 0; this.px = 1; this.wh = { fwd: 0, jump: 0, swap: 0, off: 0 }; this.wa = 0; this.wt = -1e9; this.rb = false; this.rd = this.rm = 0; this.clean = false; this.side = 0; this.fab = this.fxy = false;
-    this.out = { lx: 0, ly: 0, rx: 0, ry: 0, fire: false, ads: false, crouch: false, swap: false, sprintHit: false, jump: false, jumpHit: false, boostHit: false, crouchHit: false, reloadHit: false, meleeHit: false, lookHit: false, swapHit: false, stowHit: false, tap: 0, tx: 0, ty: 0, mdx: 0, mdy: 0, pad: false };
+    this.S = S; this.pad = null; this.b = new Float32Array(17); this.on = new Uint8Array(17); this.was = new Uint8Array(17); this.ax = [0, 0, 0, 0]; this.keys = new Set(); this.khit = new Set(); this.mdx = this.mdy = 0; this.dev = 'none'; this.blockedPads = false; this.seen = {}; this.nav = []; this.rep = {}; this.adsOn = false; this.quiet = 0; this.drift = [0, 0]; this.locked = false; this.own = false; this.escAt = -1e9; this.usedAt = 0; this.px = 1; this.wn = { WheelUp: 0, WheelDown: 0 }; this.wa = 0; this.wt = -1e9; this.rb = false; this.rd = this.rm = 0; this.clean = false; this.side = 0; this.fab = this.fxy = false; this.tb = new Set(); this.thit = new Set();          // tb、thit：触屏上按着的、刚按下的动作
+   
+    this.out = { lx: 0, ly: 0, rx: 0, ry: 0, fire: false, ads: false, crouch: false, duckHit: false, swap: false, slotHit: 0, sprintHit: false, jump: false, jumpHit: false, boostHit: false, crouchHit: false, reloadHit: false, meleeHit: false, lookHit: false, swapHit: false, stowHit: false, tap: 0, tx: 0, ty: 0, mdx: 0, mdy: 0, pad: false, touch: false, hold: false, auto: false };
     addEventListener('gamepadconnected', e => { this.fresh = e.gamepad.index; }); addEventListener('gamepaddisconnected', e => { if (this.pad && e.gamepad.index === this.pad.index) this.lost = true; });
-    addEventListener('keydown', e => { if (this.typing(e)) return; if (!e.repeat) { this.keys.add(e.code); this.khit.add(e.code); } if (this.locked || this.playing) { this.dev = 'kb'; if (e.code !== 'F11' && e.code !== 'F12' && !e.metaKey && !e.ctrlKey) e.preventDefault(); } });
+    addEventListener('keydown', e => { if (this.typing(e)) return; if (!e.repeat) { this.keys.add(e.code); this.khit.add(e.code); } if (this.locked || this.playing) { this.dev = 'kb'; if (e.code !== 'F11' && e.code !== 'F12' && !e.metaKey && (!e.ctrlKey || this.ctrl)) e.preventDefault(); } });
     addEventListener('keyup', e => this.keys.delete(e.code)); addEventListener('blur', () => { this.keys.clear(); });
     addEventListener('mousedown', e => { if (this.locked) { if (e.button === 2) { this.rb = !!(e.buttons & 2); this.rd = this.rm = 0; } if (e.button > 2) this.side++; this.keys.add('Mouse' + e.button); this.khit.add('Mouse' + e.button); this.dev = 'kb'; e.preventDefault(); } }); addEventListener('mouseup', e => { this.keys.delete('Mouse' + e.button); if (e.button === 2 && this.rd > 60) this.clean = true; if (e.button > 2 && (this.side || this.locked || this.playing)) { this.side = 0; e.preventDefault(); } }); addEventListener('auxclick', e => { if (this.locked || this.playing) e.preventDefault(); });          // 侧键松开时，浏览器会前进或后退，得拦住
     // 移动鼠标。最后一段：右键没收到松开，再动鼠标时却已经没按着了，就是被浏览器的鼠标手势拿走了。
     // 浏览器自己会补发没有移动量、也不带按键的假事件，所以要连着三次真的移动才算
     addEventListener('mousemove', e => { if (this.locked) { this.mdx += e.movementX || 0; this.mdy += e.movementY || 0; if (e.movementX || e.movementY) this.dev = 'kb'; const d = Math.abs(e.movementX) + Math.abs(e.movementY); if (d && this.keys.has('Mouse2')) { if (e.buttons & 2) { this.rd += d; this.rm = 0; } else if (this.rb && ++this.rm > 2) { this.keys.delete('Mouse2'); this.clean = false; this.onSteal?.(); } } } }); addEventListener('contextmenu', e => { if (this.locked || this.playing) e.preventDefault(); });
-    addEventListener('wheel', e => { if (!this.locked && !this.playing) { const s = Math.sign(e.deltaY); if (s && s !== this.ws) { this.ws = s; this.onWheel?.(); } return; } e.preventDefault(); if (!this.locked && this.dev !== 'kb') return; const n = this.notch(e); if (n) { this.dev = 'kb'; this.wh[n < 0 ? this.S.wheelUp : this.S.wheelDn] += Math.abs(n); } }, { passive: false });
+    addEventListener('wheel', e => { if (!this.locked && !this.playing) { const s = Math.sign(e.deltaY); if (s && s !== this.ws) { this.ws = s; this.onWheel?.(); } return; } e.preventDefault(); if (!this.locked && this.dev !== 'kb') return; const n = this.notch(e); if (n) { this.dev = 'kb'; this.wn[n < 0 ? 'WheelUp' : 'WheelDown'] += Math.abs(n); } }, { passive: false });
     document.addEventListener('pointerlockchange', () => { const was = this.locked; this.locked = document.pointerLockElement === cv; this.mdx = this.mdy = 0; if (this.locked || !was) return; if (!this.own) this.escAt = performance.now(); this.own = false; this.onUnlock?.(); });          // own 是页面自己放开的，不是玩家按了 Esc
   }
   // 一个滚轮事件算几格，往上是负数。按着 Shift 时，浏览器把数值放在横向那一栏；网页缩放以后一格不是正好 120；
@@ -99,35 +127,52 @@ class Input {
   }
   // 动作 → 按键编号（布局、自定义、扳机与肩键互换）
   btnOf(id) { const S = this.S, a = ACTS.find(q => q.id === id), i = S.btn === 'cus' ? S.binds[id] ?? a.b : BTN_SETS.find(q => q.id === S.btn)?.m?.[id] ?? a.b; return S.swapTrig ? SWAP[i] ?? i : i; }
-  keyOf(id) { return id === 'ads' ? this.S.adsKey : ACTS.find(q => q.id === id).k; }
-  down(id) { return this.on[this.btnOf(id)] === 1 || this.keys.has(this.keyOf(id)); }
-  pressed(id) { return !!this.hit(this.btnOf(id)) || this.khit.has(this.keyOf(id)); }
+  padDown(id) { return this.on[this.btnOf(id)] === 1; }
+  padHit(id) { return !!this.hit(this.btnOf(id)); }
+  // 键鼠：滚轮滚一格，算按一下马上松开。held 只看真按着的
+  held(id) { return this.tb.has(id) || this.S.keys[id].some(c => this.keys.has(c)); }
+  notches(id) { let n = 0; for (const c of this.S.keys[id]) n += this.wn[c] || 0; return n; }
+  keyDown(id) { return this.held(id) || this.notches(id) > 0; }
+  keyHit(id) { return this.thit.has(id) || this.S.keys[id].some(c => this.khit.has(c)) || this.notches(id) > 0; }
+  down(id) { return this.padDown(id) || this.keyDown(id); }
+  pressed(id) { return this.padHit(id) || this.keyHit(id); }
+  // 有没有哪个动作用着这个键
+  uses(...c) { return Object.values(this.S.keys).some(L => L.some(k => c.includes(k))); }
+  get ctrl() { return this.uses('ControlLeft', 'ControlRight'); }
   // 对局里每帧调用一次，返回给模拟层的输入
-  frame() {
-    const S = this.S, o = this.out, [ax, ay, bx, by] = this.ax, l = S.stick; let mx = ax, my = ay, vx = bx, vy = by;
+  frame(dt = 1 / 60) {
+    const S = this.S, o = this.out, T = this.dev === 'touch' && this.touch, [ax, ay, bx, by] = T ? T.sticks : this.ax, l = T ? 0 : S.stick; let mx = ax, my = ay, vx = bx, vy = by;
     if (l === 1 || l === 3) { mx = bx; my = by; vx = ax; vy = ay; } if (l >= 2) { const t = mx; mx = vx; vx = t; }
-    const K = c => this.keys.has(c), kx = (K('KeyD') ? 1 : 0) - (K('KeyA') ? 1 : 0), ky = (K('KeyW') ? 1 : 0) - (K('KeyS') ? 1 : 0), kl = Math.hypot(kx, ky) || 1;
-    o.lx = kx ? kx / kl : mx; o.ly = ky ? ky / kl : kx ? 0 : -my; if (ky && !kx) o.lx = 0; o.rx = vx; o.ry = -vy; o.pad = this.dev === 'pad';
-    // 空中转向看的是“刚按下”的方向键，一帧里按下又松开的也算。按着 W 的时候滚轮往前没有用，和游戏一样
-    const H = c => this.khit.has(c), q = c => (K(c) || H(c) ? 1 : 0), w = K('KeyW') ? 0 : this.wh.fwd; o.tap = Math.max(MOVE_KEYS.some(H) ? 1 : 0, w); o.tx = q('KeyD') - q('KeyA'); o.ty = Math.max(q('KeyW'), w ? 1 : 0) - q('KeyS');
-    o.swap = this.down('swap'); o.swapHit = this.pressed('swap') || this.wh.swap > 0; o.stowHit = H('Digit3');
-    o.fire = this.down('fire'); if (S.adsToggle) { if (this.pressed('ads')) this.adsOn = !this.adsOn; if (this.pressed('sprint') || o.swapHit || o.stowHit) this.adsOn = false; o.ads = this.adsOn; } else o.ads = this.down('ads');
-    o.crouch = this.down('crouch'); o.sprintHit = this.pressed('sprint'); o.jump = this.down('jump'); o.jumpHit = this.pressed('jump') || this.wh.jump > 0; o.crouchHit = this.pressed('crouch'); o.boostHit = S.mb === 'off' ? false : S.mb === 'crouch' ? o.crouchHit : S.mb === 'key' && !o.pad ? H(S.mbKey) : o.jumpHit; o.reloadHit = this.pressed('reload'); o.meleeHit = this.pressed('melee'); o.lookHit = H('KeyN');
-    const m = MOUSE_YAW * S.mouse * this.px; o.mdx = this.mdx * m; o.mdy = -this.mdy * m * (S.mouseInv ? -1 : 1); this.mdx = this.mdy = 0; return o;
+    const K = id => (this.held(id) ? 1 : 0), kx = K('right') - K('left'), ky = K('fwd') - K('back'), kl = Math.hypot(kx, ky) || 1;
+    o.lx = kx ? kx / kl : mx; o.ly = ky ? ky / kl : kx ? 0 : -my; if (ky && !kx) o.lx = 0; o.rx = vx; o.ry = -vy; o.pad = this.dev === 'pad'; o.touch = !!T; o.hold = !!T && T.hold; o.auto = S[T ? 'afTp' : this.dev === 'kb' ? 'afKb' : 'afPad'];
+    // 空中转向看的是“刚按下”的方向键，一帧里按下又松开的也算。按着前进键的时候，滚轮往前没有用，和游戏一样
+    const H = id => this.S.keys[id].some(c => this.khit.has(c)), W = id => (K(id) ? 0 : this.notches(id)), q = id => (K(id) || H(id) || W(id) ? 1 : 0), M = ['fwd', 'back', 'left', 'right']; o.tap = Math.max(M.some(H) ? 1 : 0, ...M.map(W)); o.tx = q('right') - q('left'); o.ty = q('fwd') - q('back');
+    o.swap = this.down('swap'); o.swapHit = this.pressed('swap'); o.slotHit = this.keyHit('w1') ? 1 : this.keyHit('w2') ? 2 : 0; o.stowHit = this.keyHit('stow'); o.sprintHit = this.pressed('sprint');
+    // 开镜和下蹲：手柄是按住还是切换，在“手柄”页里选；键鼠和游戏一样，按住、切换各绑各的键
+    o.fire = this.down('fire') || this.thit.has('fire'); if ((S.adsToggle && this.padHit('ads')) || this.keyHit('zoom')) this.adsOn = !this.adsOn; if (this.keyHit('ads') || o.sprintHit || o.swapHit || o.slotHit || o.stowHit) this.adsOn = false; o.ads = this.adsOn || this.keyDown('ads') || (!S.adsToggle && this.padDown('ads'));
+    o.crouch = this.keyDown('crouch') || (!S.crouchToggle && this.padDown('crouch')); o.duckHit = this.keyHit('duck') || (S.crouchToggle && this.padHit('crouch')); o.crouchHit = this.pressed('crouch') || o.duckHit;
+    o.jump = this.down('jump'); o.jumpHit = this.pressed('jump'); o.boostHit = S.mb === 'off' ? false : S.mb === 'crouch' ? o.crouchHit : S.mb === 'key' && this.dev === 'kb' ? this.keyHit('boost') : o.jumpHit; o.reloadHit = this.pressed('reload'); o.meleeHit = this.pressed('melee'); o.lookHit = this.keyHit('look');
+    const m = MOUSE_YAW * S.mouse * this.px; o.mdx = this.mdx * m; o.mdy = -this.mdy * m * (S.mouseInv ? -1 : 1); this.mdx = this.mdy = 0; if (T) { const [x, y] = T.turn(dt), k = o.fire ? S.tFire / 100 : 1; o.mdx += x * k; o.mdy -= y * k; } return o;
   }
-  end() { this.khit.clear(); for (const k in this.wh) this.wh[k] = 0; }
-  clear() { this.end(); this.keys.clear(); this.mdx = this.mdy = 0; this.adsOn = false; }
-  rumble(strong, weak, ms) { if (!this.S.rumble || this.dev !== 'pad') return; const a = this.pad?.vibrationActuator; if (!a?.playEffect) return; const k = this.S.rumble / 100; try { a.playEffect('dual-rumble', { startDelay: 0, duration: ms, strongMagnitude: clamp(strong * k, 0, 1), weakMagnitude: clamp(weak * k, 0, 1) })?.catch?.(() => {}); } catch { /* 不支持震动 */ } }
+  end() { this.khit.clear(); this.thit.clear(); this.wn.WheelUp = this.wn.WheelDown = 0; }
+  clear() { this.touch?.drop(); this.end(); this.tb.clear(); this.keys.clear(); this.mdx = this.mdy = 0; this.adsOn = false; }
+  rumble(strong, weak, ms) { if (this.dev === 'touch' && this.S.tVib) return void navigator.vibrate?.(Math.round(clamp(ms * strong * .5, 6, 60))); if (!this.S.rumble || this.dev !== 'pad') return; const a = this.pad?.vibrationActuator; if (!a?.playEffect) return; const k = this.S.rumble / 100; try { a.playEffect('dual-rumble', { startDelay: 0, duration: ms, strongMagnitude: clamp(strong * k, 0, 1), weakMagnitude: clamp(weak * k, 0, 1) })?.catch?.(() => {}); } catch { /* 不支持震动 */ } }
   get canRumble() { return !!this.pad?.vibrationActuator?.playEffect; }
   // 按键图标，也决定菜单里哪个键是确定：Switch 的在右边，其他的都在下面
   get face() { return this.S.glyph === 'pad' ? this.kind || 'xbox' : this.S.glyph; }
   get flip() { return this.S.flip[this.kind] || this.S.flip.xbox; }
   // 第 i 个功能的图标。对调以后，按的其实是旁边那个键，图标也换过来。只有 Switch 手柄配 Xbox 图标时不用换：对调就是为了让印着的字母和图标一样
   glyph(i) { const f = this.flip, k = this.face, p = k === 'xbox' && this.kind === 'ns' ? i : i < 2 && f.ab ? 1 - i : (i === 2 || i === 3) && f.xy ? 5 - i : i; return $t(GLYPH[k][p] ?? '?'); }
-  // MB 现在按哪个键：名字和图标
-  get mbName() { const S = this.S; return S.mb === 'key' && this.dev === 'kb' ? MB_KEYS.find(k => k.v === S.mbKey).n : MB_BY.find(k => k.v === (S.mb === 'key' ? 'jump' : S.mb)).n; }
-  get jumpHint() { return this.dev === 'kb' ? el('kbd', '', $t('空格')) : UI.glyph(this.btnOf('jump')); }
-  get mbHint() { const S = this.S, kb = this.dev === 'kb'; if (S.mb === 'off') return null; if (kb && S.mb === 'key') return el('kbd', '', $t(this.mbName)); const id = S.mb === 'crouch' ? 'crouch' : 'jump'; return kb ? el('kbd', '', id === 'jump' ? $t('空格') : 'C') : UI.glyph(this.btnOf(id)); }
+  // 键鼠上某个动作按哪个键，画成键帽。按住的没设置，就说切换的那个
+  keyName(id) { const K = this.S.keys, c = K[id][0] || K[{ crouch: 'duck', ads: 'zoom' }[id]]?.[0]; return c ? keyText(c) : $t('没设置'); }
+  cap(id) { return el('kbd', '', this.keyName(id)); }
+  // 现在用的设备上，某个动作的键帽或图标
+  hintOf(id) { return this.dev === 'touch' ? el('kbd', '', tIcon(id)) : this.dev === 'kb' ? this.cap(id) : UI.glyph(this.btnOf(id)); }
+  // MB 现在算哪个动作，和它的名字
+  get mbAct() { const v = this.S.mb; return v === 'crouch' ? 'crouch' : v === 'key' && this.dev === 'kb' ? 'boost' : 'jump'; }
+  get mbName() { return this.mbAct === 'boost' ? this.keyName('boost') : $t(MB_BY.find(k => k.v === this.mbAct).n); }
+  get jumpHint() { return this.hintOf('jump'); }
+  get mbHint() { return this.S.mb === 'off' ? null : this.mbAct === 'boost' ? this.cap('boost') : this.hintOf(this.mbAct); }
   // 数一数浏览器一秒能拿到多少次新的手柄数据
   async rate(ms = 1500) {
     const t0 = performance.now(), seen = new Set(), ch = new MessageChannel(); let done; const p = new Promise(r => (done = r));

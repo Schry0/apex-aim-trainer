@@ -24,12 +24,12 @@ const show = (P, i, v = 1) => P.eval(([i, v]) => { const q = window.__pad.button
   const Q = await go({ pad: null }); await Q.page.click('.t-menu'); await Q.frames(2); assert.deepEqual((await at(Q)).slice(0, 2), ['menu', false]); await end(Q);
   const R = await go(); await R.page.click('.t-go'); await R.frames(3); assert.equal((await at(R))[0], 'play'); assert.equal(await R.eval(() => !!document.pointerLockElement), false); await R.axes(0, 0, .9, 0); await R.frames(2); assert.equal((await at(R))[2], 'pad'); await end(R); console.log('鼠标：点一下就开始，连着手柄时不抢控制');
 }
-{ // 触屏：没有手柄时提示；这时按一下手柄，提示关掉直接开局
-  const P = await go({ w: 390, h: 760, init: HIDE, ctx: { hasTouch: true, isMobile: true } }); assert.match(await P.eval(() => document.querySelector('.t-go').textContent), /按手柄任意键开始/); await P.page.touchscreen.tap(200, 90); await P.frames(3); assert.equal(await ask(P), '没有检测到手柄'); assert.equal((await at(P))[1], true); await show(P, 1); await P.frames(3); assert.deepEqual(await at(P), ['play', false, 'pad']); assert.equal(await ask(P), ''); await end(P); console.log('触屏：先提示连手柄，一按手柄就开局');
+{ // 触屏：没有手柄也能直接开局；这时按一下手柄，马上换成手柄
+  const P = await go({ w: 390, h: 760, init: HIDE, ctx: { hasTouch: true, isMobile: true } }); assert.match(await P.eval(() => document.querySelector('.t-go').textContent), /点这里开始/); await P.eval(() => { __AIM__.S.tFull = false; __AIM__.tallOk = true; }); await P.page.touchscreen.tap(200, 90); await P.frames(3); assert.deepEqual([await at(P), await ask(P)], [['play', false, 'touch'], '']); await show(P, 1); await P.frames(3); assert.deepEqual(await at(P), ['play', false, 'pad']); await end(P); console.log('触屏：点一下就开局，一按手柄就换成手柄');
 }
 { // 云端同步改了设置，开始画面跟着变；页面更新时记得停在开始画面；恢复草稿或更新前的页面时不出现
   const P = await go({ init: "window.claude = { hot: { snapshot: f => { window.__snap = f; }, ready: f => f(undefined) } }" }); await P.eval(() => { __AIM__.S.bugMul[0].fill(3.3); __AIM__.cloud.onPull(); }); assert.match(await P.eval(() => document.querySelector('.t-now').textContent), /41bug 3\.3/); assert.equal(await P.eval(() => window.__snap().tab), ''); await P.eval(() => { __AIM__.toMenu(); __AIM__.tab('pad'); }); assert.equal(await P.eval(() => window.__snap().tab), 'pad'); await end(P);
-  const Q = await go({ init: "window.claude = { hot: { data: { tab: 'sens' } } }" }); assert.deepEqual(await Q.eval(() => [__AIM__.titled, __AIM__.page, document.getElementById('menu').hidden]), [false, 'sens', false]); await end(Q);
+  const Q = await go({ init: "window.claude = { hot: { data: { tab: 'sens' } } }" }); assert.deepEqual(await Q.eval(() => [__AIM__.titled, __AIM__.page, document.getElementById('menu').hidden]), [false, 'pad', false], '以前的“灵敏度”页，现在在“手柄”里'); await end(Q);
   const R = await go({ init: "try { localStorage.setItem('aim.d', JSON.stringify({ id: null, tab: 'tgt', s: { name: '没写完', groups: [{}] } })); } catch { /* 沙盒 */ }" }); assert.deepEqual(await R.eval(() => [__AIM__.titled, __AIM__.ed?.s.name]), [false, '没写完']); await end(R); console.log('同步、页面更新、恢复草稿都正常');
 }
 { // 嵌在别的网站的沙盒框里：不先点画面，按手柄就能开局；点一下也能开始并锁住鼠标

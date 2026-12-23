@@ -49,6 +49,8 @@ const UI = {
     if (acts?.length) box.append(el('div', 'acts', acts.map((a, i) => { const b = this.btn(a.n, () => { if (a.keep) return a.f?.(shut); shut(); a.f?.(); }, a.k || ''); if (a.first || (i === 0 && !acts.some(x => x.first))) b.dataset.first = ''; return b; })));
     $('app').append(dlg); this.open(dlg, () => { if (o.stay) return; shut(); o.back?.(); }); dlg.addEventListener('pointerdown', e => { if (e.target === dlg) dlg._back(); }); return { shut, dlg, box };
   },
+  // 复制一段文字。浏览器不让自动复制时，帮忙选中 node 里的，请玩家自己按
+  async copy(text, node, done = $t('已复制'), ms = 2200) { try { await navigator.clipboard.writeText(text); this.toast(done, ms); } catch { node.focus(); node.select(); let ok = false; try { ok = document.execCommand('copy'); } catch { /* 不支持就走手动 */ } this.toast(ok ? done : $t('浏览器不让自动复制，已经帮你选中，按 Ctrl+C'), ok ? ms : 5000); } },
   toast(t, ms = 2200) { const n = $('toast'); n.textContent = t; n.classList.add('on'); clearTimeout(this.tt); this.tt = setTimeout(() => n.classList.remove('on'), ms); },
   // 值变了以后，让屏幕上所有控件重新取值
   sync() { for (const f of this.syncs) { if (f._n && !f._n.isConnected) this.syncs.delete(f); else f(); } },

@@ -13,7 +13,9 @@ const gunFov = (w, o) => (o.fov ?? w.fov ?? CLS[w.c].fov);
 // ── 鼠标 ──
 // 每个计数转 0.022° × 灵敏度。开镜再乘“开镜视野 ÷ 腰射视野”（都取半角的正切，按玩家的视野设置算），倍率 1.0 时准星附近的手感和腰射一致
 const MOUSE_YAW = .022, mouseMul = (S, optic) => (S.mousePer ? S.mouseMul[optic.key] : S.mouseAds);
-const mouseZoom = (S, optic, fov) => { const k = fovScale(S.fov) * DEG / 2; return mouseMul(S, optic) * Math.tan(fov * k) / Math.tan(70 * k); };
+const sight = (S, fov) => { const k = fovScale(S.fov) * DEG / 2; return Math.tan(fov * k) / Math.tan(70 * k); }, mouseZoom = (S, optic, fov) => mouseMul(S, optic) * sight(S, fov);
+// 触屏滑动：开镜时也按视野折算，再乘开镜的百分比
+const touchMul = (S, optic) => (S.tPer ? S.tMul[optic.key] : S.tAds) / 100, touchZoom = (S, optic, fov) => touchMul(S, optic) * sight(S, fov);
 // 转一圈鼠标要移动多少厘米，z 是开镜后的系数
 const mouseCm = (S, z = 1) => 360 / (MOUSE_YAW * S.mouse * z * S.dpi) * 2.54;
 
@@ -284,7 +286,7 @@ class Game extends Mover {
     this.ev = []; this.now = 0; this.look = new Look(); this.recoil = new Recoil(this.rng); this.beat = new Beat(); this.shotId = 0; this.d3 = [0, 0, 0];
     this.shield = spec.shield >= 0 ? spec.shield : T.shield;
     const [sx, sz, sy] = spec.start; this.home = { x: sx * M, z: -sz * M, yaw: sy };
-    this.pl = { x: this.home.x, y: 0, z: this.home.z, vx: 0, vy: 0, vz: 0, yaw: sy, pitch: 0, eye: MOVE.eye, crouch: 0, ground: true, sprinting: false, run: 0, moved: false, sliding: false, slideT: 0, slideCd: 0, boost: -1, crouchOn: false, jumped: false, tired: false, jumpT: 9, landT: 9, airT: 9, ts: null, hp: 100, sh: SHIELDS[this.shield].v, slowCd: 0, hurtT: 9, bob: 0, land: 0,
+    this.pl = { x: this.home.x, y: 0, z: this.home.z, vx: 0, vy: 0, vz: 0, yaw: sy, pitch: 0, eye: MOVE.eye, crouch: 0, ground: true, sprinting: false, run: 0, moved: false, sliding: false, slideT: 0, slideCd: 0, boost: -1, crouchOn: false, duck: false, jumped: false, tired: false, jumpT: 9, landT: 9, airT: 9, ts: null, hp: 100, sh: SHIELDS[this.shield].v, slowCd: 0, hurtT: 9, bob: 0, land: 0,
       mt: null, wall: null, base: 0, att: 1e9, bump: 9, mtT: 9, mbT: 9, topT: 9, kickT: 9, mb: false, hands: false, dip: 0, tip: 0, got: 0 };          // mt 正在翻的边；wall 正在爬的墙；base 能爬的范围从哪算起；att 上次抓墙的高度；bump 上次撞墙到现在多久；mb 是 MB 弹出去还没落地；dip、tip 镜头往下点和侧倾几度；hands 手没空拿枪
     this.cover = spec.boxes.map(boxOf); this.boxes = WALLS.concat(this.cover); this.pl.y = this.pl.base = this.floorAt(this.pl.x, this.pl.z, 1e6);
     this.shots = []; this.eshots = []; this.aa = { t: null, w: 0, on: false, e: 9, f: 0, dy: 0, dp: 0, R: 0, d: 0 }; this.over = false; this.on = false; this.elapsed = 0;
@@ -344,7 +346,7 @@ class Game extends Mover {
     t.x = clamp(p.x + Math.sin(a) * d - Math.cos(a) * s * t.side, -1440, 1440); t.z = clamp(p.z - Math.cos(a) * d - Math.sin(a) * s * t.side, -4440, 640); t.y = t.kind === 'man' ? 0 : t.r; t.vx = t.vy = t.vz = 0; t.ground = true; t.waitUp = this.R(.2, .6); t.span = 2 * s;
   }
 
-  // ── 每帧推进。inp: { lx, ly, rx, ry（右/上为正）, fire, ads, crouch, *Hit（本帧刚按下）, mdx, mdy（鼠标，度）, pad } ──
+  // ── 每帧推进。inp: { lx, ly, rx, ry（右/上为正）, fire, ads, crouch, *Hit（本帧刚按下）, mdx, mdy（鼠标或者手指滑动，度）, pad, touch, hold（手指按在右边）, auto（自动开火） } ──
   update(frameDt, inp) {
     if (this.over) return;
     const n = Math.max(1, Math.ceil(frameDt / .004)), dt = frameDt / n; this.fdt = frameDt;
@@ -353,11 +355,13 @@ class Game extends Mover {
       if (this.count <= 0) for (const t of this.targets) t.born = this.now;
     }
     this.sens = resolveSens(this.S, this.gun.optic);
+    // 自动开火：准星压在靶子上就当按着开火键，移开一眨眼（0.06 秒）才算松手，后坐力抖一下不会断。冲刺、收着枪、换枪、爬墙和翻越时不开
+    const pl = this.pl; this.onT = this.on || inp.auto && this.lead() ? .06 : Math.max(0, (this.onT || 0) - frameDt); this.auto = !!inp.auto && this.onT > 0 && !(this.count > 0) && !pl.sprinting && !pl.hands && !this.away && this.swapTo < 0;
     const mdx = (inp.mdx || 0) / n, mdy = (inp.mdy || 0) / n;
     for (let i = 0; i < n; i++) this.step(dt, inp, mdx, mdy, i === 0);
     if (this.count > 0) { this.on = false; return; }
     this.elapsed += frameDt; this.on = this.crosshairOn(); this.st.aimT += frameDt; if (this.on) this.st.onT += frameDt;
-    if (inp.fire) this.measure(frameDt);
+    if (inp.fire || this.auto) this.measure(frameDt);
     if (this.dur) { this.left -= frameDt; if (this.left <= 0) { this.left = 0; this.finish(true); } }
     if (!this.over && this.sc.goal && this.st.kills >= this.sc.goal) this.finish(true);
     if (!this.over && this.targets.every(t => t.gone)) this.finish(true);
@@ -377,15 +381,15 @@ class Game extends Mover {
     for (const t of this.targets) { t.still(); if (live) this.moveTarget(t, dt); }
     const nx = pl.x, ny = pl.y + pl.eye, nz = pl.z;
     // 2 视角：摇杆 → 减速辅助 → 抵消后坐力 → 旋转辅助
-    const s = this.sens, kb = !inp.pad, A = aidOf(S, kb); this.look.update(inp.rx, inp.ry, dt, s, gun.z, this.aa.on && A.slow > 0);
+    const s = this.sens, A = aidOf(S, inp.touch ? 'tp' : !inp.pad); this.look.update(inp.rx, inp.ry, dt, s, gun.z, this.aa.on && A.slow > 0);
     const moveT = stickT(Math.hypot(inp.lx, inp.ly), DZ_MOVE[S.dzMove].v, OUTER_DEFAULT);
     // 这一步视角要转多少度：摇杆是转速乘时间，鼠标直接就是移动量，开镜时按视野折算
-    const mz = mdx || mdy ? lerp(1, mouseZoom(S, gun.optic, gun.fov), gun.z) : 1;
+    const mz = mdx || mdy ? lerp(1, (inp.touch ? touchZoom : mouseZoom)(S, gun.optic, gun.fov), gun.z) : 1;
     let ry = this.look.yaw * (S.invX ? -1 : 1) * dt + mdx * mz, rp = this.look.pitch * (S.invY ? -1 : 1) * dt + mdy * mz, aY = 0, aP = 0;
-    // 键鼠的辅助瞄准和手柄完全一样，只是多一个总开关；鼠标停下 0.15 秒就算松手
+    // 键鼠、触屏的辅助瞄准和手柄完全一样。鼠标停下 0.15 秒就算松手；触屏上，右手的手指还按着就不算松手（inp.hold）
     this.still = mdx || mdy ? 0 : this.still + dt;
     const able = (A.rot > 0 || A.slow > 0) && !this.away && (!A.when || (A.when === 1) === gun.z > .5);
-    const aa = this.scan(ex, ey, ez, pl.yaw + this.recoil.y, pl.pitch + this.recoil.p - pl.dip), active = able && aa.w > 0 && (Math.max(this.look.t, moveT) > A.min || (kb && this.still < .15));
+    const aa = this.scan(ex, ey, ez, pl.yaw + this.recoil.y, pl.pitch + this.recoil.p - pl.dip), active = able && aa.w > 0 && (Math.max(this.look.t, moveT) > A.min || (!inp.pad && this.still < .15) || !!inp.hold);
     aa.on = active;
     if (active) {
       const t = aa.t;
@@ -432,6 +436,12 @@ class Game extends Mover {
     const p = this.pl, d = dirOf(this.view.yaw, this.view.pitch, this.d3), L = 7000, y = p.y + p.eye; let u = 2;
     for (const t of this.targets) if (t.alive) for (let i = 0; i < t.n; i++) u = Math.min(u, segCapsule(p.x, y, p.z, d[0] * L, d[1] * L, d[2] * L, t.caps, i * 8, 0));
     if (u > 1) return false; for (const b of this.cover) if (segBox(p.x, y, p.z, d[0] * L, d[1] * L, d[2] * L, b) < u) return false; return true;
+  }
+
+  // 现在开枪，子弹飞到的时候靶子会不会正好走到那：远处跑动的靶子，准星要压在它前面一点。自动开火用
+  lead() {
+    const p = this.pl, w = this.gun.w, d = dirOf(this.view.yaw, this.view.pitch, this.d3), L = 7000, y = p.y + p.eye, G = MOVE.g * (w.g ?? this.gun.cls.g), Z = this.gun.cls.zero * M, end = u => !this.cover.some(b => segBox(p.x, y, p.z, d[0] * L, d[1] * L, d[2] * L, b) < u);
+    for (const t of this.targets) { if (!t.alive) continue; const D = Math.hypot(t.x - p.x, t.z - p.z), q = D / w.v, up = .5 * G * D * (Z - D) / w.v ** 2; let u = 2; for (let i = 0; i < t.n; i++) u = Math.min(u, segCapsule(p.x - t.vx * q, y + up - (t.vy || 0) * q, p.z - t.vz * q, d[0] * L, d[1] * L, d[2] * L, t.caps, i * 8, 0)); if (u <= 1 && end(u)) return true; } return false;
   }
 
   // ── 靶子移动 ──
@@ -558,22 +568,25 @@ class Game extends Mover {
   }
 
   // ── 开火 ──
-  // 收起武器：键盘按 3；手柄按住换枪键不松，枪收好以后就不再拿出来。之后开火、瞄准、换弹、按换枪键都会把刚才那把拿出来
+  // 收起武器：键盘有单独的键；手柄按住换枪键不松，枪收好以后就不再拿出来。之后开火、瞄准、换弹、按换枪键都会把刚才那把拿出来。
+  // slotHit 是直接拿第几把：已经拿着的不动，正在收枪的改成拿它
   updateGun(dt, inp, live, first) {
     const g = this.gun, p = this.pl, put = (to, stow) => { this.swapTo = to; this.stow = stow; this.swapT = (g.w.hol ?? g.cls.hol) * g.stock; if (g.state === 'reload') g.state = 'ready'; g.burst = 0; this.ev.push({ k: 'holster' }); }, draw = () => { const n = this.gun; this.away = false; this.holdT = -1e9; n.state = 'draw'; n.t = 0; n.z = 0; n.cont = false; this.ev.push({ k: 'draw' }); };
     this.holdT = inp.swap ? this.holdT + dt : 0; const mel = this.mel; mel.t += dt; if (live && !mel.hit && mel.t >= MEL.hit) this.punch();
     if (first && inp.meleeHit && live && !p.hands && this.swapTo < 0 && mel.t >= MEL.dur) { mel.t = 0; mel.n++; mel.hit = false; if (!this.away) { if (g.state === 'reload') g.state = 'ready'; g.burst = 0; this.endClip(g); } this.ev.push({ k: 'melee', n: mel.n, id: this.S.heir }); }
     // 这一下还没打完就按了换枪或收枪，记着，打完马上做
-    if (mel.t < MEL.dur) { if (first && (inp.stowHit || inp.swapHit)) mel.next = inp.stowHit ? 2 : 1; g.t += dt; g.cont = false; g.z = Math.max(0, g.z - dt / .12); return; }
-    if (this.swapTo >= 0) { this.swapT -= dt; g.z = Math.max(0, g.z - dt / .15); if (this.swapT <= 0) { const to = this.swapTo; this.endClip(g); this.swapTo = -1; if (this.stow || inp.swap) this.away = true; else { this.cur = to; draw(); } } return; }
+    if (mel.t < MEL.dur) { if (first && (inp.stowHit || inp.swapHit || inp.slotHit)) mel.next = inp.stowHit ? 2 : inp.swapHit ? 1 : 2 + inp.slotHit; g.t += dt; g.cont = false; g.z = Math.max(0, g.z - dt / .12); return; }
+    const slot = first ? (inp.slotHit || Math.max(0, mel.next - 2)) - 1 : -1, pick = slot >= 0 && !!this.slots[slot];
+    if (this.swapTo >= 0) { if (pick) { this.swapTo = slot; this.stow = false; } this.swapT -= dt; g.z = Math.max(0, g.z - dt / .15); if (this.swapT <= 0) { const to = this.swapTo; this.endClip(g); this.swapTo = -1; if (this.stow || inp.swap) this.away = true; else { this.cur = to; draw(); } } return; }
     const stow = first && (inp.stowHit || mel.next === 2), swap = first && (inp.swapHit || mel.next === 1); if (first) mel.next = 0;
     if (this.away && first && (inp.lookHit || (inp.reloadHit && this.S.heir !== 'none'))) { this.ev.push({ k: 'look' }); return; }
-    if (this.away) { if (p.hands) return; if (inp.fire || inp.ads || (first && inp.reloadHit) || swap || stow) draw(); return; }
-    if (stow) return put(this.cur, true); if (swap && this.slots[1]) return put(1 - this.cur, false); if (!this.slots[1] && this.holdT > .25) return put(0, true);
+    if (this.away) { if (p.hands) return; if (pick) this.cur = slot; if (inp.fire || inp.ads || (first && inp.reloadHit) || swap || stow || pick) draw(); return; }
+    if (stow) return put(this.cur, true); if (pick && slot !== this.cur) return put(slot, false); if (swap && this.slots[1]) return put(1 - this.cur, false); if (!this.slots[1] && this.holdT > .25) return put(0, true);
     const reload = () => { if (g.startReload()) { this.endClip(g); this.ev.push({ k: 'reload', dur: g.dur }); } };
     if (first && inp.reloadHit) reload();
-    g.update(dt, this.now, live && inp.fire, inp.ads && !p.mt && !p.wall, p, () => this.shoot(g), this.ev);          // 爬墙和翻越时不能开镜
-    if (g.ammo <= 0 && g.state === 'ready' && g.fireT > .06 && !g.burst) { if (this.T.infinite || this.sc.inf) { this.endClip(g); g.ammo = g.magMax; this.ev.push({ k: 'magin' }); } else if (this.S.autoReload || inp.fire) reload(); }
+    const semi = g.w.mode === 'semi'; this.tick = !this.tick;          // 单发的枪，自动开火是一下一下地点
+    g.update(dt, this.now, live && (this.auto ? !semi || this.tick : inp.fire), inp.ads && !p.mt && !p.wall, p, () => this.shoot(g), this.ev);          // 爬墙和翻越时不能开镜
+    if (g.ammo <= 0 && g.state === 'ready' && g.fireT > .06 && !g.burst) { if (this.T.infinite || this.sc.inf) { this.endClip(g); g.ammo = g.magMax; this.ev.push({ k: 'magin' }); } else if (this.S.autoReload || inp.fire || this.auto) reload(); }
   }
   // 近战打到的：够得着的人里最靠近准星的那个
   punch() {

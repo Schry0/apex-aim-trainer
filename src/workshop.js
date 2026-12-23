@@ -49,7 +49,7 @@ Pages.work = p => {
 };
 Work.share = async s => {
   const code = await packSpec(inWords(s)), ta = el('textarea', 'f code'); ta.id = 'share-code'; ta.readOnly = true; ta.value = code; ta.rows = 5; ta.setAttribute('aria-label', $t('分享码'));
-  UI.dialog($t`“${nameOf(s)}”的分享码`, el('div', '', el('p', '', $t('把这段文字发给朋友，对方在“创意工坊”点“导入分享码”就能玩。项目内容全在码里，不需要联网。')), ta), [{ n: $t('复制'), k: 'pri', keep: true, f: async () => { try { await navigator.clipboard.writeText(code); UI.toast($t('已复制')); } catch { ta.focus(); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch { /* 不支持就走手动 */ } UI.toast(ok ? $t('已复制') : $t('浏览器不让自动复制，已经帮你选中，按 Ctrl+C'), ok ? 2200 : 5000); } } }, { n: $t('关闭#窗口') }]);
+  UI.dialog($t`“${nameOf(s)}”的分享码`, el('div', '', el('p', '', $t('把这段文字发给朋友，对方在“创意工坊”点“导入分享码”就能玩。项目内容全在码里，不需要联网。')), ta), [{ n: $t('复制'), k: 'pri', keep: true, f: () => UI.copy(code, ta) }, { n: $t('关闭#窗口') }]);
 };
 Work.import = () => {
   const ta = el('textarea', 'f code'), out = el('p', 'sm'); ta.id = 'import-code'; ta.rows = 5; ta.placeholder = 'APX1.…'; ta.setAttribute('aria-label', $t('粘贴分享码')); let spec = null; ta.addEventListener('input', async () => { spec = null; if (!ta.value.trim()) { out.textContent = ''; return; } try { const s = await unpackCode(ta.value); spec = s; out.className = 'sm'; out.textContent = s.by ? $t`${nameOf(s)}，作者 ${s.by}。${describe(s)}` : $t`${nameOf(s)}。${describe(s)}`; } catch (e) { out.className = 'bad'; out.textContent = e.message; } });

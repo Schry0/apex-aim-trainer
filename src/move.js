@@ -27,8 +27,9 @@ class Mover {
     const raw = Math.hypot(inp.lx, inp.ly), m = live && raw > DZ_MOVE[S.dzMove].v ? Math.min(1, raw) : 0, fx = m ? inp.lx / raw : 0, fy = m ? inp.ly / raw : 0, fwd = m > .5 && fy > .69;
     const cy = Math.cos(p.yaw * DEG), sy = Math.sin(p.yaw * DEG), wx = fx * cy + fy * sy, wz = fx * sy - fy * cy;          // 想走的方向
     if (first) {
-      if (!S.crouchToggle) p.crouchOn = !!inp.crouch; else if (inp.crouchHit && !(p.mt && inp.boostHit)) p.crouchOn = !p.crouchOn;
-      if (inp.sprintHit || (S.autoSprint && fwd && m > .9)) p.run = 3;
+      // 切换式的下蹲：按一下蹲，再按一下站。翻越时用下蹲键做 MB 的那一下不算
+      if (inp.duckHit && !(p.mt && inp.boostHit)) p.duck = !p.duck; p.crouchOn = !!inp.crouch || p.duck;
+      if (inp.sprintHit || ((inp.touch ? S.tSprint : inp.pad === false ? S.kSprint : S.autoSprint) && fwd && m > .9)) p.run = 3;
       this.jumpTry = live && inp.jumpHit && !p.mt && !p.wall ? this.fdt : 0; this.taps = live ? inp.tap | 0 : 0;
       // 还没碰到墙就按了跳：告诉玩家早了多少
       if (live && inp.jumpHit && !p.wall && !p.mt && !p.ground && p.airT > MOVE.coyote) this.hasty();
@@ -81,7 +82,7 @@ class Mover {
     if (p.sliding) { h = MOVE.slideH; if (p.boost >= 0) { if (p.slideT < MOVE.slideT && v >= top) s = v - p.boost; else if (v > top * .85 && v < top) s = top; } }
     // 刚落地 0.1 秒内又跳，超过冲刺速度的部分最多扣 100；连着跳会没力气，刚落地只有三成高度，0.75 秒后恢复
     if (p.ground && p.landT < MOVE.hopT && s > run) s = Math.max(run, s - MOVE.hopCut * hs); if (p.tired) h *= lerp(MOVE.tired, 1, clamp((p.landT - MOVE.tired0) / (MOVE.tired1 - MOVE.tired0), 0, 1));
-    if (s !== v) { p.vx *= s / v; p.vz *= s / v; } p.vy = Math.sqrt(2 * MOVE.g * h); p.ground = p.sliding = false; p.jumped = p.tired = true; p.jumpT = p.airT = this.jumpTry = 0; p.ts = { n: 0, a: 0, v: s }; if (this.S.crouchToggle) p.crouchOn = false; this.ev.push({ k: 'jump' });
+    if (s !== v) { p.vx *= s / v; p.vz *= s / v; } p.vy = Math.sqrt(2 * MOVE.g * h); p.ground = p.sliding = false; p.jumped = p.tired = true; p.jumpT = p.airT = this.jumpTry = 0; p.ts = { n: 0, a: 0, v: s }; if (p.duck) p.duck = p.crouchOn = false; this.ev.push({ k: 'jump' });
   }
   // 落地：按着下蹲、又落得够快，就直接滑铲。MB 以后不按下蹲也会滑，不过滑铲的加速在起飞时就用掉了
   touch(fl) {
