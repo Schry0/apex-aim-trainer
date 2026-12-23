@@ -1,0 +1,9 @@
+// 每帧的 CPU 耗时：逻辑、界面和提交绘制（显卡耗时在这台机器上测不了）
+import { chromium, open } from './pad.mjs'; import assert from 'node:assert/strict'; const b = await chromium.launch(), P = await open(b, { w: 960, h: 540 });
+const run = (name, spec) => P.eval(async ({ spec }) => {
+  const A = __AIM__; A.S.scale = 40; A.resize(); A.playSpec({ key: '', net: { k: 'p', t: 1 }, spec: A.cleanSpec(spec) }); A.game.count = 0; const raf = f => new Promise(r => setTimeout(r, 24)), T = [], D = [], own = window.requestAnimationFrame; window.requestAnimationFrame = () => 0; await raf(); const draw = A.draw; let d = 0; A.draw = function () { const t = performance.now(); draw.call(A); d = performance.now() - t; }; let t = A.t0;
+  for (let i = 0; i < 340 && A.mode === 'play'; i++) { window.__pad.buttons[7].value = i % 40 < 30 ? 1 : 0; window.__pad.buttons[7].pressed = i % 40 < 30; window.__pad.axes = [Math.sin(i / 9), -1, Math.sin(i / 20), 0]; t += 1000 / 60; const s = performance.now(); A.frame(t); if (i > 60) { T.push(performance.now() - s); D.push(d); } if (i % 4 === 3) await raf(); }
+  A.draw = draw; window.requestAnimationFrame = own; const n = A.game.targets.length; A.quit(); A.t0 = performance.now(); requestAnimationFrame(x => A.frame(x)); const q = (a, p) => +a.sort((x, y) => x - y)[Math.floor(a.length * p)].toFixed(2); return { 靶子: n, 帧数: T.length, 中位毫秒: q(T, .5), 九五分位: q(T, .95), 其中绘制中位: q(D, .5) };
+}, { spec }).then(r => { console.log(name, r); return r; });
+const g = o => ({ n: 1, ai: 'strafe', near: 10, far: 20, arc: 60, shield: 3, endless: true, ...o }), a = await run('普通：1 个靶子', { time: 0, groups: [g({})] }), c = await run('塞满：24 个靶子、40 个掩体、全部还击', { time: 0, boxes: Array.from({ length: 40 }, (_, i) => [(i % 10) * 6 - 27, 14 + Math.floor(i / 10) * 8, 2, 1, 1.4]), groups: [g({ n: 12, fire: 2 }), g({ n: 12, fire: 3, ai: 'rush' })] });
+await b.close(); assert.deepEqual(P.errors, []); assert.ok(a.九五分位 < 6 && c.九五分位 < 14, '超出 60 帧的预算'); console.log('通过');
