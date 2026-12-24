@@ -339,6 +339,10 @@ class Game extends Mover {
     if (this.count > 0) { this.on = false; return; }
     this.elapsed += frameDt; this.on = this.crosshairOn(); this.st.aimT += frameDt; if (this.on) this.st.onT += frameDt;
     if (inp.fire || this.auto) this.measure(frameDt);
+    this.verdict(frameDt);
+  }
+  // 这一局该结束了没有
+  verdict(frameDt) {
     if (this.dur) { this.left -= frameDt; if (this.left <= 0) { this.left = 0; this.finish(true); } }
     if (!this.over && this.sc.goal && this.st.kills >= this.sc.goal) this.finish(true);
     if (!this.over && this.tech?.done) this.finish(true);
@@ -524,6 +528,7 @@ class Game extends Mover {
     if (man) t.rig.step(t, dt); if (this.fine) t.build(); if (g.fire) this.enemyFire(t, dt);
   }
   // 被打倒的人往后倒下去，躺一会儿再淡掉。只是样子，不挡子弹
+  fell(t, x, z) { if (this.fallen.length > 7) this.fallen.shift(); this.fallen.push({ ...t, caps: t.caps.slice(), rig: t.rig, fall: [x, z], deadT: 0, alive: false, hitT: 0 }); t.rig = new Rig(); }
   rest(dt) { const L = this.fallen; for (let i = L.length - 1; i >= 0; i--) { const o = L[i]; o.deadT += dt; o.hitT += dt; if (o.deadT > LIE.end) { L.splice(i, 1); continue; } lay(o); } }
   // 飞到顶、跑掉了
   flee(t) { this.st.missed++; t.alive = false; t.deadT = 0; this.ev.push({ k: 'flee', t }); }
@@ -652,7 +657,7 @@ class Game extends Mover {
     if (t.firstHit < 0 && d) t.firstHit = this.now - s.t;
     const a = Math.min(t.sh, d), tier = t.sh > 0 ? t.shIdx : -1, broke = t.sh > 0 && a >= t.sh, real = Math.min(d, t.sh + t.hp); t.sh -= a; t.hp -= d - a; t.hitT = 0; t.reveal = 4; if (broke) t.crackT = 0; st.dmg += sc.one ? 0 : real;
     const foe = t.g.fire > 0 && t.kind === 'man', kill = t.hp <= 0; if ((foe || (s.mel && t.kind === 'man')) && d) { const x = s.vx ?? t.x - this.pl.x, z = s.vz ?? t.z - this.pl.z, l = Math.hypot(x, z) || 1, j = part === 0 ? 3 : part === 2 ? .8 : 2; t.jx += x / l * j; t.jz += z / l * j; const q = Math.hypot(t.jx, t.jz); if (q > 4) { t.jx *= 4 / q; t.jz *= 4 / q; } }
-    if (kill && t.kind === 'man') { const x = s.vx ?? t.x - this.pl.x, z = s.vz ?? t.z - this.pl.z, l = Math.hypot(x, z) || 1; if (this.fallen.length > 7) this.fallen.shift(); this.fallen.push({ ...t, caps: t.caps.slice(), rig: t.rig, fall: [x / l, z / l], deadT: 0, alive: false, hitT: 0 }); t.rig = new Rig(); }
+    if (kill && t.kind === 'man') { const x = s.vx ?? t.x - this.pl.x, z = s.vz ?? t.z - this.pl.z, l = Math.hypot(x, z) || 1; this.fell(t, x / l, z / l); }
     this.ev.push({ k: 'hit', t, d, head: part === 0, leg: part === 2, tier, broke, kill, mel: !!s.mel, x: s.x, y: s.y, z: s.z, id: s.id });
     if (kill) {
       if (t.g.fire) { this.ev.push({ k: 'won', got: this.pl.got }); this.pl.got = 0; }

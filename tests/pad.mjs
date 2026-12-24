@@ -32,6 +32,8 @@ export async function open(browser, { w = 1280, h = 720, pad = 'Xbox 360 Control
     shot: async name => { const dir = process.env.SHOTS || fileURLToPath(new URL('shots', import.meta.url)), f = `${dir}/${name}.png`; mkdirSync(dir, { recursive: true }); await page.screenshot({ path: f }); return f; },
   }; return P;
 }
+// 开一个不连网的房间，坐进几个假的客人，用来看大厅和对局里的界面
+export const SEATS = ([names, set]) => { const A = __AIM__; A.net = { relays: [{ up: true, open() {}, close() {}, send() {} }], stun: [] }; A.tab('vs'); A.lastSet = { n: 3, rule: 'tdm', goal: 20, map: 'yard', ...set }; A.openRoom(); const R = A.room.ref; names.forEach((name, i) => { R.hear(i + 1, { k: 'hi', name, dev: ['pad', 'kb', 'touch'][i % 3] }); R.hear(i + 1, { k: 'ping', v: 23 + i * 17 }); }); A.room.beat = () => {}; };
 // 用内存里的数据库代替在线工坊
 export const FAKE = ({ uid, can, owner, seed, deny }) => {
   const docs = new Map(Object.entries(seed || {})), subs = []; const clone = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v))), merge = (a, x) => { for (const k in x) { if (x[k] && typeof x[k] === 'object' && !Array.isArray(x[k]) && a[k] && typeof a[k] === 'object') merge(a[k], x[k]); else a[k] = clone(x[k]); } return a; };

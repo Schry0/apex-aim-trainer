@@ -16,7 +16,7 @@ const show = (P, i, v = 1) => P.eval(([i, v]) => { const q = window.__pad.button
 }
 { // 键盘：字母、空格、方向键开始；快捷键和功能键不算；Tab 选到按钮再回车；Esc 进菜单
   for (const k of ['BracketRight', 'Space', 'ArrowLeft', 'KeyR', 'Enter']) { const P = await go({ pad: null }); await P.page.keyboard.press(k); await P.frames(3); assert.deepEqual(await at(P), ['play', false, 'kb'], k); assert.deepEqual(await P.eval(() => [!!__AIM__.input.holder, __AIM__.S.bugMul[0][0], __AIM__.game.gun.reloading, __AIM__.game.pl.ground]), [true, 3.2, false, true], k); await end(P); }
-  const P = await go({ pad: null }); for (const k of ['Shift', 'F2', 'Control+KeyB', 'Alt+KeyB', 'CapsLock']) { await P.page.keyboard.press(k); await P.frames(1); assert.equal((await at(P))[1], true, k); } await P.page.keyboard.press('Tab'); assert.match(await P.focus(), /^menu$/); await P.page.keyboard.press('Enter'); await P.frames(2); assert.deepEqual((await at(P)).slice(0, 2), ['menu', false]); await end(P);
+  const P = await go({ pad: null }); for (const k of ['Shift', 'F2', 'Control+KeyB', 'Alt+KeyB', 'CapsLock']) { await P.page.keyboard.press(k); await P.frames(1); assert.equal((await at(P))[1], true, k); } await P.page.keyboard.press('Tab'); assert.equal(await P.focus(), 'vs'); await P.page.keyboard.press('Tab'); assert.equal(await P.focus(), 'menu'); await P.page.keyboard.press('Enter'); await P.frames(2); assert.deepEqual((await at(P)).slice(0, 2), ['menu', false]); await end(P);
   const Q = await go({ pad: null }); await Q.page.keyboard.press('Escape'); await Q.frames(2); assert.deepEqual((await at(Q)).slice(0, 2), ['menu', false]); await end(Q); console.log('键盘：任意键开始，Esc 进菜单，快捷键不受影响');
 }
 { // 鼠标：点哪里都开始；点“更多训练和设置”进菜单；连着手柄时点一下，仍由手柄控制

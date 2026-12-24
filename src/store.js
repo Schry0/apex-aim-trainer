@@ -35,7 +35,7 @@ const S_DEF = {
   // 声音
   vol: 70, volShot: 70, volHit: 100, volUi: 60,
   // 界面语言：auto 是没选过，跟着浏览器走
-  lang: 'auto', nick: '', welcomed: false,
+  lang: 'auto', nick: '', me: 'mid', welcomed: false,
 };
 const T_DEF = { id: 'track', map: '', weapon: 'r301', weapon2: 'wingman', optic: 1, optic2: 1, lvl: 3, shield: 3, diff: 1, dur: 60, dist: { track: 8, duel: 14, swap: 10, recoil: 30, sway: 25, smooth: 12, air: 18, valk: 35, tower: 40, flick: 15, peek: 20 }, rangeMove: true, fireback: true, guide: true, cue: 0, pace: 0, dart: false, fly: 0, body: 'mid', high: 3, box: false, infinite: false, rel: {}, mv: 'sj', at: '', fps: 60, slow: 1, steps: true };          // pace 是“横移压枪”里假人每秒走几米，0 不动；dart 是突然变向，不然就匀速来回。mv 是“身法”页里选的动作，at 是上一局玩的哪一边（'mv' 是身法），fps 是超级滑翔按多少帧算，slow 是慢放，steps 是分步提示。rel：改过换弹速度的枪，{ r301: 1.2 } 是快到 1.2 倍
 const S_RANGE = { look: [1, 8], ads: [1, 8], curve: [0, 4], dzLook: [0, 2], dzMove: [0, 2], bugBase: [1, 3], aaPreset: [0, 6], aaCustom: [0, 100], aaSlow: [0, 80], aaWhen: [0, 2], aaMin: [0, 30], kaaPreset: [0, 6], kaaCustom: [0, 100], kaaSlow: [0, 80], kaaWhen: [0, 2], taaPreset: [0, 6], taaCustom: [0, 100], taaSlow: [0, 80], taaWhen: [0, 2], tSens: [10, 500], tAds: [10, 300], tFire: [10, 300], tAcc: [0, 100], tSmooth: [0, 3], tSize: [60, 150], tAlpha: [20, 100], gSens: [10, 1000], gAds: [10, 300], gVert: [30, 300], smoothRecoil: [0, 4], smoothMul: [1, 10], smoothWay: [0, 1], stick: [0, 3], trig: [0, 4], rumble: [0, 100], mouse: [.1, 20], mouseAds: [.1, 3], dpi: [100, 32000], div: [1, 4], fov: [70, 120], scale: [40, 100], flash: [0, 1], dmgNum: [0, 3], mbUi: [0, 2], sway: [0, 3], csKind: [0, 6], csLen: [1, 40], csThick: [1, 10], csGap: [-6, 40], csDot: [0, 10], csRing: [4, 80], csAlpha: [20, 100], csEdge: [0, 100], rtKind: [0, 4], rtSize: [50, 200], hurtFx: [0, 2], hurtMove: [0, 2], vol: [0, 100], volShot: [0, 100], volHit: [0, 100], volUi: [0, 100] };
@@ -60,7 +60,7 @@ function cleanS(raw) {
   s.worn = Object.fromEntries(Object.entries(isObj(raw?.worn) ? raw.worn : {}).filter(([k, v]) => Object.hasOwn(WBYID, k) && wornOf(v)));
   // 有语言包以前的存档：之前看到的一直是简体，就接着用简体
   if (raw && typeof raw === 'object' && Object.keys(raw).length && !Object.hasOwn(raw, 'lang')) s.lang = 'zh'; else if (!LANGS.some(l => l.v === s.lang)) s.lang = 'auto';
-  for (const k of ['tint', 'cross', 'reticle']) if (!/^#[0-9a-f]{6}$/i.test(s[k])) s[k] = S_DEF[k]; s.nick = s.nick.slice(0, 16);
+  for (const k of ['tint', 'cross', 'reticle']) if (!/^#[0-9a-f]{6}$/i.test(s[k])) s[k] = S_DEF[k]; s.nick = s.nick.slice(0, 16); if (!Object.hasOwn(BODY, s.me)) s.me = 'mid';
   s.binds = Object.fromEntries(Object.entries(raw?.binds || {}).filter(([k, v]) => ACTS.some(a => a.id === k) && Number.isInteger(v) && v >= 0 && v < 17)); { const L = Object.values(s.binds); if (s.btn === 'cus' && s.binds.melee == null && L.includes(11)) s.binds.melee = [1, 5, 4, 3, 2].find(i => !L.includes(i)) ?? 11; }          // 近战是后来加的，自己改过按键的存档里，它的默认键可能已经被占了
   s.cal = raw?.cal && typeof raw.cal === 'object' ? raw.cal : {}; return s;
 }

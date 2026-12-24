@@ -2,8 +2,13 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>Apex 手柄练枪</title>
-<meta name="claude:search" content="网页版 Apex Legends 手柄练枪工具，打开后按任意键就开始训练，手机和平板能用触屏玩。按游戏数值还原 1–8 档灵敏度、自定义视角控制、41bug、42bug、43bug 和可调倍率、目标补偿、后坐力与移动。带跟枪、对枪、压枪等训练，玩家可以在创意工坊自己做练枪项目，用分享码互相交换。界面有简体中文、繁體中文、English、日本語。Apex Legends controller aim trainer: ALC, per-optic multipliers, recoil, 1v1, workshop, touch controls for phones and tablets.">
+<title>Aimpex</title>
+<meta name="claude:search" content="Aimpex，网页版的 Apex Legends 练枪工具，打开后按任意键就开始训练，手机和平板能用触屏玩。按游戏数值还原 1–8 档灵敏度、自定义视角控制、41bug、42bug、43bug 和可调倍率、目标补偿、后坐力与移动。带跟枪、对枪、压枪等训练，玩家可以在创意工坊自己做练枪项目，用分享码互相交换；还能和朋友联机对战，1v1 到 5v5。界面有简体中文、繁體中文、English、日本語。Aimpex: Apex Legends aim trainer for controller, mouse and touch. ALC, per-optic multipliers, recoil, movement, workshop, online 1v1 to 5v5.">
+<meta name="description" content="Aimpex：在浏览器里练 Apex Legends 的枪法和身法，手柄、键鼠、触屏都能玩，还能和朋友联机对战。 Aim trainer for Apex Legends players, right in the browser.">
+<meta property="og:title" content="Aimpex">
+<meta property="og:description" content="在浏览器里练 Apex Legends 的枪法和身法，还能和朋友联机对战 1v1 到 5v5">
+<meta name="application-name" content="Aimpex">
+<meta name="apple-mobile-web-app-title" content="Aimpex">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -539,6 +544,68 @@ body[data-dev=pad] .padonly { display: inline-flex; }
 .h-clip { right: 2em; top: 24%; display: grid; justify-items: end; }
 .h-clip b { font-size: 2em; line-height: 1.1; }
 .h-clip canvas { margin-top: .5em; }
+/* ── 对战：比分、播报、名字、战绩 ── */
+#hud.vs .h-top, #hud.vs .h-left { display: none; }
+.h-vs { inset: 0; }
+.h-vs > * { position: absolute; }
+.v-bar { top: 1em; left: 50%; transform: translateX(-50%); display: flex; align-items: stretch; background: rgba(20, 21, 24, .72); }
+.v-bar > b { min-width: 2.2em; padding: .1em .5em; font-size: 2em; line-height: 1.25; text-align: center; text-shadow: none; }
+.v-a { background: #1f6fd0; }
+.v-b { background: #c23a30; }
+.v-mid { display: grid; align-content: center; justify-items: center; min-width: 6.4em; padding: 0 .8em; line-height: 1.2; }
+.v-clock { font-size: 1.35em; }
+.v-goal { font-size: .85em; color: #d8d4cc; }
+.v-feed { right: 1.4em; top: 3em; display: grid; gap: .3em; justify-items: end; }
+.v-feed p { display: flex; align-items: center; gap: .5em; padding: .1em .6em; background: rgba(20, 21, 24, .62); }
+.v-feed p.me { outline: 1px solid #f3efe8; }
+.v-feed span { color: #d8d4cc; font-size: .9em; }
+.v-feed .us, .v-tab .us caption { color: #6db4ff; }
+.v-feed .em, .v-tab .em caption { color: #ff8a7d; }
+.v-feed .hs { width: .7em; height: .7em; border-radius: 50%; background: #ffd33d; }
+.v-names { inset: 0; overflow: hidden; }
+.v-tag { position: absolute; left: 0; top: 0; display: grid; justify-items: center; gap: 2px; font-size: .9em; color: #9fd0ff; will-change: transform; }
+.v-tag i { display: block; width: 3.4em; height: 4px; background: rgba(0, 0, 0, .6); }
+.v-tag i b { display: block; height: 100%; background: #6db4ff; }
+.v-dead { left: 50%; bottom: 24%; transform: translateX(-50%); width: max-content; max-width: 94vw; padding: .3em .9em; font-size: 1.25em; text-align: center; text-wrap: balance; background: rgba(20, 21, 24, .8); }
+.v-big { left: 50%; top: 24%; transform: translateX(-50%); font-size: 3.4em; line-height: 1.1; white-space: nowrap; }
+.v-list { left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 1em 1.2em; background: rgba(20, 21, 24, .9); text-shadow: none; }
+.v-tab { display: flex; flex-wrap: wrap; gap: 14px 28px; }
+.v-tab table { flex: 1 1 320px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.v-tab caption { text-align: left; font-size: 1.15em; padding: 0 0 .3em; }
+.v-tab caption b { float: right; font-size: 1.3em; line-height: 1; }
+.v-tab th { font-weight: 500; font-size: .88em; color: var(--mut); text-align: right; }
+.v-tab td { text-align: right; border-top: 1px solid var(--line); }
+.v-tab th, .v-tab td { padding: .28em .45em; white-space: nowrap; }
+.v-tab th:first-child, .v-tab td:first-child { text-align: left; }
+.v-tab td:first-child { max-width: 9em; overflow: hidden; text-overflow: ellipsis; }
+.v-tab tr.me td { background: rgba(243, 239, 232, .12); }
+#hud.tp .v-bar { top: calc(.6em + var(--st)); }
+#hud.tp .v-feed { right: auto; left: calc(1.2em + var(--sl)); top: calc(1em + var(--st)); justify-items: start; }
+#hud.tp .v-dead { bottom: 40%; }
+@media (max-width: 899px) and (min-height: 600px) { #hud .v-feed, #hud.tp .v-feed { top: calc(4.8em + var(--st)); } }
+@media (max-width: 599px) { .v-tab th { font-size: 13px; letter-spacing: -.05em; } .v-list { width: 96vw; padding: .8em; } .v-tab table { flex-basis: 260px; max-width: 100%; } .v-tab th, .v-tab td { padding: .28em .2em; } .v-tab td:first-child { max-width: 5.6em; } }
+/* 大厅 */
+.vsp .opts .pre { padding: 4px 14px 10px; }
+.mb { display: flex; gap: 8px; margin-left: auto; }
+.vsp .hd .in { margin: 0; padding: 0; }
+.rcode b { letter-spacing: .12em; font-size: 1.35em; color: #ffcf33; user-select: all; }
+input.big { font-size: 22px; letter-spacing: .14em; text-transform: uppercase; }
+.teams { display: grid; gap: 4px; padding-bottom: 6px; }
+.pl { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0 14px; text-align: left; border-left: 4px solid transparent; }
+.pl b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl span { color: var(--mut); font-size: 14px; white-space: nowrap; }
+.pl small { margin-left: auto; color: var(--mut); white-space: nowrap; }
+.pl.empty { color: var(--mut); font-weight: 500; }
+.pl.me { background: var(--p3); }
+.tus .pl:not(.empty) { border-left-color: #2f9bff; }
+.tem .pl:not(.empty) { border-left-color: #e0483c; }
+button.pl:hover { background: var(--p2); }
+.sum { display: grid; padding: 0 14px 14px; }
+.sum div { display: flex; justify-content: space-between; gap: 14px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.sum dt { color: var(--mut); }
+canvas.mapv { display: block; width: calc(100% - 28px); height: 190px; margin: 0 14px; background: var(--p2); }
+.dlg canvas.mapv { width: 100%; margin: 10px 0 0; height: 210px; }
+p.code { word-break: break-all; user-select: all; }
 .h-fps { right: 1.4em; top: 1.2em; font-size: .85em; opacity: .85; }
 .h-mb { left: 50%; top: calc(50% + 1.5em); transform: translateX(-50%); display: flex; align-items: center; gap: .45em; font-size: 1.1em; font-weight: 700; white-space: nowrap; }
 .h-mb kbd { background: #f3efe8; color: #17181b; text-shadow: none; }
@@ -666,7 +733,7 @@ body[data-dev=pad] .padonly { display: inline-flex; }
   <canvas id="cv"></canvas>
   <div id="menu">
     <header>
-      <h1>Apex 手柄练枪</h1>
+      <h1>Aimpex</h1>
       <nav class="nav" aria-label="页面"><kbd class="g4" id="glb"></kbd><div id="tabs" role="tablist"></div><kbd class="g5" id="grb"></kbd></nav>
       <span id="padst" role="status"></span>
       <button id="fs" class="btn sm" type="button">全屏</button>
@@ -690,6 +757,7 @@ body[data-dev=pad] .padonly { display: inline-flex; }
 // 源码里的文字都写简体中文，同时也是字典的键：$t('开火')，或者 $t`第 ${n} 发`，后一种的键是“第 {0} 发”。
 // 加文字时在 WORDS 里补一行 [简体, 繁體, English, 日本語]。漏了的会显示简体，测试会报出来。
 // {0|run|runs}：第 0 个数是 1 时用前一个，否则用后一个。键末尾的“#说明”用来区分同一个词的不同意思，不会显示。
+const GAME = 'Aimpex';          // 游戏的名字，四种语言都一样
 const LANGS = [{ v: 'zh', n: '简体中文', tag: 'zh-CN' }, { v: 'tw', n: '繁體中文', tag: 'zh-TW' }, { v: 'en', n: 'English', tag: 'en' }, { v: 'ja', n: '日本語', tag: 'ja' }];
 const WORDS = [
   ["滑铲跳", "滑行跳", "Slide jump", "スライディングジャンプ"],
@@ -869,12 +937,26 @@ const WORDS = [
   ["最大的一种，像直布罗陀、侵蚀", "最大的一種，像直布羅陀、侵蝕", "The biggest one, like Gibraltar or Caustic.", "いちばん大きい体格。ジブラルタルやコースティックのような大きさです。"],
   ["混合", "混合", "Mixed", "ミックス"],
   ["每次出来的体型都不一样", "每次出來的體型都不一樣", "A different body every time one spawns.", "出てくるたびに体格が変わります。"],
+  ["抢人头", "搶人頭", "Team deathmatch", "チームデスマッチ"],
+  ["倒下 3 秒后重生，先拿到规定人头数的队赢。", "倒下 3 秒後重生，先拿到規定人頭數的隊伍獲勝。", "You respawn after 3 seconds. The first team to reach the kill goal wins.", "倒れても3秒でリスポーンします。先に目標のキル数に届いたチームの勝ちです。"],
+  ["回合制", "回合制", "Rounds", "ラウンド制"],
+  ["每回合一条命，一队全倒下就结束，先赢够回合的队赢。", "每回合一條命，一隊全部倒下就結束，先贏滿回合數的隊伍獲勝。", "One life per round. A round ends when a whole team is down. The first team to win enough rounds wins.", "1ラウンドにつきライフは1つ。どちらかのチームが全滅するとラウンド終了です。先に規定のラウンド数を取ったチームの勝ちです。"],
+  ["没有找到这个房间。核对一下房间码，再问问开房间的人是不是还开着网页。", "找不到這個房間。核對一下房間碼，再問問開房間的人是不是還開著網頁。", "Room not found. Check the code, and ask the host whether their page is still open.", "このルームは見つかりません。コードを確かめて、ホストがページを開いたままか聞いてみてください。"],
+  ["找到了房间，但是两台电脑连不上。换一个人开房间，或者有一方换成手机热点再试。开着 VPN 的先关掉。", "找到房間了，但是兩台電腦連不上。換一個人開房間，或者其中一方改用手機熱點再試。有開 VPN 的話先關掉。", "The room is there, but the two computers can’t connect. Let someone else host, or switch one side to a phone hotspot. Turn off any VPN first.", "ルームは見つかりましたが、直接つながりませんでした。別の人がホストになるか、どちらかがスマホのテザリングに切り替えて試してください。VPNを使っている場合は先に切ってください。"],
+  ["连不上帮忙找房间的服务。看看网络，过一会儿再试。", "連不上幫忙找房間的服務。檢查一下網路，過一會兒再試。", "Can’t reach the service that finds rooms. Check your internet and try again in a moment.", "ルームを探すサービスにつながりません。ネットワークを確かめて、少し待ってからもう一度試してください。"],
+  ["两边的版本不一样。都刷新一下网页再试。", "兩邊的版本不一樣。都重新整理網頁再試。", "You and the host have different versions. Both refresh the page and try again.", "お互いのバージョンが違います。両方ともページを再読み込みしてから試してください。"],
+  ["房间满了。", "房間滿了。", "The room is full.", "ルームは満員です。"],
+  ["和主机的连接断了。", "和主機的連線中斷了。", "Lost connection to the host.", "ホストとの接続が切れました。"],
+  ["主机关掉了房间。", "主機關掉了房間。", "The host closed the room.", "ホストがルームを閉じました。"],
+  ["你被请出了房间。", "你被請出了房間。", "You were removed from the room.", "ルームから外されました。"],
+  ["手柄", "手把", "Controller", "コントローラー"],
+  ["键鼠", "鍵鼠", "Mouse & keyboard", "キーボード＆マウス"],
+  ["触屏", "觸控", "Touch", "タッチ"],
   ["训练", "訓練", "Train", "訓練"],
   ["身法", "身法", "Movement", "キャラコン"],
+  ["对战", "對戰", "Versus", "対戦"],
   ["创意工坊", "創意工作坊", "Workshop", "ワークショップ"],
-  ["手柄", "手把", "Controller", "コントローラー"],
   ["键鼠#页面", "鍵鼠", "KB & mouse", "キーマウ"],
-  ["触屏", "觸控", "Touch", "タッチ"],
   ["辅助瞄准", "輔助瞄準", "Aim assist", "エイムアシスト"],
   ["外观", "外觀", "Looks", "外見"],
   ["画质", "畫質", "Graphics", "画質"],
@@ -1206,7 +1288,7 @@ const WORDS = [
   ["靶子在掩体后面左右闪出来，停一下又缩回去。", "靶子在掩體後面左右閃出來，停一下又縮回去。", "Targets peek out from cover, pause, then duck back.", "遮蔽物の裏から的が左右に飛び出し、少し止まって戻ります。"],
   ["六连铁板", "六連鐵板", "Six Plates", "6枚プレート"],
   ["六个小靶一字排开，打完一轮再来一轮。18 个全部打掉用了多久，就是成绩。", "六個小靶一字排開，打完一輪再來一輪。18 個全部打掉用了多久，就是成績。", "Six small targets in a row, then six more. Your score is the time it takes to clear all 18.", "小さな的が6つ並び、倒し切るとまた6つ。18個すべて倒すまでの時間が成績です。"],
-  ["自带示例", "內建範例", "Apex Aim Trainer", "内蔵サンプル"],
+  ["自带示例", "內建範例", "Aimpex", "内蔵サンプル"],
   ["门口架枪", "門口架槍", "Doorway Hold", "ドア前の置きエイム"],
   ["两扇门、一条走廊。对手从门框后闪出来，练预瞄和第一枪。", "兩扇門、一條走廊。對手從門框後閃出來，練預瞄和第一槍。", "Two doorways and a hallway. Enemies peek from behind the frames. Trains pre-aim and first shots.", "2つのドアと1本の通路。敵がドア枠の裏から飛び出します。置きエイムと初弾の練習。"],
   ["冲脸霰弹", "衝臉霰彈", "Shotgun Rush", "突撃ショットガン"],
@@ -1315,7 +1397,6 @@ const WORDS = [
   ["米", "公尺", "m", "m"],
   ["秒", "秒", "s", "秒"],
   ["鼠标", "滑鼠", "Mouse", "マウス"],
-  ["键鼠", "鍵鼠", "Mouse & keyboard", "キーボード＆マウス"],
   ["有箱子", "有箱子", "crates", "箱あり"],
   ["假人", "假人", "Target", "的"],
   ["米/秒", "公尺/秒", "m/s", "m/s"],
@@ -1350,6 +1431,8 @@ const WORDS = [
   ["黑客", "駭客", "Hacker", "ハッカー"],
   ["警报", "警報", "Alert", "アラート"],
   ["樱", "櫻", "Sakura", "桜"],
+  ["小院", "小院", "Yard", "中庭"],
+  ["一条中路，两条边路，箱子都能翻上去", "一條中路，兩條邊路，箱子都能翻上去", "One middle lane, two side lanes, and crates you can climb", "中央の道と両脇の道。箱はどれも登れます"],
   ["分享码不完整，可能漏了几个字。请重新整段复制。", "分享碼不完整，可能漏了幾個字。請重新整段複製。", "The share code is incomplete, some characters may be missing. Copy the whole code again.", "共有コードが途中で欠けているようです。もう一度、全体をコピーしてください。"],
   ["这不是分享码。分享码以 APX1. 开头，要整段复制。", "這不是分享碼。分享碼以 APX1. 開頭，要整段複製。", "That's not a share code. Share codes start with APX1. and must be copied in full.", "共有コードではありません。APX1. で始まるコードを全部コピーしてください。"],
   ["这是设置的分享码。到“设置”里点“粘贴分享码”。", "這是設定分享碼。到「設定」裡點「貼上分享碼」。", "This is a settings code. Go to Settings and choose “Paste code”.", "これは設定コードです。「設定」の「コードを貼り付け」を使ってください。"],
@@ -1484,6 +1567,29 @@ const WORDS = [
   ["网络不通，过一会儿再试。", "網路不通，過一會兒再試。", "No connection. Try again in a moment.", "接続できません。少し待ってからお試しください。"],
   ["这个页面的在线权限被收回了。", "這個頁面的線上權限被收回了。", "This page's online access was revoked.", "このページのオンライン権限が取り消されました。"],
   ["你没有发布权限。把分享码发给页面的主人，由对方导入并发布。", "你沒有發佈權限。把分享碼傳給頁面的主人，由對方匯入並發佈。", "You don't have permission to publish. Send your share code to the page's owner, who can import and publish it.", "公開する権限がありません。ページの所有者に共有コードを送り、読み込んで公開してもらってください。"],
+  ["文件太大了", "檔案太大了", "The file is too big", "ファイルが大きすぎます"],
+  ["format 要写成 \"apex-map-1\"", "format 要寫成 \"apex-map-1\"", "format must be \"apex-map-1\"", "formatは\"apex-map-1\"にしてください"],
+  ["size 要写成 [宽, 长]，单位是米", "size 要寫成 [寬, 長]，單位是公尺", "size must be [width, length] in meters", "sizeは[幅, 長さ]をメートル単位で書いてください"],
+  ["size 太大或者太小：宽 {0}，长 {1}", "size 太大或太小：寬 {0}，長 {1}", "size is out of range: width {0}, length {1}", "sizeが範囲外です。幅は{0}、長さは{1}"],
+  ["mirror 只能是 turn、flip 或者 none，这里当成 turn", "mirror 只能是 turn、flip 或 none，這裡當成 turn", "mirror must be turn, flip or none. Using turn", "mirrorはturn、flip、noneのどれかです。ここではturnとして扱います"],
+  ["箱子太多：{0} 个，最多 {1} 个", "箱子太多：{0} 個，最多 {1} 個", "Too many boxes: {0}. The limit is {1}", "箱が多すぎます。{0}個（上限{1}個）"],
+  ["第 {0} 个箱子：{1}", "第 {0} 個箱子：{1}", "Box {0}: {1}", "{0}番目の箱：{1}"],
+  ["要有 at [x, z]、size [宽, 深]、h 高，都是数字", "要有 at [x, z]、size [寬, 深]、h 高，都是數字", "needs at [x, z], size [width, depth] and h (height), all numbers", "at [x, z]、size [幅, 奥行]、h（高さ）をすべて数字で書いてください"],
+  ["放到围墙外面了。x 在 ±{0} 以内，z 在 ±{1} 以内", "放到圍牆外面了。x 在 ±{0} 以內，z 在 ±{1} 以內", "outside the walls. Keep x within ±{0} and z within ±{1}", "壁の外にあります。xは±{0}以内、zは±{1}以内にしてください"],
+  ["高度要在 {0} 米之间", "高度要在 {0} 公尺之間", "height must be within {0} m", "高さは{0} mの範囲にしてください"],
+  ["第 {0} 个箱子的颜色 {1} 不认识，用场景的颜色", "第 {0} 個箱子的顏色 {1} 不認識，改用場景的顏色", "Box {0} has an unknown color, {1}. Using the scene’s color", "{0}番目の箱の色{1}は使えません。ステージの色にします"],
+  ["没起名的地图", "沒取名的地圖", "Untitled map", "名前のないマップ"],
+  ["spawns 至少要五个点，现在能用的有 {0} 个", "spawns 至少要五個點，現在能用的有 {0} 個", "spawns needs at least five points. Usable now: {0}", "spawnsには点が5つ以上必要です。今使えるのは{0}つです"],
+  ["mirror 是 none 的时候，B 队的出生点 spawns2 也要写五个", "mirror 是 none 的時候，B 隊的出生點 spawns2 也要寫五個", "When mirror is none, team B needs five spawns too, in spawns2", "mirrorがnoneのときは、Bチームのspawns2も5つ書いてください"],
+  ["A 队", "A 隊", "Team A", "Aチーム"],
+  ["B 队", "B 隊", "Team B", "Bチーム"],
+  ["1v1 的", "1v1 的", "1v1", "1v1"],
+  ["{0}第 {1} 个出生点离围墙太近，至少留 {2} 米", "{0}第 {1} 個出生點離圍牆太近，至少留 {2} 公尺", "{0} spawn {1} is too close to the wall. Leave at least {2} m", "{0}の{1}番目のスポーンが壁に近すぎます。{2} m以上あけてください"],
+  ["{0}第 {1} 个出生点卡在箱子里（{2}, {3}）", "{0}第 {1} 個出生點卡在箱子裡（{2}, {3}）", "{0} spawn {1} is inside a box ({2}, {3})", "{0}の{1}番目のスポーンが箱の中にあります（{2}, {3}）"],
+  ["两队的出生点之间有 {0} 条直线能互相看见，中间加一堵 2 米以上的墙", "兩隊的出生點之間有 {0} 條直線能互相看見，中間加一道 2 公尺以上的牆", "{0} clear {0|line|lines} of sight between the two teams’ spawns. Put a wall at least 2 m high in between", "両チームのスポーンどうしが{0}か所で見通せます。間に高さ2 m以上の壁を置いてください"],
+  ["1v1 的两个出生点能互相看见", "1v1 的兩個出生點能互相看見", "The two 1v1 spawns can see each other", "1v1の2つのスポーンがお互いに見えています"],
+  ["有的出生点走不到，被箱子围住了。路至少留 1 米宽", "有的出生點走不到，被箱子圍住了。路至少留 1 公尺寬", "Some spawns are boxed in. Leave paths at least 1 m wide", "箱に囲まれて行けないスポーンがあります。通り道は幅1 m以上あけてください"],
+  ["玩家 {0}", "玩家 {0}", "Player {0}", "プレイヤー{0}"],
   ["用键盘输入，按 B 返回", "用鍵盤輸入，按 B 返回", "Type with the keyboard, press B to go back", "キーボードで入力、Bで戻る"],
   ["已复制", "已複製", "Copied", "コピーしました"],
   ["浏览器不让自动复制，已经帮你选中，按 Ctrl+C", "瀏覽器不讓自動複製，已經幫你選取，按 Ctrl+C", "The browser blocked copying. The text is selected, so press Ctrl+C", "ブラウザがコピーを許可しませんでした。選択済みなのでCtrl+Cを押してください"],
@@ -2184,7 +2290,7 @@ const WORDS = [
   ["最近 {0} 局的{1}", "最近 {0} 局的{1}", "{1}, last {0} {0|run|runs}", "直近{0}回の{1}"],
   ["不同灵敏度的平均成绩", "不同靈敏度的平均成績", "Average by sensitivity", "感度ごとの平均"],
   ["换一个倍率再打几局同样的训练，这里就能对比。", "換一個倍率再打幾局同樣的訓練，這裡就能對比。", "Play the same drill a few times with another multiplier to compare them here.", "倍率を変えて同じ訓練を何回かすると、ここで比べられます。"],
-  ["Apex 手柄练枪", "Apex 手把練槍", "Apex Aim Trainer", "Apex エイム練習"],
+  ["和朋友对战", "和朋友對戰", "Play with friends", "友達と対戦"],
   ["点这里开始", "點這裡開始", "Tap here to start", "ここをタップして開始"],
   ["按任意键开始", "按任意鍵開始", "Press any button to start", "ボタンを押して開始"],
   ["更多训练和设置", "更多訓練和設定", "More drills and settings", "他の訓練と設定"],
@@ -2503,6 +2609,113 @@ const WORDS = [
   ["保存并退出", "儲存並離開", "Save and exit", "保存して終了"],
   ["不保存", "不儲存", "Don't save", "保存しない"],
   ["继续编辑", "繼續編輯", "Keep editing", "編集を続ける"],
+  ["我方", "我方", "Your team", "味方"],
+  ["对方", "對方", "Enemy team", "相手"],
+  ["房间码是六个字母或数字", "房間碼是六個字母或數字", "A room code is six letters or digits", "ルームコードは6文字の英数字です"],
+  ["正在找房间…", "正在找房間…", "Looking for the room…", "ルームを探しています…"],
+  ["加入房间 {0}", "加入房間 {0}", "Joining room {0}", "ルーム{0}に参加"],
+  ["找到了，正在连…", "找到了，正在連線…", "Found it. Connecting…", "見つかりました。接続しています…"],
+  ["没进去", "沒進去", "Couldn’t join", "参加できませんでした"],
+  ["再试一次", "再試一次", "Try again", "もう一度試す"],
+  ["关掉房间？", "關掉房間？", "Close the room?", "ルームを閉じますか？"],
+  ["你是主机，关掉以后所有人都会退出。", "你是主機，關掉以後所有人都會退出。", "You’re the host. Closing the room sends everyone out.", "あなたがホストです。閉じると全員が退出します。"],
+  ["关掉房间", "關掉房間", "Close room", "ルームを閉じる"],
+  ["朋友邀请你对战", "朋友邀請你對戰", "A friend invited you to a match", "友達から対戦の招待が届いています"],
+  ["房间 {0}", "房間 {0}", "Room {0}", "ルーム {0}"],
+  ["你的名字", "你的名字", "Your name", "あなたの名前"],
+  ["最多 12 个字", "最多 12 個字", "Up to 12 characters", "12文字まで"],
+  ["加入", "加入", "Join", "参加"],
+  ["先不去", "先不去", "Not now", "あとで"],
+  ["复制不了，手动选中复制", "無法複製，請手動選取後複製", "Couldn’t copy. Select the text and copy it yourself", "コピーできませんでした。選択してコピーしてください"],
+  ["这回合平手", "這回合平手", "Round drawn", "ラウンド引き分け"],
+  ["这回合赢了", "這回合贏了", "Round won", "ラウンド勝利"],
+  ["这回合输了", "這回合輸了", "Round lost", "ラウンド敗北"],
+  ["第 {0} 回合", "第 {0} 回合", "Round {0}", "ラウンド{0}"],
+  ["平手", "平手", "Draw", "引き分け"],
+  ["胜利", "勝利", "Victory", "勝利"],
+  ["失败", "失敗", "Defeat", "敗北"],
+  ["拳头", "拳頭", "Fists", "パンチ"],
+  ["名字", "名字", "Name", "名前"],
+  ["击倒#战绩", "擊倒", "Kills", "キル"],
+  ["倒下", "倒下", "Deaths", "デス"],
+  ["助攻", "助攻", "Assists", "アシスト"],
+  ["伤害#战绩", "傷害", "Damage", "ダメージ"],
+  ["延迟", "延遲", "Ping", "Ping"],
+  ["先到 {0}", "先到 {0}", "First to {0}", "{0}キル先取"],
+  ["先赢 {0} 回合", "先贏 {0} 回合", "First to {0} {0|round|rounds}", "{0}ラウンド先取"],
+  ["等着进场", "等待進場", "Waiting to join", "参加待ち"],
+  ["{0} 一拳打倒了你", "{0} 一拳打倒了你", "{0} knocked you with a punch", "{0}のパンチで倒されました"],
+  ["{0} 用 {1} 打倒了你", "{0} 用 {1} 打倒了你", "{0} knocked you with the {1}", "{0}の{1}で倒されました"],
+  ["在看 {0}", "正在看 {0}", "Watching {0}", "{0}を観戦中"],
+  ["{0} 秒后重生", "{0} 秒後重生", "Respawn in {0}", "リスポーンまで{0}秒"],
+  ["房间码", "房間碼", "Room code", "ルームコード"],
+  ["联机对战", "連線對戰", "Online versus", "オンライン対戦"],
+  ["一个人开房间当主机，其他人用房间码进来，1 对 1 到 5 对 5。不用登录，也不用租服务器。", "一個人開房間當主機，其他人用房間碼進來，1 對 1 到 5 對 5。不用登入，也不用租伺服器。", "One person hosts and the rest join with a code, from 1v1 up to 5v5. No account and no server needed.", "1人がホストになり、ほかの人はルームコードで参加します。1対1から5対5まで。ログインもサーバーも要りません。"],
+  ["这个窗口不能联机。到公开网站上玩：", "這個視窗不能連線。到公開網站上玩：", "This window can’t go online. Play on the public site:", "この画面ではオンライン対戦ができません。公開サイトで遊んでください："],
+  ["开房间", "開房間", "Host a room", "ルームを作る"],
+  ["加入朋友的房间", "加入朋友的房間", "Join a friend’s room", "友達のルームに参加"],
+  ["一个人点“开房间”，把邀请链接发给朋友。电脑好、网快的那个人来开。", "一個人點「開房間」，把邀請連結傳給朋友。電腦好、網路快的那個人來開。", "One person chooses “Host a room” and sends the invite link to the others. Pick whoever has the best computer and internet.", "1人が「ルームを作る」を選び、招待リンクを友達に送ります。パソコンの性能と回線がいちばん良い人がおすすめです。"],
+  ["朋友点开链接就进来了，也可以在这里填房间码。", "朋友點開連結就進來了，也可以在這裡填房間碼。", "Friends open the link and they’re in. They can also type the code here.", "友達はリンクを開くだけで参加できます。ここにルームコードを入力しても参加できます。"],
+  ["人到齐了，主机点“开始”。打到一半也能进来。", "人到齊了，主機點「開始」。打到一半也能進來。", "When everyone is in, the host chooses “Start”. People can still join mid-match.", "全員そろったら、ホストが「開始」を選びます。試合の途中からでも参加できます。"],
+  ["对局里按住 Tab 看战绩，手柄按住视图键，触屏点一下上面的比分。", "對戰中按住 Tab 看戰績，手把按住檢視鍵，觸控就點一下上面的比分。", "Hold Tab for the scoreboard. On a controller hold View, and on touch tap the score at the top.", "試合中はTabを押している間スコア表が出ます。コントローラーはビューボタンを長押し、タッチは上のスコアをタップします。"],
+  ["开房间的人别关网页，关了房间就没了。", "開房間的人別關網頁，關了房間就沒了。", "The host has to keep the page open. Closing it ends the room.", "ホストはページを閉じないでください。閉じるとルームがなくなります。"],
+  ["要知道的", "注意事項", "Good to know", "知っておきたいこと"],
+  ["对局的数据在你们的电脑之间直接传，延迟就是两家之间的网络延迟。", "對戰資料在你們的電腦之間直接傳，延遲就是兩家之間的網路延遲。", "Match data goes straight between your computers, so your ping is simply the network delay between your homes.", "対戦データは端末どうしで直接やり取りします。Pingは、お互いの家の間のネットワーク遅延そのものです。"],
+  ["找房间的那一下，要借公共的免费服务传一张加了密的纸条。", "找房間的那一下，要借公共的免費服務傳一張加密的紙條。", "Finding the room takes a few encrypted notes, passed on by free public services.", "ルームを探すときだけ、無料の公開サービスを通して暗号化したメモをやり取りします。"],
+  ["直接连要让对方知道你的网络地址，只和认识的人玩。", "直接連線會讓對方知道你的網路位址，只和認識的人玩。", "A direct connection shows the others your IP address, so play with people you know.", "直接つなぐと相手にIPアドレスが伝わります。知っている人とだけ遊んでください。"],
+  ["手柄、键鼠、触屏能一起玩，各用各的灵敏度和辅助瞄准。", "手把、鍵鼠、觸控能一起玩，各用各的靈敏度和輔助瞄準。", "Controller, mouse and keyboard, and touch can all play together, each with their own sensitivity and aim assist.", "コントローラー、キーマウ、タッチが一緒に遊べます。感度とエイムアシストは各自の設定のままです。"],
+  ["进去逛逛", "進去逛逛", "Walk around", "歩いてみる"],
+  ["地图", "地圖", "Map", "マップ"],
+  ["导入地图文件", "匯入地圖檔", "Import a map file", "マップファイルを読み込む"],
+  ["地图可以自己写，也可以让 AI 写，提示词和检查工具在 GitHub 的 kit/map 文件夹里。", "地圖可以自己寫，也可以讓 AI 寫，提示詞和檢查工具在 GitHub 的 kit/map 資料夾裡。", "Write a map yourself or have an AI write it. The prompt and the checking tool are in the kit/map folder on GitHub.", "マップは自分で書くことも、AIに書いてもらうこともできます。プロンプトとチェックツールはGitHubのkit/mapフォルダーにあります。"],
+  ["加进来", "加進來", "Add map", "マップを追加"],
+  ["“{0}”加进来了", "「{0}」加進來了", "“{0}” added", "「{0}」を追加しました"],
+  ["先进去逛逛", "先進去逛逛", "Walk around first", "先に歩いてみる"],
+  ["有 {0} 处要改：", "有 {0} 處要改：", "{0} {0|thing|things} to fix:", "直すところが{0}か所あります："],
+  ["“{0}”，{1} 个箱子，能用", "「{0}」，{1} 個箱子，可以用", "“{0}”, {1} {1|box|boxes}, ready to use", "「{0}」、箱{1}個、使えます"],
+  ["把地图文件的内容粘贴到这里", "把地圖檔的內容貼到這裡", "Paste the contents of the map file here", "マップファイルの中身をここに貼り付け"],
+  ["地图文件的内容", "地圖檔的內容", "Contents of the map file", "マップファイルの中身"],
+  ["导入地图", "匯入地圖", "Import a map", "マップを読み込む"],
+  ["复制邀请链接", "複製邀請連結", "Copy invite link", "招待リンクをコピー"],
+  ["链接已复制，发给朋友", "連結已複製，傳給朋友", "Link copied. Send it to your friends", "リンクをコピーしました。友達に送ってください"],
+  ["等主机开始", "等主機開始", "Waiting for the host to start", "ホストの開始を待っています"],
+  ["你", "你", "You", "あなた"],
+  ["主机#联机", "主機", "Host", "ホスト"],
+  ["要做什么？", "要做什麼？", "What do you want to do?", "どうしますか？"],
+  ["换到另一队", "換到另一隊", "Switch team", "チームを変える"],
+  ["请出房间", "請出房間", "Remove from room", "ルームから外す"],
+  ["空位", "空位", "Empty slot", "空き"],
+  ["已经连上主机", "已經連上主機", "Connected to the host", "ホストに接続済み"],
+  ["朋友现在可以进来了", "朋友現在可以進來了", "Friends can join now", "友達が参加できます"],
+  ["正在连找房间的服务，连上之前朋友进不来…", "正在連找房間的服務，連上之前朋友進不來…", "Connecting to the room finder. Friends can’t join until it’s ready…", "ルームを探すサービスに接続しています。つながるまで友達は参加できません…"],
+  ["人数", "人數", "Players", "人数"],
+  ["玩法", "玩法", "Mode", "モード"],
+  ["怎么赢", "怎麼贏", "How to win", "勝利条件"],
+  ["先打倒 {0} 个", "先擊倒 {0} 個", "First to {0} {0|kill|kills}", "{0}キル先取"],
+  ["时间", "時間", "Time", "時間"],
+  ["{0} 分钟", "{0} 分鐘", "{0} min", "{0}分"],
+  ["脱战回血", "脫戰回血", "Auto-heal", "自動回復"],
+  ["各选各的", "各選各的", "Player’s choice", "各自で選ぶ"],
+  ["先打倒几个", "先擊倒幾個", "Kill goal", "目標キル数"],
+  ["先赢几回合", "先贏幾回合", "Round goal", "先取ラウンド数"],
+  ["5 秒没挨打就开始回血，先回血再回护甲。", "5 秒沒受到傷害就開始回血，先回血再回護甲。", "After 5 seconds without damage you start to heal, health first, then shields.", "5秒間ダメージを受けないと回復が始まります。体力、シールドの順に戻ります。"],
+  ["主武器", "主武器", "First weapon", "メイン武器"],
+  ["副武器瞄具", "副武器瞄具", "Second optic", "サブ武器のスコープ"],
+  ["我的样子", "我的外觀", "My body type", "自分の体型"],
+  ["命中范围跟着体型变，越小越难打中。", "命中範圍跟著體型變，越小越難打中。", "Your hitbox follows your body type. Smaller is harder to hit.", "当たり判定は体型に合わせて変わります。小さいほど当てにくくなります。"],
+  ["房间", "房間", "Room", "ルーム"],
+  ["复制房间码", "複製房間碼", "Copy room code", "ルームコードをコピー"],
+  ["房间码已复制", "房間碼已複製", "Room code copied", "ルームコードをコピーしました"],
+  ["离开房间", "離開房間", "Leave room", "ルームを出る"],
+  ["这一局", "這一局", "This match", "この試合"],
+  ["我带什么", "我帶什麼", "My loadout", "自分の装備"],
+  ["下次重生换上", "下次重生換上", "You’ll have it on your next respawn", "次のリスポーンから切り替わります"],
+  ["结束这一局", "結束這一局", "End match", "試合を終わらせる"],
+  ["逛完了", "逛完了", "Done", "終わる"],
+  ["对局还在继续", "對戰還在繼續", "The match is still running", "試合は続いています"],
+  ["等主机开下一局…", "等主機開下一局…", "Waiting for the host to start the next match…", "ホストが次の試合を始めるのを待っています…"],
+  ["回到房间", "回到房間", "Back to the room", "ルームに戻る"],
+  ["先回房间", "先回房間", "Back to the room", "先にルームに戻る"],
   ["页面", "頁面", "Pages", "ページ"],
   ["开始画面", "開始畫面", "Start screen", "スタート画面"],
   ["移动光标", "移動游標", "Move cursor", "カーソル移動"],
@@ -3644,6 +3857,10 @@ class Game extends Mover {
     if (this.count > 0) { this.on = false; return; }
     this.elapsed += frameDt; this.on = this.crosshairOn(); this.st.aimT += frameDt; if (this.on) this.st.onT += frameDt;
     if (inp.fire || this.auto) this.measure(frameDt);
+    this.verdict(frameDt);
+  }
+  // 这一局该结束了没有
+  verdict(frameDt) {
     if (this.dur) { this.left -= frameDt; if (this.left <= 0) { this.left = 0; this.finish(true); } }
     if (!this.over && this.sc.goal && this.st.kills >= this.sc.goal) this.finish(true);
     if (!this.over && this.tech?.done) this.finish(true);
@@ -3829,6 +4046,7 @@ class Game extends Mover {
     if (man) t.rig.step(t, dt); if (this.fine) t.build(); if (g.fire) this.enemyFire(t, dt);
   }
   // 被打倒的人往后倒下去，躺一会儿再淡掉。只是样子，不挡子弹
+  fell(t, x, z) { if (this.fallen.length > 7) this.fallen.shift(); this.fallen.push({ ...t, caps: t.caps.slice(), rig: t.rig, fall: [x, z], deadT: 0, alive: false, hitT: 0 }); t.rig = new Rig(); }
   rest(dt) { const L = this.fallen; for (let i = L.length - 1; i >= 0; i--) { const o = L[i]; o.deadT += dt; o.hitT += dt; if (o.deadT > LIE.end) { L.splice(i, 1); continue; } lay(o); } }
   // 飞到顶、跑掉了
   flee(t) { this.st.missed++; t.alive = false; t.deadT = 0; this.ev.push({ k: 'flee', t }); }
@@ -3957,7 +4175,7 @@ class Game extends Mover {
     if (t.firstHit < 0 && d) t.firstHit = this.now - s.t;
     const a = Math.min(t.sh, d), tier = t.sh > 0 ? t.shIdx : -1, broke = t.sh > 0 && a >= t.sh, real = Math.min(d, t.sh + t.hp); t.sh -= a; t.hp -= d - a; t.hitT = 0; t.reveal = 4; if (broke) t.crackT = 0; st.dmg += sc.one ? 0 : real;
     const foe = t.g.fire > 0 && t.kind === 'man', kill = t.hp <= 0; if ((foe || (s.mel && t.kind === 'man')) && d) { const x = s.vx ?? t.x - this.pl.x, z = s.vz ?? t.z - this.pl.z, l = Math.hypot(x, z) || 1, j = part === 0 ? 3 : part === 2 ? .8 : 2; t.jx += x / l * j; t.jz += z / l * j; const q = Math.hypot(t.jx, t.jz); if (q > 4) { t.jx *= 4 / q; t.jz *= 4 / q; } }
-    if (kill && t.kind === 'man') { const x = s.vx ?? t.x - this.pl.x, z = s.vz ?? t.z - this.pl.z, l = Math.hypot(x, z) || 1; if (this.fallen.length > 7) this.fallen.shift(); this.fallen.push({ ...t, caps: t.caps.slice(), rig: t.rig, fall: [x / l, z / l], deadT: 0, alive: false, hitT: 0 }); t.rig = new Rig(); }
+    if (kill && t.kind === 'man') { const x = s.vx ?? t.x - this.pl.x, z = s.vz ?? t.z - this.pl.z, l = Math.hypot(x, z) || 1; this.fell(t, x / l, z / l); }
     this.ev.push({ k: 'hit', t, d, head: part === 0, leg: part === 2, tier, broke, kill, mel: !!s.mel, x: s.x, y: s.y, z: s.z, id: s.id });
     if (kill) {
       if (t.g.fire) { this.ev.push({ k: 'won', got: this.pl.got }); this.pl.got = 0; }
@@ -6003,7 +6221,10 @@ class Renderer {
   }
   setCover(boxes, kick) {
     this.boxes = boxes; this.kick = kick; this.drop(this.cover); const m = new Mesh(), [a, b, c] = this.look.box.map(hex);
-    for (const q of boxes) { const h = q[4], cap = Math.min(5, h * .2); m.box(q[0], 0, q[2], q[3], h - cap, q[5], a); m.box(q[0] - .8, h - cap, q[2] - .8, q[3] + .8, h, q[5] + .8, b); if (h > 60) m.box(q[0] - .3, h - cap - 5, q[2] - .3, q[3] + .3, h - cap - 2.4, q[5] + .3, c); if (kick && h > 140) this.brick(m, q, h - cap); }
+    for (const q of boxes) {
+      // q[6] 是颜色，只有对战地图的箱子有。围墙不整面涂，只涂腰上一条
+      const h = q[4], cap = Math.min(5, h * .2), k = q[6] && HUES[q[6]] !== '' && q[6] !== 'fence' ? hex(HUES[q[6]] || q[6]) : null, wall = h > 190, own = k && !wall, A = own ? k : a, B = own ? k.map(v => v + (1 - v) * .28) : b, C = own ? k.map(v => v * .45) : c; if (k && wall) m.box(q[0] - .4, 88, q[2] - .4, q[3] + .4, 106, q[5] + .4, k);
+      m.box(q[0], 0, q[2], q[3], h - cap, q[5], A); m.box(q[0] - .8, h - cap, q[2] - .8, q[3] + .8, h, q[5] + .8, B); if (h > 60) m.box(q[0] - .3, h - cap - 5, q[2] - .3, q[3] + .3, h - cap - 2.4, q[5] + .3, C); if (kick && h > 140) this.brick(m, q, h - cap); }
     this.cover = m.v.length ? this.vbo(new Float32Array(m.v)) : null; this.dim(boxes);
   }
   // 箱子和墙脚下一圈淡淡的暗，光照不进去的地方。看着才像真的放在地上
@@ -6114,7 +6335,7 @@ class Renderer {
     if (!this.Z) { gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR); if (n) { gl.useProgram(this.C.p); gl.bindVertexArray(this.capVao); gl.uniform1f(this.C.u.uMode, 2); gl.drawArraysInstanced(gl.TRIANGLES, 0, this.capN, n); } if (this.menN) { gl.useProgram(this.B.p); gl.uniform1f(this.B.u.uMode, 2); this.men3(this.B); } if (this.cover) { gl.useProgram(this.L.p); gl.uniform1f(this.L.u.uMode, 2); gl.bindVertexArray(this.cover.a); gl.drawArrays(gl.TRIANGLES, 0, this.cover.n); } gl.disable(gl.STENCIL_TEST); }
     // 墙脚的暗、地面距离标记、弹孔、粒子、弹道
     gl.polygonOffset(-2, -6); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); this.qp = Qw; gl.useProgram(Qw.p); gl.uniform1i(Qw.u.uT, 0); gl.uniformMatrix4fv(Qw.u.uVP, false, this.VP); if (this.shadeM) { gl.bindVertexArray(this.shadeM.a); gl.drawArrays(gl.TRIANGLES, 0, this.shadeM.n); }
-    for (const d of [10, 20, 30, 40, 50, 75, 100]) for (const s of [-1, 1]) { const t = d + 'm', h = 46 + d * .7, W = this.textW(t, h); let x = s * (210 + d * 3) - W / 2; const z = -d * M - 8; for (const ch of t) { const g = this.gly[ch], w = g[4] * h; this.quad(x, .5, z, x + w, .5, z, x + w, .5, z - h * 1.5, x, .5, z - h * 1.5, K.mark, K.mark[3], 0, g); x += w; } }
+    if (!fr.game?.net) for (const d of [10, 20, 30, 40, 50, 75, 100]) for (const s of [-1, 1]) { const t = d + 'm', h = 46 + d * .7, W = this.textW(t, h); let x = s * (210 + d * 3) - W / 2; const z = -d * M - 8; for (const ch of t) { const g = this.gly[ch], w = g[4] * h; this.quad(x, .5, z, x + w, .5, z, x + w, .5, z - h * 1.5, x, .5, z - h * 1.5, K.mark, K.mark[3], 0, g); x += w; } }
     fr.fx.world(this, fr); this.flush(this.VP); gl.disable(gl.POLYGON_OFFSET_FILL);
     // 枪
     const mel = fr.vm?.mel, wear = fr.vm?.show === 'hand', show = fr.vm?.show === 'heir' || wear, melee = mel && this.blade && (wear ? this.glove : show ? this.blade.item : fr.game && (mel.on || mel.grip));
@@ -6262,7 +6483,7 @@ class Fx {
     for (const [x, z] of g.ropes) this.beam(R, x, z, 2, LIFT.top + 40, 1.1, ROPE, .85, .85, 1, 0);
     for (const t of g.targets) if (t.alive && t.fly && t.g.ai === 'valk') { const y = t.y + 34 * t.size, L = Math.min(y - t.ay, 40 + t.vy * .7), q = 5.5 * t.size; for (const s of [-1, 1]) this.beam(R, t.x + r[0] * s * q, t.z + r[2] * s * q, y - L, y, 2.6, JET, 0, .8, 6, 1); }
     const z = g.gun.z, f = R.f, mx = 4.4 * (1 - z), my = -4.2 * (1 - .55 * z);
-    for (const s of g.shots) this.tracer(R, s, r[0] * mx + u[0] * my, r[1] * mx + u[1] * my, r[2] * mx + u[2] * my, rgb(WORN[s.w.id]?.effects.tracer || AMMO[s.w.am].c), 30, z); for (const s of g.eshots) this.tracer(R, s, 0, 0, 0, ENEMY, 0, 0);
+    for (const s of g.shots) this.tracer(R, s, r[0] * mx + u[0] * my, r[1] * mx + u[1] * my, r[2] * mx + u[2] * my, rgb(WORN[s.w.id]?.effects.tracer || AMMO[s.w.am].c), 30, z); for (const s of g.eshots) this.tracer(R, s, 0, 0, 0, s.ally ? LEFT : ENEMY, 0, 0);
   }
   // 方块和羽毛：不是圆点，有自己的朝向。羽毛是一头尖的长片，翻着落
   flake(R, p, a) {
@@ -6299,7 +6520,7 @@ class Fx {
     if (S.showAA && g.aa.t && g.aa.w > 0) { const a = g.aa, t = a.t, feet = g.feet(t), H = g.tall(t), dx = t.x - g.pl.x, dz = t.z - g.pl.z, d = Math.hypot(dx, dz), rx = -dz / d * a.R, rz = dx / d * a.R, c = a.on ? rgb('#5fe08a') : WHITE3, P = []; for (const [s, y] of [[-1, feet - a.R * .3], [1, feet - a.R * .3], [1, feet + H + a.R * .3], [-1, feet + H + a.R * .3]]) { const p = R.project(t.x + rx * s, y, t.z + rz * s); if (!p) break; P.push([p[0], p[1]]); } if (P.length === 4) for (let i = 0; i < 4; i++) { const p = P[i], n = P[(i + 1) % 4], b = P[(i + 3) % 4]; R.line(p[0], p[1], lerp(p[0], n[0], .22), lerp(p[1], n[1], .22), 1.6 * k, c, .85); R.line(p[0], p[1], lerp(p[0], b[0], .22), lerp(p[1], b[1], .22), 1.6 * k, c, .85); } }
     // 腰射准星：张开程度就是真实扩散
     const hip = 1 - smooth(.35, .8, z), eg = R.look.edge || .35;
-    if (hip > 0 && g.swapTo < 0 && !g.away && g.mel.t >= MEL.dur && !(g.pl.mt && S.mb !== 'off' && S.mbUi < 2)) {          // 翻的时候正中画的是 MB 的圆圈，不和准星叠在一起
+    if (hip > 0 && !g.dead && g.swapTo < 0 && !g.away && g.mel.t >= MEL.dur && !(g.pl.mt && S.mb !== 'off' && S.mbUi < 2)) {          // 翻的时候正中画的是 MB 的圆圈，不和准星叠在一起
       const a = hip * (g.pl.sprinting ? .3 : .95);
       const u = !(S.csKind && S.csPel) && (q.pellets || (z > .35 && q.w.shat)); if (u) { const m = u.s / 512 * (q.w.dual ? lerp(1, u.ads, q.z) : 1); for (const p of u.p) R.disc(cx + p[0] * m * px, cy - p[1] * m * px, 3.4 * k, BLACK, a * Math.max(.5, eg)); for (const p of u.p) R.disc(cx + p[0] * m * px, cy - p[1] * m * px, 2.6 * k, col, a); }
       else drawCross(R, cx, cy, S, T(q.spread(g.pl) / 2), k, a, eg);
@@ -6819,7 +7040,7 @@ class Touch {
     root.append(this.lk = el('div', 'tb lk', tIcon('run')));
     // 事件都在 window 上收：哪怕按钮这一层还没显示，手指一碰画面也能接过来
     const own = e => App.mode === 'play' && e.pointerType !== 'mouse' && !App.wait && !App.tall, on = (k, f) => addEventListener(k, f, { passive: false });
-    on('pointerdown', e => { if (!own(e)) return; this.I.dev = 'touch'; this.down(e.pointerId, e.clientX, e.clientY, e.timeStamp); }); on('pointermove', e => { if (this.P.has(e.pointerId)) this.move(e.pointerId, e.clientX, e.clientY); });
+    on('pointerdown', e => { if (!own(e)) return; this.I.dev = 'touch'; if (App.board?.tap(e.clientX, e.clientY)) return; this.down(e.pointerId, e.clientX, e.clientY, e.timeStamp); }); on('pointermove', e => { if (this.P.has(e.pointerId)) this.move(e.pointerId, e.clientX, e.clientY); });
     for (const k of ['pointerup', 'pointercancel']) on(k, e => { this.up(e.pointerId, e.timeStamp, k === 'pointercancel'); if (App.refull && k === 'pointerup' && App.mode === 'play') { App.refull = false; App.enter(); } });
     // 不让浏览器自己滚动、放大、下拉刷新、从边上滑返回。苹果的浏览器在菜单里也会从边上翻页，那里只拦空白的地方，点按钮、滑列表不受影响
     for (const k of ['touchstart', 'touchmove']) on(k, e => { const x = e.touches?.[0]?.clientX ?? 99; if (e.cancelable && !e.target.closest?.('button') && (App.mode === 'play' || (IOS && k === 'touchstart' && (x < 22 || x > innerWidth - 22) && !e.target.closest('input, textarea, summary, .row, .it')))) e.preventDefault(); }); on('gesturestart', e => { if (App.mode === 'play') e.preventDefault(); });
@@ -6989,8 +7210,9 @@ class Sfx {
   event(e, g) {
     if (this.muted) return; const P = (x, z) => { const a = wrap180(Math.atan2(x - g.pl.x, -(z - g.pl.z)) / DEG - g.view.yaw); return Math.sin(a * DEG) * .8; };
     switch (e.k) {
-      case 'shot': this.shot(e.w); break; case 'eshot': { const d = Math.hypot(e.x - g.pl.x, e.z - g.pl.z) / M; this.shot(WBYID.r301, clamp(.75 - d / 90, .15, .6), P(e.x, e.z)); break; }
-      case 'hit': if (e.mel) { this.fx('thud', 'hit', .9); const h = g.S.heir; if (h === 'reader') this.fx('spark', 'hit', .9); else if (h === 'glove') this.fx('bump', 'hit', .8); } if (e.d <= 0) this.fx('click', 'hit', .3); else if (e.kill) this.fx('kill', 'hit', 1); else if (e.broke) this.fx('crack', 'hit', .85); else if (e.head) this.fx('head', 'hit', .8); else this.fx(e.tier >= 0 ? 'shield' : 'body', 'hit', .75); break;
+      case 'shot': this.shot(e.w); break; case 'eshot': { const d = Math.hypot(e.x - g.pl.x, e.z - g.pl.z) / M; this.shot(e.w || WBYID.r301, clamp(.75 - d / 90, .15, .6) * (e.ally ? .6 : 1), P(e.x, e.z)); break; }
+      case 'estep': { const d = Math.hypot(e.x - g.pl.x, e.z - g.pl.z) / M, v = e.v * clamp(1 - d / 22, 0, 1) ** 1.6 * (e.ally ? .35 : 1.5); if (v > .03) this.fx('step', 'shot', v, P(e.x, e.z)); break; } case 'eswing': this.fx('swing', 'shot', clamp(1 - Math.hypot(e.x - g.pl.x, e.z - g.pl.z) / M / 12, 0, .7), P(e.x, e.z)); break;
+      case 'hit': if (e.mel) { this.fx('thud', 'hit', .9); const h = g.S.heir; if (h === 'reader') this.fx('spark', 'hit', .9); else if (h === 'glove') this.fx('bump', 'hit', .8); } if (e.kill) this.fx('kill', 'hit', 1); else if (e.d <= 0) this.fx('click', 'hit', .3); else if (e.broke) this.fx('crack', 'hit', .85); else if (e.head) this.fx('head', 'hit', .8); else this.fx(e.tier >= 0 ? 'shield' : 'body', 'hit', .75); break;
       case 'hurt': { const a = Math.sin((e.yaw - g.view.yaw) * DEG) * .7; this.fx(e.flesh ? 'hurt' : 'zap', 'hit', e.flesh ? .95 : .7, a); if (e.broke) this.fx('broke', 'hit', 1, a * .4); break; } case 'die': this.fx('thud', 'hit', 1); break;
       case 'grab': this.fx('slap', 'shot', .6); break; case 'climb': this.fx('slap', 'shot', .35); break; case 'mb': if (e.ok) this.fx('boost', 'shot', .8); else if (e.by > 0) this.fx('back', 'ui', .5, 0, false); break; case 'kick': if (e.early) { if (g.sc.score === 'wb') this.fx('back', 'ui', .5, 0, false); } else { this.fx('slap', 'shot', .8); this.fx(e.ok ? 'boost' : 'jump', 'shot', e.ok ? .5 : .5); } break; case 'reach': this.fx('hurt', 'hit', 1); break; case 'tech': this.fx(e.ok ? 'ok' : 'back', 'ui', e.ok ? 1 : .5, 0, false); break;
       case 'reload': this.fx('clack', 'shot', .5); break; case 'magin': this.fx('clack', 'shot', .7); break; case 'shell': this.fx('clack', 'shot', .5); break; case 'dry': this.fx('click', 'shot', .8); break; case 'cycle': this.fx(e.s, 'shot', e.v, e.pan, false); break;
@@ -7039,7 +7261,7 @@ const S_DEF = {
   // 声音
   vol: 70, volShot: 70, volHit: 100, volUi: 60,
   // 界面语言：auto 是没选过，跟着浏览器走
-  lang: 'auto', nick: '', welcomed: false,
+  lang: 'auto', nick: '', me: 'mid', welcomed: false,
 };
 const T_DEF = { id: 'track', map: '', weapon: 'r301', weapon2: 'wingman', optic: 1, optic2: 1, lvl: 3, shield: 3, diff: 1, dur: 60, dist: { track: 8, duel: 14, swap: 10, recoil: 30, sway: 25, smooth: 12, air: 18, valk: 35, tower: 40, flick: 15, peek: 20 }, rangeMove: true, fireback: true, guide: true, cue: 0, pace: 0, dart: false, fly: 0, body: 'mid', high: 3, box: false, infinite: false, rel: {}, mv: 'sj', at: '', fps: 60, slow: 1, steps: true };          // pace 是“横移压枪”里假人每秒走几米，0 不动；dart 是突然变向，不然就匀速来回。mv 是“身法”页里选的动作，at 是上一局玩的哪一边（'mv' 是身法），fps 是超级滑翔按多少帧算，slow 是慢放，steps 是分步提示。rel：改过换弹速度的枪，{ r301: 1.2 } 是快到 1.2 倍
 const S_RANGE = { look: [1, 8], ads: [1, 8], curve: [0, 4], dzLook: [0, 2], dzMove: [0, 2], bugBase: [1, 3], aaPreset: [0, 6], aaCustom: [0, 100], aaSlow: [0, 80], aaWhen: [0, 2], aaMin: [0, 30], kaaPreset: [0, 6], kaaCustom: [0, 100], kaaSlow: [0, 80], kaaWhen: [0, 2], taaPreset: [0, 6], taaCustom: [0, 100], taaSlow: [0, 80], taaWhen: [0, 2], tSens: [10, 500], tAds: [10, 300], tFire: [10, 300], tAcc: [0, 100], tSmooth: [0, 3], tSize: [60, 150], tAlpha: [20, 100], gSens: [10, 1000], gAds: [10, 300], gVert: [30, 300], smoothRecoil: [0, 4], smoothMul: [1, 10], smoothWay: [0, 1], stick: [0, 3], trig: [0, 4], rumble: [0, 100], mouse: [.1, 20], mouseAds: [.1, 3], dpi: [100, 32000], div: [1, 4], fov: [70, 120], scale: [40, 100], flash: [0, 1], dmgNum: [0, 3], mbUi: [0, 2], sway: [0, 3], csKind: [0, 6], csLen: [1, 40], csThick: [1, 10], csGap: [-6, 40], csDot: [0, 10], csRing: [4, 80], csAlpha: [20, 100], csEdge: [0, 100], rtKind: [0, 4], rtSize: [50, 200], hurtFx: [0, 2], hurtMove: [0, 2], vol: [0, 100], volShot: [0, 100], volHit: [0, 100], volUi: [0, 100] };
@@ -7064,7 +7286,7 @@ function cleanS(raw) {
   s.worn = Object.fromEntries(Object.entries(isObj(raw?.worn) ? raw.worn : {}).filter(([k, v]) => Object.hasOwn(WBYID, k) && wornOf(v)));
   // 有语言包以前的存档：之前看到的一直是简体，就接着用简体
   if (raw && typeof raw === 'object' && Object.keys(raw).length && !Object.hasOwn(raw, 'lang')) s.lang = 'zh'; else if (!LANGS.some(l => l.v === s.lang)) s.lang = 'auto';
-  for (const k of ['tint', 'cross', 'reticle']) if (!/^#[0-9a-f]{6}$/i.test(s[k])) s[k] = S_DEF[k]; s.nick = s.nick.slice(0, 16);
+  for (const k of ['tint', 'cross', 'reticle']) if (!/^#[0-9a-f]{6}$/i.test(s[k])) s[k] = S_DEF[k]; s.nick = s.nick.slice(0, 16); if (!Object.hasOwn(BODY, s.me)) s.me = 'mid';
   s.binds = Object.fromEntries(Object.entries(raw?.binds || {}).filter(([k, v]) => ACTS.some(a => a.id === k) && Number.isInteger(v) && v >= 0 && v < 17)); { const L = Object.values(s.binds); if (s.btn === 'cus' && s.binds.melee == null && L.includes(11)) s.binds.melee = [1, 5, 4, 3, 2].find(i => !L.includes(i)) ?? 11; }          // 近战是后来加的，自己改过按键的存档里，它的默认键可能已经被占了
   s.cal = raw?.cal && typeof raw.cal === 'object' ? raw.cal : {}; return s;
 }
@@ -7228,6 +7450,386 @@ class Cloud {
     if (k === 'map') return this.write('map' + id, () => { const v = st.maps[id]; return v && this.db.doc(this.home + '/maps/all/' + id).set(JSON.parse(JSON.stringify(v))); }).catch(() => {});
     if (!this.synced) return; clearTimeout(this.pt); this.pt = setTimeout(() => this.write('save', () => this.db.doc(this.home + '/save').set({ S: JSON.parse(JSON.stringify(st.S)), T: JSON.parse(JSON.stringify(st.T)), h: st.hist.slice(-300), at: st.stamp })).catch(() => {}), 1500);
   }
+}
+
+// ───────────────────────── 对战地图：格式、检查，和对战的那一局 ─────────────────────────
+// 自带的地图在仓库的 maps 文件夹里，一个文件一张，拼网页的时候放进来。别人做的也能导入，开房间的人把地图发给大家
+// 坐标单位是米：地图正中是 (0, 0)，x 往右，z 往前。A 队在后面（z 是负的），B 队在对面
+const AR = { w: [20, 72], l: [20, 100], boxes: 60, h: [.2, 8], at: 48, fence: 5.2, edge: 1.2, text: 40000 };          // 宽、长、最多几个箱子、多高；地图正中在场地前方 48 米；围墙多高；出生点离围墙至少多远
+const HUES = { crate: '#c9863f', metal: '#8b98a6', dark: '#4d5662', light: '#dfe3e6', wall: '', red: '#c4473d', blue: '#3f78c4', green: '#5d9a5a', yellow: '#d9b343' };
+const boxed = (b, x, z, r) => Math.abs(x - b.x) < b.w / 2 + r && Math.abs(z - b.z) < b.d / 2 + r;
+// 写一半，另一半自动放：turn 是转 180 度，flip 是前后翻过来。正中间自己和自己重合的不重复放
+const twin = (m, x, z) => (m.mirror === 'turn' ? [-x, -z] : [x, -z]);
+function fullArena(m) {
+  if (m.mirror === 'none') return m.boxes; const L = [...m.boxes]; for (const b of m.boxes) { const [x, z] = twin(m, b.x, b.z); if (Math.hypot(x - b.x, z - b.z) > .05) L.push({ ...b, x, z, c: b.c === 'red' ? 'blue' : b.c === 'blue' ? 'red' : b.c }); } return L;
+}
+// 第 k 队的第 i 个出生点：[x, z, 朝向]。1v1 用离得近的那一对
+function spawnOf(m, k, i, duel) { const p = duel && m.duel || m.spawns[i % m.spawns.length], [x, z] = k ? (m.mirror === 'none' ? (duel && m.duel2) || m.spawns2[i % m.spawns2.length] : twin(m, ...p)) : p; return [x, z, k ? 180 : 0]; }
+// 检查一张地图。返回 { map, bad, note }：bad 是要改的，note 是提醒。数字超出范围的夹回来，能用的部分照样用
+function vetArena(raw) {
+  const bad = [], note = [], num = v => typeof v === 'number' && Number.isFinite(v), r2 = v => Math.round(v * 100) / 100 + 0; let o = raw; const fail = t => ({ map: null, bad: [t], note });
+  if (typeof raw === 'string') { if (raw.length > AR.text) return fail($t('文件太大了')); const t = raw.replace(/^\uFEFF/, '').replace(/^[\s\S]*?```(?:json)?\s*\n([\s\S]*?)```[\s\S]*$/, '$1').trim(); try { o = JSON.parse(t); } catch (e) { return fail($t`不是正确的 JSON：${e.message}`); } }
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return fail($t('最外面要是一个对象，用大括号包起来')); if (o.format !== 'apex-map-1') note.push($t('format 要写成 "apex-map-1"'));
+  if (!Array.isArray(o.size) || !num(o.size[0]) || !num(o.size[1])) return fail($t('size 要写成 [宽, 长]，单位是米')); const size = [clamp(o.size[0], ...AR.w), clamp(o.size[1], ...AR.l)]; if (size[0] !== o.size[0] || size[1] !== o.size[1]) bad.push($t`size 太大或者太小：宽 ${AR.w.join(' ~ ')}，长 ${AR.l.join(' ~ ')}`);
+  const X = size[0] / 2, Z = size[1] / 2, text = (v, n) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, n) : ''), mirror = ['turn', 'flip', 'none'].includes(o.mirror) ? o.mirror : 'turn'; if (o.mirror !== mirror) note.push($t('mirror 只能是 turn、flip 或者 none，这里当成 turn'));
+  const list = Array.isArray(o.boxes) ? o.boxes : [], boxes = []; if (list.length > AR.boxes) bad.push($t`箱子太多：${list.length} 个，最多 ${AR.boxes} 个`);
+  list.slice(0, AR.boxes).forEach((b, i) => {
+    const q = Array.isArray(b) ? { at: [b[0], b[1]], size: [b[2], b[3]], h: b[4], color: b[5] } : b, say = t => bad.push($t`第 ${i + 1} 个箱子：${t}`); if (!q || typeof q !== 'object' || !Array.isArray(q.at) || !Array.isArray(q.size) || ![...q.at.slice(0, 2), ...q.size.slice(0, 2), q.h].every(num) || q.at.length < 2 || q.size.length < 2) return say($t('要有 at [x, z]、size [宽, 深]、h 高，都是数字'));
+    const w = clamp(q.size[0], .3, size[0]), d = clamp(q.size[1], .3, size[1]), h = clamp(q.h, ...AR.h), x = clamp(q.at[0], -X, X), z = clamp(q.at[1], -Z, Z); if (x !== q.at[0] || z !== q.at[1]) say($t`放到围墙外面了。x 在 ±${X} 以内，z 在 ±${Z} 以内`); if (h !== q.h) say($t`高度要在 ${AR.h.join(' ~ ')} 米之间`); const c = typeof q.color === 'string' && (Object.hasOwn(HUES, q.color) || /^#[0-9a-f]{6}$/i.test(q.color)) ? q.color : ''; if (q.color && !c) note.push($t`第 ${i + 1} 个箱子的颜色 ${JSON.stringify(q.color)} 不认识，用场景的颜色`); boxes.push({ x: r2(x), z: r2(z), w: r2(w), d: r2(d), h: r2(h), c: c || 'wall' });
+  });
+  const pts = v => (Array.isArray(v) ? v : []).filter(p => Array.isArray(p) && num(p[0]) && num(p[1])).slice(0, 8).map(p => [r2(p[0]), r2(p[1])]), map = { name: text(o.name, 16) || $t('没起名的地图'), about: text(o.about, 80), size: size.map(r2), mirror, boxes, spawns: pts(o.spawns), duel: pts([o.duel])[0] || null }; if (map.spawns.length < 5) bad.push($t`spawns 至少要五个点，现在能用的有 ${map.spawns.length} 个`); if (!map.spawns.length) map.spawns = [[0, -Z + 2]]; if (mirror === 'none') { map.spawns2 = pts(o.spawns2); map.duel2 = pts([o.duel2])[0] || null; if (map.spawns2.length < 5) bad.push($t('mirror 是 none 的时候，B 队的出生点 spawns2 也要写五个')); if (!map.spawns2.length) map.spawns2 = [[0, Z - 2]]; if (!map.duel2) map.duel = null; }
+  // 出生点：不能在箱子里、不能贴着墙，两队不能一出来就看见对方，走得到对面
+  const all = fullArena(map), A = map.spawns.map((_, i) => spawnOf(map, 0, i)), B = (map.spawns2 || map.spawns).map((_, i) => spawnOf(map, 1, i)), D = map.duel ? [spawnOf(map, 0, 0, true), spawnOf(map, 1, 0, true)] : [];
+  for (const [n, L] of [[$t('A 队'), A], [$t('B 队'), B], [$t('1v1 的'), D]]) L.forEach(([x, z], i) => { if (Math.abs(x) > X - AR.edge || Math.abs(z) > Z - AR.edge) bad.push($t`${n}第 ${i + 1} 个出生点离围墙太近，至少留 ${AR.edge} 米`); const k = all.findIndex(b => boxed(b, x, z, .6)); if (k >= 0) bad.push($t`${n}第 ${i + 1} 个出生点卡在箱子里（${all[k].x}, ${all[k].z}）`); });
+  const sees = (p, q) => !all.some(b => b.h > 1.55 && segBox(p[0], 1.55, p[1], q[0] - p[0], 0, q[1] - p[1], [b.x - b.w / 2, 0, b.z - b.d / 2, b.x + b.w / 2, b.h, b.z + b.d / 2]) <= 1); let seen = 0; for (const p of A) for (const q of B) if (sees(p, q)) seen++; if (seen) note.push($t`两队的出生点之间有 ${seen} 条直线能互相看见，中间加一堵 2 米以上的墙`); if (D.length && sees(...D)) note.push($t('1v1 的两个出生点能互相看见'));
+  const S = .5, nx = Math.ceil(size[0] / S), nz = Math.ceil(size[1] / S), ok = (i, j) => { const x = (i + .5) * S - X, z = (j + .5) * S - Z; return Math.abs(x) < X - .4 && Math.abs(z) < Z - .4 && !all.some(b => b.h > .45 && boxed(b, x, z, .42)); }, at = ([x, z]) => [clamp(Math.floor((x + X) / S), 0, nx - 1), clamp(Math.floor((z + Z) / S), 0, nz - 1)], seen2 = new Uint8Array(nx * nz), Q = [at(A[0])]; seen2[Q[0][1] * nx + Q[0][0]] = 1; for (let k = 0; k < Q.length; k++) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const i = Q[k][0] + a, j = Q[k][1] + b; if (i >= 0 && j >= 0 && i < nx && j < nz && !seen2[j * nx + i] && ok(i, j)) { seen2[j * nx + i] = 1; Q.push([i, j]); } }
+  if ([...A, ...B, ...D].some(p => { const [i, j] = at(p); return !seen2[j * nx + i]; })) bad.push($t('有的出生点走不到，被箱子围住了。路至少留 1 米宽')); return { map, bad, note };
+}
+const ARENAS = ([["yard",{"format":"apex-map-1","name":"小院","about":"一条中路，两条边路，箱子都能翻上去","size":[48,40],"mirror":"turn","spawns":[[0,-17.5],[-3.5,-17.5],[3.5,-17.5],[-7,-17],[7,-17]],"duel":[8,-12],"boxes":[{"at":[0,0],"size":[5,2.4],"h":3,"color":"metal","note":"正中间的大箱子，挡住两边直接对望，能爬上去"},{"at":[-4.6,-2.6],"size":[1.4,1.4],"h":1.2,"color":"crate","note":"爬上大箱子的台阶"},{"at":[5.5,-6],"size":[3.4,0.8],"h":1.2,"color":"light","note":"中路的矮墙，蹲着能躲"},{"at":[-6.8,-8],"size":[3.8,0.8],"h":2.2,"color":"metal","note":"高一点的墙，两边出生点不能直接对望"},{"at":[0,-11.5],"size":[9,1],"h":2.6,"color":"wall","note":"出生点前面的墙"},{"at":[-12,-4],"size":[1,9],"h":3.2,"color":"wall","note":"隔开左边的边路"},{"at":[-12,-12.5],"size":[1,4],"h":3.2,"color":"wall"},{"at":[12,-10.5],"size":[1,7],"h":3.2,"color":"wall","note":"隔开右边的边路"},{"at":[-18,-6.5],"size":[2.6,6],"h":2.6,"color":"red","note":"边路的集装箱，能上去"},{"at":[-18,-10.6],"size":[1.4,1.4],"h":1.3,"color":"crate","note":"上集装箱的台阶"},{"at":[17.5,-9],"size":[2.2,2.2],"h":1.5,"color":"crate"},{"at":[20.5,-3],"size":[3,0.8],"h":1.2,"color":"light"},{"at":[-9.5,-14],"size":[2.4,0.8],"h":1.2,"color":"crate"},{"at":[9.5,-15.5],"size":[0.8,2.4],"h":1.2,"color":"crate"}]}]]).map(([id, raw]) => ({ id, ...vetArena(raw).map }));
+// 从上往下看的小图。me 是自己在哪一队，自己那边蓝、对面红
+function drawArena(cv, m, me = 0) {
+  const k = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth || 260, H = cv.clientHeight || 200; cv.width = Math.round(W * k); cv.height = Math.round(H * k); const x = cv.getContext('2d'); x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, W, H); if (!m) return; const turn = m.size[1] > m.size[0] && W > H, s = turn ? Math.min((W - 16) / m.size[1], (H - 16) / m.size[0]) : Math.min((W - 16) / m.size[0], (H - 16) / m.size[1]), P = (a, b) => (turn ? [W / 2 + b * s, H / 2 + a * s] : [W / 2 + a * s, H / 2 - b * s]), R = (a, b, w, d, c) => { const [p, q] = P(a, b), [u, v] = turn ? [d, w] : [w, d]; x.fillStyle = c; x.fillRect(p - u * s / 2, q - v * s / 2, u * s, v * s); };
+  R(0, 0, ...m.size, '#2a2d32'); x.strokeStyle = '#6a7079'; x.lineWidth = 1.5; { const [u, v] = turn ? [m.size[1], m.size[0]] : m.size; x.strokeRect(W / 2 - u * s / 2, H / 2 - v * s / 2, u * s, v * s); } for (const b of [...fullArena(m)].sort((a, b) => a.h - b.h)) { const g = Math.round(lerp(92, 214, clamp(b.h / 4, 0, 1))); R(b.x, b.z, b.w, b.d, `rgb(${g},${g},${Math.round(g * 1.02)})`); } for (const t of [0, 1]) for (let i = 0; i < 5; i++) { const [a, b] = P(...spawnOf(m, t, i)); x.fillStyle = t === me ? '#4da3ff' : '#ff6a5c'; x.beginPath(); x.arc(a, b, 3.2, 0, TAU); x.fill(); }
+}
+
+// ── 位置包：每人每秒发 60 次，一份 25 个字节 ──
+const PK = { me: 1, all: 2, ping: 3, pong: 4, size: 25, z: 1900 }, FL = { ground: 1, slide: 2, wall: 4, mantle: 8, ads: 16, reload: 32, sprint: 64, away: 128 }, i16 = v => clamp(Math.round(v), -32767, 32767);
+function packState(g, t, shots, punches) {
+  const v = new DataView(new ArrayBuffer(PK.size + 1)), p = g.pl; v.setUint8(0, PK.me); v.setUint8(1, 0); v.setUint16(2, t & 65535); v.setInt16(4, i16(p.x * 8)); v.setInt16(6, i16(p.y * 8)); v.setInt16(8, i16((p.z + PK.z) * 8)); v.setInt16(10, i16(p.vx * 8)); v.setInt16(12, i16(p.vy * 8)); v.setInt16(14, i16(p.vz * 8)); v.setUint16(16, Math.round((g.view.yaw / 360 % 1 + 1) * 65536) & 65535); v.setInt16(18, i16(g.view.pitch * 256)); v.setUint8(20, Math.round(p.crouch * 255));
+  v.setUint8(21, (p.ground ? FL.ground : 0) | (p.sliding ? FL.slide : 0) | (p.wall ? FL.wall : 0) | (p.mt ? FL.mantle : 0) | (g.gun.z > .5 ? FL.ads : 0) | (g.gun.reloading ? FL.reload : 0) | (p.sprinting ? FL.sprint : 0) | (g.away ? FL.away : 0)); v.setUint8(22, Math.max(0, WEAPONS.findIndex(w => w.id === g.gun.w.id))); v.setUint8(23, shots & 255); v.setUint8(24, punches & 255); return v.buffer.slice(0, PK.size);
+}
+const readState = (v, o) => ({ id: v.getUint8(o), t: v.getUint16(o + 1), x: v.getInt16(o + 3) / 8, y: v.getInt16(o + 5) / 8, z: v.getInt16(o + 7) / 8 - PK.z, vx: v.getInt16(o + 9) / 8, vy: v.getInt16(o + 11) / 8, vz: v.getInt16(o + 13) / 8, yaw: v.getUint16(o + 15) / 65536 * 360, pitch: v.getInt16(o + 17) / 256, c: v.getUint8(o + 19) / 255, f: v.getUint8(o + 20), w: v.getUint8(o + 21), n: v.getUint8(o + 22), m: v.getUint8(o + 23) });
+
+// 别人：收到的位置攒着，晚几十毫秒放出来，两份之间补成连续的
+class Rival extends Target {
+  constructor(p) { super({ ...GROUP0, body: p.body, shield: 0 }, p.id); this.pid = p.id; this.net = true; this.wipe(); }
+  wipe() { this.q = []; this.off = null; this.T = 0; this.jit = 0; this.gap = 17; this.last = null; this.pend = []; this.sn = 0; }
+  // now 是自己的时钟（毫秒）。对方的时钟和自己的差多少，看到得最快的那几份
+  push(s, now) {
+    let t = s.t; if (this.last) { t += Math.round((this.last.u - t) / 65536) * 65536; if (t <= this.last.u) return; } const o = t - now; if (this.off == null || Math.abs(o - this.off) > 4000) this.off = o; else this.off = o > this.off ? o : this.off + (o - this.off) * .004; this.jit += (clamp(this.off - o, 0, 200) - this.jit) * .06;
+    if (this.last) this.gap += (clamp(t - this.last.u, 4, 120) - this.gap) * .08; s.u = t; s.shots = this.last ? Math.min(6, s.n - this.last.n & 255) : 0; s.hits = this.last ? Math.min(2, s.m - this.last.m & 255) : 0; if (this.last && Math.hypot(s.x - this.last.x, s.z - this.last.z) > 140) s.cut = true; this.last = s; this.q.push(s); if (this.q.length > 40) this.q.shift();
+  }
+  // 走到现在该放的那一刻。返回这一小步里开了几枪、挥了几拳
+  play(now, dt) {
+    const Q = this.q; if (!Q.length) return null; const want = now + this.off - clamp(this.gap * 1.5 + this.jit * 2.2 + 4, 14, 170), e = want - this.T; this.T = Math.abs(e) > 180 ? want : this.T + dt * 1000 + (e - dt * 1000) * (1 - Math.exp(-dt / .3)); let out = null;
+    while (Q.length > 1 && Q[1].u <= this.T) { Q.shift(); const s = Q[0]; if (s.shots || s.hits) { out ||= { shots: 0, hits: 0 }; out.shots += s.shots; out.hits += s.hits; } if (s.cut) this.cut = true; }
+    const a = Q[0], b = Q[1], k = b && !b.cut ? clamp((this.T - a.u) / (b.u - a.u), 0, 1) : 0, far = b ? 0 : clamp(this.T - a.u, 0, 110) / 1000, mix = f => (b && !b.cut ? lerp(a[f], b[f], k) : a[f]); this.x = mix('x') + a.vx * far; this.y = mix('y'); this.z = mix('z') + a.vz * far; this.vx = mix('vx'); this.vy = mix('vy'); this.vz = mix('vz'); this.yaw = b && !b.cut ? a.yaw + wrap180(b.yaw - a.yaw) * k : a.yaw; this.look = mix('pitch'); this.crouch = mix('c');
+    const f = a.f; this.ground = !!(f & FL.ground); this.slide = f & FL.slide ? 1 : 0; this.fly = false; this.grip = toward(this.grip, f & (FL.wall | FL.mantle) ? .8 : 0, dt, .06); this.aim = f & FL.sprint ? 0 : f & FL.ads ? 1 : .55; this.gunL = WREACH[WEAPONS[a.w]?.c] || 1; this.wid = a.w; if (this.cut) { this.cut = false; this.fresh = true; this.rig.reset(this); } return out;
+  }
+}
+const WREACH = { smg: .74, ar: 1, lmg: 1.08, mm: 1.16, sg: .96, pi: .46 };
+const MATE = '#2f9bff', NOINP = { lx: 0, ly: 0, rx: 0, ry: 0, fire: false, ads: false };          // 队友的颜色；倒下以后按什么都没用
+
+// ── 对战的那一局。自己怎么走、怎么开枪都在自己电脑上算，所以手感和练枪时一样；打没打中由开枪的人说了算，扣多少血听裁判的 ──
+class Arena extends Game {
+  constructor(S, T, room, seed) {
+    const set = room.set, map = room.map, me = room.mine, [x, z, yaw] = spawnOf(map, me.team, 0, set.n === 1), all = fullArena(map), at = AR.at;
+    super(S, T, { ...SPEC0, name: map.name, time: 0, goal: 0, walk: true, lvl: 3, shield: set.shield, weapon: set.gun, boxes: all.map(b => [b.x, b.z + at, b.w, b.d, b.h]), groups: [], start: [x, z + at, yaw], vs: true }, seed);
+    // 围墙：爬不上去，靠自己这边的涂蓝条，靠对面的涂红条
+    const X = map.size[0] / 2, Z = map.size[1] / 2, mk = (x0, z0, x1, z1, c) => [x0 * M, 0, -(at + z1) * M, x1 * M, AR.fence * M, -(at + z0) * M, c], s = me.team ? -1 : 1; this.fence = [mk(-X - 1, -Z - 1, X + 1, -Z, s > 0 ? 'blue' : 'red'), mk(-X - 1, Z, X + 1, Z + 1, s > 0 ? 'red' : 'blue'), mk(-X - 1, -Z, -X, Z, 'fence'), mk(X, -Z, X + 1, Z, 'fence')];
+    this.cover.forEach((b, i) => { b[6] = all[i].c; }); this.boxes = this.fence.concat(this.cover); this.paint = this.cover.concat(this.fence); Object.assign(this, { room, net: true, map, mates: [], men: new Map(), hits: [], hn: 0, shotN: 0, dead: null, sentAt: 0, tick: null, feed: [], hide: null }); this.crowd();
+  }
+  // 名单变了：谁是对手，谁是队友
+  crowd() {
+    const R = this.room, me = R.mine, sh = SHIELDS[R.set.shield].v; if (!me) return; for (const id of [...this.men.keys()]) if (!R.P.has(id) || id === R.me) this.men.delete(id);
+    for (const p of R.P.values()) { if (p.id === R.me) continue; let t = this.men.get(p.id); if (!t) this.men.set(p.id, t = Object.assign(new Rival(p), { alive: false, on: p.alive, hp: p.hp, sh: p.sh, pend: [] })); Object.assign(t, { b: BODY[p.body] || BODIES[0], team: p.team, name: p.name, hpMax: 100, shMax: sh, shIdx: R.set.shield, tint: p.team === me.team ? MATE : '' }); if (!p.on) t.on = false; }
+    const L = [...this.men.values()]; this.targets = L.filter(t => t.team !== me.team); this.mates = L.filter(t => t.team === me.team);
+  }
+  // 收到别人的位置
+  state(s) { const t = this.men.get(s.id); if (!t) return; if (t.wait) { if (Math.hypot(s.x - t.wait[0], s.z - t.wait[1]) > 220 && performance.now() - t.wait[2] < 1500) return; t.wait = null; } t.push(s, performance.now()); }
+  verdict() {}
+  shove() {}
+  place() {}
+  update(dt, inp) {
+    const now = performance.now(), t0 = now - dt * 1000; this.tick = this.tick == null || Math.abs(t0 - this.tick) > 250 ? t0 : this.tick + (t0 - this.tick) * .1; if (this.dead) { this.dead.t += dt; inp = { ...NOINP, pad: inp.pad, touch: inp.touch }; } super.update(dt, inp);
+    if (this.hits.length) { this.room.say({ k: 'hit', L: this.hits }); this.hits = []; } if (!this.dead && now - this.sentAt > 14.5) { this.sentAt = now; this.room.push(packState(this, now, this.shotN, this.mel.n)); }
+  }
+  step(dt, inp, mdx, mdy, first, gk = 0) { this.tick += dt * 1000; for (const t of this.mates) { t.still(); this.moveTarget(t, dt); } if (this.count > 0) for (const t of this.targets) { t.still(); this.moveTarget(t, dt); } super.step(dt, inp, mdx, mdy, first, gk); }
+  moveTarget(t, dt) {
+    t.hitT += dt; t.age += dt; t.crackT += dt; t.fresh = false; if (t.reveal > 0) t.reveal -= dt; const was = t.alive; t.alive = t.on && t.q.length > 0; if (!t.alive) return; if (!was) { t.age = 0; t.cut = true; }
+    const o = t.play(this.tick, dt); if (t.jx || t.jz) { const k = Math.exp(-dt / .07); t.jx *= k; t.jz *= k; if (Math.abs(t.jx) + Math.abs(t.jz) < .02) t.jx = t.jz = 0; } t.rig.step(t, dt); if (this.fine) t.build(); if (o?.shots) { if (!this.fine) t.build(); this.fire(t, o.shots); } if (o?.hits) this.ev.push({ k: 'eswing', x: t.x, z: t.z });
+    if (t.stomp !== t.heard) { t.heard = t.stomp; this.ev.push({ k: 'estep', x: t.x, z: t.z, v: smooth(60, 240, Math.hypot(t.vx, t.vz)) * (1 - t.crouch * .8), ally: t.team === this.room.mine.team }); }
+  }
+  // 别人开枪：从枪口飞到打中的地方，只是给人看的
+  fire(t, n) {
+    const w = WEAPONS[t.wid] || WBYID.r301, J = t.rig.J, F = t.rig.F, l0 = 20 * t.gunL, mx = J[48] + F[6] * l0, my = J[49] + F[7] * l0 + 2, mz = J[50] + F[8] * l0, ey = t.y + (62 - 22 * t.crouch) * t.b.h, L = 7000, ally = t.team === this.room.mine.team;
+    for (let k = 0; k < n * (w.pel ? 5 : 1); k++) { const j = w.pel ? 1.6 : .12, d = dirOf(t.yaw + (this.rng() - .5) * j, t.look + (this.rng() - .5) * j, []); let u = 1, b = null; for (const q of this.boxes) { const v = segBox(t.x, ey, t.z, d[0] * L, d[1] * L, d[2] * L, q); if (v < u) { u = v; b = q; } } if (d[1] < 0 && ey / (-d[1] * L) < u) { u = ey / (-d[1] * L); b = null; } const x = t.x + d[0] * L * u, y = ey + d[1] * L * u, z = t.z + d[2] * L * u, dx = x - mx, dy = y - my, dz = z - mz, l = Math.hypot(dx, dy, dz) || 1, v = w.v / l; this.eshots.push({ x: mx, y: my, z: mz, px: mx, py: my, pz: mz, sx: mx, sy: my, sz: mz, vx: dx * v, vy: dy * v, vz: dz * v, t: 0, life: l / w.v, from: t, ally, end: u < 1 ? [x, y, z, b] : null }); } if (this.eshots.length > 160) this.eshots.splice(0, this.eshots.length - 160);
+    this.ev.push({ k: 'eshot', x: mx, y: my, z: mz, w, ally });
+  }
+  flyEnemy(dt) { const L = this.eshots; for (let i = L.length - 1; i >= 0; i--) { const s = L[i]; s.t += dt; if (s.t >= s.life) { if (s.end) this.ev.push({ k: 'wall', x: s.end[0], y: s.end[1], z: s.end[2], b: s.end[3], far: true }); L.splice(i, 1); continue; } s.px = s.x; s.py = s.y; s.pz = s.z; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; } }
+  shoot(g) { super.shoot(g); this.shotN++; }
+  // 打中了：马上给反馈，同时告诉裁判。血条先按自己算的往下掉，裁判回话以后再对一遍
+  damage(t, part, s) {
+    if (this.count > 0 || this.dead || !t.alive || !this.room.on) return; const w = s.dm, st = this.st, d = part === 0 ? w.h : part === 2 ? w.l : w.b; if (s.mel) this.lastHit = s.id; else if (this.lastHit !== s.id) { st.hits++; this.clip.hits++; if (part === 0) st.heads++; this.lastHit = s.id; }
+    const a = Math.min(t.sh, d), tier = t.sh > 0 ? t.shIdx : -1, broke = t.sh > 0 && a >= t.sh; t.sh -= a; t.hp = Math.max(0, t.hp - (d - a)); t.hitT = 0; t.reveal = 4; if (broke) t.crackT = 0; st.dmg += d; { const x = s.vx ?? t.x - this.pl.x, z = s.vz ?? t.z - this.pl.z, l = Math.hypot(x, z) || 1, j = part === 0 ? 3 : part === 2 ? .8 : 2; t.jx += x / l * j; t.jz += z / l * j; const q = Math.hypot(t.jx, t.jz); if (q > 4) { t.jx *= 4 / q; t.jz *= 4 / q; } }
+    this.ev.push({ k: 'hit', t, d, head: part === 0, leg: part === 2, tier, broke, kill: false, mel: !!s.mel, x: s.x, y: s.y, z: s.z, id: s.id }); const wid = s.mel ? 'fist' : s.w.id, h = this.hits.find(q => q.to === t.pid && q.w === wid); if (h) { h.d += d; h.h ||= part === 0; } else this.hits.push({ to: t.pid, d, h: part === 0, w: wid, n: ++this.hn }); const n = h ? h.n : this.hn, P = t.pend, q = P.find(x => x.n === n); if (q) q.d += d; else P.push({ n, d });
+  }
+  // ── 裁判说的话 ──
+  hear(m) {
+    const R = this.room, me = R.me, t = this.men.get(m.to ?? m.id); if (m.k === 'spawn') { if (m.id === me) this.reborn(m); else if (t) { t.on = true; t.hp = 100; t.sh = t.shMax; t.pend.length = 0; t.wipe(); t.wait = [m.x * M, -(m.z + AR.at) * M, performance.now()]; t.alive = false; } }
+    else if (m.k === 'hurt') { if (m.to === me) this.struck(m); else if (t) { if (m.by === me) t.pend = t.pend.filter(q => q.n > m.n); let sh = m.sh, hp = m.hp; for (const q of t.pend) { const a = Math.min(sh, q.d); sh -= a; hp -= q.d - a; } t.sh = sh; t.hp = Math.max(0, hp); } }
+    else if (m.k === 'kill') {
+      const by = this.men.get(m.by), from = m.by === me ? this.pl : by; if (m.to === me) { this.dead = { t: 0, by: m.by, w: m.w, h: m.h, yaw: this.view.yaw }; this.pl.hp = this.pl.sh = 0; this.shots.length = 0; this.endClip(this.gun); this.ev.push({ k: 'die', by: m.by, w: m.w }); } else if (t) { if (t.alive) { const x = from ? t.x - from.x : 0, z = from ? t.z - from.z : 1, l = Math.hypot(x, z) || 1; this.fell(t, x / l, z / l); } t.on = t.alive = false; t.hp = t.sh = 0; t.pend.length = 0; }
+      if (m.by === me && m.to !== me && t) { this.st.kills++; this.ev.push({ k: 'hit', t, d: 0, head: m.h, tier: -1, kill: true, mel: m.w === 'fist', x: t.x, y: t.y + 48, z: t.z, id: -1 }); }
+    } else if (m.k === 'heal') for (const [id, sh, hp] of m.L) { if (id === me) { this.pl.sh = sh; this.pl.hp = hp; } else { const q = this.men.get(id); if (q) { q.sh = sh; q.hp = hp; } } }
+  }
+  struck(m) {
+    const p = this.pl, f = this.men.get(m.by) || { x: p.x, z: p.z - 1 }; if (this.dead) return; const broke = p.sh > 0 && m.sh <= 0, flesh = m.hp < p.hp; this.slow(); p.hurtT = 0; p.got += m.d; this.st.got += m.d; p.sh = m.sh; p.hp = m.hp; this.ev.push({ k: 'hurt', yaw: Math.atan2(f.x - p.x, -(f.z - p.z)) / DEG, x: f.x, z: f.z, from: f, broke, flesh, tier: this.shield });
+  }
+  // 重生：换到新位置，子弹装满，枪按现在选的换
+  reborn(m) {
+    const p = this.pl, L = this.room.load(), x = m.x * M, z = -(m.z + AR.at) * M, y = this.floorAt(x, z, 1e6); Object.assign(p, { x, y, z, base: y, vx: 0, vy: 0, vz: 0, yaw: m.yaw, pitch: 0, eye: MOVE.eye, crouch: 0, crouchOn: false, duck: false, ground: true, sprinting: false, run: 0, sliding: false, slideCd: 0, jumped: false, tired: false, ts: null, sg: null, mt: null, wall: null, mb: false, hands: false, att: 1e9, dip: 0, tip: 0, land: 0, shoveT: 0, hurtT: 9, hp: 100, sh: SHIELDS[this.shield].v, got: 0 });
+    this.view.yaw = m.yaw; this.view.pitch = 0; this.recoil.reset(); this.look.yaw = this.look.pitch = 0; if (!this.sc.weapon) { const op = (w, i) => this.opticFor(w, i); this.slots = [this.arm(WBYID[L.w1], 3, op(WBYID[L.w1], L.o1)), this.arm(WBYID[L.w2], 3, op(WBYID[L.w2], L.o2))]; } else this.slots = [this.arm(this.slots[0].w, 3, this.slots[0].optic)]; this.cur = 0; this.swapTo = -1; this.stow = this.away = false; this.dead = null; this.hide = null; this.shots.length = this.eshots.length = 0; this.clip = { shots: 0, hits: 0, marks: [] }; this.count = m.wait || 0; this.gun.state = 'draw'; this.gun.t = 0; this.gun.z = 0; this.ev.push({ k: 'draw' }, { k: 'born' });
+  }
+  // 倒下以后镜头看哪：先倒在地上，慢慢转向打倒自己的人；回合制里过两秒，换成看还活着的队友
+  eyes(v) {
+    const D = this.dead, p = this.pl; this.hide = null; if (!D) return; const m = this.room.set.rule === 'round' && D.t > 2 ? this.mates.find(t => t.alive) : null; if (m) { this.hide = m; Object.assign(v, { x: m.x, y: m.y + (61 - 22 * m.crouch) * m.b.h, z: m.z, yaw: m.yaw, pitch: m.look, roll: 0 }); return; }
+    const k = this.men.get(D.by), e = smooth(0, .45, D.t); v.y = p.y + lerp(p.eye, 13, e); v.roll = -14 * e; if (k?.alive) { const a = Math.atan2(k.x - p.x, -(k.z - p.z)) / DEG; D.yaw += wrap180(a - D.yaw) * .06; } v.yaw = D.yaw; v.pitch = lerp(this.view.pitch, 9, e);
+  }
+}
+
+// ───────────────────────── 联机：找到对方，直接连上 ─────────────────────────
+// 一台电脑开房间当主机，其他人直接连到它（WebRTC），对局的数据不经过任何服务器。
+// 只有“找到对方”这一步要借公共的免费中转：双方各放一张纸条（怎么连到我），用房间码加密，中转看不懂。
+// 几家中转同时用，哪家先送到算哪家，坏了一两家也不要紧。对局里不靠它们。
+const ROOM = {
+  abc: 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', len: 6, v: 1,          // 没有 I、O、0、1，念出来不会听错；v 是联机的版本，不一样就进不来
+  relays: ['peer://0.peerjs.com', 'mqtt://broker.emqx.io:8084/mqtt', 'mqtt://broker-cn.emqx.io:8084/mqtt', 'mqtt://broker.hivemq.com:8884/mqtt', 'mqtt://mqtt.eclipseprojects.io/mqtt'],
+  // 问自己在外面的地址是什么。小米、哔哩哔哩的在国内快，另两个在国外快。浏览器建议不超过四个。
+  // 直接连总是连不上的话，自己租一台中转（TURN），在后面加一项 { urls: 'turn:地址:3478', username: '用户名', credential: '密码' }，连不上的时候数据就从它那里转
+  stun: ['stun:stun.miwifi.com:3478', 'stun:stun.chat.bilibili.com:3478', 'stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'],
+  wait: 14000, again: 2500, dead: 9000,          // 找房间最多等多久；多久没回音就再问一次；多久没有任何数据算掉线（毫秒）
+};
+const roomCode = () => { const b = crypto.getRandomValues(new Uint8Array(ROOM.len)); return [...b].map(x => ROOM.abc[x & 31]).join(''); };
+// 玩家手打的：小写、空格、横线都行，看错的字换过来。不对就返回空
+const cleanCode = s => { const c = String(s ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/0/g, 'O').replace(/O/g, 'Q').replace(/[1I]/g, 'L'); return c.length === ROOM.len && [...c].every(x => ROOM.abc.includes(x)) ? c : ''; };
+const shortId = (n = 10) => [...crypto.getRandomValues(new Uint8Array(n))].map(x => (x & 31).toString(32)).join('');
+const b64 = u => { let s = ''; for (const x of u) s += String.fromCharCode(x); return btoa(s); }, unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+
+// 房间码 → 一个查不回去的门牌号，和一把只有知道房间码的人才有的钥匙
+async function roomKey(code) {
+  const e = new TextEncoder(), m = await crypto.subtle.importKey('raw', e.encode(code), 'PBKDF2', false, ['deriveBits']), b = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: e.encode('room-v1'), iterations: 120000 }, m, 384));
+  return { at: [...b.subarray(0, 12)].map(x => x.toString(16).padStart(2, '0')).join(''), key: await crypto.subtle.importKey('raw', b.subarray(16), 'AES-GCM', false, ['encrypt', 'decrypt']) };
+}
+const seal = async (key, o) => { const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(o)))), u = new Uint8Array(12 + c.length); u.set(iv); u.set(c, 12); return b64(u); };
+const unseal = async (key, s) => { try { const u = unb64(s); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.subarray(0, 12) }, key, u.subarray(12)))); } catch { return null; } };
+
+// ── 中转。每一家都是同一个用法：open(门牌号) 开始收，send(对方的门牌号, 内容)，收到就叫 on(内容) ──
+class Relay {
+  constructor(url) { this.url = url; this.up = false; this.on = this.onState = () => {}; this.dead = false; this.tries = 0; }
+  open(me) { this.me = me; this.dial(); }
+  // 断了自己再连，间隔越来越长
+  dial() {
+    if (this.dead) return; let w; try { w = this.ws = this.socket(); } catch { return this.lost(); } w.binaryType = 'arraybuffer'; const cut = setTimeout(() => w.close(), 9000);
+    w.onopen = () => { clearTimeout(cut); this.hello(); }; w.onmessage = e => this.read(e.data); w.onerror = () => {}; w.onclose = () => { clearTimeout(cut); if (this.ws === w) this.lost(); };
+  }
+  live(v) { if (this.up === v) return; this.up = v; if (v) this.tries = 0; this.onState(); }
+  lost() { clearInterval(this.beat); this.live(false); if (this.dead) return; clearTimeout(this.redial); this.redial = setTimeout(() => this.dial(), Math.min(30000, 1200 * 2 ** this.tries++)); }
+  close() { this.dead = true; clearInterval(this.beat); clearTimeout(this.redial); const w = this.ws; this.ws = null; this.up = false; try { w?.close(); } catch { /* 还没连上 */ } }
+}
+// PeerJS 的公共服务器：每个人一个编号，消息用 JSON，写明给谁
+class PeerRelay extends Relay {
+  socket() { this.token ||= shortId(12); return new WebSocket(`${this.url.replace('peer:', this.plain ? 'ws:' : 'wss:')}/peerjs?key=peerjs&id=${this.me}&token=${this.token}&version=1.5.4`); }
+  hello() { clearInterval(this.beat); this.beat = setInterval(() => this.put({ type: 'HEARTBEAT' }), 5000); }
+  put(o) { if (this.ws?.readyState === 1) this.ws.send(JSON.stringify(o)); }
+  read(d) { let m; try { m = JSON.parse(d); } catch { return; } if (m.type === 'OPEN') this.live(true); else if (m.type === 'OFFER' && typeof m.payload?.x === 'string') this.on(m.payload.x); else if (m.type === 'ID-TAKEN') this.taken = true; }
+  send(to, x) { this.put({ type: 'OFFER', src: this.me, dst: to, payload: { x, type: 'data' } }); }
+}
+// 公共的 MQTT 服务器：订阅自己的门牌号，往对方的门牌号发。这里只用到协议（3.1.1）里最少的几种包
+const mqttPack = (head, ...parts) => { const L = parts.flatMap(p => (typeof p === 'string' ? (b => [b.length >> 8, b.length & 255, ...b])(new TextEncoder().encode(p)) : [...p])), o = [head]; let n = L.length; do { let b = n % 128; n = Math.floor(n / 128); if (n) b |= 128; o.push(b); } while (n); return new Uint8Array([...o, ...L]); };
+// 从收到的字节里取出一个完整的包：[类型, 内容, 用掉几个字节]。还没收全返回 null
+function mqttTake(u) { if (u.length < 2) return null; let n = 0, k = 1, i = 1; for (; ; i++) { if (i >= u.length) return null; n += (u[i] & 127) * k; k *= 128; if (!(u[i] & 128)) break; if (i >= 4) return [0, u, u.length]; } i++; return u.length < i + n ? null : [u[0], u.subarray(i, i + n), i + n]; }
+class MqttRelay extends Relay {
+  socket() { this.buf = new Uint8Array(0); return new WebSocket(this.url.replace('mqtt:', this.plain ? 'ws:' : 'wss:'), 'mqtt'); }
+  put(u) { if (this.ws?.readyState === 1) this.ws.send(u); }
+  hello() { this.put(mqttPack(0x10, 'MQTT', [4, 2, 0, 60], 'r' + shortId(16))); }
+  read(d) {
+    const a = new Uint8Array(d), b = new Uint8Array(this.buf.length + a.length); b.set(this.buf); b.set(a, this.buf.length); this.buf = b;
+    for (let p; (p = mqttTake(this.buf));) {
+      this.buf = this.buf.slice(p[2]); const t = p[0] >> 4;
+      if (t === 2) { if (p[1][1]) return this.ws.close(); this.put(mqttPack(0x82, [0, 1], this.topic(this.me), [0])); clearInterval(this.beat); this.beat = setInterval(() => this.put(new Uint8Array([0xc0, 0])), 25000); }
+      else if (t === 9) this.live(p[1][2] < 3); else if (t === 3) { const n = p[1][0] << 8 | p[1][1], q = (p[0] >> 1 & 3) > 0 ? 2 : 0; this.on(new TextDecoder().decode(p[1].subarray(2 + n + q))); }
+    }
+  }
+  topic(at) { return 'rm1/' + at; }
+  send(to, x) { this.put(mqttPack(0x30, this.topic(to), new TextEncoder().encode(x))); }
+}
+const relayOf = url => (url.startsWith('peer:') ? new PeerRelay(url) : new MqttRelay(url));
+
+// ── 一条连线：fast 不保证送到，送位置用；sure 保证送到、保证顺序，送其余的 ──
+class Link {
+  constructor(stun) { const S = stun.filter(x => typeof x === 'string'); this.pc = new RTCPeerConnection({ iceServers: [...(S.length ? [{ urls: S }] : []), ...stun.filter(x => typeof x !== 'string')] }); this.up = false; this.seen = performance.now(); this.more = []; this.onUp = this.onDown = this.onMsg = this.onFast = () => {}; this.pc.onicecandidate = e => { if (e.candidate) this.more.push(e.candidate.toJSON()); }; this.pc.onconnectionstatechange = () => { const s = this.pc.connectionState; if (s === 'failed' || s === 'closed') this.drop(); }; }
+  wire(c) {
+    c.binaryType = 'arraybuffer'; this[c.label] = c; c.onopen = () => this.ready(); c.onclose = () => this.drop();
+    c.onmessage = c.label === 'fast' ? e => { this.seen = performance.now(); if (e.data instanceof ArrayBuffer && e.data.byteLength < 4096) this.onFast(new DataView(e.data)); } : e => { this.seen = performance.now(); if (typeof e.data !== 'string' || e.data.length > 60000) return; let m; try { m = JSON.parse(e.data); } catch { return; } if (m && typeof m === 'object') this.onMsg(m); };
+    if (c.readyState === 'open') this.ready();
+  }
+  ready() { if (this.up || this.gone || this.fast?.readyState !== 'open' || this.sure?.readyState !== 'open') return; this.up = true; this.seen = performance.now(); this.onUp(); }
+  drop() { if (this.gone) return; this.gone = true; this.up = false; try { this.pc.close(); } catch { /* 已经关了 */ } this.onDown(); }
+  say(o) { if (this.sure?.readyState === 'open') try { this.sure.send(JSON.stringify(o)); return true; } catch { /* 正在断开 */ } return false; }
+  // 位置只要最新的：上一份还堵着就不再塞
+  push(b) { const f = this.fast; if (f?.readyState === 'open' && f.bufferedAmount < 20000) try { f.send(b); } catch { /* 正在断开 */ } }
+  // 等找齐了能连到自己的地址，或者等够了时间。先找到的先送，后找到的随后补上
+  gather(ms) { const p = this.pc; return new Promise(r => { if (p.iceGatheringState === 'complete') return r(); const t = setTimeout(r, ms); p.addEventListener('icegatheringstatechange', () => { if (p.iceGatheringState === 'complete') { clearTimeout(t); r(); } }); }); }
+  async offer() { this.wire(this.pc.createDataChannel('sure')); this.wire(this.pc.createDataChannel('fast', { ordered: false, maxRetransmits: 0 })); await this.pc.setLocalDescription(await this.pc.createOffer()); await this.gather(900); this.more.length = 0; return this.pc.localDescription.sdp; }
+  async answer(sdp) { this.pc.ondatachannel = e => { if (e.channel.label === 'fast' || e.channel.label === 'sure') this.wire(e.channel); }; await this.pc.setRemoteDescription({ type: 'offer', sdp }); await this.pc.setLocalDescription(await this.pc.createAnswer()); await this.gather(900); this.more.length = 0; return this.pc.localDescription.sdp; }
+  async accept(sdp) { if (this.pc.signalingState === 'have-local-offer') await this.pc.setRemoteDescription({ type: 'answer', sdp }); }
+  async add(L) { for (const c of Array.isArray(L) ? L.slice(0, 30) : []) try { await this.pc.addIceCandidate(c); } catch { /* 用不上的地址 */ } }
+}
+
+// ── 在中转上等人、找人 ──
+class Meet {
+  constructor(code, o = {}) { this.code = code; this.relays = (o.relays || ROOM.relays).map(u => Object.assign(typeof u === 'string' ? relayOf(u) : u, o.plain && { plain: true })); this.stun = o.stun || ROOM.stun; this.onState = () => {}; this.done = false; this.heard = new Set(); }
+  get up() { return this.relays.filter(r => r.up).length; }
+  async start(me) { const k = await roomKey(this.code); if (this.done) return; this.key = k.key; this.at = k.at; this.me = me || k.at; for (const r of this.relays) { r.on = x => this.read(x, r); r.onState = () => { this.onState(); if (r.up) this.onRelay?.(r); }; r.open(this.me); } }
+  // 同一张纸条会从好几家送来，只看第一次
+  async read(x, r) { if (this.done || x.length > 30000 || this.heard.has(x)) return; this.heard.add(x); if (this.heard.size > 400) this.heard = new Set([...this.heard].slice(-200)); const m = await unseal(this.key, x); if (m && !this.done) this.got(m, r); }
+  async send(to, o, only) { const x = await seal(this.key, o); for (const r of only ? [only] : this.relays) if (r.up) r.send(to, x); }
+  close() { this.done = true; for (const r of this.relays) r.close(); }
+}
+// 主机：等人来敲门。每来一个人建一条连线
+class Door extends Meet {
+  constructor(code, o) { super(code, o); this.calls = new Map(); this.onLink = () => {}; this.full = () => ''; }
+  async got(m) {
+    if (typeof m.g !== 'string' || !/^[0-9a-v]{10}$/.test(m.g)) return; const c = this.calls.get(m.g); if (m.c && c) return c.link.add(m.c); if (typeof m.o !== 'string') return;
+    if (c) { if (c.a) this.send(this.at + m.g, { a: c.a }); return; }          // 又问了一遍，说明回信丢了：原样再回一次
+    const no = m.v !== ROOM.v ? 'old' : this.full(); if (no) return this.send(this.at + m.g, { no }); if (this.calls.size > 40) return;
+    const link = new Link(this.stun), q = { link }; this.calls.set(m.g, q); setTimeout(() => { if (!link.up) link.drop(); this.calls.delete(m.g); }, 25000);
+    try { q.a = await link.answer(m.o); } catch { this.calls.delete(m.g); return link.drop(); } link.onUp = () => this.onLink(link); await this.send(this.at + m.g, { a: q.a }); this.trail(link, this.at + m.g, { c: 1 });
+  }
+  // 后来才找到的地址，隔一会儿补一次
+  trail(link, to) { for (const t of [500, 1500, 3500, 7000]) setTimeout(() => { if (!link.up && !link.gone && link.more.length) this.send(to, { c: link.more.splice(0) }); }, t); }
+}
+// 客人：拿着房间码去敲门。成功返回连线；失败抛出原因：none 没有这个房间，nat 找到了但是连不上，off 一家中转都连不上，old 版本不一样，full 人满了
+class Knock extends Meet {
+  constructor(code, o) { super(code, o); this.g = shortId(10); this.wait = o?.wait || ROOM.wait; }
+  async go() {
+    const link = this.link = new Link(this.stun), sdp = await link.offer(); let said = false; const key = await roomKey(this.code); this.key = key.key; if (this.halt) { link.drop(); throw new Error('stop'); }
+    return new Promise((ok, no) => {
+      const end = f => { if (this.done) return; clearInterval(this.again); clearTimeout(this.limit); setTimeout(() => this.close(), f ? 0 : 1500); if (f) { this.done = true; link.drop(); no(new Error(f)); } else ok(link); };
+      const ask = r => this.send(key.at, { v: ROOM.v, g: this.g, o: sdp }, r); this.end = end; this.onRelay = r => { if (!said) ask(r); };
+      this.got = async m => { if (typeof m.no === 'string') return end(m.no); if (m.c) return link.add(m.c); if (typeof m.a !== 'string' || said) return; said = true; this.onFound?.(); try { await link.accept(m.a); } catch { return end('nat'); } for (const t of [0, 500, 1500, 3500, 7000]) setTimeout(() => { if (!link.up && !link.gone && link.more.length) this.send(key.at, { g: this.g, c: link.more.splice(0) }); }, t); };
+      link.onUp = () => end(''); link.onDown = () => end('nat'); this.again = setInterval(() => { if (!said) ask(); }, ROOM.again); this.limit = setTimeout(() => end(said ? 'nat' : this.up ? 'none' : 'off'), this.wait); this.start(key.at + this.g);
+    });
+  }
+  stop() { this.halt = true; this.end?.('stop'); }
+}
+
+// ───────────────────────── 房间：主机当裁判，算血、算分、管重生；其他人把动作和命中发过来 ─────────────────────────
+const RULES = [{ id: 'tdm', n: '抢人头', d: '倒下 3 秒后重生，先拿到规定人头数的队赢。' }, { id: 'round', n: '回合制', d: '每回合一条命，一队全倒下就结束，先赢够回合的队赢。' }], GOALS = { tdm: [10, 20, 30, 50], round: [3, 5, 7, 10] }, TIMES = [0, 5, 10, 15];
+const VS = { again: 3, start: 3, gap: 3.2, calm: 5, heal: 25, assist: 8, ghost: .35, top: 260 };          // 几秒重生；开局倒数；两回合之间；多久没挨打开始回血、每秒回多少；多久以内打过算助攻；倒下以后多久内的命中还算数；一次命中最多多少伤害
+const SET0 = { n: 1, map: '', rule: 'round', goal: 5, time: 10, shield: 3, heal: true, gun: '' };
+const cleanSet = (r, ok = () => true) => { const s = { ...SET0 }, o = r && typeof r === 'object' ? r : {}, int = (v, a, b, d) => (Number.isFinite(v) ? clamp(Math.round(v), a, b) : d); s.n = int(o.n, 1, 5, 1); s.map = typeof o.map === 'string' && ok(o.map) ? o.map.slice(0, 40) : ''; s.rule = RULES.some(x => x.id === o.rule) ? o.rule : 'round'; s.goal = GOALS[s.rule].includes(o.goal) ? o.goal : GOALS[s.rule][1]; s.time = TIMES.includes(o.time) ? o.time : 10; s.shield = int(o.shield, 0, 4, 3); s.heal = o.heal !== false; s.gun = typeof o.gun === 'string' && Object.hasOwn(WBYID, o.gun) ? o.gun : ''; return s; };
+const cleanName = (v, d) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, 12) : '') || d;
+
+// 裁判：只有主机上有。只管规则，不碰画面和网络。send(给谁, 说什么)，给谁是 null 就是所有人
+class Ref {
+  constructor(send, now = () => performance.now() / 1000) { this.send = send; this.now = now; this.P = new Map(); this.set = cleanSet({}); this.map = null; this.st = 'lobby'; this.score = [0, 0]; this.gone = new Map(); this.next = 0; this.left = 0; this.no = 0; }
+  // ── 人 ──
+  view(p) { const { id, name, team, dev, body, k, d, a, dmg, ping, alive, hp, sh, on, gun } = p; return { id, name, team, dev, body, k, d, a, dmg, ping, alive, hp, sh, on, gun }; }
+  who() { return [...this.P.values()].map(p => this.view(p)); }
+  side(t) { return [...this.P.values()].filter(p => p.team === t); }
+  get full() { return this.P.size >= this.set.n * 2; }
+  full0() { return { k: 'room', st: this.st, set: this.set, map: this.map, P: this.who(), score: this.score, left: this.left }; }
+  join(id, m) {
+    const old = typeof m.uid === 'string' && this.gone.get(m.uid), a = this.side(0).length, b = this.side(1).length, room = t => this.side(t).length < this.set.n, team = old && room(old.team) ? old.team : a <= b && room(0) ? 0 : room(1) ? 1 : 0; if (old) this.gone.delete(m.uid);
+    const p = { id, uid: typeof m.uid === 'string' ? m.uid.slice(0, 24) : '', name: this.free(cleanName(m.name, $t`玩家 ${id + 1}`), id), team, dev: ['pad', 'kb', 'touch'].includes(m.dev) ? m.dev : 'kb', body: Object.hasOwn(BODY, m.body) ? m.body : 'mid', gun: '', k: 0, d: 0, a: 0, dmg: 0, ping: 0, ...(old ? { k: old.k, d: old.d, a: old.a, dmg: old.dmg } : {}), alive: false, hp: 0, sh: 0, on: true, back: 0, hurt: -99, by: new Map(), seat: 0 }; this.P.set(id, p); this.seats(); this.send(id, { ...this.full0(), you: id }); this.tell(); if (this.st === 'play') { if (this.set.rule === 'tdm') p.back = this.now() + 1; else if (this.lone) this.round(); } return p;
+  }
+  // 同名的后面加个数字
+  free(n, id) { const L = [...this.P.values()].filter(p => p.id !== id).map(p => p.name); let q = n; for (let i = 2; L.includes(q); i++) q = `${n.slice(0, 10)} ${i}`; return q; }
+  seats() { for (const t of [0, 1]) this.side(t).forEach((p, i) => { p.seat = i; }); }
+  leave(id) { const p = this.P.get(id); if (!p) return; this.P.delete(id); if (p.uid) this.gone.set(p.uid, p); this.seats(); this.tell(); if (this.st === 'play') this.check(); }
+  tell() { this.send(null, { k: 'who', P: this.who(), score: this.score }); }
+  // ── 别人说的话。id 0 是主机自己 ──
+  hear(id, m) {
+    const p = this.P.get(id), host = id === 0; if (m.k === 'hi') return p ? null : this.join(id, m); if (!p) return;
+    if (m.k === 'hit') this.hits(p, m.L); else if (m.k === 'me') { if (m.name) p.name = this.free(cleanName(m.name, p.name), id); if (['pad', 'kb', 'touch'].includes(m.dev)) p.dev = m.dev; if (Object.hasOwn(BODY, m.body)) p.body = m.body; this.tell(); }
+    else if (m.k === 'team' && this.st !== 'play') this.move(p, m.t ? 1 : 0); else if (m.k === 'ping' && Number.isFinite(m.v)) { p.ping = clamp(Math.round(m.v), 0, 999); this.pung = true; }
+    else if (!host) return; else if (m.k === 'set') { if (this.st === 'play') return; const s = cleanSet(m.set); if (s.n * 2 < this.P.size) return; this.set = s; if (m.map) this.map = m.map; for (const t of [0, 1]) while (this.side(t).length > s.n) this.side(t).at(-1).team = 1 - t; this.seats(); this.send(null, { ...this.full0() }); }
+    else if (m.k === 'move') { const q = this.P.get(m.id); if (q && this.st !== 'play') this.move(q, 1 - q.team); } else if (m.k === 'go') this.begin(); else if (m.k === 'lobby') { this.st = 'lobby'; for (const q of this.P.values()) q.alive = false; this.send(null, this.full0()); }
+  }
+  move(p, t) { if (p.team === t) return; const L = this.side(t); if (L.length >= this.set.n) { const q = L.at(-1); q.team = p.team; } p.team = t; this.seats(); this.tell(); }
+  // ── 开打 ──
+  begin() { if (!this.map) return; this.st = 'play'; this.score = [0, 0]; this.no = 0; this.lone = false; this.left = this.set.time * 60; this.t0 = this.now(); this.gone.clear(); for (const p of this.P.values()) Object.assign(p, { k: 0, d: 0, a: 0, dmg: 0, alive: false, back: 0 }); this.send(null, this.full0()); if (this.set.rule === 'round') this.round(); else for (const p of this.P.values()) this.born(p, VS.start); }
+  round() { this.no++; this.next = 0; this.lone = !this.side(0).length || !this.side(1).length; this.send(null, { k: 'round', no: this.no, score: this.score }); for (const p of this.P.values()) this.born(p, this.lone ? 0 : VS.start); }
+  born(p, wait = 0) {
+    const s = this.set, duel = s.n === 1, foes = this.side(1 - p.team).filter(q => q.alive && q.at); let best = p.seat, far = -1; if (s.rule === 'tdm' && !duel && !wait) for (let i = 0; i < 5; i++) { const q = spawnOf(this.map, p.team, i), d = Math.min(99, ...foes.map(f => Math.hypot(f.at[0] - q[0], f.at[1] - q[1]))) + Math.random() * 3; if (d > far) { far = d; best = i; } }
+    const [x, z, yaw] = spawnOf(this.map, p.team, best, duel); Object.assign(p, { alive: true, hp: 100, sh: SHIELDS[s.shield].v, back: 0, hurt: -99, at: [x, z] }); p.by.clear(); this.send(null, { k: 'spawn', id: p.id, x, z, yaw, wait });
+  }
+  // 打中了。开枪的人说打中就算，只查合不合理：两边都在场、是对手、伤害没有大得离谱
+  hits(p, L) {
+    if (this.st !== 'play' || this.next || !Array.isArray(L)) return; const now = this.now(); if (!p.alive && now - (p.fell ?? -9) > VS.ghost) return;
+    for (const h of L.slice(0, 12)) {
+      const q = h && this.P.get(h.to), d = h && Number.isFinite(h.d) ? clamp(Math.round(h.d), 0, VS.top) : 0; if (!q || !d || !q.alive || q.team === p.team) continue; const a = Math.min(q.sh, d), real = Math.min(d, q.sh + q.hp); q.sh -= a; q.hp = Math.max(0, q.hp - (d - a)); q.hurt = now; q.by.set(p.id, now); const n = Math.max(1, Math.round(real)); p.dmg += n;
+      const w = h.w === 'fist' || Object.hasOwn(WBYID, h.w) ? h.w : ''; this.send(null, { k: 'hurt', to: q.id, by: p.id, d: n, sh: Math.ceil(q.sh), hp: Math.ceil(q.hp), h: !!h.h, w, n: h.n | 0 }); if (q.hp <= 0) this.kill(q, p, w, !!h.h);
+    }
+  }
+  kill(q, p, w, h) {
+    const now = this.now(), as = [...q.by].filter(([id, t]) => id !== p.id && now - t < VS.assist && this.P.has(id)).map(([id]) => id); q.alive = false; q.fell = now; q.d++; p.k++; for (const id of as) this.P.get(id).a++; if (this.set.rule === 'tdm') { this.score[p.team]++; q.back = now + VS.again; } this.send(null, { k: 'kill', to: q.id, by: p.id, w, h, as, score: this.score, back: this.set.rule === 'tdm' ? VS.again : 0 }); this.check();
+  }
+  // 有没有分出胜负
+  check() {
+    if (this.st !== 'play') return; const s = this.set; if (s.rule === 'tdm') { const t = this.score.findIndex(v => v >= s.goal); if (t >= 0) this.over(t); return; } if (this.next || this.lone) { if (!this.next && this.lone && this.side(0).length && this.side(1).length) this.round(); return; }
+    const live = [0, 1].map(t => this.side(t).filter(p => p.alive).length); if (live[0] && live[1]) return; const t = live[0] ? 0 : live[1] ? 1 : -1; if (t >= 0) this.score[t]++; if (t >= 0 && this.score[t] >= s.goal) return this.over(t); this.next = this.now() + VS.gap; this.send(null, { k: 'won', t, score: this.score });
+  }
+  over(t) { this.st = 'end'; this.send(null, { k: 'over', t, score: this.score, P: this.who() }); }
+  // 主机隔一会儿叫一次：重生、回血、时间
+  tick() {
+    const now = this.now(), s = this.set; if (this.pung && now - (this.told ?? 0) > 2) { this.told = now; this.pung = false; this.tell(); } if (this.st !== 'play') return; const dt = Math.min(1, now - (this.last ?? now)); this.last = now; for (const p of this.P.values()) if (!p.alive && p.back && now >= p.back) this.born(p); if (this.next && now >= this.next) this.round();
+    if (s.heal) { const L = []; for (const p of this.P.values()) if (p.alive && now - p.hurt > VS.calm && (p.hp < 100 || p.sh < SHIELDS[s.shield].v)) { let v = VS.heal * dt; const a = Math.min(100 - p.hp, v); p.hp += a; v -= a; p.sh = Math.min(SHIELDS[s.shield].v, p.sh + v); L.push([p.id, Math.round(p.sh), Math.round(p.hp)]); } if (L.length) this.send(null, { k: 'heal', L }); }
+    if (s.time) { const was = this.left; this.left = Math.max(0, s.time * 60 - (now - this.t0)); if (Math.ceil(was / 5) !== Math.ceil(this.left / 5)) this.send(null, { k: 'time', left: this.left }); if (this.left <= 0 && was > 0) this.over(this.score[0] === this.score[1] ? -1 : this.score[0] > this.score[1] ? 0 : 1); }
+  }
+}
+
+// 隔一会儿叫一次。放在后台线程里，主机切到别的标签页时也不会变慢；开不了后台线程就用普通的。返回停下来的方法
+function ticker(f, ms) { try { const u = URL.createObjectURL(new Blob([`setInterval(() => postMessage(0), ${ms})`], { type: 'text/javascript' })), w = new Worker(u); w.onmessage = f; let t = 0; w.onerror = () => { t ||= setInterval(f, ms); }; return () => { w.terminate(); clearInterval(t); URL.revokeObjectURL(u); }; } catch { const t = setInterval(f, ms); return () => clearInterval(t); } }
+
+// 房间。自己开的带着裁判，加入别人的就只有一条连到主机的线。界面和对局都从这里拿数据
+class Room {
+  constructor(o) { Object.assign(this, { host: false, code: '', st: 'lobby', me: -1, P: new Map(), set: cleanSet({}), map: null, score: [0, 0], left: 0, leftAt: 0, feed: [], on: false, links: new Map(), bytes: 0, onChange: () => {}, onSay: () => {}, onEnd: () => {}, ...o }); }
+  get mine() { return this.P.get(this.me); }
+  get names() { return [...this.P.values()].sort((a, b) => b.k - a.k || a.d - b.d || b.dmg - a.dmg || a.id - b.id); }
+  side(t) { return this.names.filter(p => p.team === t); }
+  // 还剩多少时间，两次报时之间自己接着数
+  get clock() { return this.st === 'play' ? Math.max(0, this.left - (performance.now() - this.leftAt) / 1000) : this.left; }
+  // ── 开房间 ──
+  static open(hi, set, map, o = {}) {
+    const R = new Room({ host: true, code: o.code || roomCode() }), send = (id, m) => { if (id == null || id === 0) { const c = structuredClone(m); queueMicrotask(() => R.hear(c)); } if (id !== 0) { const s = JSON.stringify(m); for (const [k, l] of R.links) if (id == null || k === id) l.sure?.readyState === 'open' && l.sure.send(s); } }; R.ref = new Ref(send, o.now); R.ref.set = cleanSet(set); R.ref.map = map; R.ref.hear(0, { k: 'hi', ...hi });
+    R.door = o.door || new Door(R.code, o); R.door.full = () => (R.ref.full ? 'full' : ''); R.door.onState = () => R.onChange(); R.door.onLink = l => R.guest(l); R.door.start?.();
+    // 切到别的标签页时，浏览器一秒只叫一次，对局会变慢但不会断；收到别人的位置时也顺便看一眼
+    R.timer = ticker(() => { R.ref.tick(); R.beat(); }, 100); return R;
+  }
+  guest(l) {
+    let id = 1; while (this.links.has(id)) id++; let hi = false; if (this.ref.full) { l.say({ k: 'bye', why: 'full' }); setTimeout(() => l.drop(), 400); return; } this.links.set(id, l); l.id = id; l.bad = 0;
+    l.onMsg = m => { if (typeof m.k !== 'string') return; if (m.k === 'hi') { if (hi) return; hi = true; } this.ref.hear(id, m); }; l.onFast = v => { const k = v.getUint8(0); if (k === PK.me && v.byteLength === PK.size) { v.setUint8(1, id); this.relay(id, v); } else if (k === PK.ping) { v.setUint8(0, PK.pong); l.push(v.buffer); } };
+    l.onDown = () => { this.links.delete(id); this.ref.leave(id); }; setTimeout(() => { if (!hi) l.drop(); }, 6000);
+  }
+  // 位置：收到以后攒几毫秒，和别人的并成一包再发
+  relay(id, v) { const u = new Uint8Array(v.buffer.slice(1, PK.size)); if (id) { const s = readState(v, 1); this.game?.state(s); const p = this.ref.P.get(id); if (p?.alive) p.at = [s.x / M, -s.z / M - AR.at]; } (this.pack ||= new Map()).set(id, u); const now = performance.now(); if (now - (this.packAt || 0) > 12) this.flush(); else this.pend ||= setTimeout(() => this.flush(), 8); }
+  flush() {
+    clearTimeout(this.pend); this.pend = 0; this.packAt = performance.now(); const Q = this.pack; if (!Q?.size) return; this.pack = new Map(); for (const [id, l] of this.links) { if (!l.up) continue; const L = [...Q].filter(([k]) => k !== id).map(q => q[1]); if (!L.length) continue; const b = new Uint8Array(2 + L.length * (PK.size - 1)); b[0] = PK.all; b[1] = L.length; L.forEach((u, i) => b.set(u, 2 + i * (PK.size - 1))); l.push(b.buffer); }
+  }
+  // 太久没有动静的当掉线
+  beat() { const t = performance.now(); for (const l of [...this.links.values()]) if (t - l.seen > ROOM.dead) l.drop(); }
+  // ── 加入 ──
+  static async join(hi, code, o = {}) {
+    const R = new Room({ code }), k = R.knock = o.knock || new Knock(code, o); k.onFound = () => { R.found = true; R.onChange(); }; k.onState = () => R.onChange(); const l = R.link = await k.go(); l.onMsg = m => R.hear(m); l.onDown = () => R.close('lost'); l.onFast = v => {
+      const k = v.getUint8(0); if (k === PK.all) { const n = v.getUint8(1), z = PK.size - 1; if (v.byteLength !== 2 + n * z) return; for (let i = 0; i < n; i++) R.game?.state(readState(v, 2 + i * z)); } else if (k === PK.pong) { const p = (performance.now() & 65535) - v.getUint16(2); R.ping = lerp(R.ping ?? (p + 65536) % 65536, (p + 65536) % 65536, .3); }
+    }; R.say({ k: 'hi', ...hi }); R.timer = setInterval(() => { const v = new DataView(new ArrayBuffer(4)); v.setUint8(0, PK.ping); v.setUint16(2, performance.now() & 65535); l.push(v.buffer); if (R.ping != null) R.say({ k: 'ping', v: R.ping }); if (performance.now() - l.seen > ROOM.dead) l.drop(); }, 1000); return R;
+  }
+  say(m) { if (this.host) this.ref.hear(0, m); else this.link?.say(m); }
+  kick(id) { const l = this.links.get(id); if (!l) return; l.say({ k: 'bye', why: 'kick' }); setTimeout(() => l.drop(), 250); }
+  push(b) { if (this.host) this.relay(0, new DataView(b)); else this.link?.push(b); }
+  // ── 裁判说的话。先记下来，再交给对局和界面 ──
+  hear(m) {
+    if (this.st === 'closed' || !m || typeof m.k !== 'string') return; const list = L => { this.P = new Map((Array.isArray(L) ? L : []).slice(0, 10).map(p => [p.id, p])); this.game?.crowd(); };
+    if (m.k === 'room') { if (m.you != null) this.me = m.you; const start = m.st === 'play' && (this.st !== 'play' || m.you != null || !this.game); this.set = cleanSet(m.set); this.map = m.map && (this.host ? m.map : vetArena({ ...m.map, format: 'apex-map-1', boxes: m.map.boxes?.map(b => [b.x, b.z, b.w, b.d, b.h, b.c]) }).map); this.score = m.score; this.st = m.st; this.setTime(m.left); this.on = this.st === 'play'; list(m.P); if (start) { this.feed = []; this.onSay({ k: 'start' }); } else if (m.st === 'lobby') this.onSay({ k: 'lobby' }); }
+    else if (m.k === 'who') { list(m.P); if (m.score) this.score = m.score; } else if (m.k === 'time') this.setTime(m.left); else if (m.k === 'bye') return this.close(m.why || 'closed');
+    else { const p = this.P.get(m.to ?? m.id), q = this.P.get(m.by); if (m.score) this.score = m.score; if (m.k === 'spawn' && p) Object.assign(p, { alive: true, hp: 100, sh: SHIELDS[this.set.shield].v }); else if (m.k === 'hurt' && p) { p.sh = m.sh; p.hp = m.hp; if (q) q.dmg += m.d; } else if (m.k === 'kill' && p) { p.alive = false; p.hp = p.sh = 0; p.d++; if (q) q.k++; for (const id of m.as || []) { const a = this.P.get(id); if (a) a.a++; } this.feed.push({ t: performance.now(), a: q?.name || '?', at: q?.team, b: p.name, bt: p.team, w: m.w, h: m.h, me: m.by === this.me || m.to === this.me }); if (this.feed.length > 6) this.feed.shift(); } else if (m.k === 'over') { this.st = 'end'; this.on = false; this.win = m.t; list(m.P); } this.game?.hear(m); this.onSay(m); }
+    this.onChange();
+  }
+  setTime(v) { this.left = Number.isFinite(v) ? v : 0; this.leftAt = performance.now(); }
+  close(why = '') { if (this.st === 'closed') return; this.st = 'closed'; this.on = false; if (this.host) this.timer(); else clearInterval(this.timer); clearTimeout(this.pend); if (this.host) { for (const l of this.links.values()) { l.say({ k: 'bye', why: 'closed' }); setTimeout(() => l.drop(), 300); } this.door.close?.(); } else { this.knock?.stop(); const l = this.link; if (l) { l.onDown = () => {}; l.drop(); } } this.onEnd(why); }
 }
 
 // ───────────────────────── 界面公共部分：建节点、控件、焦点导航、对话框 ─────────────────────────
@@ -7444,7 +8046,7 @@ class Hud {
   show(k, on) { const id = '_' + k; if (this.last[id] !== on) { this.last[id] = on; this[k].hidden = !on; } }
   start(run) {
     this.last = {}; const g = App.game, s = SCORE[run.spec.score]; this.set('name', run.title); for (const k of ['time', 'score', 'unit', 'l1', 'l2', 'l3', 'ammo', 'mag', 'wpn', 'alt', 'sn', 'sd', 'sp', 'count', 'clip', 'msg', 'fps', 'rt']) this.set(k, '');
-    this.mbOn = run.spec.score === 'mb'; this.wbOn = run.spec.score === 'wb'; this.combo = 0; this.lesson(g, run); this.gh = 100; this.gs = SHIELDS[g.shield].v; this.show('mbx', false); this.fire = run.spec.groups.some(q => q.fire > 0); this.show('hpbox', this.fire); this.guide = run.id === 'recoil' && App.T.guide; this.show('rec', this.guide); this.show('beat', false); this.barOf = null; this.show('clip', false); this.show('msg', false); this.show('fps', App.S.showFps || App.S.showHz); this.t = 0; this.sT = 1; this.device();
+    this.mbOn = run.spec.score === 'mb'; this.wbOn = run.spec.score === 'wb'; this.combo = 0; this.lesson(g, run); this.gh = 100; this.gs = SHIELDS[g.shield].v; this.show('mbx', false); this.fire = !!run.vs || run.spec.groups.some(q => q.fire > 0); $('hud').classList.toggle('vs', !!run.vs); this.show('hpbox', this.fire); this.guide = run.id === 'recoil' && App.T.guide; this.show('rec', this.guide); this.show('beat', false); this.barOf = null; this.show('clip', false); this.show('msg', false); this.show('fps', App.S.showFps || App.S.showHz); this.t = 0; this.sT = 1; this.device();
     if (this.fire) { const n = Math.round(SHIELDS[g.shield].v / 25); this.sh.replaceChildren(...Array.from({ length: n }, () => el('i'))); this.sh.style.setProperty('--c', SHIELDS[g.shield].c); }
     this.clipT = 0; this.msgT = 0; this.countT = 0; if (this.mbOn && !g.elapsed) this.message(App.S.mb === 'off' ? $t('攀爬加速是关着的，在“设置”里打开') : $t`翻箱子时，括号碰到圆圈就按${App.input.mbName}`, 5000); if (this.wbOn && !g.elapsed) this.message($t('橙线滑铲，绿线起跳，松开前推，括号碰到圆圈（碰到墙）再按跳跃'), 5000);
   }
@@ -7471,7 +8073,7 @@ class Hud {
     else if (e.k === 'beat') { if (this.ear) App.sfx.fx(e.d > 0 ? 'left' : 'right', 'ui', 1.6, -.8 * e.d, false); }
     else if (e.k === 'reload' && this.eye && App.game.beat.back && !this.toldBack) { this.toldBack = true; this.message($t('换弹时顺着白箭头走回中间'), 2600); }
     else if (e.k === 'clip' && ['recoil', 'range', 'sway'].includes(App.run.id)) { const r = e.r, own = App.run.id === 'sway', b = (own || this.cue < 3) && r.beat.p != null ? r.beat : null, big = App.run.id !== 'range'; this.clip.replaceChildren(el('b', '', (own && b ? b.p : Math.round(r.acc * 100)) + '%'), b ? el('span', '', own ? $t('跟对节奏') : $t`跟对节奏 ${b.p}%`) : '', b && b.off != null ? el('span', '', offText(b.off)) : '', el('span', '', $t`${r.hits} / ${r.shots} 发命中`), big ? Chart.marks(el('canvas'), r, 190, 150) : ''); this.show('clip', true); this.clipT = big ? 6 : 3; }
-    else if (e.k === 'hurt') this.flinch(e); else if (e.k === 'die') this.message($t`你被打倒了，对手还剩 ${e.left} 血`, 2000); else if (e.k === 'won') { if (App.run.id === 'duel') this.message(e.got ? $t`打赢了，挨了 ${e.got} 伤害` : $t('打赢了，一枪没挨'), 1500); }
+    else if (e.k === 'hurt') this.flinch(e); else if (e.k === 'die') { if (e.left != null) this.message($t`你被打倒了，对手还剩 ${e.left} 血`, 2000); } else if (e.k === 'won') { if (App.run.id === 'duel') this.message(e.got ? $t`打赢了，挨了 ${e.got} 伤害` : $t('打赢了，一枪没挨'), 1500); }
     else if (e.k === 'mb') {
       this.combo = e.ok ? this.combo + 1 : 0; const ms = Math.max(1, Math.round(Math.abs(e.by || 0) * 1000)); if (!this.mbOn && !(App.game.sc.tech === 'surf' && !e.ok)) return;
       this.message(e.ok ? (this.combo > 1 ? $t`MB 成功，连续 ${this.combo} 次` : $t('MB 成功')) : e.by > 0 ? $t`按早了 ${ms} 毫秒` : $t`按晚了 ${ms} 毫秒`, 1300);
@@ -7493,7 +8095,7 @@ class Hud {
     if (on && this.mbK !== st) { this.mbK = st; this.mbx.replaceChildren(...(st === 'early' ? [$t('按早了！')] : st === 'late' ? [$t('按晚了！')] : st === 'wall' ? [$t('碰到墙就按'), App.input.jumpHint] : st === 'wok' ? [App.input.jumpHint, $t('蹬墙')] : st === 'sg' ? [App.input.jumpHint, App.input.hintOf('crouch')] : [App.input.mbHint, $t('加速')]).filter(Boolean)); } if (on) this.mbx.style.opacity = m ? 1 - smooth(.45, 1, Math.max(0, m.t)) : 1; this.show('mbx', !!on);
   }
   update(dt, g, run) {
-    const S = App.S, st = g.st, q = g.gun, sp = run.spec, sc = SCORE[sp.score]; this.t += dt; if (this.t > 1.5 && !this.told && App.sfx.muted && S.vol) { this.told = true; this.message($t('没有声音的话，用鼠标点一下画面'), 4500); }
+    if (run.vs) App.board.update(dt, g); const S = App.S, st = g.st, q = g.gun, sp = run.spec, sc = SCORE[sp.score]; this.t += dt; if (this.t > 1.5 && !this.told && App.sfx.muted && S.vol) { this.told = true; this.message($t('没有声音的话，用鼠标点一下画面'), 4500); }
     if (this.countT > 0 && (this.countT -= dt) <= 0) this.show('count', false); if (this.msgT > 0 && (this.msgT -= dt) <= 0) this.show('msg', false); if (this.clipT > 0 && (this.clipT -= dt) <= 0) this.show('clip', false);
     // 时间与分数
     const tm = sp.time ? g.left : g.elapsed, m = Math.floor(tm / 60); this.set('time', sp.time && tm < 10 ? tm.toFixed(1) : `${m}:${String(Math.floor(sp.time ? Math.ceil(tm) % 60 : tm % 60)).padStart(2, '0')}`); if (sp.time && Math.ceil(tm) % 60 === 0 && tm % 60 > 0) this.set('time', `${Math.ceil(tm / 60)}:00`); this.time.classList.toggle('low', !!sp.time && tm < 5 && g.count <= 0);
@@ -7534,7 +8136,7 @@ class Hud {
 }
 
 // ───────────────────────── 页面：训练、灵敏度、手柄、设置、成绩、暂停、结算 ─────────────────────────
-const TABS = [['train', '训练'], ['mv', '身法'], ['work', '创意工坊'], ['pad', '手柄'], ['kb', '键鼠#页面'], ['tp', '触屏'], ['aim', '辅助瞄准'], ['look', '外观'], ['pix', '画质'], ['set', '设置'], ['rec', '成绩']];
+const TABS = [['train', '训练'], ['mv', '身法'], ['vs', '对战'], ['work', '创意工坊'], ['pad', '手柄'], ['kb', '键鼠#页面'], ['tp', '触屏'], ['aim', '辅助瞄准'], ['look', '外观'], ['pix', '画质'], ['set', '设置'], ['rec', '成绩']];
 const bug = (o, k) => ({ get: () => o()[k], set: v => { o()[k] = v; App.changed(); } });
 const MIXED = '中途改过';                                                    // 一局里换过灵敏度，不参与对比
 const deg = v => $t`${Math.round(v * 10) / 10}°/秒`;
@@ -8076,8 +8678,8 @@ const Pages = {
 // ── 开始画面、暂停和结算 ──
 const Panels = {
   title() {
-    const n = $('title'), go = UI.btn('', () => App.go(), 'pri t-go', { k: 'start' }), menu = UI.btn('', () => App.toMenu(), 't-menu', { k: 'menu' }), full = UI.btn('', () => App.toggleFull(), 't-menu', { k: 'full' }), now = el('div', 't-now'), say = el('p', 't-say'), keys = el('div', 't-keys'); go.dataset.first = '';
-    this.t = { go, menu, full, say, keys }; n.replaceChildren(el('claude-share'), el('div', 't-lang', LANGS.map((l, i) => { const b = UI.btn(l.n, () => App.setLang(l.v), i === COL ? 'on' : '', { k: 'lang:' + l.v }); b.lang = l.tag; b.setAttribute('aria-pressed', i === COL); return b; })), el('div', 't-gun'), el('div', 't-in', el('h2', '', $t('Apex 手柄练枪')), now, el('div', 'acts', go, menu, full), say, keys)); n.onclick = e => { if (!e.target.closest('button, claude-share')) App.go(); };
+    const n = $('title'), go = UI.btn('', () => App.go(), 'pri t-go', { k: 'start' }), menu = UI.btn('', () => App.toMenu(), 't-menu', { k: 'menu' }), vs = UI.btn($t('和朋友对战'), () => { App.toMenu(); App.tab('vs'); }, 't-menu', { k: 'vs' }), full = UI.btn('', () => App.toggleFull(), 't-menu', { k: 'full' }), now = el('div', 't-now'), say = el('p', 't-say'), keys = el('div', 't-keys'); go.dataset.first = '';
+    this.t = { go, menu, full, say, keys }; n.replaceChildren(el('claude-share'), el('div', 't-lang', LANGS.map((l, i) => { const b = UI.btn(l.n, () => App.setLang(l.v), i === COL ? 'on' : '', { k: 'lang:' + l.v }); b.lang = l.tag; b.setAttribute('aria-pressed', i === COL); return b; })), el('div', 't-gun'), el('div', 't-in', el('h2', '', GAME), now, el('div', 'acts', go, vs, menu, full), say, keys)); n.onclick = e => { if (!e.target.closest('button, claude-share')) App.go(); };
     UI.bind(now, () => { const s = App.selected(), o = App.optic(), p = (a, b) => el('p', '', el('b', '', a), el('span', '', ...b.split(' · ').flatMap((x, i) => [i ? ' · ' : '', el('span', 'nb', x)]))); now.replaceChildren(p(s.title, $r(s.cfg)), p($r(App.sname(o)), feel(o))); });
   },
   // 换了设备、连上手柄时更新文字
@@ -8293,6 +8895,118 @@ class Editor {
   back() { if (this.on) return this.mapOn(false); const go = () => { this.ro?.disconnect(); UI.close(this.root); App.ed = null; disk.set('d', null); App.render(); }; if (!this.dirty) return go(); UI.dialog($t('保存修改？'), el('p', '', $t('还没有保存。')), [{ n: $t('保存并退出'), k: 'pri', f: () => { this.save(); go(); } }, { n: $t('不保存'), f: go }, { n: $t('继续编辑') }]); }
 }
 
+// ───────────────────────── 联机对战的界面：“对战”页、大厅、对局里的比分和战绩、打完的结果 ─────────────────────────
+const WEBSITE = 'https://schry0.github.io/apex-aim-trainer/', DEVN = { pad: '手柄', kb: '键鼠', touch: '触屏' }, WHY = { none: '没有找到这个房间。核对一下房间码，再问问开房间的人是不是还开着网页。', nat: '找到了房间，但是两台电脑连不上。换一个人开房间，或者有一方换成手机热点再试。开着 VPN 的先关掉。', off: '连不上帮忙找房间的服务。看看网络，过一会儿再试。', old: '两边的版本不一样。都刷新一下网页再试。', full: '房间满了。', stop: '', lost: '和主机的连接断了。', closed: '主机关掉了房间。', kick: '你被请出了房间。' };
+// 能不能联机：有的窗口（比如聊天旁边的预览）不让网页往外连
+const canLink = () => typeof RTCPeerConnection === 'function' && !!globalThis.crypto?.subtle && !/claude/.test(location.hostname);
+const arenaOf = id => ARENAS.find(m => m.id === id) || App.maps3.find(m => m.id === id) || ARENAS[0];
+const teamName = (R, t) => (t === R.mine?.team ? $t('我方') : $t('对方'));
+
+const Match = {
+  room: null, maps3: [], net: {}, lastSet: null,
+  // 同一个房间里总用同一个编号：掉线了、刷新了再进来，战绩还在。换一个房间就换一个编号
+  seat(code) { let r = disk.get('r'); if (r?.code !== code || typeof r.id !== 'string') disk.set('r', r = { code, id: shortId(12) }); return r.id; },
+  // 开房间、进房间时报上自己的情况
+  hi(code) { return { name: this.S.nick, uid: code ? this.seat(code) : shortId(12), dev: this.kb ? 'kb' : this.tp ? 'touch' : 'pad', body: this.S.me }; },
+  openRoom() { this.sfx.wake(); const s = cleanSet(this.lastSet || {}), m = arenaOf(s.map); s.map = m.id; this.sit(Room.open(this.hi(), s, m, this.net)); this.render(); },
+  async joinRoom(text) {
+    this.sfx.wake(); const code = cleanCode(text); if (!code) return UI.toast($t('房间码是六个字母或数字')); if (this.room || this.knocking) return; const say = el('p', '', $t('正在找房间…')), D = UI.dialog($t`加入房间 ${code}`, say, [{ n: $t('取消'), f: () => { q.stop = true; q.k?.stop(); } }]), q = this.knocking = {};
+    try { const o = { ...this.net }, R = await Room.join(this.hi(code), code, { ...o, knock: q.k = Object.assign(new Knock(code, o), { onFound: () => { say.textContent = $t('找到了，正在连…'); } }) }); if (q.stop) { R.close(); return; } D.shut(); this.invite = ''; this.sit(R); if (this.titled) this.toMenu(); this.tab('vs'); } catch (e) { D.shut(); const w = WHY[e?.message]; if (w) UI.dialog($t('没进去'), el('p', '', $t(w)), [{ n: $t('再试一次'), k: 'pri', f: () => this.joinRoom(code) }, { n: $t('关闭#窗口') }]); } finally { this.knocking = null; }
+  },
+  // 一个人进去看看地图：不找人，也不计分
+  tour(m) { if (this.room) return; this.sfx.wake(); const R = Room.open(this.hi(), { ...SET0, rule: 'tdm', time: 0 }, m, { door: { up: 1, close() {} } }); R.solo = true; this.sit(R); queueMicrotask(() => R.say({ k: 'go' })); },
+  sit(R) {
+    this.room = R; const T = this.T; R.load = () => ({ w1: T.weapon, w2: T.weapon2, o1: T.optic, o2: T.optic2 }); R.onChange = () => this.onRoom?.(); R.onSay = m => this.heard(m); R.onEnd = why => this.unsit(why); if (!R.host) try { history.replaceState(history.state, '', '#room=' + R.code); } catch { /* 沙盒里改不了地址 */ }
+  },
+  unsit(why) { const R = this.room; if (!R) return; this.room = null; if (!R.host) try { history.replaceState(history.state, '', location.pathname + location.search); } catch { /* 无妨 */ } if (this.game?.net) this.quit(true); if (this.page === 'vs' && this.mode === 'menu') this.render(); else this.tab('vs'); if (WHY[why]) UI.toast($t(WHY[why]), 5000); },
+  leaveRoom() { const R = this.room; if (!R) return; const go = () => { R.onEnd = () => {}; this.unsit(''); R.close(); }; if (R.host && R.P.size > 1) UI.dialog($t('关掉房间？'), el('p', '', $t('你是主机，关掉以后所有人都会退出。')), [{ n: $t('关掉房间'), k: 'pri', f: go }, { n: $t('取消') }]); else go(); },
+  saveMaps() { disk.set('v', this.maps3); },
+  // 点了朋友发来的链接：问一下名字就进去
+  invited(code) { const S = this.S, D = UI.dialog($t('朋友邀请你对战'), el('div', '', el('p', '', $t`房间 ${code}`), el('div', 'rows', UI.field($t('你的名字'), { k: 'nick2', max: 12, ph: $t('最多 12 个字'), get: () => S.nick, set: v => { S.nick = v; this.store.saveS(); } }))), [{ n: $t('加入'), k: 'pri', f: () => this.joinRoom(code) }, { n: $t('先不去') }]); return D; },
+  // 邀请链接：在公开网站上就用现在的地址，在别的地方用公开网站的
+  link() { const o = /^https?:/.test(location.protocol) && canLink() ? location.origin + location.pathname : WEBSITE; return o + '#room=' + this.room.code; },
+  async copy(t, ok) { try { await navigator.clipboard.writeText(t); UI.toast(ok); } catch { UI.dialog($t('复制不了，手动选中复制'), el('p', 'code', t), [{ n: $t('关闭#窗口') }]); } },
+  // 裁判说话了
+  heard(m) {
+    if (m.k === 'start') this.fight(); else if (m.k === 'lobby') { if (this.game?.net) this.quit(); else this.onRoom?.(true); } else if (m.k === 'over') this.fought(); this.board?.hear(m);
+  },
+  fight() { const R = this.room, I = this.input, T = this.T; if (this.game) this.quit(true); if (!I.pad && !this.tp && I.dev !== 'kb') { this.kbOk = true; I.dev = 'kb'; } if (this.titled) this.toMenu(); this.begin({ id: 'vs', spec: { ...SPEC0, name: R.map.name, time: 0, goal: 0, score: 'kill', groups: [] }, name: R.map.name, title: `${R.set.n}v${R.set.n} · ${$t(R.map.name)}`, desc: '', cfg: '', key: '', back: 'vs', vs: true, T0: { ...T } }); },
+  // 打完：先停一下看谁赢了，再给战绩
+  fought() { const R = this.room; if (!this.game?.net) return; this.board?.end(R.win); clearTimeout(this.after); this.after = setTimeout(() => { if (this.room !== R || !this.game?.net || R.st !== 'end') return; this.mode = 'result'; this.meter(); this.input.playing = false; document.body.classList.remove('playing'); this.unlock(); UI.close($('panel')); $('hud').hidden = true; this.touch.show(false); this.gyro.stop(); this.ease(); Panels.fought(); this.hint(); }, 1900); },
+  // 对战不会因为打开菜单就停：人站在原地，别人照样动
+  idle(dt) { const g = this.game; g.update(dt, { ...NOINP, pad: true }); this.flushEvents(); this.vm.update(dt, g, 0, 0); this.fx.update(dt, g); this.hud.update(dt, g, this.run); },
+};
+
+// ── 对局里：上面是比分和时间，右上角谁打倒了谁，队友头上有名字，按住 Tab 看战绩 ──
+class Board {
+  constructor(root) { const T = (k, tag = 'div') => (this[k] = el(tag, 'v-' + k)); this.bar = el('div', 'v-bar', T('a', 'b'), el('div', 'v-mid', T('clock', 'b'), T('goal', 'span')), T('b', 'b')); this.root = el('div', 'h-vs', this.bar, T('feed'), T('names'), T('dead'), T('list'), T('big', 'b')); root.append(this.root); this.last = {}; this.tags = new Map(); }
+  start() { this.last = {}; this.feed.replaceChildren(); this.names.replaceChildren(); this.tags.clear(); this.big.hidden = this.list.hidden = this.dead.hidden = true; this.pin = false; }
+  set(k, v) { if (this.last[k] !== v) { this.last[k] = v; this[k].textContent = v; } }
+  say(t, ms = 1500) { this.big.textContent = t; this.big.hidden = !t; clearTimeout(this.bt); this.bt = setTimeout(() => { this.big.hidden = true; }, ms); }
+  hear(m) { const R = App.room; if (!R?.mine) return; if (m.k === 'won') this.say(m.t < 0 ? $t('这回合平手') : m.t === R.mine.team ? $t('这回合赢了') : $t('这回合输了'), 2600); else if (m.k === 'round' && m.no > 1) this.say($t`第 ${m.no} 回合`, 1400); else if (m.k === 'kill') this.news(); }
+  // 触屏没有 Tab 键：点一下上面的比分看战绩，再点一下收起来
+  tap(x, y) { if (!App.game?.net) return false; const r = this.bar.getBoundingClientRect(); if (y > r.bottom + 12 || x < r.left - 12 || x > r.right + 12) return false; this.pin = !this.pin; return true; }
+  end(t) { this.say(t < 0 ? $t('平手') : t === App.room.mine?.team ? $t('胜利') : $t('失败'), 3000); }
+  // 谁打倒了谁
+  news() { const R = App.room, me = R.mine?.team; this.feed.replaceChildren(...R.feed.map(f => el('p', f.me ? 'me' : '', el('b', f.at === me ? 'us' : 'em', f.a), el('span', '', f.w === 'fist' ? $t('拳头') : $t(WBYID[f.w]?.s || '')), f.h && el('i', 'hs', ''), el('b', f.bt === me ? 'us' : 'em', f.b)))); this.fT = 6; }
+  table(R) {
+    const me = R.mine?.team ?? 0; return el('div', 'v-tab', [me, 1 - me].map(t => el('table', t === me ? 'us' : 'em', el('caption', '', el('span', '', teamName(R, t)), el('b', '', String(R.score[t]))), el('tr', '', [$t('名字'), $t('击倒#战绩'), $t('倒下'), $t('助攻'), $t('伤害#战绩'), $t('延迟')].map(x => el('th', '', x))), R.side(t).map(p => el('tr', p.id === R.me ? 'me' : '', el('td', '', p.name), [p.k, p.d, p.a, p.dmg, p.id ? p.ping : '—'].map(v => el('td', '', String(v))))))));
+  }
+  update(dt, g) {
+    const R = App.room; if (!R?.mine) return; const me = R.mine.team, c = R.clock, D = g.dead, tdm = R.set.rule === 'tdm', I = App.input; this.set('a', String(R.score[me])); this.set('b', String(R.score[1 - me])); this.set('clock', R.set.time ? `${Math.floor(Math.ceil(c) / 60)}:${String(Math.ceil(c) % 60).padStart(2, '0')}` : $t(RULES.find(x => x.id === R.set.rule).n)); this.set('goal', tdm ? $t`先到 ${R.set.goal}` : $t`先赢 ${R.set.goal} 回合`);
+    if (this.fT > 0 && (this.fT -= dt) <= 0) { R.feed.length = 0; this.feed.replaceChildren(); }
+    // 倒下了：被谁打倒的，还有几秒重生
+    const show = this.pin || I.keys.has('Tab') || (I.dev === 'pad' && !!I.on[8]); this.dead.hidden = !D || R.st === 'end' || (show && (App.tp || innerHeight < 560 || innerWidth < 600)); if (D) { const k = R.P.get(D.by), t = D.by == null ? $t('等着进场') : D.w === 'fist' || !WBYID[D.w] ? $t`${k?.name || '?'} 一拳打倒了你` : $t`${k?.name || '?'} 用 ${$t(WBYID[D.w].s)} 打倒了你`, s = tdm && D.by != null ? Math.max(0, Math.ceil(VS.again - D.t)) : 0; this.set('dead', g.hide ? $t`在看 ${g.hide.name}` : s ? t + ' · ' + $t`${s} 秒后重生` : t); }
+    if (show !== !this.list.hidden) this.list.hidden = !show; if (show && (this.lt = (this.lt || 0) - dt) <= 0) { this.lt = .4; this.list.replaceChildren(this.table(R)); } if (!show) this.lt = 0;
+    // 队友的名字
+    const seen = new Set(), k = App.dots * App.pace.q, [ox, oy] = App.inset; for (const t of g.mates) { if (!t.alive || t === g.hide) continue; const p = App.R.project(t.x, t.y + (82 - 25 * t.crouch) * t.b.h, t.z); if (!p) continue; seen.add(t.pid); let n = this.tags.get(t.pid); if (!n) { n = el('div', 'v-tag', el('span', ''), el('i', '', el('b', ''))); this.tags.set(t.pid, n); this.names.append(n); } if (n.name !== t.name) { n.name = t.name; n.firstChild.textContent = t.name; } const w = Math.round(100 * (t.hp + t.sh) / (100 + t.shMax)); if (n.w !== w) { n.w = w; n.lastChild.firstChild.style.width = w + '%'; } n.style.transform = `translate(${(p[0] / k).toFixed(1)}px, ${(p[1] / k).toFixed(1)}px) translate(-50%, -100%)`; n.hidden = false; }
+    for (const [id, n] of this.tags) if (!seen.has(id)) n.hidden = true;
+  }
+}
+
+// ── “对战”页 ──
+Object.assign(Pages, {
+  vs(p) {
+    const S = App.S, R = App.room; App.showGun(false); if (R) return this.lobby(p, R); p.className = 'page two vsp'; const save = () => App.store.saveS(), join = () => App.joinRoom(App.invite), ok = canLink(), f = UI.field($t('房间码'), { k: 'code', max: 12, get: () => App.invite || '', set: v => { App.invite = v; } }), ip = f.querySelector('input'); ip.classList.add('big'); ip.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); join(); } });
+    p.append(el('div', 'opts', el('div', 'hd', el('h2', '', $t('联机对战')), el('p', '', $t('一个人开房间当主机，其他人用房间码进来，1 对 1 到 5 对 5。不用登录，也不用租服务器。'))), !ok && el('p', 'in bad', $t('这个窗口不能联机。到公开网站上玩：'), ' ', Object.assign(el('a', '', WEBSITE), { href: WEBSITE, target: '_blank', rel: 'noopener' })),
+      el('div', 'rows', UI.field($t('你的名字'), { k: 'nick', max: 12, ph: $t('最多 12 个字'), get: () => S.nick, set: v => { S.nick = v; save(); } })), el('h3', '', $t('开房间')), el('div', 'pre', UI.btn($t('开房间'), () => App.openRoom(), 'pri', { k: 'open', off: !ok })), el('h3', '', $t('加入朋友的房间')), el('div', 'rows', f), el('div', 'pre', UI.btn($t('加入'), join, '', { k: 'join', off: !ok })), this.kit3()),
+    el('aside', 'side', el('h3', '', $t('怎么玩')), el('ol', 'how2', [$t('一个人点“开房间”，把邀请链接发给朋友。电脑好、网快的那个人来开。'), $t('朋友点开链接就进来了，也可以在这里填房间码。'), $t('人到齐了，主机点“开始”。打到一半也能进来。'), $t('对局里按住 Tab 看战绩，手柄按住视图键，触屏点一下上面的比分。'), $t('开房间的人别关网页，关了房间就没了。')].map(t => el('li', '', t))), el('h3', '', $t('要知道的')), el('ul', 'how2', [$t('对局的数据在你们的电脑之间直接传，延迟就是两家之间的网络延迟。'), $t('找房间的那一下，要借公共的免费服务传一张加了密的纸条。'), $t('直接连要让对方知道你的网络地址，只和认识的人玩。'), $t('手柄、键鼠、触屏能一起玩，各用各的灵敏度和辅助瞄准。')].map(t => el('li', '', t))))); UI.sync();
+  },
+  // 自己做的地图：导入、删除
+  kit3() {
+    const one = m => el('div', 'row fx', el('span', 'lb', $t(m.name)), el('span', 'mb', UI.btn($t('进去逛逛'), () => App.tour(m), 'sm', { k: 'tour:' + m.id }), !ARENAS.includes(m) && UI.btn($t('删除'), () => { App.maps3 = App.maps3.filter(q => q.id !== m.id); App.saveMaps(); App.render(true); }, 'sm', { k: 'mapx:' + m.id })));
+    return el('div', '', el('h3', '', $t('地图')), el('div', 'rows', [...ARENAS, ...App.maps3].map(one)), el('div', 'pre', UI.btn($t('导入地图文件'), () => Pages.mapFile(), 'sm', { k: 'mapin' })), el('p', 'say', $t('地图可以自己写，也可以让 AI 写，提示词和检查工具在 GitHub 的 kit/map 文件夹里。')));
+  },
+  mapFile() {
+    let res = null; const out = el('div', 'fit'), ta = el('textarea', 'f'), cv = el('canvas', 'mapv'), go = UI.btn($t('加进来'), () => { if (!res) return; const id = 'my' + shortHash(JSON.stringify(res)); App.maps3 = [...App.maps3.filter(m => m.id !== id), { id, ...res }].slice(-12); App.saveMaps(); D.shut(); App.render(true); UI.toast($t`“${$t(res.name)}”加进来了`); }, 'pri', { off: true }), look = UI.btn($t('先进去逛逛'), () => { if (!res) return; const m = { id: 'try', ...res }; D.shut(); App.tour(m); }, '', { off: true, k: 'try' }), see = () => { const { map, bad, note } = ta.value.trim() ? vetArena(ta.value) : { bad: [], note: [] }; res = map && !bad.length ? map : null; go.disabled = look.disabled = !res; cv.hidden = !map; out.replaceChildren(...(map ? [el('p', bad.length ? 'bad' : 'ok', bad.length ? $t`有 ${bad.length} 处要改：` : $t`“${$t(map.name)}”，${fullArena(map).length} 个箱子，能用`)] : bad.length ? [el('p', 'bad', $t('装不上：'))] : []), el('ul', '', [...bad, ...note].slice(0, 12).map(t => el('li', '', t)))); if (map) requestAnimationFrame(() => drawArena(cv, map)); };
+    ta.rows = 6; ta.placeholder = $t('把地图文件的内容粘贴到这里'); ta.setAttribute('aria-label', $t('地图文件的内容')); ta.oninput = see; const pick = el('input'); pick.type = 'file'; pick.accept = '.json,.txt,application/json'; pick.hidden = true; pick.onchange = async () => { const f = pick.files[0]; if (!f) return; if (f.size > AR.text) return UI.toast($t('文件太大了')); ta.value = await f.text(); see(); }; cv.hidden = true;
+    const D = UI.dialog($t('导入地图'), el('div', '', el('div', 'pre', UI.btn($t('选择文件'), () => { App.fsKeep = performance.now(); pick.click(); }, '', { k: 'mapf' }), pick), ta, out, cv, el('div', 'pre', go, look)), [{ n: $t('关闭#窗口') }], { cls: 'wide' });
+  },
+  // ── 大厅 ──
+  lobby(p, R) {
+    const T = App.T, host = R.host, put = (k, v) => { const s = { ...R.set, [k]: v }; if (k === 'rule') s.goal = GOALS[v][1]; if (k === 'n' && v === 1 && R.set.n > 1) { s.rule = 'round'; s.goal = 5; } if (k === 'n' && v > 1 && R.set.n === 1) { s.rule = 'tdm'; s.goal = v > 3 ? 30 : 20; } App.lastSet = s; R.say({ k: 'set', set: s, map: arenaOf(s.map) }); }, of = k => ({ get: () => R.set[k], set: v => put(k, v) }), num = R.set.n;
+    p.className = 'page tri vsp'; const teams = el('div', 'teams'), net = el('p', 'in'), cv = el('canvas', 'mapv'), inv = UI.btn($t('复制邀请链接'), () => App.copy(App.link(), $t('链接已复制，发给朋友')), 'pri', { k: 'link' }), go = UI.btn(host ? $t('开始') : $t('等主机开始'), () => host && R.say({ k: 'go' }), 'pri', { k: 'go', off: !host });
+    const row = x => { const b = el(host && x.id !== R.me ? 'button' : 'div', 'pl' + (host && x.id !== R.me ? ' f' : '') + (x.id === R.me ? ' me' : ''), el('b', '', x.name), el('span', '', [x.id === R.me && $t('你'), x.id === 0 && $t('主机#联机'), $t(DEVN[x.dev])].filter(Boolean).join(' · ')), el('small', '', x.id ? x.ping + ' ms' : '')); if (b.tagName === 'BUTTON') { b.type = 'button'; b.dataset.k = 'pl' + x.id; b.onclick = () => UI.dialog(x.name, el('p', '', $t('要做什么？')), [{ n: $t('换到另一队'), f: () => R.say({ k: 'move', id: x.id }) }, { n: $t('请出房间'), f: () => R.kick(x.id) }, { n: $t('取消') }]); } return b; };
+    let was = ''; const fill = () => { const L = [0, 1].map(t => [...R.P.values()].filter(x => x.team === t)), sig = JSON.stringify([R.set.n, L.map(l => l.map(x => [x.id, x.name, x.dev, x.ping]))]); if (sig !== was) { was = sig; const k = document.activeElement?.dataset?.k; teams.replaceChildren(...[0, 1].map(t => el('div', 'team t' + (t === (R.mine?.team ?? 0) ? 'us' : 'em'), el('h3', '', teamName(R, t) + ` ${L[t].length} / ${R.set.n}`), L[t].map(row), Array.from({ length: Math.max(0, R.set.n - L[t].length) }, () => el('div', 'pl empty', $t('空位')))))); if (k?.startsWith('pl')) UI.focus([...teams.querySelectorAll('.f')].find(e => e.dataset.k === k)); } const up = host ? R.door.up : 1; net.className = 'in' + (host && !up ? ' bad' : ''); net.textContent = !host ? $t('已经连上主机') : up ? $t('朋友现在可以进来了') : $t('正在连找房间的服务，连上之前朋友进不来…'); go.disabled = !host || R.st === 'play'; };
+    const sum = el('dl', 'sum'), info = [[$t('人数'), `${num}v${num}`], [$t('地图'), $t(R.map?.name || '')], [$t('玩法'), $t(RULES.find(x => x.id === R.set.rule).n)], [$t('怎么赢'), R.set.rule === 'tdm' ? $t`先打倒 ${R.set.goal} 个` : $t`先赢 ${R.set.goal} 回合`], [$t('时间'), R.set.time ? $t`${R.set.time} 分钟` : $t('不限')], [$t('护甲'), $t(SHIELDS[R.set.shield].n)], [$t('脱战回血'), R.set.heal ? $t('开') : $t('关')], [$t('武器'), R.set.gun ? $t(WBYID[R.set.gun].n) : $t('各选各的')]]; sum.append(...info.map(([a, b]) => el('div', '', el('dt', '', a), el('dd', '', b))));
+    const maps = () => [...ARENAS, ...App.maps3].map(m => ({ v: m.id, n: $t(m.name) })), rows = host ? el('div', 'rows', UI.pick($t('人数'), { k: 'n', opts: [1, 2, 3, 4, 5].map(v => ({ v, n: `${v}v${v}` })), ...of('n') }), UI.pick($t('地图'), { k: 'map', cycle: true, opts: maps, ...of('map') }), UI.pick($t('玩法'), { k: 'rule', opts: RULES.map(x => ({ v: x.id, n: $t(x.n), d: $t(x.d) })), ...of('rule') }), UI.pick(R.set.rule === 'tdm' ? $t('先打倒几个') : $t('先赢几回合'), { k: 'goal', opts: GOALS[R.set.rule].map(v => ({ v, n: String(v) })), ...of('goal') }), UI.pick($t('时间'), { k: 'time', opts: TIMES.map(v => ({ v, n: v ? $t`${v} 分钟` : $t('不限') })), ...of('time') }), UI.pick($t('护甲'), { k: 'shield', opts: SHIELDS.map((d, i) => ({ v: i, n: $t(d.n.replace('甲', '')), c: d.c })), ...of('shield') }), UI.toggle($t('脱战回血'), { k: 'heal', ...of('heal'), d: $t('5 秒没挨打就开始回血，先回血再回护甲。') }), UI.pick($t('武器'), { k: 'gun', cycle: true, opts: [{ v: '', n: $t('各选各的') }, ...WEAPONS.map(w => ({ v: w.id, n: $t(w.n) }))], ...of('gun') })) : sum;
+    const mine = el('div', 'rows', !R.set.gun && [Pages.weapon($t('主武器'), 'weapon'), Pages.optic($t('瞄具'), 'weapon', 'optic', SPEC0), Pages.weapon($t('副武器'), 'weapon2'), Pages.optic($t('副武器瞄具'), 'weapon2', 'optic2', SPEC0)], UI.pick($t('我的样子'), { k: 'me', cycle: true, opts: BODIES.map(b => ({ v: b.id, n: $t(b.n) })), get: () => App.S.me, set: v => { App.S.me = v; App.store.saveS(); R.say({ k: 'me', body: v }); }, d: $t('命中范围跟着体型变，越小越难打中。') }));
+    p.append(el('div', 'opts', el('div', 'hd', el('h2', 'rcode', $t('房间') + ' ', el('b', '', R.code)), net), el('div', 'pre', inv, UI.btn($t('复制房间码'), () => App.copy(R.code, $t('房间码已复制')), '', { k: 'copy' })), teams, el('div', 'pre', UI.btn($t('换到另一队'), () => R.say({ k: 'team', t: 1 - (R.mine?.team ?? 0) }), 'sm', { k: 'swap' }), UI.btn(host ? $t('关掉房间') : $t('离开房间'), () => App.leaveRoom(), 'sm', { k: 'leave' }))), el('div', 'opts', el('div', 'hd', el('h2', '', $t('这一局')), el('p', '', $t(RULES.find(x => x.id === R.set.rule).d))), rows, el('div', 'go', go)), el('aside', 'side both', el('h2', '', $t('我带什么')), mine, el('h3', '', $t('地图')), cv, el('p', 'say', $t(R.map?.about || '')))); (host && R.P.size > 1 ? go : inv).dataset.first = '';
+    const key = () => JSON.stringify([R.set, R.map?.name, host, R.st === 'play']), k0 = key(); App.onRoom = all => { if (all || key() !== k0) App.render(true); else fill(); }; fill(); UI.sync(); requestAnimationFrame(() => drawArena(cv, R.map, R.mine?.team ?? 0));
+  },
+});
+Object.assign(Panels, {
+  // 对战里按暂停：对局不会停，只是把鼠标还给你
+  vsPause(why) {
+    const R = App.room, n = $('panel'), acts = el('div', 'acts v', UI.btn($t('继续'), () => App.resume(), 'pri'), !R.set.gun && UI.btn($t('换武器'), () => Pages.weaponGrid(App.game.cur ? 'weapon2' : 'weapon', id => { App.T[App.game.cur ? 'weapon2' : 'weapon'] = id; App.changed(); UI.toast($t('下次重生换上')); App.resume(); }), '', { k: 'gun' }), fsBtn(), R.host && !R.solo && UI.btn($t('结束这一局'), () => R.say({ k: 'lobby' }), '', { k: 'stop' }), UI.btn(R.solo ? $t('逛完了') : R.host ? $t('关掉房间') : $t('离开房间'), () => App.leaveRoom(), '', { k: 'leave' })); acts.querySelector('button').dataset.first = '';
+    n.className = 'panel pause'; n.replaceChildren(el('div', 'box wide', el('h2', '', why || (R.solo ? $t('已暂停') : $t('对局还在继续'))), el('p', 'sm', R.solo ? $t(R.map.name) : App.run.title + ' · ' + $t`房间 ${R.code}`), el('div', 'pp', acts, el('div', 'rows', this.quick(), Pages.autoFire(App.kb ? 'afKb' : App.tp ? 'afTp' : 'afPad'), Pages.view(), Pages.gfx(), Pages.scene())))); UI.open(n, () => App.resume());
+  },
+  fought() {
+    const R = App.room, n = $('panel'), t = R.win, me = R.mine?.team, acts = el('div', 'acts', R.host ? UI.btn($t('再来一局'), () => R.say({ k: 'go' }), 'pri', { k: 'again' }) : el('p', 'in', $t('等主机开下一局…')), UI.btn(R.host ? $t('回到房间') : $t('先回房间'), () => (R.host ? R.say({ k: 'lobby' }) : App.quit()), '', { k: 'back' }), UI.btn(R.host ? $t('关掉房间') : $t('离开房间'), () => App.leaveRoom(), '', { k: 'leave' })); acts.querySelector('button').dataset.first = '';
+    n.className = 'panel result'; n.replaceChildren(el('div', 'box wide', el('h2', '', t < 0 ? $t('平手') : t === me ? $t('胜利') : $t('失败')), el('p', 'sm', App.run?.title || ''), App.board.table(R), acts)); UI.open(n, () => (R.host ? null : App.quit()));
+  },
+});
+
 // ───────────────────────── 主程序：状态、主循环、开局与结算 ─────────────────────────
 const App = {
   store: new Store(), pace: new Pace(), mode: 'menu', page: 'train', game: null, run: null, ed: null, live: null, tick: null, grab: null, grabKey: null, cal: null, cat: { pad: 'sens', kb: 'sens', tp: 'sens', pix: 'q' }, raw: null, wait: false, fsAt: -1e9, fsKeep: -1e9,
@@ -8323,7 +9037,7 @@ const App = {
   // 有的项目只能用一部分枪：选着别的枪时先用 R-301，玩家原来的选择不动
   fitGun(b, id) { return b?.guns && !b.guns(WBYID[id]) ? 'r301' : id; },
   // 这一局用的训练设置
-  setup(r) { const T = structuredClone(this.T); if (r.b) { T.weapon = this.fitGun(r.b, T.weapon); if (r.b.mag) T.infinite = false; } return T; },
+  setup(r) { const T = structuredClone(this.T); if (r.b) { T.weapon = this.fitGun(r.b, T.weapon); if (r.b.mag) T.infinite = false; } if (r.vs) Object.assign(T, { infinite: false, rel: {}, lvl: 3 }); return T; },
   fitOptic(w, i) { const a = optsOf(w); return OPTICS[a.includes(i) ? i : Math.min(i, a.at(-1))]; },
   optic() { return this.selected().o; },
   changed() { this.seen = ''; this.store.saveS(); this.resens(); this.crew(); },
@@ -8347,7 +9061,7 @@ const App = {
 
   // ── 语言：换了以后把界面重写一遍，不用刷新 ──
   words() {
-    const l = setLang(this.S.lang); this.said = this.S.lang; document.documentElement.lang = l.tag; document.title = $('menu').querySelector('h1').textContent = $t('Apex 手柄练枪'); $('menu').querySelector('nav').setAttribute('aria-label', $t('页面')); $('title').setAttribute('aria-label', $t('开始画面'));
+    const l = setLang(this.S.lang); this.said = this.S.lang; document.documentElement.lang = l.tag; document.title = $('menu').querySelector('h1').textContent = GAME; $('menu').querySelector('nav').setAttribute('aria-label', $t('页面')); $('title').setAttribute('aria-label', $t('开始画面'));
     $('tabs').querySelectorAll('button').forEach((b, i) => { b.textContent = $t(TABS[i][1]); }); this.padState();
   },
   setLang(v) { this.S.lang = v; this.store.saveS(); this.words(); if (this.titled) { Panels.title(); UI.first(); this.hint(); } else this.render(true); UI.sync(); },
@@ -8443,7 +9157,7 @@ const App = {
     this.run = { ...run, T: this.setup(run), mixed: false }; this.launch();
   },
   launch() {
-    const r = this.run; this.leaveTitle(); UI.close($('panel')); $('panel').hidden = true; this.game = new Game(this.S, r.T, r.spec, this.seed); r.sens = this.sname(this.game.gun.optic); r.sig = this.sig(); r.mixed = false; r.used = 0; r.dev = ''; this.R.setCover(this.game.cover, r.spec.score === 'wb' ? 1 : r.spec.tech === 'fat' ? 2 : 0); this.actor = r.watch ? new Actor(r.b) : null; this.tapped = false; this.input.watch(r.spec.tech === 'sg' && !r.watch); this.fx.reset(); this.vm.show = false; this.vm.reset(); this.gunKey = null; this.gunChanged(); this.arm(); if (r.back === 'heir') this.game.away = true; this.sfx.prepare(this.game.slots.map(g => g.w.id)); $('menu').hidden = true; if (this.ed) this.ed.root.hidden = true; $('hud').hidden = false; this.hud.start(r); this.input.clear(); this.input.was.fill(1); this.hold = true; this.mode = 'play'; this.input.playing = true; document.body.classList.add('playing'); document.activeElement?.blur(); this.touch.show(this.tp && !r.watch); this.resize(); this.meter(); this.ready();
+    const r = this.run; this.leaveTitle(); UI.close($('panel')); $('panel').hidden = true; this.game = r.vs ? new Arena(this.S, r.T, this.room, this.seed) : new Game(this.S, r.T, r.spec, this.seed); if (r.vs) { this.room.game = this.game; this.board.start(); } r.sens = this.sname(this.game.gun.optic); r.sig = this.sig(); r.mixed = false; r.used = 0; r.dev = ''; this.R.setCover(this.game.paint || this.game.cover, r.spec.score === 'wb' ? 1 : r.spec.tech === 'fat' ? 2 : 0); this.actor = r.watch ? new Actor(r.b) : null; this.tapped = false; this.input.watch(r.spec.tech === 'sg' && !r.watch); this.fx.reset(); this.vm.show = false; this.vm.reset(); this.gunKey = null; this.gunChanged(); this.arm(); if (r.back === 'heir') this.game.away = true; this.sfx.prepare(this.game.slots.map(g => g.w.id)); $('menu').hidden = true; if (this.ed) this.ed.root.hidden = true; $('hud').hidden = false; this.hud.start(r); this.input.clear(); this.input.was.fill(1); this.hold = true; this.mode = 'play'; this.input.playing = true; document.body.classList.add('playing'); document.activeElement?.blur(); this.touch.show(this.tp && !r.watch); this.resize(); this.meter(); this.ready();
   },
   // 对局中途、结算时想再看一遍示范
   show() { this.begin({ ...this.run, watch: true, spec: { ...this.run.spec, time: 0 } }); },
@@ -8477,9 +9191,9 @@ const App = {
   stolen() { if (this.mode === 'play') this.pause($t('右键被别的程序抢走了')); if (this.mode !== 'pause' || UI.top !== $('panel')) return; this.S.told = false; Panels.gesture(() => this.resume(), true); },
   gunChanged() { const g = this.game.gun, k = g.w.id + g.optic.id; this.putOn(); if (k !== this.gunKey) { this.gunKey = k; this.R.setGun(g.w, g.optic, true); } },
   // lost：别的窗口抢走了焦点。用右键开镜的话，多半是一按右键弹出了东西
-  pause(why, lost) { if (this.mode !== 'play') return; this.mode = 'pause'; this.wait = false; this.input.playing = false; document.body.classList.remove('playing'); this.unlock(); this.touch.show(false); this.gyro.stop(); this.meter(); Panels.pause(why, lost && this.kb && this.input.uses('Mouse2')); this.hint(); },
+  pause(why, lost) { if (this.mode !== 'play') return; this.mode = 'pause'; this.wait = false; this.input.playing = false; document.body.classList.remove('playing'); this.unlock(); this.touch.show(false); this.gyro.stop(); this.meter(); if (this.game.net) Panels.vsPause(why); else Panels.pause(why, lost && this.kb && this.input.uses('Mouse2')); this.hint(); },
   resume() { if (this.mode !== 'pause') return; UI.close($('panel')); $('panel').hidden = true; this.game.count = this.game.elapsed > 0 && (this.run.spec.time || this.run.spec.goal) ? 1 : this.game.count; this.input.clear(); this.input.was.fill(1); this.hold = true; this.mode = 'play'; this.input.playing = true; document.body.classList.add('playing'); document.activeElement?.blur(); this.hud.start(this.run); this.meter(); this.ready(); },
-  restart() { this.run.T = this.setup(this.run); if (!this.run.key && this.run.back !== 'edit') { this.quit(); return; } if (this.run.b || this.run.id !== 'x') { const s = this.selected(); if (s.id === this.run.id) Object.assign(this.run, s, this.run.watch && { spec: { ...s.spec, time: 0 } }); } this.launch(); },
+  restart() { if (this.run.vs) { if (this.room?.host) this.room.say({ k: 'go' }); return; } this.run.T = this.setup(this.run); if (!this.run.key && this.run.back !== 'edit') { this.quit(); return; } if (this.run.b || this.run.id !== 'x') { const s = this.selected(); if (s.id === this.run.id) Object.assign(this.run, s, this.run.watch && { spec: { ...s.spec, time: 0 } }); } this.launch(); },
   // 离开一局：记下这次开枪用的设备
   left(r) { if (r?.dev && r.dev !== this.S.last) { this.S.last = r.dev; this.store.saveS(); } },
   // 自动选画质：这一局为了保住帧率把清晰度降过，说明这一档吃力，打完以后换低一档，清晰度再调回来
@@ -8489,7 +9203,7 @@ const App = {
     if (ok) { const st = g.st, pc = (a, b) => (b ? Math.round(1000 * a / b) / 10 : 0); rec = { t: Date.now(), k: r.rk, n: r.name, c: r.cfg + (kb ? ' · 键鼠' : tp ? ' · 触屏' : '') + (aid ? ' · 辅助瞄准' : '') + (af ? ' · 自动开火' : ''), v: g.score(), m: r.spec.score, s: r.mixed ? MIXED : r.sens, w: g.gun.w.id, a: pc(st.hits, st.shots), h: pc(st.heads, st.hits), o: pc(st.onT, st.aimT), p: kb ? 0 : tp ? 2 : 1 }; old = this.store.add(rec); }
     this.mode = 'result'; this.meter(); this.input.playing = false; document.body.classList.remove('playing'); this.unlock(); $('hud').hidden = true; this.touch.show(false); this.gyro.stop(); this.ease(); Panels.result({ rec, old }); this.hint();
   },
-  quit(silent) { const r = this.run; this.left(r); this.actor = null; this.input.watch(false); UI.close($('panel')); $('panel').hidden = true; $('hud').hidden = true; this.touch.show(false); this.gyro.stop(); this.mode = 'menu'; this.meter(); this.wait = false; this.input.playing = false; document.body.classList.remove('playing'); this.unlock(); this.game = null; this.fx.reset(); $('menu').hidden = false; this.resize(); this.R.setCover(this.demo.cover); if (r?.back === 'edit' && this.ed) { this.ed.root.hidden = false; this.ed.draw(); UI.first(); } else if (!silent) { if (['pad', 'kb', 'tp', 'heir', 'hand'].includes(r?.back)) this.tab(r.back); else this.render(true); } this.run = null; this.hint(); if (!silent && r?.back !== 'edit') this.ask(); },
+  quit(silent) { const r = this.run; clearTimeout(this.after); if (this.room) this.room.game = null; this.left(r); this.actor = null; this.input.watch(false); UI.close($('panel')); $('panel').hidden = true; $('hud').hidden = true; this.touch.show(false); this.gyro.stop(); this.mode = 'menu'; this.meter(); this.wait = false; this.input.playing = false; document.body.classList.remove('playing'); this.unlock(); this.game = null; this.fx.reset(); $('menu').hidden = false; this.resize(); this.R.setCover(this.demo.cover); if (r?.back === 'edit' && this.ed) { this.ed.root.hidden = false; this.ed.draw(); UI.first(); } else if (!silent) { if (['pad', 'kb', 'tp', 'heir', 'hand'].includes(r?.back)) this.tab(r.back); else this.render(true); } this.run = null; this.hint(); if (!silent && r?.back !== 'edit') this.ask(); },
   // 对局中用方向键（键鼠是 [ 和 ]）实时调灵敏度。键鼠开着镜调开镜倍率，没开镜调鼠标灵敏度
   bump(s) {
     if (this.kb) { const S = this.S, q = this.game.gun, k = q.optic.key; let t; if (q.z > .5) { const v0 = mouseMul(S, q.optic), v = nudge(v0, s, .1, ...S_RANGE.mouseAds); if (S.mousePer) S.mouseMul[k] = v; else S.mouseAds = v; t = S.mousePer ? $t`${$t(q.optic.s)}开镜倍率 ${decText(v0)} → ${decText(v)}` : $t`开镜倍率 ${decText(v0)} → ${decText(v)}`; } else { const v0 = S.mouse; S.mouse = nudge(v0, s, .1, ...S_RANGE.mouse); t = $t`鼠标灵敏度 ${decText(v0)} → ${decText(S.mouse)}`; } this.changed(); this.hud.message(t); this.sfx.fx('move'); return; }
@@ -8510,7 +9224,7 @@ const App = {
     if (I.hit(8)) { this.toggleFull(); return; }
     if (UI.top === $('title')) { if (b) { this.sfx.fx('ok'); if (I.hit(3)) this.toMenu(); else this.go(); } return; }
     const ry = I.pad ? I.ax[3] : 0; if (Math.abs(ry) > .3 && !this.live && !this.tick) { const b = UI.scroller(); if (b) b.scrollTop += (ry - Math.sign(ry) * .3) * 1700 * dt; }
-    for (const [d, n] of I.nav) UI.dir(d, n); if (I.hit(this.okBtn())) UI.act(); if (I.hit(this.noBtn())) this.back(); if (I.hit(3) && UI.jump()) this.sfx.fx('move'); if (I.hit(4)) this.turn(-1); if (I.hit(5)) this.turn(1); if (I.hit(9)) { if (this.mode === 'pause') this.resume(); else if (this.mode === 'menu' && UI.top === $('menu')) this.play(); else if (this.mode === 'result') this.restart(); }
+    for (const [d, n] of I.nav) UI.dir(d, n); if (I.hit(this.okBtn())) UI.act(); if (I.hit(this.noBtn())) this.back(); if (I.hit(3) && UI.jump()) this.sfx.fx('move'); if (I.hit(4)) this.turn(-1); if (I.hit(5)) this.turn(1); if (I.hit(9)) { if (this.mode === 'pause') this.resume(); else if (this.mode === 'menu' && UI.top === $('menu') && this.page === 'vs') { if (this.room?.host) this.room.say({ k: 'go' }); } else if (this.mode === 'menu' && UI.top === $('menu')) this.play(); else if (this.mode === 'result') this.restart(); }
   },
   padState() { const I = this.input, n = $('padst'); n.className = I.pad ? 'on' : ''; const t = I.pad ? $t`${$t(PADNAME[I.kind])} 已连接` : I.blockedPads ? $t('这个窗口读不到手柄') : $t('没有手柄，按任意键连接'); n.replaceChildren(el('span', '', t)); n.title = t; n.setAttribute('aria-label', t); $('glb').textContent = I.glyph(4); $('grb').textContent = I.glyph(5); if (this.titled) Panels.titleText(); },
 
@@ -8525,27 +9239,27 @@ const App = {
     const dt = clamp((t - (this.t0 ?? t)) / 1000, 0, .1); this.t0 = t; if (!dt) return; const I = this.input; I.poll(t); if (I.blockedPads !== this.wasBlocked) { this.wasBlocked = I.blockedPads; this.padState(); this.onPadChange?.(); } if (this.dk !== this.wasDk) { this.wasDk = this.dk; this.onDev(); }
     if (this.mode === 'play') {
       const g = this.game; if (I.hit(9) || I.khit.has('Escape') || I.keyHit('pause')) { I.end(); return this.pause(); } if ((I.lost && !this.kb && !this.tp) || (!I.pad && I.dev === 'pad')) { I.lost = false; I.end(); return this.pause($t('手柄断开了')); }
-      const tall = this.tall; if (tall !== this.wasTall) { this.wasTall = tall; Panels.turn(tall); if (tall) I.clear(); } if (this.wait || tall) { this.gyro.drop(); this.hud.update(0, g, this.run); this.draw(); I.lost = false; return I.end(); }
+      const tall = this.tall; if (tall !== this.wasTall) { this.wasTall = tall; Panels.turn(tall); if (tall) I.clear(); } if (this.wait || tall) { this.gyro.drop(); if (g.net) this.idle(dt); else this.hud.update(0, g, this.run); this.draw(); I.lost = false; return I.end(); }
       if (this.sfx.muted && I.anyHit) this.sfx.wake(); const inp = I.frame(dt); if (this.hold) { if (!I.on[I.btnOf('fire')] && !I.on[this.okBtn()]) this.hold = false; inp.fire = false; }          // 开局时按着的确定键不算开火
       const q = dt * (this.run.b?.mv ? this.run.T.slow : 1); if (this.actor) { if (I.anyHit || I.khit.size || this.tapped) { I.end(); return this.mine(); } }
       const y = g.view.yaw, p = g.view.pitch; if (this.bot) this.bot(inp, g, dt); if (I.pressed('mulUp')) this.bump(1); if (I.pressed('mulDn')) this.bump(-1); if (I.pressed('opUp')) this.turnOptic(1); if (I.pressed('opDn')) this.turnOptic(-1); for (let n = this.actor ? Math.ceil(q * 60) : 1, i = 0; i < n; i++) { if (this.actor) this.actor.play(inp, g, q / n); g.update(q / n, inp); } const over = this.flushEvents(); this.vm.update(q, g, wrap180(g.view.yaw - y) / q, (g.view.pitch - p) / q); this.fx.update(q, g); this.hud.update(dt, g, this.run); if (this.tp) this.touch.paint(g); this.draw(); if (over) this.finish(g.done);
     } else {
       this.menuInput(t, dt); this.film?.draw(dt); this.tick?.(); if (this.live) this.live(I.pad ? Math.hypot(I.ax[2], I.ax[3]) : 0);
-      if (this.game && this.mode !== 'menu') this.draw(); else { this.demo.update(dt, IDLE); this.demo.ev.length = 0; this.vm.update(dt, null, 0, 0); this.draw(); }
+      if (this.game && this.mode !== 'menu') { if (this.game.net && this.mode === 'pause') this.idle(dt); this.draw(); } else { this.demo.update(dt, IDLE); this.demo.ev.length = 0; this.vm.update(dt, null, 0, 0); this.draw(); }
     } I.lost = false; I.end();
   },
   draw() {
     // 量刷新率时不画，但画面大小、页面或设置刚变过的要先画一次（seen 清空），免得还留着上一个画面
     const R = this.R, Z = this.size; if (this.pace.blind && this.seen === this.mode && R.w === Z[0] && R.h === Z[1]) return; this.seen = this.mode; R.resize(...Z); const S = this.S, g = this.mode === 'menu' ? null : this.game, a = 70 * fovScale(S.fov); const v = this.cam; if (g) { v.x = g.pl.x; v.y = g.pl.y + g.pl.eye - g.pl.land * 3 - this.vm.dip * 6; v.z = g.pl.z; v.yaw = g.view.yaw; v.pitch = g.view.pitch; v.roll = this.vm.roll; v.fov = vfov(lerp(a * (1 + .1 * smooth(0, 1, this.vm.wide)), g.gun.fov * fovScale(S.fov), g.gun.z)); } else { const t = this.t0 / 1000, m = calm.matches ? 0 : 1; v.x = 0; v.y = 74; v.z = 30; v.yaw = -4 + Math.sin(t * .07) * 5 * m; v.pitch = 2.5; v.roll = 0; v.fov = this.page === 'pix' && this.cat.pix === 'view' && !this.titled ? vfov(a) : 52; }
-    const f = this.fr; f.targets = g ? g.targets : this.demo.targets; f.game = g; f.vm = g || this.gunIn ? this.vm : null; f.shift = g ? 0 : this.sx || 0; f.S = S; f.k = this.k; f.pull = g && this.hud.guide ? this.hud.pull : null; f.sway = g && this.hud.eye ? g.beat : null; this.R.draw(f);
+    if (g?.net) g.eyes(v); const f = this.fr; f.targets = !g ? this.demo.targets : g.net ? g.targets.concat(g.mates.filter(t => t !== g.hide)) : g.targets; f.game = g; f.vm = g?.dead ? null : g || this.gunIn ? this.vm : null; f.shift = g ? 0 : this.sx || 0; f.S = S; f.k = this.k; f.pull = g && this.hud.guide ? this.hud.pull : null; f.sway = g && this.hud.eye ? g.beat : null; this.R.draw(f);
   },
 
   // ── 启动 ──
   start() {
     const cv = this.cv = $('cv'); document.body.dataset.dev = matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse'; this.input = new Input(this.S, cv); this.rate = new Rate(this.input); loadCaps(() => { if (UI.top === $('menu')) this.render(true); }); this.touch = new Touch(this.input); this.gyro = new Gyro(this.input); this.touch.mount($('touch')); this.sfx = new Sfx(this.S); this.cam = {}; this.fx = new Fx(); this.vm = new Viewmodel(); this.vm.mel.say = k => this.sfx.fx(k, 'shot', .6); this.vm.say = (k, v) => this.sfx.fx(k, 'shot', v); if (calm.matches) this.vm.calm = true; this.fr = { v: this.cam, fx: this.fx };
     setLang(this.S.lang); try { this.R = new Renderer(cv, !this.flat, this.S.scene, gl => { this.guess = guessGfx(gl); return this.gq; }); } catch (e) { $('boot').textContent = $t('浏览器没有开启 WebGL2，画面出不来。请换新版 Chrome 或 Edge，或者在浏览器设置里打开硬件加速。'); $('boot').hidden = false; console.warn(e); return; }
-    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); this.pause($t('画面中断了')); }); cv.addEventListener('webglcontextrestored', () => { this.R = new Renderer(cv, !this.flat, this.S.scene, this.gq); this.resize(); this.arm(); if (this.game && this.mode !== 'menu') { this.R.setCover(this.game.cover, this.game.sc.score === 'wb'); this.gunKey = null; this.gunChanged(); } else { this.R.setCover(this.demo.cover); this.preview(); } });
-    this.hud = new Hud(); this.demo = new Game(this.S, { ...T_DEF, d: 0 }, cleanSpec({ ...SPEC0, time: 0, groups: [{ ...GROUP0, n: 3, ai: 'patrol', span: 9, wait: 1, pts: [[5, 13], [-7, 22], [13, 30]] }], boxes: [[13, 17, 2.4, 1.6, 1.2], [-4, 26, 2, 2, 1.2], [20, 24, 3, 1.4, 1.7]] }), 11); this.R.setCover(this.demo.cover); this.crew();
+    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); this.pause($t('画面中断了')); }); cv.addEventListener('webglcontextrestored', () => { this.R = new Renderer(cv, !this.flat, this.S.scene, this.gq); this.resize(); this.arm(); if (this.game && this.mode !== 'menu') { this.R.setCover(this.game.paint || this.game.cover, this.game.sc.score === 'wb'); this.gunKey = null; this.gunChanged(); } else { this.R.setCover(this.demo.cover); this.preview(); } });
+    this.hud = new Hud(); this.board = new Board(this.hud.root); this.maps3 = (disk.get('v') || []).map(m => ({ id: m?.id, ...vetArena({ ...m, format: 'apex-map-1', boxes: m?.boxes?.map(b => [b.x, b.z, b.w, b.d, b.h, b.c]) }).map })).filter(m => typeof m.id === 'string' && m.size); this.demo = new Game(this.S, { ...T_DEF, d: 0 }, cleanSpec({ ...SPEC0, time: 0, groups: [{ ...GROUP0, n: 3, ai: 'patrol', span: 9, wait: 1, pts: [[5, 13], [-7, 22], [13, 30]] }], boxes: [[13, 17, 2.4, 1.6, 1.2], [-4, 26, 2, 2, 1.2], [20, 24, 3, 1.4, 1.7]] }), 11); this.R.setCover(this.demo.cover); this.crew();
     $('tabs').replaceChildren(...TABS.map(([k]) => { const b = el('button'); b.type = 'button'; b.dataset.t = k; b.setAttribute('role', 'tab'); b.hidden = k === 'tp' && !TOUCH; b.addEventListener('click', () => { this.sfx.wake(); this.sfx.fx('ok'); this.tab(k); }); return b; })); this.cloud = new Cloud(this.store); this.cloud.on(() => this.onCloud?.());
     this.input.onPad = () => { this.padState(); this.onPadChange?.(); this.hint(); }; this.input.onWheel = () => UI.sync(); this.input.onSteal = () => this.stolen(); this.input.onUnlock = () => { if (this.mode !== 'play' || !this.kb) return; if (this.entering) this.ready(); else this.pause(); }; this.cloud.onPull = () => this.renew();
     addEventListener('pointerdown', () => { this.tapped = !!this.actor && this.mode === 'play'; }); addEventListener('resize', () => { this.pace.reset(); this.pace.measure(performance.now() + 500); this.resize(); }); document.addEventListener('fullscreenchange', () => this.onFull()); { const b = $('fs'); b.onclick = () => { this.sfx.wake(); this.sfx.fx('ok'); this.toggleFull(); }; UI.bind(b, () => { b.textContent = this.full ? $t('退出全屏') : $t('全屏'); b.hidden = this.noFs; }); } for (const k of ['pointerdown', 'pointerup', 'pointercancel', 'click']) addEventListener(k, () => { UI.held = k === 'pointerdown'; UI.hitAt = performance.now(); if (UI.held) this.sfx.wake(); }, true);
@@ -8557,7 +9271,7 @@ const App = {
     // 另一个标签页存了东西，这边跟着更新
     addEventListener('storage', e => { const h = e.key === 'aim.h'; if (!h && e.key !== 'aim.m') return; let v = null; try { v = JSON.parse(e.newValue); } catch { return; } this.store.join(h ? v : null, h ? null : v); if (this.mode === 'menu' && !this.ed && UI.top === $('menu')) this.render(true); });
     // beforeunload：Edge 的手势会直接关掉网页或者后退；绑了 Ctrl 的，Ctrl+W 也会关掉。让浏览器先问一句。触屏对局中也问，免得一滑就没了
-    addEventListener('keydown', e => this.key(e)); document.addEventListener('visibilitychange', () => { if (document.hidden) { this.pause(); this.keep(); } else this.pace.measure(performance.now() + 500); }); addEventListener('blur', () => { if (this.mode !== 'play' || !this.kb) return; if (this.entering) setTimeout(() => { if (!document.hasFocus()) this.pause(null, true); }, 900); else this.pause(null, true); }); addEventListener('pagehide', () => this.keep()); addEventListener('beforeunload', e => { if (this.mode !== 'play') return; if (this.tp) { e.preventDefault(); e.returnValue = ''; return; } if (!this.kb) return; const I = this.input, w = I.ctrl; if (!w && !(EDGE && I.uses('Mouse2') && !I.clean)) return; e.preventDefault(); e.returnValue = ''; setTimeout(() => (w ? this.pause() : this.stolen()), 250); }); document.addEventListener('focusin', e => { UI.soon(e.target); this.hint(); }); document.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') UI.help(e.target.closest?.('.row') || UI.cur(), true); });
+    addEventListener('keydown', e => this.key(e)); document.addEventListener('visibilitychange', () => { if (document.hidden) { this.pause(); this.keep(); } else this.pace.measure(performance.now() + 500); }); addEventListener('blur', () => { if (this.mode !== 'play' || !this.kb) return; if (this.entering) setTimeout(() => { if (!document.hasFocus()) this.pause(null, true); }, 900); else this.pause(null, true); }); addEventListener('pagehide', () => this.keep()); addEventListener('beforeunload', e => { if (this.room) { e.preventDefault(); e.returnValue = ''; return; } if (this.mode !== 'play') return; if (this.tp) { e.preventDefault(); e.returnValue = ''; return; } if (!this.kb) return; const I = this.input, w = I.ctrl; if (!w && !(EDGE && I.uses('Mouse2') && !I.clean)) return; e.preventDefault(); e.returnValue = ''; setTimeout(() => (w ? this.pause() : this.stolen()), 250); }); document.addEventListener('focusin', e => { UI.soon(e.target); this.hint(); }); document.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') UI.help(e.target.closest?.('.row') || UI.cur(), true); });
     this.words(); this.resize(); UI.stack.push($('menu')); $('menu')._back = null; this.tab('train'); $('boot').hidden = true; if (document.fonts?.load) document.fonts.load('700 84px "Barlow Condensed"', '0123456789').then(() => this.R.atlas()).catch(() => {}); this.pace.measure(performance.now() + 250); requestAnimationFrame(x => this.loop(x)); this.cloud.start(); Stay.start();
     // 手的网格、手套的贴图、五种体型的人，趁开始画面空着的时候先算好，第一次开打就不用等
     const warm = () => { if (this.mode === 'menu') { this.arm(); this.R.skin(); } }; const idle = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 1500 }) : setTimeout(f, 60)), men = BODIES.flatMap(b => [[b, false], [b, true]]), dress = () => { const m = men.shift(); if (!m) return; suitOf(...m); idle(dress); }; setTimeout(() => idle(() => { warm(); idle(dress); }), 1200);
@@ -8574,10 +9288,10 @@ const App = {
   },
 };
 const IDLE = { lx: 0, ly: 0, rx: 0, ry: 0, fire: false, ads: false, pad: false };
-Object.assign(App, { UI, Pages, Panels, SAMPLES, GLOVES, paintGlove, sensName, mouseName, mouseCm, mouseZoom, OPTICS, resolveSens, parseCfg, packSpec, unpackCode, cleanSpec, packSet, unpackSet, S_DEF, STAY, forge, MODELS, LOCK, gripsOf, vetSkin, KILLS, hex, AMMO, CROSS0, WEAPONS, optsOf });          // 给自动测试用
+Object.assign(App, Match, { UI, Pages, Panels, Room, Ref, ARENAS, vetArena, Rival, SAMPLES, GLOVES, paintGlove, sensName, mouseName, mouseCm, mouseZoom, OPTICS, resolveSens, parseCfg, packSpec, unpackCode, cleanSpec, packSet, unpackSet, S_DEF, STAY, forge, MODELS, LOCK, gripsOf, vetSkin, KILLS, hex, AMMO, CROSS0, WEAPONS, optsOf });          // 给自动测试用
 window.__AIM__ = App;
 // 页面更新后接着用：设置和成绩已经存好，只需要回到原来的标签页和没保存的项目
-const boot = d => { App.start(); if (!App.R) return; const t = d?.tab === 'sens' || TABS.some(q => q[0] === tabOf(d?.tab)); if (t) App.tab(d.tab); if (App.reopen(d?.ed || disk.get('d'))) return; if (t) App.ask(); else App.title(); }; const hot = window.claude?.hot;
+const boot = d => { App.start(); if (!App.R) return; const t = d?.tab === 'sens' || TABS.some(q => q[0] === tabOf(d?.tab)); if (t) App.tab(d.tab); const inv = cleanCode(/room=([\w-]+)/.exec(location.hash)?.[1]); if (inv && canLink()) { App.title(); App.leaveTitle(); $('menu').hidden = false; App.invite = inv; App.tab('vs'); App.invited(inv); return; } if (App.reopen(d?.ed || disk.get('d'))) return; if (t) App.ask(); else App.title(); }; const hot = window.claude?.hot;
 hot?.snapshot?.(() => { App.keep(); return { tab: App.titled ? '' : App.page, ed: App.ed?.draft || null }; }); if (hot?.ready) hot.ready(boot); else boot(hot?.data);
 
 }

@@ -1,5 +1,5 @@
 // ───────────────────────── 页面：训练、灵敏度、手柄、设置、成绩、暂停、结算 ─────────────────────────
-const TABS = [['train', '训练'], ['mv', '身法'], ['work', '创意工坊'], ['pad', '手柄'], ['kb', '键鼠#页面'], ['tp', '触屏'], ['aim', '辅助瞄准'], ['look', '外观'], ['pix', '画质'], ['set', '设置'], ['rec', '成绩']];
+const TABS = [['train', '训练'], ['mv', '身法'], ['vs', '对战'], ['work', '创意工坊'], ['pad', '手柄'], ['kb', '键鼠#页面'], ['tp', '触屏'], ['aim', '辅助瞄准'], ['look', '外观'], ['pix', '画质'], ['set', '设置'], ['rec', '成绩']];
 const bug = (o, k) => ({ get: () => o()[k], set: v => { o()[k] = v; App.changed(); } });
 const MIXED = '中途改过';                                                    // 一局里换过灵敏度，不参与对比
 const deg = v => $t`${Math.round(v * 10) / 10}°/秒`;
@@ -541,8 +541,8 @@ const Pages = {
 // ── 开始画面、暂停和结算 ──
 const Panels = {
   title() {
-    const n = $('title'), go = UI.btn('', () => App.go(), 'pri t-go', { k: 'start' }), menu = UI.btn('', () => App.toMenu(), 't-menu', { k: 'menu' }), full = UI.btn('', () => App.toggleFull(), 't-menu', { k: 'full' }), now = el('div', 't-now'), say = el('p', 't-say'), keys = el('div', 't-keys'); go.dataset.first = '';
-    this.t = { go, menu, full, say, keys }; n.replaceChildren(el('claude-share'), el('div', 't-lang', LANGS.map((l, i) => { const b = UI.btn(l.n, () => App.setLang(l.v), i === COL ? 'on' : '', { k: 'lang:' + l.v }); b.lang = l.tag; b.setAttribute('aria-pressed', i === COL); return b; })), el('div', 't-gun'), el('div', 't-in', el('h2', '', $t('Apex 手柄练枪')), now, el('div', 'acts', go, menu, full), say, keys)); n.onclick = e => { if (!e.target.closest('button, claude-share')) App.go(); };
+    const n = $('title'), go = UI.btn('', () => App.go(), 'pri t-go', { k: 'start' }), menu = UI.btn('', () => App.toMenu(), 't-menu', { k: 'menu' }), vs = UI.btn($t('和朋友对战'), () => { App.toMenu(); App.tab('vs'); }, 't-menu', { k: 'vs' }), full = UI.btn('', () => App.toggleFull(), 't-menu', { k: 'full' }), now = el('div', 't-now'), say = el('p', 't-say'), keys = el('div', 't-keys'); go.dataset.first = '';
+    this.t = { go, menu, full, say, keys }; n.replaceChildren(el('claude-share'), el('div', 't-lang', LANGS.map((l, i) => { const b = UI.btn(l.n, () => App.setLang(l.v), i === COL ? 'on' : '', { k: 'lang:' + l.v }); b.lang = l.tag; b.setAttribute('aria-pressed', i === COL); return b; })), el('div', 't-gun'), el('div', 't-in', el('h2', '', GAME), now, el('div', 'acts', go, vs, menu, full), say, keys)); n.onclick = e => { if (!e.target.closest('button, claude-share')) App.go(); };
     UI.bind(now, () => { const s = App.selected(), o = App.optic(), p = (a, b) => el('p', '', el('b', '', a), el('span', '', ...b.split(' · ').flatMap((x, i) => [i ? ' · ' : '', el('span', 'nb', x)]))); now.replaceChildren(p(s.title, $r(s.cfg)), p($r(App.sname(o)), feel(o))); });
   },
   // 换了设备、连上手柄时更新文字

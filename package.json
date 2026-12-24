@@ -1,8 +1,8 @@
 {
-  "name": "apex-aim-trainer",
+  "name": "aimpex",
   "version": "1.0.0",
   "private": true,
-  "description": "网页版 Apex 手柄练枪工具",
+  "description": "Aimpex：网页版的 Apex 练枪工具",
   "scripts": {
     "build": "node build.mjs",
     "test": "node tests/all.mjs"

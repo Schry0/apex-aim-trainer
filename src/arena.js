@@ -1,0 +1,135 @@
+// ───────────────────────── 对战地图：格式、检查，和对战的那一局 ─────────────────────────
+// 自带的地图在仓库的 maps 文件夹里，一个文件一张，拼网页的时候放进来。别人做的也能导入，开房间的人把地图发给大家
+// 坐标单位是米：地图正中是 (0, 0)，x 往右，z 往前。A 队在后面（z 是负的），B 队在对面
+const AR = { w: [20, 72], l: [20, 100], boxes: 60, h: [.2, 8], at: 48, fence: 5.2, edge: 1.2, text: 40000 };          // 宽、长、最多几个箱子、多高；地图正中在场地前方 48 米；围墙多高；出生点离围墙至少多远
+const HUES = { crate: '#c9863f', metal: '#8b98a6', dark: '#4d5662', light: '#dfe3e6', wall: '', red: '#c4473d', blue: '#3f78c4', green: '#5d9a5a', yellow: '#d9b343' };
+const boxed = (b, x, z, r) => Math.abs(x - b.x) < b.w / 2 + r && Math.abs(z - b.z) < b.d / 2 + r;
+// 写一半，另一半自动放：turn 是转 180 度，flip 是前后翻过来。正中间自己和自己重合的不重复放
+const twin = (m, x, z) => (m.mirror === 'turn' ? [-x, -z] : [x, -z]);
+function fullArena(m) {
+  if (m.mirror === 'none') return m.boxes; const L = [...m.boxes]; for (const b of m.boxes) { const [x, z] = twin(m, b.x, b.z); if (Math.hypot(x - b.x, z - b.z) > .05) L.push({ ...b, x, z, c: b.c === 'red' ? 'blue' : b.c === 'blue' ? 'red' : b.c }); } return L;
+}
+// 第 k 队的第 i 个出生点：[x, z, 朝向]。1v1 用离得近的那一对
+function spawnOf(m, k, i, duel) { const p = duel && m.duel || m.spawns[i % m.spawns.length], [x, z] = k ? (m.mirror === 'none' ? (duel && m.duel2) || m.spawns2[i % m.spawns2.length] : twin(m, ...p)) : p; return [x, z, k ? 180 : 0]; }
+// 检查一张地图。返回 { map, bad, note }：bad 是要改的，note 是提醒。数字超出范围的夹回来，能用的部分照样用
+function vetArena(raw) {
+  const bad = [], note = [], num = v => typeof v === 'number' && Number.isFinite(v), r2 = v => Math.round(v * 100) / 100 + 0; let o = raw; const fail = t => ({ map: null, bad: [t], note });
+  if (typeof raw === 'string') { if (raw.length > AR.text) return fail($t('文件太大了')); const t = raw.replace(/^\uFEFF/, '').replace(/^[\s\S]*?```(?:json)?\s*\n([\s\S]*?)```[\s\S]*$/, '$1').trim(); try { o = JSON.parse(t); } catch (e) { return fail($t`不是正确的 JSON：${e.message}`); } }
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return fail($t('最外面要是一个对象，用大括号包起来')); if (o.format !== 'apex-map-1') note.push($t('format 要写成 "apex-map-1"'));
+  if (!Array.isArray(o.size) || !num(o.size[0]) || !num(o.size[1])) return fail($t('size 要写成 [宽, 长]，单位是米')); const size = [clamp(o.size[0], ...AR.w), clamp(o.size[1], ...AR.l)]; if (size[0] !== o.size[0] || size[1] !== o.size[1]) bad.push($t`size 太大或者太小：宽 ${AR.w.join(' ~ ')}，长 ${AR.l.join(' ~ ')}`);
+  const X = size[0] / 2, Z = size[1] / 2, text = (v, n) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, n) : ''), mirror = ['turn', 'flip', 'none'].includes(o.mirror) ? o.mirror : 'turn'; if (o.mirror !== mirror) note.push($t('mirror 只能是 turn、flip 或者 none，这里当成 turn'));
+  const list = Array.isArray(o.boxes) ? o.boxes : [], boxes = []; if (list.length > AR.boxes) bad.push($t`箱子太多：${list.length} 个，最多 ${AR.boxes} 个`);
+  list.slice(0, AR.boxes).forEach((b, i) => {
+    const q = Array.isArray(b) ? { at: [b[0], b[1]], size: [b[2], b[3]], h: b[4], color: b[5] } : b, say = t => bad.push($t`第 ${i + 1} 个箱子：${t}`); if (!q || typeof q !== 'object' || !Array.isArray(q.at) || !Array.isArray(q.size) || ![...q.at.slice(0, 2), ...q.size.slice(0, 2), q.h].every(num) || q.at.length < 2 || q.size.length < 2) return say($t('要有 at [x, z]、size [宽, 深]、h 高，都是数字'));
+    const w = clamp(q.size[0], .3, size[0]), d = clamp(q.size[1], .3, size[1]), h = clamp(q.h, ...AR.h), x = clamp(q.at[0], -X, X), z = clamp(q.at[1], -Z, Z); if (x !== q.at[0] || z !== q.at[1]) say($t`放到围墙外面了。x 在 ±${X} 以内，z 在 ±${Z} 以内`); if (h !== q.h) say($t`高度要在 ${AR.h.join(' ~ ')} 米之间`); const c = typeof q.color === 'string' && (Object.hasOwn(HUES, q.color) || /^#[0-9a-f]{6}$/i.test(q.color)) ? q.color : ''; if (q.color && !c) note.push($t`第 ${i + 1} 个箱子的颜色 ${JSON.stringify(q.color)} 不认识，用场景的颜色`); boxes.push({ x: r2(x), z: r2(z), w: r2(w), d: r2(d), h: r2(h), c: c || 'wall' });
+  });
+  const pts = v => (Array.isArray(v) ? v : []).filter(p => Array.isArray(p) && num(p[0]) && num(p[1])).slice(0, 8).map(p => [r2(p[0]), r2(p[1])]), map = { name: text(o.name, 16) || $t('没起名的地图'), about: text(o.about, 80), size: size.map(r2), mirror, boxes, spawns: pts(o.spawns), duel: pts([o.duel])[0] || null }; if (map.spawns.length < 5) bad.push($t`spawns 至少要五个点，现在能用的有 ${map.spawns.length} 个`); if (!map.spawns.length) map.spawns = [[0, -Z + 2]]; if (mirror === 'none') { map.spawns2 = pts(o.spawns2); map.duel2 = pts([o.duel2])[0] || null; if (map.spawns2.length < 5) bad.push($t('mirror 是 none 的时候，B 队的出生点 spawns2 也要写五个')); if (!map.spawns2.length) map.spawns2 = [[0, Z - 2]]; if (!map.duel2) map.duel = null; }
+  // 出生点：不能在箱子里、不能贴着墙，两队不能一出来就看见对方，走得到对面
+  const all = fullArena(map), A = map.spawns.map((_, i) => spawnOf(map, 0, i)), B = (map.spawns2 || map.spawns).map((_, i) => spawnOf(map, 1, i)), D = map.duel ? [spawnOf(map, 0, 0, true), spawnOf(map, 1, 0, true)] : [];
+  for (const [n, L] of [[$t('A 队'), A], [$t('B 队'), B], [$t('1v1 的'), D]]) L.forEach(([x, z], i) => { if (Math.abs(x) > X - AR.edge || Math.abs(z) > Z - AR.edge) bad.push($t`${n}第 ${i + 1} 个出生点离围墙太近，至少留 ${AR.edge} 米`); const k = all.findIndex(b => boxed(b, x, z, .6)); if (k >= 0) bad.push($t`${n}第 ${i + 1} 个出生点卡在箱子里（${all[k].x}, ${all[k].z}）`); });
+  const sees = (p, q) => !all.some(b => b.h > 1.55 && segBox(p[0], 1.55, p[1], q[0] - p[0], 0, q[1] - p[1], [b.x - b.w / 2, 0, b.z - b.d / 2, b.x + b.w / 2, b.h, b.z + b.d / 2]) <= 1); let seen = 0; for (const p of A) for (const q of B) if (sees(p, q)) seen++; if (seen) note.push($t`两队的出生点之间有 ${seen} 条直线能互相看见，中间加一堵 2 米以上的墙`); if (D.length && sees(...D)) note.push($t('1v1 的两个出生点能互相看见'));
+  const S = .5, nx = Math.ceil(size[0] / S), nz = Math.ceil(size[1] / S), ok = (i, j) => { const x = (i + .5) * S - X, z = (j + .5) * S - Z; return Math.abs(x) < X - .4 && Math.abs(z) < Z - .4 && !all.some(b => b.h > .45 && boxed(b, x, z, .42)); }, at = ([x, z]) => [clamp(Math.floor((x + X) / S), 0, nx - 1), clamp(Math.floor((z + Z) / S), 0, nz - 1)], seen2 = new Uint8Array(nx * nz), Q = [at(A[0])]; seen2[Q[0][1] * nx + Q[0][0]] = 1; for (let k = 0; k < Q.length; k++) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const i = Q[k][0] + a, j = Q[k][1] + b; if (i >= 0 && j >= 0 && i < nx && j < nz && !seen2[j * nx + i] && ok(i, j)) { seen2[j * nx + i] = 1; Q.push([i, j]); } }
+  if ([...A, ...B, ...D].some(p => { const [i, j] = at(p); return !seen2[j * nx + i]; })) bad.push($t('有的出生点走不到，被箱子围住了。路至少留 1 米宽')); return { map, bad, note };
+}
+const ARENAS = (/*MAPS*/[]).map(([id, raw]) => ({ id, ...vetArena(raw).map }));
+// 从上往下看的小图。me 是自己在哪一队，自己那边蓝、对面红
+function drawArena(cv, m, me = 0) {
+  const k = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth || 260, H = cv.clientHeight || 200; cv.width = Math.round(W * k); cv.height = Math.round(H * k); const x = cv.getContext('2d'); x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, W, H); if (!m) return; const turn = m.size[1] > m.size[0] && W > H, s = turn ? Math.min((W - 16) / m.size[1], (H - 16) / m.size[0]) : Math.min((W - 16) / m.size[0], (H - 16) / m.size[1]), P = (a, b) => (turn ? [W / 2 + b * s, H / 2 + a * s] : [W / 2 + a * s, H / 2 - b * s]), R = (a, b, w, d, c) => { const [p, q] = P(a, b), [u, v] = turn ? [d, w] : [w, d]; x.fillStyle = c; x.fillRect(p - u * s / 2, q - v * s / 2, u * s, v * s); };
+  R(0, 0, ...m.size, '#2a2d32'); x.strokeStyle = '#6a7079'; x.lineWidth = 1.5; { const [u, v] = turn ? [m.size[1], m.size[0]] : m.size; x.strokeRect(W / 2 - u * s / 2, H / 2 - v * s / 2, u * s, v * s); } for (const b of [...fullArena(m)].sort((a, b) => a.h - b.h)) { const g = Math.round(lerp(92, 214, clamp(b.h / 4, 0, 1))); R(b.x, b.z, b.w, b.d, `rgb(${g},${g},${Math.round(g * 1.02)})`); } for (const t of [0, 1]) for (let i = 0; i < 5; i++) { const [a, b] = P(...spawnOf(m, t, i)); x.fillStyle = t === me ? '#4da3ff' : '#ff6a5c'; x.beginPath(); x.arc(a, b, 3.2, 0, TAU); x.fill(); }
+}
+
+// ── 位置包：每人每秒发 60 次，一份 25 个字节 ──
+const PK = { me: 1, all: 2, ping: 3, pong: 4, size: 25, z: 1900 }, FL = { ground: 1, slide: 2, wall: 4, mantle: 8, ads: 16, reload: 32, sprint: 64, away: 128 }, i16 = v => clamp(Math.round(v), -32767, 32767);
+function packState(g, t, shots, punches) {
+  const v = new DataView(new ArrayBuffer(PK.size + 1)), p = g.pl; v.setUint8(0, PK.me); v.setUint8(1, 0); v.setUint16(2, t & 65535); v.setInt16(4, i16(p.x * 8)); v.setInt16(6, i16(p.y * 8)); v.setInt16(8, i16((p.z + PK.z) * 8)); v.setInt16(10, i16(p.vx * 8)); v.setInt16(12, i16(p.vy * 8)); v.setInt16(14, i16(p.vz * 8)); v.setUint16(16, Math.round((g.view.yaw / 360 % 1 + 1) * 65536) & 65535); v.setInt16(18, i16(g.view.pitch * 256)); v.setUint8(20, Math.round(p.crouch * 255));
+  v.setUint8(21, (p.ground ? FL.ground : 0) | (p.sliding ? FL.slide : 0) | (p.wall ? FL.wall : 0) | (p.mt ? FL.mantle : 0) | (g.gun.z > .5 ? FL.ads : 0) | (g.gun.reloading ? FL.reload : 0) | (p.sprinting ? FL.sprint : 0) | (g.away ? FL.away : 0)); v.setUint8(22, Math.max(0, WEAPONS.findIndex(w => w.id === g.gun.w.id))); v.setUint8(23, shots & 255); v.setUint8(24, punches & 255); return v.buffer.slice(0, PK.size);
+}
+const readState = (v, o) => ({ id: v.getUint8(o), t: v.getUint16(o + 1), x: v.getInt16(o + 3) / 8, y: v.getInt16(o + 5) / 8, z: v.getInt16(o + 7) / 8 - PK.z, vx: v.getInt16(o + 9) / 8, vy: v.getInt16(o + 11) / 8, vz: v.getInt16(o + 13) / 8, yaw: v.getUint16(o + 15) / 65536 * 360, pitch: v.getInt16(o + 17) / 256, c: v.getUint8(o + 19) / 255, f: v.getUint8(o + 20), w: v.getUint8(o + 21), n: v.getUint8(o + 22), m: v.getUint8(o + 23) });
+
+// 别人：收到的位置攒着，晚几十毫秒放出来，两份之间补成连续的
+class Rival extends Target {
+  constructor(p) { super({ ...GROUP0, body: p.body, shield: 0 }, p.id); this.pid = p.id; this.net = true; this.wipe(); }
+  wipe() { this.q = []; this.off = null; this.T = 0; this.jit = 0; this.gap = 17; this.last = null; this.pend = []; this.sn = 0; }
+  // now 是自己的时钟（毫秒）。对方的时钟和自己的差多少，看到得最快的那几份
+  push(s, now) {
+    let t = s.t; if (this.last) { t += Math.round((this.last.u - t) / 65536) * 65536; if (t <= this.last.u) return; } const o = t - now; if (this.off == null || Math.abs(o - this.off) > 4000) this.off = o; else this.off = o > this.off ? o : this.off + (o - this.off) * .004; this.jit += (clamp(this.off - o, 0, 200) - this.jit) * .06;
+    if (this.last) this.gap += (clamp(t - this.last.u, 4, 120) - this.gap) * .08; s.u = t; s.shots = this.last ? Math.min(6, s.n - this.last.n & 255) : 0; s.hits = this.last ? Math.min(2, s.m - this.last.m & 255) : 0; if (this.last && Math.hypot(s.x - this.last.x, s.z - this.last.z) > 140) s.cut = true; this.last = s; this.q.push(s); if (this.q.length > 40) this.q.shift();
+  }
+  // 走到现在该放的那一刻。返回这一小步里开了几枪、挥了几拳
+  play(now, dt) {
+    const Q = this.q; if (!Q.length) return null; const want = now + this.off - clamp(this.gap * 1.5 + this.jit * 2.2 + 4, 14, 170), e = want - this.T; this.T = Math.abs(e) > 180 ? want : this.T + dt * 1000 + (e - dt * 1000) * (1 - Math.exp(-dt / .3)); let out = null;
+    while (Q.length > 1 && Q[1].u <= this.T) { Q.shift(); const s = Q[0]; if (s.shots || s.hits) { out ||= { shots: 0, hits: 0 }; out.shots += s.shots; out.hits += s.hits; } if (s.cut) this.cut = true; }
+    const a = Q[0], b = Q[1], k = b && !b.cut ? clamp((this.T - a.u) / (b.u - a.u), 0, 1) : 0, far = b ? 0 : clamp(this.T - a.u, 0, 110) / 1000, mix = f => (b && !b.cut ? lerp(a[f], b[f], k) : a[f]); this.x = mix('x') + a.vx * far; this.y = mix('y'); this.z = mix('z') + a.vz * far; this.vx = mix('vx'); this.vy = mix('vy'); this.vz = mix('vz'); this.yaw = b && !b.cut ? a.yaw + wrap180(b.yaw - a.yaw) * k : a.yaw; this.look = mix('pitch'); this.crouch = mix('c');
+    const f = a.f; this.ground = !!(f & FL.ground); this.slide = f & FL.slide ? 1 : 0; this.fly = false; this.grip = toward(this.grip, f & (FL.wall | FL.mantle) ? .8 : 0, dt, .06); this.aim = f & FL.sprint ? 0 : f & FL.ads ? 1 : .55; this.gunL = WREACH[WEAPONS[a.w]?.c] || 1; this.wid = a.w; if (this.cut) { this.cut = false; this.fresh = true; this.rig.reset(this); } return out;
+  }
+}
+const WREACH = { smg: .74, ar: 1, lmg: 1.08, mm: 1.16, sg: .96, pi: .46 };
+const MATE = '#2f9bff', NOINP = { lx: 0, ly: 0, rx: 0, ry: 0, fire: false, ads: false };          // 队友的颜色；倒下以后按什么都没用
+
+// ── 对战的那一局。自己怎么走、怎么开枪都在自己电脑上算，所以手感和练枪时一样；打没打中由开枪的人说了算，扣多少血听裁判的 ──
+class Arena extends Game {
+  constructor(S, T, room, seed) {
+    const set = room.set, map = room.map, me = room.mine, [x, z, yaw] = spawnOf(map, me.team, 0, set.n === 1), all = fullArena(map), at = AR.at;
+    super(S, T, { ...SPEC0, name: map.name, time: 0, goal: 0, walk: true, lvl: 3, shield: set.shield, weapon: set.gun, boxes: all.map(b => [b.x, b.z + at, b.w, b.d, b.h]), groups: [], start: [x, z + at, yaw], vs: true }, seed);
+    // 围墙：爬不上去，靠自己这边的涂蓝条，靠对面的涂红条
+    const X = map.size[0] / 2, Z = map.size[1] / 2, mk = (x0, z0, x1, z1, c) => [x0 * M, 0, -(at + z1) * M, x1 * M, AR.fence * M, -(at + z0) * M, c], s = me.team ? -1 : 1; this.fence = [mk(-X - 1, -Z - 1, X + 1, -Z, s > 0 ? 'blue' : 'red'), mk(-X - 1, Z, X + 1, Z + 1, s > 0 ? 'red' : 'blue'), mk(-X - 1, -Z, -X, Z, 'fence'), mk(X, -Z, X + 1, Z, 'fence')];
+    this.cover.forEach((b, i) => { b[6] = all[i].c; }); this.boxes = this.fence.concat(this.cover); this.paint = this.cover.concat(this.fence); Object.assign(this, { room, net: true, map, mates: [], men: new Map(), hits: [], hn: 0, shotN: 0, dead: null, sentAt: 0, tick: null, feed: [], hide: null }); this.crowd();
+  }
+  // 名单变了：谁是对手，谁是队友
+  crowd() {
+    const R = this.room, me = R.mine, sh = SHIELDS[R.set.shield].v; if (!me) return; for (const id of [...this.men.keys()]) if (!R.P.has(id) || id === R.me) this.men.delete(id);
+    for (const p of R.P.values()) { if (p.id === R.me) continue; let t = this.men.get(p.id); if (!t) this.men.set(p.id, t = Object.assign(new Rival(p), { alive: false, on: p.alive, hp: p.hp, sh: p.sh, pend: [] })); Object.assign(t, { b: BODY[p.body] || BODIES[0], team: p.team, name: p.name, hpMax: 100, shMax: sh, shIdx: R.set.shield, tint: p.team === me.team ? MATE : '' }); if (!p.on) t.on = false; }
+    const L = [...this.men.values()]; this.targets = L.filter(t => t.team !== me.team); this.mates = L.filter(t => t.team === me.team);
+  }
+  // 收到别人的位置
+  state(s) { const t = this.men.get(s.id); if (!t) return; if (t.wait) { if (Math.hypot(s.x - t.wait[0], s.z - t.wait[1]) > 220 && performance.now() - t.wait[2] < 1500) return; t.wait = null; } t.push(s, performance.now()); }
+  verdict() {}
+  shove() {}
+  place() {}
+  update(dt, inp) {
+    const now = performance.now(), t0 = now - dt * 1000; this.tick = this.tick == null || Math.abs(t0 - this.tick) > 250 ? t0 : this.tick + (t0 - this.tick) * .1; if (this.dead) { this.dead.t += dt; inp = { ...NOINP, pad: inp.pad, touch: inp.touch }; } super.update(dt, inp);
+    if (this.hits.length) { this.room.say({ k: 'hit', L: this.hits }); this.hits = []; } if (!this.dead && now - this.sentAt > 14.5) { this.sentAt = now; this.room.push(packState(this, now, this.shotN, this.mel.n)); }
+  }
+  step(dt, inp, mdx, mdy, first, gk = 0) { this.tick += dt * 1000; for (const t of this.mates) { t.still(); this.moveTarget(t, dt); } if (this.count > 0) for (const t of this.targets) { t.still(); this.moveTarget(t, dt); } super.step(dt, inp, mdx, mdy, first, gk); }
+  moveTarget(t, dt) {
+    t.hitT += dt; t.age += dt; t.crackT += dt; t.fresh = false; if (t.reveal > 0) t.reveal -= dt; const was = t.alive; t.alive = t.on && t.q.length > 0; if (!t.alive) return; if (!was) { t.age = 0; t.cut = true; }
+    const o = t.play(this.tick, dt); if (t.jx || t.jz) { const k = Math.exp(-dt / .07); t.jx *= k; t.jz *= k; if (Math.abs(t.jx) + Math.abs(t.jz) < .02) t.jx = t.jz = 0; } t.rig.step(t, dt); if (this.fine) t.build(); if (o?.shots) { if (!this.fine) t.build(); this.fire(t, o.shots); } if (o?.hits) this.ev.push({ k: 'eswing', x: t.x, z: t.z });
+    if (t.stomp !== t.heard) { t.heard = t.stomp; this.ev.push({ k: 'estep', x: t.x, z: t.z, v: smooth(60, 240, Math.hypot(t.vx, t.vz)) * (1 - t.crouch * .8), ally: t.team === this.room.mine.team }); }
+  }
+  // 别人开枪：从枪口飞到打中的地方，只是给人看的
+  fire(t, n) {
+    const w = WEAPONS[t.wid] || WBYID.r301, J = t.rig.J, F = t.rig.F, l0 = 20 * t.gunL, mx = J[48] + F[6] * l0, my = J[49] + F[7] * l0 + 2, mz = J[50] + F[8] * l0, ey = t.y + (62 - 22 * t.crouch) * t.b.h, L = 7000, ally = t.team === this.room.mine.team;
+    for (let k = 0; k < n * (w.pel ? 5 : 1); k++) { const j = w.pel ? 1.6 : .12, d = dirOf(t.yaw + (this.rng() - .5) * j, t.look + (this.rng() - .5) * j, []); let u = 1, b = null; for (const q of this.boxes) { const v = segBox(t.x, ey, t.z, d[0] * L, d[1] * L, d[2] * L, q); if (v < u) { u = v; b = q; } } if (d[1] < 0 && ey / (-d[1] * L) < u) { u = ey / (-d[1] * L); b = null; } const x = t.x + d[0] * L * u, y = ey + d[1] * L * u, z = t.z + d[2] * L * u, dx = x - mx, dy = y - my, dz = z - mz, l = Math.hypot(dx, dy, dz) || 1, v = w.v / l; this.eshots.push({ x: mx, y: my, z: mz, px: mx, py: my, pz: mz, sx: mx, sy: my, sz: mz, vx: dx * v, vy: dy * v, vz: dz * v, t: 0, life: l / w.v, from: t, ally, end: u < 1 ? [x, y, z, b] : null }); } if (this.eshots.length > 160) this.eshots.splice(0, this.eshots.length - 160);
+    this.ev.push({ k: 'eshot', x: mx, y: my, z: mz, w, ally });
+  }
+  flyEnemy(dt) { const L = this.eshots; for (let i = L.length - 1; i >= 0; i--) { const s = L[i]; s.t += dt; if (s.t >= s.life) { if (s.end) this.ev.push({ k: 'wall', x: s.end[0], y: s.end[1], z: s.end[2], b: s.end[3], far: true }); L.splice(i, 1); continue; } s.px = s.x; s.py = s.y; s.pz = s.z; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; } }
+  shoot(g) { super.shoot(g); this.shotN++; }
+  // 打中了：马上给反馈，同时告诉裁判。血条先按自己算的往下掉，裁判回话以后再对一遍
+  damage(t, part, s) {
+    if (this.count > 0 || this.dead || !t.alive || !this.room.on) return; const w = s.dm, st = this.st, d = part === 0 ? w.h : part === 2 ? w.l : w.b; if (s.mel) this.lastHit = s.id; else if (this.lastHit !== s.id) { st.hits++; this.clip.hits++; if (part === 0) st.heads++; this.lastHit = s.id; }
+    const a = Math.min(t.sh, d), tier = t.sh > 0 ? t.shIdx : -1, broke = t.sh > 0 && a >= t.sh; t.sh -= a; t.hp = Math.max(0, t.hp - (d - a)); t.hitT = 0; t.reveal = 4; if (broke) t.crackT = 0; st.dmg += d; { const x = s.vx ?? t.x - this.pl.x, z = s.vz ?? t.z - this.pl.z, l = Math.hypot(x, z) || 1, j = part === 0 ? 3 : part === 2 ? .8 : 2; t.jx += x / l * j; t.jz += z / l * j; const q = Math.hypot(t.jx, t.jz); if (q > 4) { t.jx *= 4 / q; t.jz *= 4 / q; } }
+    this.ev.push({ k: 'hit', t, d, head: part === 0, leg: part === 2, tier, broke, kill: false, mel: !!s.mel, x: s.x, y: s.y, z: s.z, id: s.id }); const wid = s.mel ? 'fist' : s.w.id, h = this.hits.find(q => q.to === t.pid && q.w === wid); if (h) { h.d += d; h.h ||= part === 0; } else this.hits.push({ to: t.pid, d, h: part === 0, w: wid, n: ++this.hn }); const n = h ? h.n : this.hn, P = t.pend, q = P.find(x => x.n === n); if (q) q.d += d; else P.push({ n, d });
+  }
+  // ── 裁判说的话 ──
+  hear(m) {
+    const R = this.room, me = R.me, t = this.men.get(m.to ?? m.id); if (m.k === 'spawn') { if (m.id === me) this.reborn(m); else if (t) { t.on = true; t.hp = 100; t.sh = t.shMax; t.pend.length = 0; t.wipe(); t.wait = [m.x * M, -(m.z + AR.at) * M, performance.now()]; t.alive = false; } }
+    else if (m.k === 'hurt') { if (m.to === me) this.struck(m); else if (t) { if (m.by === me) t.pend = t.pend.filter(q => q.n > m.n); let sh = m.sh, hp = m.hp; for (const q of t.pend) { const a = Math.min(sh, q.d); sh -= a; hp -= q.d - a; } t.sh = sh; t.hp = Math.max(0, hp); } }
+    else if (m.k === 'kill') {
+      const by = this.men.get(m.by), from = m.by === me ? this.pl : by; if (m.to === me) { this.dead = { t: 0, by: m.by, w: m.w, h: m.h, yaw: this.view.yaw }; this.pl.hp = this.pl.sh = 0; this.shots.length = 0; this.endClip(this.gun); this.ev.push({ k: 'die', by: m.by, w: m.w }); } else if (t) { if (t.alive) { const x = from ? t.x - from.x : 0, z = from ? t.z - from.z : 1, l = Math.hypot(x, z) || 1; this.fell(t, x / l, z / l); } t.on = t.alive = false; t.hp = t.sh = 0; t.pend.length = 0; }
+      if (m.by === me && m.to !== me && t) { this.st.kills++; this.ev.push({ k: 'hit', t, d: 0, head: m.h, tier: -1, kill: true, mel: m.w === 'fist', x: t.x, y: t.y + 48, z: t.z, id: -1 }); }
+    } else if (m.k === 'heal') for (const [id, sh, hp] of m.L) { if (id === me) { this.pl.sh = sh; this.pl.hp = hp; } else { const q = this.men.get(id); if (q) { q.sh = sh; q.hp = hp; } } }
+  }
+  struck(m) {
+    const p = this.pl, f = this.men.get(m.by) || { x: p.x, z: p.z - 1 }; if (this.dead) return; const broke = p.sh > 0 && m.sh <= 0, flesh = m.hp < p.hp; this.slow(); p.hurtT = 0; p.got += m.d; this.st.got += m.d; p.sh = m.sh; p.hp = m.hp; this.ev.push({ k: 'hurt', yaw: Math.atan2(f.x - p.x, -(f.z - p.z)) / DEG, x: f.x, z: f.z, from: f, broke, flesh, tier: this.shield });
+  }
+  // 重生：换到新位置，子弹装满，枪按现在选的换
+  reborn(m) {
+    const p = this.pl, L = this.room.load(), x = m.x * M, z = -(m.z + AR.at) * M, y = this.floorAt(x, z, 1e6); Object.assign(p, { x, y, z, base: y, vx: 0, vy: 0, vz: 0, yaw: m.yaw, pitch: 0, eye: MOVE.eye, crouch: 0, crouchOn: false, duck: false, ground: true, sprinting: false, run: 0, sliding: false, slideCd: 0, jumped: false, tired: false, ts: null, sg: null, mt: null, wall: null, mb: false, hands: false, att: 1e9, dip: 0, tip: 0, land: 0, shoveT: 0, hurtT: 9, hp: 100, sh: SHIELDS[this.shield].v, got: 0 });
+    this.view.yaw = m.yaw; this.view.pitch = 0; this.recoil.reset(); this.look.yaw = this.look.pitch = 0; if (!this.sc.weapon) { const op = (w, i) => this.opticFor(w, i); this.slots = [this.arm(WBYID[L.w1], 3, op(WBYID[L.w1], L.o1)), this.arm(WBYID[L.w2], 3, op(WBYID[L.w2], L.o2))]; } else this.slots = [this.arm(this.slots[0].w, 3, this.slots[0].optic)]; this.cur = 0; this.swapTo = -1; this.stow = this.away = false; this.dead = null; this.hide = null; this.shots.length = this.eshots.length = 0; this.clip = { shots: 0, hits: 0, marks: [] }; this.count = m.wait || 0; this.gun.state = 'draw'; this.gun.t = 0; this.gun.z = 0; this.ev.push({ k: 'draw' }, { k: 'born' });
+  }
+  // 倒下以后镜头看哪：先倒在地上，慢慢转向打倒自己的人；回合制里过两秒，换成看还活着的队友
+  eyes(v) {
+    const D = this.dead, p = this.pl; this.hide = null; if (!D) return; const m = this.room.set.rule === 'round' && D.t > 2 ? this.mates.find(t => t.alive) : null; if (m) { this.hide = m; Object.assign(v, { x: m.x, y: m.y + (61 - 22 * m.crouch) * m.b.h, z: m.z, yaw: m.yaw, pitch: m.look, roll: 0 }); return; }
+    const k = this.men.get(D.by), e = smooth(0, .45, D.t); v.y = p.y + lerp(p.eye, 13, e); v.roll = -14 * e; if (k?.alive) { const a = Math.atan2(k.x - p.x, -(k.z - p.z)) / DEG; D.yaw += wrap180(a - D.yaw) * .06; } v.yaw = D.yaw; v.pitch = lerp(this.view.pitch, 9, e);
+  }
+}
