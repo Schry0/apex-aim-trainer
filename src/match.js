@@ -40,7 +40,7 @@ const Match = {
   },
   fight() { const R = this.room, I = this.input, T = this.T; if (this.game) this.quit(true); if (!I.pad && !this.tp && I.dev !== 'kb') { this.kbOk = true; I.dev = 'kb'; } if (this.titled) this.toMenu(); this.begin({ id: 'vs', spec: { ...SPEC0, name: R.map.name, time: 0, goal: 0, score: 'kill', groups: [] }, name: R.map.name, title: `${R.set.n}v${R.set.n} · ${$t(R.map.name)}`, desc: '', cfg: '', key: '', back: 'vs', vs: true, T0: { ...T } }); },
   // 打完：先停一下看谁赢了，再给战绩
-  fought() { const R = this.room; if (!this.game?.net) return; this.board?.end(R.win); clearTimeout(this.after); this.after = setTimeout(() => { if (this.room !== R || !this.game?.net || R.st !== 'end') return; this.mode = 'result'; this.meter(); this.input.playing = false; document.body.classList.remove('playing'); this.unlock(); UI.close($('panel')); $('hud').hidden = true; this.touch.show(false); this.gyro.stop(); this.ease(); Panels.fought(); this.hint(); }, 1900); },
+  fought() { const R = this.room; if (!this.game?.net) return; this.board?.end(R.win); clearTimeout(this.after); this.after = setTimeout(() => { if (this.room !== R || !this.game?.net || R.st !== 'end') return; this.mode = 'result'; this.meter(); this.input.playing = false; document.body.classList.remove('playing'); this.unlock(); this.shutCtl(); UI.close($('panel')); $('hud').hidden = true; this.touch.show(false); this.gyro.stop(); this.ease(); Panels.fought(); this.hint(); }, 1900); },
   // 对战不会因为打开菜单就停：人站在原地，别人照样动
   idle(dt) { const g = this.game; g.update(dt, { ...NOINP, pad: true }); this.flushEvents(); this.vm.update(dt, g, 0, 0); this.fx.update(dt, g); this.hud.update(dt, g, this.run); },
 };
@@ -117,7 +117,7 @@ Object.assign(Pages, {
 Object.assign(Panels, {
   // 对战里按暂停：对局不会停，只是把鼠标还给你
   vsPause(why) {
-    const R = App.room, n = $('panel'), acts = el('div', 'acts v', UI.btn($t('继续'), () => App.resume(), 'pri'), !R.set.gun && UI.btn($t('换武器'), () => Pages.weaponGrid(App.game.cur ? 'weapon2' : 'weapon', id => { App.T[App.game.cur ? 'weapon2' : 'weapon'] = id; App.changed(); UI.toast($t('下次重生换上')); App.resume(); }), '', { k: 'gun' }), fsBtn(), R.host && !R.solo && UI.btn($t('结束这一局'), () => R.say({ k: 'lobby' }), '', { k: 'stop' }), UI.btn(R.solo ? $t('逛完了') : R.host ? $t('关掉房间') : $t('离开房间'), () => App.leaveRoom(), '', { k: 'leave' }), UI.btn($t('回到主页'), () => App.leaveRoom(() => App.home()), '', { k: 'home' })); acts.querySelector('button').dataset.first = '';
+    const R = App.room, n = $('panel'), acts = el('div', 'acts v', UI.btn($t('继续'), () => App.resume(), 'pri'), !R.set.gun && UI.btn($t('换武器'), () => Pages.weaponGrid(App.game.cur ? 'weapon2' : 'weapon', id => { App.T[App.game.cur ? 'weapon2' : 'weapon'] = id; App.changed(); UI.toast($t('下次重生换上')); App.resume(); }), '', { k: 'gun' }), UI.btn($t('操作设置'), () => App.openCtl(), '', { k: 'ctl' }), fsBtn(), R.host && !R.solo && UI.btn($t('结束这一局'), () => R.say({ k: 'lobby' }), '', { k: 'stop' }), UI.btn(R.solo ? $t('逛完了') : R.host ? $t('关掉房间') : $t('离开房间'), () => App.leaveRoom(), '', { k: 'leave' }), UI.btn($t('回到主页'), () => App.leaveRoom(() => App.home()), '', { k: 'home' })); acts.querySelector('button').dataset.first = '';
     n.className = 'panel pause'; n.replaceChildren(el('div', 'box wide', el('h2', '', why || (R.solo ? $t('已暂停') : $t('对局还在继续'))), el('p', 'sm', R.solo ? $t(R.map.name) : App.run.title + ' · ' + $t`房间 ${R.code}`), el('div', 'pp', acts, this.fine()))); UI.open(n, () => App.resume());
   },
   fought() {

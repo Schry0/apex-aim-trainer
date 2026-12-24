@@ -1,5 +1,5 @@
 // ───────────────────────── 页面：训练、灵敏度、手柄、设置、成绩、暂停、结算 ─────────────────────────
-const TABS = [['train', '训练'], ['mv', '身法'], ['vs', '对战'], ['work', '创意工坊'], ['pad', '手柄'], ['kb', '键鼠#页面'], ['tp', '触屏'], ['aim', '辅助瞄准'], ['look', '外观'], ['pix', '画质'], ['set', '设置'], ['rec', '成绩']];
+const TABS = [['train', '训练'], ['mv', '身法'], ['vs', '对战'], ['work', '创意工坊'], ['ctl', '操作设置'], ['look', '外观'], ['pix', '画质'], ['set', '设置'], ['rec', '成绩']];
 const bug = (o, k) => ({ get: () => o()[k], set: v => { o()[k] = v; App.changed(); } });
 const MIXED = '中途改过';                                                    // 一局里换过灵敏度，不参与对比
 const deg = v => $t`${Math.round(v * 10) / 10}°/秒`;
@@ -14,8 +14,10 @@ const unitOf = m => (m.pct ? '%' : m.low ? ' ' + $t('秒') : ''), recName = r =>
 const fsBtn = cls => { const b = UI.btn('', () => App.toggleFull(), cls, { k: 'full' }); return UI.bind(b, () => { b.textContent = App.full ? $t('退出全屏') : $t('全屏'); b.hidden = App.noFs; }); };
 const byKey = i => OPTICS.find(o => o.key === i && o.id !== 'iron');
 // 嵌在别的网页里不让全屏时，请玩家改开这个网址
+// “操作设置”是一个窗口，里面这几页，上面一排切换。菜单里、对局暂停时都从这里调
+const CTL = [['pad', '手柄'], ['kb', '键鼠#页面'], ['tp', '触屏'], ['aim', '辅助瞄准']];
 // “外观”里分三页，上面一排按钮切换；tabOf 是某一页算在哪一栏
-const LOOKS = [['gun', '枪械'], ['heir', '传家宝'], ['hand', '手套'], ['xhair', '准星']], tabOf = k => (LOOKS.some(x => x[0] === k) ? 'look' : k);
+const LOOKS = [['gun', '枪械'], ['heir', '传家宝'], ['hand', '手套'], ['xhair', '准星']], tabOf = k => (LOOKS.some(x => x[0] === k) ? 'look' : CTL.some(x => x[0] === k) ? 'ctl' : k);
 const SITE = 'https://schry0.github.io/apex-aim-trainer/';
 const Pages = {
   // 左边一列里的一项：选中就换右边的内容，再按一次确定就开始
@@ -130,7 +132,7 @@ const Pages = {
     fill();
   },
   // 每一类底部的按钮：去靶场试一下，回来还在这一页
-  tryOut(kb, n) { return el('div', 'go', UI.btn(n, () => { App.toRange(); if (kb === 'tp') return App.playTp('tp'); if (kb) return App.playKb('kb'); if (App.input.pad) App.input.dev = 'pad'; App.play('pad'); }, 'pri', { id: 'go', k: 'try' })); },
+  tryOut(kb, n) { return App.over ? null : el('div', 'go', UI.btn(n, () => { App.toRange(); if (kb === 'tp') return App.playTp('tp'); if (kb) return App.playKb('kb'); if (App.input.pad) App.input.dev = 'pad'; App.play('pad'); }, 'pri', { id: 'go', k: 'try' })); },
   pad(p) {
     const S = App.S, o = OPTICS[1]; this.device(p, [
       { id: 'sens', n: $t('灵敏度'), say: () => $r(sensName(S, o)), f: (m, side) => { this.stick(m, side); return this.tryOut(false, $t('去靶场试手感')); } },
@@ -184,7 +186,7 @@ const Pages = {
   swipe(main, side) {
     const S = App.S, re = () => setTimeout(() => App.render(true)), pc = v => v + '%', sw = () => S.tMode === 'swipe', num = { step: 5, type: true, fine: true, log: true, fmt: pc }, half = i => () => Math.round(swipeDeg(S, i == null ? null : byKey(i))) + '°';
     const ads = (label, i, all) => UI.range(label, { k: 'tads' + i, min: 10, max: 300, ...num, get: () => (all ? S.tAds : S.tMul[i]), set: v => { if (all) S.tAds = v; else S.tMul[i] = v; App.changed(); }, note: half(i), d: $t('开镜以后再乘的百分比。100% 时，准星附近的手感和不开镜一样。') });
-    main.append(el('div', 'rows', UI.pick($t('转视角的方式'), { k: 'tmode', opts: [{ v: 'swipe', n: $t('滑动'), d: $t('手指滑多远就转多少，停下就停，和 Apex 手游一样。') }, { v: 'stick', n: $t('右摇杆'), d: $t('右边也当摇杆用：按住往哪推，就一直往哪转。用“手柄”页里的灵敏度、曲线和死角，41bug 也有效，最像手柄。') }], get: () => S.tMode, set: v => { S.tMode = v; App.changed(); re(); } }),
+    main.append(el('div', 'rows', UI.pick($t('转视角的方式'), { k: 'tmode', opts: [{ v: 'swipe', n: $t('滑动'), d: $t('手指滑多远就转多少，停下就停，和 Apex 手游一样。') }, { v: 'stick', n: $t('右摇杆'), d: $t('右边也当摇杆用：按住往哪推，就一直往哪转。用“手柄”里的灵敏度、曲线和死角，41bug 也有效，最像手柄。') }], get: () => S.tMode, set: v => { S.tMode = v; App.changed(); re(); } }),
       sw() ? [UI.range($t('滑动灵敏度'), { k: 'tsens', min: 10, max: 500, ...num, ...bug(() => S, 'tSens'), note: half(null), d: $t('右边的角度，是手指从屏幕中间滑到边上，视角转多少度。') }), S.tPer ? ZOOM_KEYS.map((n, i) => ads($t`${$t(n)} 开镜倍率`, i)) : ads($t('开镜倍率'), 0, true)] : UI.btn($t('去调手柄的灵敏度'), () => App.tab('pad', 'sens'), 'sm', { k: 'topad' })), el('h3', '', $t('陀螺仪')), ...(L => [el('div', 'rows', L.slice(0, 2)), this.tiltTest(), UI.fold('tp-sens', [sw() && el('div', 'rows',
         UI.toggle($t('每个倍镜分开调'), { k: 'tper', get: () => S.tPer, set: v => { S.tPer = v; if (v) S.tMul.fill(S.tAds); else S.tAds = S.tMul[0]; App.changed(); re(); }, d: $t('打开后，1 倍、2 倍、3 倍、4 倍各有自己的开镜倍率。') }),
         UI.range($t('开火时'), { k: 'tfire', min: 10, max: 300, ...num, ...bug(() => S, 'tFire'), d: $t('按着开火键的时候再乘的百分比，压枪觉得不够快就调高。') }),
@@ -217,7 +219,7 @@ const Pages = {
   // 按钮的样子和用法，旁边是现在的摆法
   taps(main, side) {
     const S = App.S, pc = v => v + '%', T = App.touch, two = (n, k, a, b, d) => UI.pick(n, { k, opts: [{ v: false, n: a }, { v: true, n: b }], ...bug(() => S, k), d }), put = k => ({ get: () => S[k], set: v => { S[k] = v; App.changed(); T.place(); } });
-    main.append(el('div', 'pre', UI.btn($t('调整按钮的位置'), () => T.edit(), 'sm', { k: 'tedit' })), el('div', 'rows', UI.range($t('按钮大小'), { k: 'tsize', min: 60, max: 150, step: 5, fmt: pc, ...put('tSize') }), UI.range($t('按钮深浅'), { k: 'talpha', min: 20, max: 100, step: 5, fmt: pc, ...put('tAlpha'), d: $t('越小越透明，越不挡画面。') })),
+    main.append(!App.over && el('div', 'pre', UI.btn($t('调整按钮的位置'), () => T.edit(), 'sm', { k: 'tedit' })) || '', el('div', 'rows', UI.range($t('按钮大小'), { k: 'tsize', min: 60, max: 150, step: 5, fmt: pc, ...put('tSize') }), UI.range($t('按钮深浅'), { k: 'talpha', min: 20, max: 100, step: 5, fmt: pc, ...put('tAlpha'), d: $t('越小越透明，越不挡画面。') })),
       el('h3', '', $t('操作方式')), el('div', 'rows', UI.pick($t('瞄准键'), { k: 'tzoom', opts: [{ v: 'mix', n: $t('两种都行'), d: $t('点一下是切换；按住不放，松手就关镜。') }, { v: 'tap', n: $t('点一下切换') }, { v: 'hold', n: $t('按住') }], ...bug(() => S, 'tZoom') }), this.autoFire('afTp'), UI.toggle($t('自动冲刺'), { k: 'tsprint', ...bug(() => S, 'tSprint'), d: $t('往前推满就冲刺。') }), !!navigator.vibrate && UI.toggle($t('震动'), { k: 'tvib', ...bug(() => S, 'tVib') })), UI.fold('tp-btn', el('div', 'rows', two($t('下蹲键'), 'tDuck', $t('点一下切换'), $t('按住')), UI.toggle($t('开火时自动开镜'), { k: 'tone', ...bug(() => S, 'tOne'), d: $t('按开火键的同时开镜，松开就关。') }), UI.toggle($t('左边也放一个开火键'), { k: 'tleft', ...put('tLeft') }), UI.toggle($t('按着按钮也能转视角'), { k: 'tdrag', ...bug(() => S, 'tDrag'), d: $t('按着开火、瞄准、跳、蹲不松，直接拖动就能转视角。') }),
         two($t('左摇杆'), 'tFix', $t('跟着手指'), $t('固定位置'), $t('跟着手指：在左边随便哪里按下，那里就是摇杆的中心。')), UI.toggle($t('锁定奔跑'), { k: 'trun', ...bug(() => S, 'tRun'), d: $t('摇杆往上推过头，松手以后会一直跑，再碰一下摇杆就停。') }), document.fullscreenEnabled && !IOS && UI.toggle($t('开始时自动全屏'), { k: 'tfull', ...bug(() => S, 'tFull') }), this.autoLoad()), ['tDuck', 'tOne', 'tLeft', 'tDrag', 'tFix', 'tRun', 'tFull', 'autoReload']));
     const box = el('div', 'tmap'); side.append(el('h3', '', $t('现在的摆法')), box, el('p', 'sm', $t('想换位置就点“调整按钮的位置”，拖着走就行，大小也能一个一个改。')), el('div', 'info', IOS && !navigator.standalone && UI.btn($t('怎么全屏'), () => Panels.homeScreen(), 'sm', { k: 'home' }), this.stuck()));
@@ -249,7 +251,7 @@ const Pages = {
     }
     main.append(el('div', 'rows', R), UI.fold('pad-sens', el('div', 'rows', V), S.sensMode === 'alc' ? () => ['dz', 'outer', 'curve', 'exYaw', 'exPitch', 'time', 'delay', 'aExYaw', 'aExPitch', 'aTime', 'aDelay', 'perOptic'].filter(q => S.alc[q] !== S_DEF.alc[q]).length : S.sensMode === 'bug' ? ['bugSplit', 'bugExtra', 'curve', 'dzLook'] : ['perOptic', 'curve', 'dzLook']));
     // 旁边：转速曲线和表格
-    const ch = el('div', 'chart'); App.live = m => ch._live?.(m); const tb = el('table'), cap = el('caption', '', $t('实际转速，度/秒')), more = UI.when('pad-sens', true); side.append(UI.when('pad-sens', false, el('h3', '', $t('不知道怎么选？')), el('ol', '', [$t('第一次用手柄打枪，点“4-3 线性”就行。Apex 里用过别的，就点一样的那个。'), $t('点下面的“去靶场试手感”打几枪。追不上靶子，把滑块往右调；老是转过头，往左调。'), $t('别的先不用管。想细调的时候，再打开“高级控制”。')].map(t => el('li', '', t)))), more); more.append(el('h3', '', $t('左右转速')), Chart.curve(ch, () => ({ r: resolveSens(S, OPTICS[1]) })), el('p', 'sm', $t('1 倍镜。竖线是推满后额外加上的转速。推右摇杆，图上会显示你现在的位置。')), tb);
+    const ch = el('div', 'chart'); App.live = m => ch._live?.(m); const tb = el('table'), cap = el('caption', '', $t('实际转速，度/秒')), more = UI.when('pad-sens', true); side.append(UI.when('pad-sens', false, el('h3', '', $t('不知道怎么选？')), el('ol', '', [$t('第一次用手柄打枪，点“4-3 线性”就行。Apex 里用过别的，就点一样的那个。'), App.over ? $t('关掉窗口接着打几枪。追不上靶子，把滑块往右调；老是转过头，往左调。') : $t('点下面的“去靶场试手感”打几枪。追不上靶子，把滑块往右调；老是转过头，往左调。'), $t('别的先不用管。想细调的时候，再打开“高级控制”。')].map(t => el('li', '', t)))), more); more.append(el('h3', '', $t('左右转速')), Chart.curve(ch, () => ({ r: resolveSens(S, OPTICS[1]) })), el('p', 'sm', $t('1 倍镜。竖线是推满后额外加上的转速。推右摇杆，图上会显示你现在的位置。')), tb);
     UI.bind(tb, () => { const td = (...a) => el('tr', '', a.map((x, i) => el(i ? 'td' : 'th', '', String(x)))); tb.replaceChildren(cap, el('thead', '', td($t('瞄具'), $t('左右'), $t('上下'), $t('额外'), $t('转一圈'))), el('tbody', '', [[$t('腰射'), resolveSens(S, OPTICS[1]).hip], ...[0, 1, 2, 3].map(i => [[$t('1倍'), $t('2倍'), $t('3倍'), $t('4倍')][i], o1(i).ads])].map(([n, q]) => td(n, Math.round(q[0] * 10) / 10, Math.round(q[1] * 10) / 10, Math.round(q[2] * 10) / 10, $t`${spinTime(q).toFixed(2)} 秒`)))); });
     more.append(el('p', 'sm', $t('“转一圈”是推满横转 360° 的时间。在游戏里掐表对一下，就知道设置对不对。倍镜的转速已经按放大倍数折算。')));
     if (S.sensMode === 'bug') { const d = el('details', '', el('summary', 'f', $t('在游戏里怎么设置')), el('ol', '', [$t`视角灵敏度设 4，瞄准镜灵敏度设 ${S.bugBase}，响应曲线和死角按你的习惯。`, $t('打开“自定义视角控制”，再打开里面的“每项视觉设置”。'), $t`把每个倍镜的倍率设好，比如 ${mulText(S.bugMul[S.bugBase - 1][0])}。`, $t('退回上一页，关掉“自定义视角控制”。数字灵敏度重新生效，倍率会留下来。')].map(t => el('li', '', t))), el('p', 'sm', S.bugBase === 1 ? $t('常见范围是 1 倍镜 3.0 到 3.4。') : $t`${mulText(S_DEF.bugMul[S.bugBase - 1][0])} 是按接近 41bug 3.2 的转速算出来的起点，没有公认数值。`)); more.append(d); }
@@ -621,7 +623,7 @@ const Panels = {
     const D = UI.dialog($t('性能测试的结果'), el('div', 'btest', el('p', 'sm', [o.gpu, $t`显示器 ${hz} 赫兹`].filter(Boolean).join(' · ')), bars, el('p', 'sm', $t('竖线是显示器的刷新率。过了竖线、最慢的时候也掉不下来的，是绿色。')), el('div', 'cards', cards)), [{ n: $t('重新测一次'), f: () => App.testPerf() }, { n: $t('关闭#窗口'), first: !cards.length }]); D.box.classList.add('wide'); return D;
   },
   pause(why, lost) {
-    const g = App.game, r = App.run, free = !r.spec.time && !r.spec.goal, n = $('panel'), acts = el('div', 'acts v', UI.btn($t('继续'), () => App.resume(), 'pri'), UI.btn($t('重新开始'), () => App.restart()), lost && UI.btn($t('右键弹出了别的东西？'), () => Panels.gesture(null)), r.b?.mv && UI.btn(r.watch ? $t('换我来做') : $t('看示范'), () => (r.watch ? App.mine() : App.show())), !r.spec.weapon && free && !r.watch && UI.btn($t('换武器'), () => { const s = g.cur; Pages.weaponGrid(s ? 'weapon2' : 'weapon', id => { const T = App.T; T[s ? 'weapon2' : 'weapon'] = id; App.changed(); g.setWeapon(id, s ? T.optic2 : T.optic); App.gunChanged(); App.resume(); }, s ? null : r.b?.guns); }), (g.st.shots > 0 || g.tech?.n) && !r.watch && UI.btn($t('结束并看成绩'), () => App.finish()), fsBtn(), UI.btn(r.back === 'edit' ? $t('回到编辑器') : $t('退出训练'), () => App.quit()), r.back !== 'edit' && UI.btn($t('回到主页'), () => App.home(), '', { k: 'home' })); acts.querySelector('button').dataset.first = '';
+    const g = App.game, r = App.run, free = !r.spec.time && !r.spec.goal, n = $('panel'), acts = el('div', 'acts v', UI.btn($t('继续'), () => App.resume(), 'pri'), UI.btn($t('重新开始'), () => App.restart()), UI.btn($t('操作设置'), () => App.openCtl(), '', { k: 'ctl' }), lost && UI.btn($t('右键弹出了别的东西？'), () => Panels.gesture(null)), r.b?.mv && UI.btn(r.watch ? $t('换我来做') : $t('看示范'), () => (r.watch ? App.mine() : App.show())), !r.spec.weapon && free && !r.watch && UI.btn($t('换武器'), () => { const s = g.cur; Pages.weaponGrid(s ? 'weapon2' : 'weapon', id => { const T = App.T; T[s ? 'weapon2' : 'weapon'] = id; App.changed(); g.setWeapon(id, s ? T.optic2 : T.optic); App.gunChanged(); App.resume(); }, s ? null : r.b?.guns); }), (g.st.shots > 0 || g.tech?.n) && !r.watch && UI.btn($t('结束并看成绩'), () => App.finish()), fsBtn(), UI.btn(r.back === 'edit' ? $t('回到编辑器') : $t('退出训练'), () => App.quit()), r.back !== 'edit' && UI.btn($t('回到主页'), () => App.home(), '', { k: 'home' })); acts.querySelector('button').dataset.first = '';
     n.className = 'panel pause'; n.replaceChildren(el('div', 'box wide', el('h2', '', why || $t('已暂停')), el('p', 'sm', r.title), el('div', 'pp', acts, this.fine(r.b?.mv && [Pages.slow(), Pages.steps()], [r.b?.mv && Pages.hint(), Pages.cue(r.id === 'sway')])))); UI.open(n, () => App.resume());
   },
   result(q) {

@@ -44,7 +44,8 @@ const UI = {
   act() { const c = this.cur(); if (!c) return this.first(); if (c._act) c._act(); else if (c.tagName === 'INPUT' || c.tagName === 'TEXTAREA') this.toast($t('用键盘输入，按 B 返回')); else c.click(); },
   // ── 图层 ──
   open(node, back) { node._from = document.activeElement; node._back = back; this.stack.push(node); node.hidden = false; this.first(); },
-  close(node) { const i = this.stack.indexOf(node); if (i < 0) return; this.stack.splice(i); if (node.classList.contains('dlg')) node.remove(); else node.hidden = true; const f = node._from; if (f && f.isConnected && this.top?.contains(f)) this.focus(f); else if (this.top) this.first(); },
+  // 关掉一层，叠在它上面的也一起关，不然对话框会留在屏幕上关不掉
+  close(node) { const i = this.stack.indexOf(node); if (i < 0) return; for (const n of this.stack.splice(i)) if (n.classList.contains('dlg')) n.remove(); else n.hidden = true; const f = node._from; if (f && f.isConnected && this.top?.contains(f)) this.focus(f); else if (this.top) this.first(); },
   dialog(title, body, acts, o = {}) {
     const box = el('div', 'box' + (o.wide ? ' wide' : ''), title && el('h2', '', title), body), dlg = el('div', 'dlg', box), shut = () => this.close(dlg); dlg.setAttribute('role', 'dialog'); dlg.setAttribute('aria-modal', 'true'); dlg.setAttribute('aria-label', title || '');
     if (acts?.length) box.append(el('div', 'acts', acts.map((a, i) => { const b = this.btn(a.n, () => { if (a.keep) return a.f?.(shut); shut(); a.f?.(); }, a.k || ''); if (a.first || (i === 0 && !acts.some(x => x.first))) b.dataset.first = ''; return b; })));
@@ -93,7 +94,7 @@ const UI = {
   field(label, o) { const i = el(o.area ? 'textarea' : 'input', 'f'), id = 'fld-' + (o.k || label); i.id = id; if (!o.area) i.type = 'text'; i.maxLength = o.max || 24; i.value = o.get(); i.placeholder = o.ph || ''; i.autocomplete = 'off'; i.spellcheck = false; i.addEventListener('input', () => o.set(i.value)); const l = el('label', 'lb', label); l.htmlFor = id; const n = el('div', 'row fd', l, i); this.bind(n, () => { if (document.activeElement !== i) i.value = o.get(); }); return n; },
   // 说明栏：宽屏停在右侧，窄屏或没有右栏时跟在当前这一行下面
   held: false, hitAt: -1e9,
-  get side() { const d = this.top?.querySelector('.help')?.dock; return !!d && innerWidth >= (d.classList.contains('show') ? 1100 : 900); },
+  get side() { const d = this.top?.querySelector('.help')?.dock; return !!d && innerWidth >= (d.classList.contains('both') ? 1240 : d.classList.contains('show') ? 1100 : 900); },
   // 换说明会挤动别的行，也会让滚到底的右栏跳一下。用鼠标或手指点的时候先不动，停手半秒再换，不然松手时就点到别处了
   soon(n) { clearTimeout(this.ht); if (!this.held && performance.now() - this.hitAt > 500) return this.help(n); this.ht = setTimeout(() => this.soon(document.activeElement), 250); },
   help(n, hover) {
