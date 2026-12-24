@@ -4,18 +4,18 @@ const CROSS = ['和游戏一样', '十字', '十字加圆圈', 'T 形', 'X 形',
 // 一键套用的几套。没写的项用默认值
 const CROSS0 = { csKind: 0, csLen: 8, csThick: 2, csGap: 0, csFollow: true, csDot: 2, csRing: 14, csAlpha: 95, csEdge: 50, csPel: false };
 const CROSS_SETS = [['默认', {}], ['小十字', { csKind: 1, csLen: 5, csGap: -2, csFollow: false, csDot: 0 }], ['只留圆点', { csKind: 6, csDot: 3 }], ['圆圈加点', { csKind: 5, csThick: 2, csRing: 12, csFollow: false, csDot: 2 }], ['粗十字', { csKind: 1, csLen: 12, csThick: 4, csDot: 0 }]];
-// 腰射准星是哪几笔。s 是扩散的半径，k 是界面缩放，都是像素：r 方块、l 线、o 圆圈、d 圆点
+// 腰射准星是哪几笔。s 是扩散的半径，k 是界面缩放，都是像素：r 方块、l 线、o 圆圈、d 圆点。正中的点比线粗一半：和线一样粗的话，白芯比黑边还小，看起来是个黑点
 function crossOf(S, s, k) {
-  const q = S.csKind, L = [], bar = (dx, dy, g, l, w) => L.push(dx ? { t: 'r', x: dx > 0 ? g : -g - l, y: -w / 2, w: l, h: w } : { t: 'r', x: -w / 2, y: dy > 0 ? g : -g - l, w, h: l }); if (!q) { const w = Math.max(2, 2 * k), g = Math.max(4 * k, s), l = Math.max(6, 8 * k); for (const [x, y] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) bar(x, y, g, l, w); L.push({ t: 'r', x: -w / 2, y: -w / 2, w, h: w }); return L; }
+  const q = S.csKind, L = [], bar = (dx, dy, g, l, w) => L.push(dx ? { t: 'r', x: dx > 0 ? g : -g - l, y: -w / 2, w: l, h: w } : { t: 'r', x: -w / 2, y: dy > 0 ? g : -g - l, w, h: l }); if (!q) { const w = Math.max(2, 2 * k), g = Math.max(4 * k, s), l = Math.max(6, 8 * k); for (const [x, y] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) bar(x, y, g, l, w); L.push({ t: 'd', r: w * .75, sq: true }); return L; }
   const w = Math.max(Math.min(2, S.csThick), Math.round(S.csThick * k)), l = Math.max(1, Math.round(S.csLen * k)), g = Math.max(0, (S.csFollow ? Math.max(4 * k, s) : 6 * k) + S.csGap * k), ring = S.csFollow ? Math.max(S.csRing * k, s) : S.csRing * k;
   if (q <= 3) for (const [x, y] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) if (q !== 3 || y !== -1) bar(x, y, g, l, w);
   if (q === 4) for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) L.push({ t: 'l', x0: x * g * .71, y0: y * g * .71, x1: x * (g + l) * .71, y1: y * (g + l) * .71, w });
   if (q === 2 || q === 5) L.push({ t: 'o', r: ring, w }); if (S.csDot > 0 || q === 6) L.push({ t: 'd', r: Math.max(1, S.csDot || 2) * k }); return L;
 }
-// edge 是黑边有多重。横竖的线对齐到整像素，细线才不发虚；很小的圆点画成方的，边缘才清楚。P 是画笔：对局里是显卡，预览里是画布
+// edge 是黑边有多重。横竖的线对齐到整像素，细线才不发虚。圆点很小的时候画成方的，也对齐，至少 3 个像素宽；它的黑边比线的细一点、淡一点。P 是画笔：对局里是显卡，预览里是画布
 function drawCross(P, cx, cy, S, s, k, a, edge) {
   const L = crossOf(S, s, k), b = Math.max(1, k), c = rgb(S.cross), e = S.csKind ? S.csEdge / 100 : edge; if (S.csKind) a *= S.csAlpha / 95;
-  for (const [o, col, A] of [[b, BLACK, a * e], [0, c, Math.min(1, a)]]) if (A > .01) for (const q of L) { if (q.t === 'r') P.rect(Math.round(cx + q.x) - o, Math.round(cy + q.y) - o, q.w + 2 * o, q.h + 2 * o, col, A); else if (q.t === 'l') P.line(cx + q.x0, cy + q.y0, cx + q.x1, cy + q.y1, q.w + 2 * o, col, A); else if (q.t === 'o') P.arc(cx, cy, q.r, 0, 360, q.w + 2 * o, col, A, 40); else if (q.r < 2.4) { const n = Math.max(2, Math.round(q.r * 2)); P.rect(Math.round(cx - n / 2) - o, Math.round(cy - n / 2) - o, n + 2 * o, n + 2 * o, col, A); } else P.arc(cx, cy, (q.r + o) / 2, 0, 360, q.r + o, col, A, 28); }
+  for (const [o, col, A] of [[b, BLACK, a * e], [0, c, Math.min(1, a)]]) if (A > .01) for (const q of L) { if (q.t === 'r') P.rect(Math.round(cx + q.x) - o, Math.round(cy + q.y) - o, q.w + 2 * o, q.h + 2 * o, col, A); else if (q.t === 'l') P.line(cx + q.x0, cy + q.y0, cx + q.x1, cy + q.y1, q.w + 2 * o, col, A); else if (q.t === 'o') P.arc(cx, cy, q.r, 0, 360, q.w + 2 * o, col, A, 40); else { const e = o * .6, B = o ? A * .7 : A, n = Math.max(3, Math.round(q.r * 2)); if (q.sq || q.r < 2.4) P.rect(Math.round(cx - n / 2) - e, Math.round(cy - n / 2) - e, n + 2 * e, n + 2 * e, col, B); else P.pie(cx, cy, q.r + e, col, B); } }
 }
 // 开镜的分划。id 是瞄具，U 是画面高度的 1/1080，drops 是下坠刻度 [往下多少, 半宽]
 function drawReticle(P, id, cx, cy, S, k, U, a, drops) {
@@ -39,5 +39,6 @@ class Pen {
   line(x0, y0, x1, y1, w, c, a = 1) { const x = this.ink(c, a); x.lineWidth = w; x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y1); x.stroke(); }
   disc(x, y, r, c, a = 1) { const g = this.ink(c, a); g.beginPath(); g.arc(x, y, r * .74, 0, TAU); g.fill(); }
   arc(x, y, r, a0, a1, w, c, a = 1) { const g = this.ink(c, a); g.lineWidth = w; g.beginPath(); g.arc(x, y, r, a0 * DEG, a1 * DEG); g.stroke(); }
+  pie(x, y, r, c, a = 1) { const g = this.ink(c, a); g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
   tri(ax, ay, bx, by, cx, cy, c, a) { const g = this.ink(c, a); g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.lineTo(cx, cy); g.fill(); }
 }

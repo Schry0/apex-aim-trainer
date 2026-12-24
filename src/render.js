@@ -14,8 +14,10 @@ float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
 float PX=0.;float nl(vec2 p,vec2 f){return mix(.5,ns(p*f),(1.-smoothstep(.16,.62,PX*max(f.x,f.y))));}float nl(vec2 p,float f){return nl(p,vec2(f));}
 vec3 lin(vec3 c){return c*(c*(c*.305306+.682171)+.012523);}
+vec3 nrm(vec3 v){float q=dot(v,v);return q>1e-24?v*inversesqrt(q):vec3(0.,1.,0.);}
+float rim(float x,float k){return pow(clamp(1.-x,0.,1.),k);}
 vec3 tone(vec3 c){float x=min(c.r,min(c.g,c.b)),o=x<.08?x-6.25*x*x:.04;c-=o;float p=max(c.r,max(c.g,c.b));if(p<.72)return c;float n=1.-.0784/(p-.44);c*=n/p;return mix(vec3(n),c,1./(.15*(p-n)+1.));}
-vec4 fin(vec3 c){
+vec4 fin(vec3 c){if(!(c.r+c.g+c.b<1e9))c=uSky*.3;c=max(c,0.);
 #ifdef HDR
 return vec4(min(c,vec3(14.)),1.);
 #else
@@ -23,7 +25,7 @@ return vec4(pow(tone(c),vec3(.45454))+(h2(gl_FragCoord.xy*.37)-.5)/255.,1.);
 #endif
 }
 @sky
-vec3 fogc(vec3 c,vec3 p){vec3 v=p-uEye;float d=length(v),f=(1.-exp(-pow(d/uFog.x,uFog.y)))*uFog.w;vec3 e=v/d;e.y=max(e.y,0.)*.4;return mix(c,skyb(normalize(e))*uFog.z,f);}
+vec3 fogc(vec3 c,vec3 p){vec3 v=p-uEye;float d=length(v),f=(1.-exp(-pow(d/uFog.x,uFog.y)))*uFog.w;vec3 e=v/d;e.y=max(e.y,0.)*.4;return mix(c,skyb(nrm(e))*uFog.z,f);}
 float shade(vec3 p,vec3 n){
 #if Q>1
 vec4 q=uLM*vec4(p+n*1.8,1.);vec3 s=q.xyz*.5+.5;float e=max(abs(s.x-.5),abs(s.y-.5));if(e>.495||s.z>1.)return 1.;const float t=1./TEX;float r=0.;
@@ -37,8 +39,8 @@ return mix(r,1.,smoothstep(.40,.49,e));
 return 1.;
 #endif
 }
-vec3 bump(vec3 p,vec3 n,float h){vec3 a=dFdx(p),b=dFdy(p),r=cross(b,n),s=cross(n,a);float e=dot(a,r);return normalize(abs(e)*n-sign(e)*(dFdx(h)*r+dFdy(h)*s));}
-float glint(vec3 n,vec3 l,vec3 v,float g){float p=exp2(1.+g*9.);return pow(max(dot(n,normalize(l+v)),0.),p)*(p+8.)*.04;}`,
+vec3 bump(vec3 p,vec3 n,float h){vec3 a=dFdx(p),b=dFdy(p),r=cross(b,n),s=cross(n,a);float e=dot(a,r);vec3 q=abs(e)*n-sign(e)*(dFdx(h)*r+dFdy(h)*s);return dot(q,q)>1e-24?normalize(q):n;}
+float glint(vec3 n,vec3 l,vec3 v,float g){float p=exp2(1.+g*9.);return pow(max(dot(n,nrm(l+v)),0.),p)*(p+8.)*.04;}`,
   // 地形、箱子和场地边上的东西。uMode 是 2 时画贴在地上的影子
   worldV: `#version 300 es
 layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec4 aC;layout(location=3) in vec4 aE;
@@ -53,7 +55,7 @@ in vec3 vP,vN;in vec4 vC,vE;uniform float uMode;out vec4 o;
 @rock
 void main(){
  if(uMode>1.5){o=vec4(.02,.02,.04,1.)*.42;return;}
- vec3 n=normalize(vN),v=normalize(uEye-vP),c=vC.rgb,e=vec3(0.),n0=n;float m=vC.a,h=0.,g=.3;PX=max(length(dFdx(vP)),length(dFdy(vP)));
+ vec3 n=nrm(vN),v=normalize(uEye-vP),c=vC.rgb,e=vec3(0.),n0=n;float m=vC.a,h=0.,g=.3;PX=max(length(dFdx(vP)),length(dFdy(vP)));
  if(m<-.5){o=fin(fogc(c*(1.6+.9*pow(max(dot(n,v),0.),2.)),vP));return;}
  if(m>.5&&m<1.5){float z=vP.z/393.7,w=fwidth(z)*1.1,l=abs(fract(z-.5)-.5);dirt(vP,(1.-smoothstep(.0036,.0036+w,l))*(1.-smoothstep(.02,.12,w)),c,h,g,e);}
  else if(m>1.5&&m<2.5)rock(vP,c,n,h,g);
@@ -81,9 +83,9 @@ void main(){
 #endif
  float s=shade(vP,n0),l=max(dot(n,uL),0.)*s;vec3 q=c*(mix(uGnd,uSky,n.y*.5+.5)+uSun*l);
 #if Q>0
- float F=.04+.96*pow(1.-max(dot(n,v),0.),5.);
+ float F=.04+.96*rim(dot(n,v),5.);
 #if SC==3
- if(m>.5&&m<1.5){vec3 r=reflect(-v,normalize(n0+vec3(nl(vP.xz,.075)-.5+(nl(vP.xz,.31)-.5)*.35,0.,nl(vP.xz+90.,.075)-.5)*.045*(1.7-g)));r.y=max(r.y,.002);float t=(sign(r.x)*1500.-vP.x)/r.x;vec3 w=vP+r*t,k=w.y<170.?neon(vec2(w.z,w.y),sign(r.x)):skyb(r)*.8;q+=k*(.045+.955*pow(1.-max(dot(n0,v),0.),4.))*g*exp(-t*.00012)*1.15;}
+ if(m>.5&&m<1.5){vec3 r=reflect(-v,normalize(n0+vec3(nl(vP.xz,.075)-.5+(nl(vP.xz,.31)-.5)*.35,0.,nl(vP.xz+90.,.075)-.5)*.045*(1.7-g)));r.y=max(r.y,.002);float sx=r.x<0.?-1.:1.,t=(sx*1500.-vP.x)/(sx*max(abs(r.x),1e-4));vec3 w=vP+r*t,k=w.y<170.?neon(vec2(w.z,w.y),sx):skyb(r)*.8;q+=k*(.045+.955*rim(dot(n0,v),4.))*g*exp(-t*.00012)*1.15;}
 #elif Q>1
  vec3 r=reflect(-v,n);q+=uSun*glint(n,uL,v,g)*F*l*g*1.4+skyb(vec3(r.x,abs(r.y),r.z))*F*g*g*.85;
 #endif
@@ -100,12 +102,12 @@ void main(){vec4 p=uM*vec4(aP,1.);vP=p.xyz;vO=aP;vN=mat3(uM)*aN;vC=vec4(lin(aC.r
 @common
 in vec3 vP,vN,vO;in vec4 vC,vE;uniform mat3 uIV;uniform float uPop;out vec4 o;
 void main(){
- vec3 n=normalize(vN),v=normalize(-vP),c=vC.rgb;if(vC.a<-.5){o=fin(mix(c,vec3(1.),.36*pow(max(dot(n,v),0.),2.))*1.9);return;}
+ vec3 n=nrm(vN),v=normalize(-vP),c=vC.rgb;if(vC.a<-.5){o=fin(mix(c,vec3(1.),.36*pow(max(dot(n,v),0.),2.))*1.9);return;}
  float d=min(min(vE.x,vE.z-vE.x),min(vE.y,vE.w-vE.y)),ed=1.-smoothstep(.0175,.049+fwidth(d),d),a=max(c.r,max(c.g,c.b)),b=min(c.r,min(c.g,c.b)),mt=(1.-smoothstep(.16,.40,(a-b)/max(a,.004)))*smoothstep(.045,.12,a),g=mix(.34,.60,mt);
 #if Q>0
  float q=ns(vO.yz*2.3+vO.x)*.7+ns(vO.zy*vec2(6.,1.1))*.3;g+=(q-.5)*.22;c*=.97+.06*q;ed*=.55+.9*q;
 #endif
- c=mix(c,c*1.7+.035,ed*.62);float l=max(dot(n,uL),0.),nv=max(dot(n,v),0.);vec3 F0=mix(vec3(.04),c*1.1,mt),F=F0+(1.-F0)*pow(1.-nv,5.)*(.35+.65*g),w=uIV*n;
+ c=mix(c,c*1.7+.035,ed*.62);float l=max(dot(n,uL),0.),nv=max(dot(n,v),0.);vec3 F0=mix(vec3(.04),c*1.1,mt),F=F0+(1.-F0)*rim(nv,5.)*(.35+.65*g),w=uIV*n;
  vec3 k=c*(1.-mt*.72)*(max(mix(uGnd,uSky,w.y*.5+.5)*1.25,vec3(uPop*.75))+uSun*l*.62);
 #if Q>0
  vec3 r=uIV*reflect(-v,n);vec3 s=mix(uGnd*1.1,skyb(vec3(r.x,abs(r.y),r.z)),smoothstep(-.22,.18,r.y));k+=max(s,vec3(uPop*.30))*F*mix(.5,1.25,g)+uSun*glint(n,uL,v,g)*F*max(l,.12)*.85;
@@ -125,7 +127,7 @@ in vec3 vP,vN;flat in vec4 vF;flat in float vG;uniform vec3 uTint;uniform float 
 void main(){
  if(vF.w<.999&&h2(gl_FragCoord.xy*.73)>vF.w)discard;
  if(uMode>1.5){o=vec4(.02,.02,.04,1.)*.46;return;}
- vec3 n=normalize(vN),v=normalize(uEye-vP),t=lin(uTint),c;float nv=max(dot(n,v),0.),fr=dot(n.xz,vec2(sin(vF.z),-cos(vF.z))),g=.35;
+ vec3 n=nrm(vN),v=normalize(uEye-vP),t=lin(uTint),c;float nv=max(dot(n,v),0.),fr=dot(n.xz,vec2(sin(vF.z),-cos(vF.z))),g=.35;
  if(vG<.5){c=t;if(fr>.42&&abs(n.y+.02)<.36){c=vec3(.006,.008,.012);g=.95;}}
  else if(vG<1.5){c=vec3(.028,.033,.040);if(fr>.5&&abs(n.y)<.55)c=mix(c,t,.78);}
  else if(vG<2.5)c=vec3(.050,.057,.067);
@@ -133,9 +135,9 @@ void main(){
  else{c=t;float r=1.-nv;c=mix(c,vec3(.95),(1.-smoothstep(.035,.045,r)));c=mix(c,t*.3,smoothstep(.10,.11,r)*(1.-smoothstep(.19,.2,r)));}
  float l=max(dot(n,uL),0.)*shade(vP,n);vec3 a=max(mix(uGnd,uSky,n.y*.5+.5)*1.15,vec3(uPop)),q=c*(a+uSun*l*.86);
 #if Q>0
- vec3 r=reflect(-v,n);float F=.04+.96*pow(1.-nv,5.);q+=(uSun*glint(n,uL,v,g)*l+skyb(vec3(r.x,abs(r.y),r.z))*g)*F;
+ vec3 r=reflect(-v,n);float F=.04+.96*rim(nv,5.);q+=(uSun*glint(n,uL,v,g)*l+skyb(vec3(r.x,abs(r.y),r.z))*g)*F;
 #endif
- q+=mix(t,vec3(1),.10)*pow(1.-nv,2.6)*vF.y*.9;q=mix(q,vec3(1.6,1.5,1.35),vF.x);o=fin(fogc(q,vP));
+ q+=mix(t,vec3(1),.10)*rim(nv,2.6)*vF.y*.9;q=mix(q,vec3(1.6,1.5,1.35),vF.x);o=fin(fogc(q,vP));
 }`,
   // 人：带骨头的网格。每个点跟着一根或两根骨头走。远处看不清细节，上半身的衣服和枪（far）慢慢变回主色，免得颜色被打碎，靶子变得难认
   manV: `#version 300 es
@@ -149,15 +151,15 @@ in vec3 vP,vN,vO;flat in float vG;in float vA;uniform vec3 uTint;uniform vec4 uF
 void main(){
  if(uF.w<.999&&h2(gl_FragCoord.xy*.73)>uF.w)discard;
  if(uMode>1.5){o=vec4(.02,.02,.04,1.)*.46;return;}
- vec3 n=normalize(vN),v=normalize(uEye-vP),t=mix(lin(uTint),vec3(.16,.17,.19),uF.z),c,e=vec3(0.);float nv=dot(n,v),g=.34,m=0.;if(nv<-.2){n=-n;nv=-nv;}nv=max(nv,0.);int k=int(vG+.5);bool gun=k>7;if(gun)k-=8;
+ vec3 n=nrm(vN),v=normalize(uEye-vP),t=mix(lin(uTint),vec3(.16,.17,.19),uF.z),c,e=vec3(0.);float nv=dot(n,v),g=.34,m=0.;if(nv<-.2){n=-n;nv=-nv;}nv=max(nv,0.);int k=int(vG+.5);bool gun=k>7;if(gun)k-=8;
  if(k==0)c=t;else if(k==1){c=vec3(.030,.034,.042);g=.16;}else if(k==2){c=vec3(.082,.090,.106);g=.28;}else if(k==3){c=vec3(.30,.32,.35);g=.62;m=1.;}else if(k==4){c=vec3(.006,.008,.013);g=.95;}else if(k==5)c=vec3(.66,.64,.60);else if(k==6){c=t*.4;e=mix(t,vec3(1.),.45)*1.5*(1.-uF.z);}else{c=vec3(.017,.018,.021);g=.22;}
  if(k!=4&&k!=6){float far=smoothstep(480.,1300.,length(uEye-vP));c=mix(c,t,far*(gun?.72:.9*smoothstep(36.,40.,vO.y)*(1.-smoothstep(57.,60.,vO.y))));}
  c*=mix(.62,1.,clamp(vA,0.,1.));c=mix(c,c*1.55+.02,clamp((vA-1.)*3.2,0.,1.)*.6);
  float l=max(dot(n,uL),0.)*shade(vP,n);vec3 a=max(mix(uGnd,uSky,n.y*.5+.5)*1.15,vec3(uPop)),q=c*(1.-m*.6)*(a+uSun*l*.86);
 #if Q>0
- vec3 r=reflect(-v,n),F0=mix(vec3(.04),c,m);vec3 F=F0+(1.-F0)*pow(1.-nv,5.);q+=(uSun*glint(n,uL,v,g)*l+skyb(vec3(r.x,abs(r.y),r.z))*g)*F*(m>.5?.9:1.);
+ vec3 r=reflect(-v,n),F0=mix(vec3(.04),c,m);vec3 F=F0+(1.-F0)*rim(nv,5.);q+=(uSun*glint(n,uL,v,g)*l+skyb(vec3(r.x,abs(r.y),r.z))*g)*F*(m>.5?.9:1.);
 #endif
- q+=mix(t,vec3(1),.10)*pow(1.-nv,2.6)*uF.y*(k==4?.35:.7);q=mix(q+e,vec3(1.6,1.5,1.35),uF.x);o=fin(fogc(q,vP));
+ q+=mix(t,vec3(1),.10)*rim(nv,2.6)*uF.y*(k==4?.35:.7);q=mix(q+e,vec3(1.6,1.5,1.35),uF.x);o=fin(fogc(q,vP));
 }`,
   skyV: `#version 300 es
 uniform vec3 uF,uR,uU;out vec3 d;void main(){vec2 p=vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.;d=uF+uR*p.x+uU*p.y;gl_Position=vec4(p,1.,1.);}`,
@@ -180,13 +182,13 @@ vP=P;vN=N;vF=vec3((aF.x-(BX))/BW,(aF.y-(BY))/BH,aF.z);vO=aO;gl_Position=uVP*vec4
   handF: `#version 300 es
 @common
 in vec3 vP,vN,vF;in float vO;uniform sampler2D uC,uD;uniform mat3 uIV;uniform float uPop;out vec4 o;
-void main(){vec3 n=normalize(vN),v=normalize(-vP);vec2 a=vec2(clamp(vF.x,.002,.998)*.5,vF.y),b=a+vec2(.5,0.),dx=dFdx(a),dy=dFdy(a);float k=smoothstep(-.16,.04,vF.z);
+void main(){vec3 n=nrm(vN),v=normalize(-vP);vec2 a=vec2(clamp(vF.x,.002,.998)*.5,vF.y),b=a+vec2(.5,0.),dx=dFdx(a),dy=dFdy(a);float k=smoothstep(-.16,.04,vF.z);
 vec3 c=lin(mix(texture(uC,b).rgb,texture(uC,a).rgb,k)),d=mix(texture(uD,b).rgb,texture(uD,a).rgb,k);float hx=mix(texture(uD,b+dx).r,texture(uD,a+dx).r,k)-d.r,hy=mix(texture(uD,b+dy).r,texture(uD,a+dy).r,k)-d.r;
-vec3 sx=dFdx(vP),sy=dFdy(vP),r1=cross(sy,n),r2=cross(n,sx);float e=dot(sx,r1);n=normalize(abs(e)*n-sign(e)*.075*(hx*r1+hy*r2));
+vec3 sx=dFdx(vP),sy=dFdy(vP),r1=cross(sy,n),r2=cross(n,sx);float e=dot(sx,r1);vec3 hq=abs(e)*n-sign(e)*.075*(hx*r1+hy*r2);n=dot(hq,hq)>1e-24?normalize(hq):n;
 float l=max(dot(n,uL),0.),g=d.g,nv=max(dot(n,v),0.);vec3 w=uIV*n,q=c*(max(mix(uGnd,uSky,w.y*.5+.5)*1.2,vec3(uPop*.7))*vO+uSun*l*.62*mix(1.,vO,.5))+uSun*glint(n,uL,v,g*.8)*(.03+.06*g)*l;
-q+=pow(1.-nv,3.5)*mix(c,vec3(.32),.35)*uSky*.55*vO;
+q+=rim(nv,3.5)*mix(c,vec3(.32),.35)*uSky*.55*vO;
 #if Q>1
-vec3 r=uIV*reflect(-v,n);q+=skyb(vec3(r.x,abs(r.y),r.z))*(.04+.9*pow(1.-nv,5.))*g*g*vO*.8;
+vec3 r=uIV*reflect(-v,n);q+=skyb(vec3(r.x,abs(r.y),r.z))*(.04+.9*rim(nv,5.))*g*g*vO*.8;
 #endif
 o=fin(q);}`,
   quadV: `#version 300 es
@@ -344,6 +346,8 @@ class Renderer {
   line(x0, y0, x1, y1, w, c, a = 1) { const l = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / l * w / 2, ny = (x1 - x0) / l * w / 2; this.quad(x0 - nx, y0 - ny, 0, x1 - nx, y1 - ny, 0, x1 + nx, y1 + ny, 0, x0 + nx, y0 + ny, 0, c, a); }
   disc(x, y, r, c, a = 1, add) { this.quad(x - r, y + r, 0, x + r, y + r, 0, x + r, y - r, 0, x - r, y - r, 0, c, a, add, this.dot); }
   // 圆弧：从 a0 到 a1（度，0 朝右，顺时针）
+  // 实心的圆，边缘清楚。从圆心切成几块，块和块之间严丝合缝；用细线段拼的话，很小的圆中间会漏
+  pie(x, y, r, c, a = 1, n = 20) { const X = i => x + Math.cos(-i / n * TAU) * r, Y = i => y + Math.sin(-i / n * TAU) * r; for (let i = 0; i < n; i += 2) this.quad(x, y, 0, X(i), Y(i), 0, X(i + 1), Y(i + 1), 0, X(i + 2), Y(i + 2), 0, c, a); }
   arc(x, y, r, a0, a1, w, c, a = 1, n = 12) { let px, py; for (let i = 0; i <= n; i++) { const q = lerp(a0, a1, i / n) * DEG, X = x + Math.cos(q) * r, Y = y + Math.sin(q) * r; if (i) this.line(px, py, X, Y, w, c, a); px = X; py = Y; } }
   tri(ax, ay, bx, by, cx, cy, c, a) { this.quad(ax, ay, 0, bx, by, 0, cx, cy, 0, cx, cy, 0, c, a); }
   // 贴着屏幕边缘的一圈光，往里很快变淡，不挡准星周围。k 是上、右、下、左各自的强度，中间平滑过渡

@@ -24,7 +24,7 @@ vec3 sky(vec3 d){vec3 c=skyb(d);float s=max(dot(d,uL),0.);c+=vec3(12.,11.,8.6)*s
 vec3 sky(vec3 d){vec3 c=skyb(d);if(d.y>.04){vec2 p=d.xz/(d.y+.35)*90.,i=floor(p),f=fract(p)-.5;float r=h2(i);c+=vec3(.75,.85,1.)*step(.965,r)*smoothstep(.30*fract(r*71.),0.,length(f+vec2(fract(r*37.)-.5,fract(r*53.)-.5)*.5))*smoothstep(.04,.35,d.y)*1.3;}
 float s=dot(d,uL);c+=vec3(.75,.85,1.1)*(smoothstep(.9988,.99905,s)*(1.6-.7*ns(d.xz*60.))+pow(max(s,0.),70.)*.10);vec2 q=d.xz/(max(d.y,0.)+.2);c=mix(c,vec3(.135,.070,.170),smoothstep(.45,.85,ns(q*1.3)*.6+ns(q*3.3)*.4)*.55*smoothstep(0.,.1,d.y));return c;}`,
   lab: `vec3 skyb(vec3 d){float t=clamp(d.y,0.,1.);return mix(vec3(.50,.55,.61),vec3(.16,.23,.32),smoothstep(-.02,.70,t));}
-vec3 sky(vec3 d){vec3 c=skyb(d);float a=atan(d.x,-d.z)*7.6394,e=asin(clamp(d.y,-1.,1.))*7.6394;vec2 g=abs(fract(vec2(a,e)-.5)-.5)/fwidth(vec2(a,e));return c+.05*(1.-smoothstep(.4,1.4,min(g.x,g.y)))*(1.-smoothstep(.6,1.35,d.y*1.3));}`,
+vec3 sky(vec3 d){vec3 c=skyb(d);float a=atan(d.x,-d.z)*7.6394,e=asin(clamp(d.y,-1.,1.))*7.6394;vec2 g=abs(fract(vec2(a,e)-.5)-.5)/max(fwidth(vec2(a,e)),1e-5);return c+.05*(1.-smoothstep(.4,1.4,min(g.x,g.y)))*(1.-smoothstep(.6,1.35,d.y*1.3));}`,
 };
 // 地面和岩石。p 是世界坐标；改 c（颜色）、h（高低，用来算凹凸）、g（光滑）、e（自己发的光）。Q 是画质 0 到 3，w 是十米格子线的深浅
 const DIRTGL = {
