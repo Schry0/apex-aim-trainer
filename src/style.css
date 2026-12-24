@@ -43,7 +43,7 @@ body[data-dev=pad] .nav kbd { visibility: visible; }
 #tabs button.on { color: var(--dark); background: var(--ink); clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
 #padst { margin-left: auto; font-size: 14px; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #padst::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border: 2px solid var(--mut); }
-#fs { flex: none; min-height: 36px; margin-left: -4px; }
+#fs, #home { flex: none; min-height: 36px; margin-left: -4px; }
 #padst.on { color: var(--ink); }
 #padst.on::before { background: #7ad19a; border-color: #7ad19a; }
 .den { position: fixed; left: 0; top: 0; width: 1px; height: 1px; border: 0; opacity: 0; pointer-events: none; }

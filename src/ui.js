@@ -16,14 +16,15 @@ const UI = {
   cur() { const a = document.activeElement?.closest?.('.f'); return a && this.top?.contains(a) ? a : null; },
   // 对话框底部那排按钮固定在底边，一直看得见，选中它时不用滚动
   focus(e) { if (!e) return; e.focus({ preventScroll: true }); if (!e.closest('.box > .acts:last-child')) e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); },
-  first() { const L = this.items(); this.focus(L.find(e => e.dataset.first != null) || L[0]); },
+  first() { const L = this.items(); this.focus(L.find(e => e.dataset.first != null) || L.find(e => e.id !== 'home') || L[0]); },
   // 按屏幕上的位置找最近的下一个：正对着的优先，斜着的要罚分。上下键先在同一栏里找，再找顶栏，最后按顺序接到下一栏
   move(d) {
     const c = this.cur(); if (!c) { this.first(); return true; } const r = c.getBoundingClientRect(), v = d === 'up' || d === 'down', s = d === 'up' || d === 'left' ? -1 : 1, L = this.items(), col = e => e.closest('.page > *, .pp > *'), cc = v && col(c), foot = e => !!e.closest('.go'); let best = null, bs = 1e9;
     // 吸在底部的按钮（.go）会盖住列表，所以总是排在所有行的后面
     const past = e => { const o = col(e); if (!o || o === cc) return false; const a = o.getBoundingClientRect(), b = cc.getBoundingClientRect(); return s > 0 ? a.top >= b.bottom - 6 : a.bottom <= b.top + 6; };
+    // 顶栏上的“主页”排在最后：上面真的没有别的了，才走到它
     for (const ok of cc ? [e => col(e) === cc && !foot(e) && !(foot(c) && s > 0), e => col(e) === cc && foot(e), past, e => !col(e)] : [() => true]) if (!best) for (const e of L) {
-      if (e === c || c.contains(e) || !ok(e)) continue; const q = e.getBoundingClientRect(), main = v ? (s > 0 ? q.top - r.bottom : r.top - q.bottom) : (s > 0 ? q.left - r.right : r.left - q.right); if (main < -6) continue;
+      if (e === c || c.contains(e) || e.id === 'home' || !ok(e)) continue; const q = e.getBoundingClientRect(), main = v ? (s > 0 ? q.top - r.bottom : r.top - q.bottom) : (s > 0 ? q.left - r.right : r.left - q.right); if (main < -6) continue;
       const lo = v ? Math.max(q.left, r.left) : Math.max(q.top, r.top), hi = v ? Math.min(q.right, r.right) : Math.min(q.bottom, r.bottom), gap = Math.max(0, lo - hi), off = v ? Math.abs(q.left + q.right - r.left - r.right) / 2 : Math.abs(q.top + q.bottom - r.top - r.bottom) / 2, sc = Math.max(0, main) + gap * 3 + off * .1; if (sc < bs) { bs = sc; best = e; }
     }
     if (!best && v) best = L[L.indexOf(c) + s];

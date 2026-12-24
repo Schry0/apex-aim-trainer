@@ -206,7 +206,7 @@ test('瞄准机器人：越准分越高；1v1 能分出胜负；近战跟枪命�
       g.update(1 / 60, { ...I0, ads: true, fire: Math.abs(ex) < 5 && Math.abs(ey) < 6 && seen.length > skill.lag + 5, rx: c(ex * skill.k + nx), ry: c(ey * skill.k + ny), lx: Math.sin(g.now * 2.3) }); g.ev.length = 0;
     } return g;
   };
-  const B = Object.fromEntries(X.BUILTIN.map(b => [b.id, b])), T = { d: 8, dur: 30, diff: 1, shield: 3, fireback: true }, good = { lag: 11, k: .16, n: .05 }, bad = { lag: 18, k: .07, n: .16 };
+  const B = Object.fromEntries(X.BUILTIN.map(b => [b.id, b])), T = { d: 8, dur: 30, diff: 1, shield: 3, fireback: true, acts: true }, good = { lag: 11, k: .16, n: .05 }, bad = { lag: 18, k: .07, n: .16 };
   const avg = (skill, S) => { const l = [3, 4, 5, 6, 7, 8].map(k => bot(B.track.make(T), skill, k, S)); return [Math.round(l.reduce((q, g) => q + g.score(), 0) / l.length), l.reduce((q, g) => q + g.st.hits, 0) / l.reduce((q, g) => q + g.st.shots, 0)]; };
   const a = avg(good), b = avg(bad), n = avg(good, { aaPreset: 5 }), m = avg(good, { aaPreset: 1 }), f = v => `${v[0]}（命中 ${(100 * v[1]).toFixed(0)}%）`;
   console.log(`   近战跟枪 30 秒：熟练 ${f(a)}，生疏 ${f(b)}`); assert.ok(a[0] > b[0] * 1.5); console.log(`   同一个机器人：关辅瞄 ${f(n)}，PC 0.3 ${f(a)}，主机 0.6 ${f(m)}`); assert.ok(m[0] > a[0] && a[0] > n[0]);
