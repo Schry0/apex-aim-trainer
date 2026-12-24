@@ -150,6 +150,22 @@ p.in { border: 0; }
 .tg { width: 46px; height: 24px; background: #565c63; padding: 3px; flex: none; }
 .tg > i { display: block; width: 18px; height: 18px; background: var(--ink); transition: transform .12s; }
 .row.on .tg { background: var(--red); }
+/* “高级控制”：平时收着，一行写着里面有什么 */
+.fold { flex: none; }
+.adv { display: grid; grid-template-columns: 1.15em minmax(0, 1fr) auto; align-items: center; column-gap: 8px; width: 100%; min-height: 54px; padding: 8px 14px; text-align: left; line-height: 1.35; background: var(--p2); color: var(--ink); border-bottom: 1px solid var(--line); }
+.adv::before { content: "＋"; }
+.adv[aria-expanded=true]::before { content: "－"; }
+.adv b { font-size: 17px; }
+.adv .nt { color: var(--sand); white-space: nowrap; }
+.adv small { grid-column: 2 / -1; color: var(--mut); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.adv:hover { background: var(--p3); }
+.adv * { pointer-events: none; }
+.advb > .pre { padding: 12px 14px; }
+.advb > h3 { padding: 16px 14px 6px; }
+.sbx { display: flex; flex-direction: column; gap: 10px; }
+.sb > ol, .sbx > ol { margin: 0; padding-left: 1.4em; display: grid; gap: 8px; }
+.sb .fold { margin: 0 -14px; }
+.sb .fold .rows { margin: 0; }
 .row.on .tg > i { transform: translateX(22px); }
 [role=switch], .bd { cursor: pointer; }
 .fd input, .fd textarea, textarea { width: 100%; background: #15161a; border: 1px solid #6b7077; padding: 8px 10px; font: 500 16px/1.5 var(--font); resize: vertical; }
@@ -169,7 +185,7 @@ body[data-dev=pad] .row:focus input.vl, body[data-dev=kb] .row:focus input.vl { 
 body[data-dev=pad] .row:focus .tr::before, body[data-dev=kb] .row:focus .tr::before { background: #b5b0a6; }
 body[data-dev=pad] .row:focus .tr > i, body[data-dev=kb] .row:focus .tr > i, body[data-dev=pad] .row:focus .tr > i::after, body[data-dev=kb] .row:focus .tr > i::after { background: var(--dark); }
 body[data-dev=pad] .btn.pri:focus, body[data-dev=kb] .btn.pri:focus { box-shadow: inset 0 0 0 4px var(--red); }
-body[data-dev=mouse] :is(.btn, .row, .it):focus-visible { box-shadow: inset 0 0 0 2px var(--ink); }
+body[data-dev=mouse] :is(.btn, .row, .it, .adv):focus-visible { box-shadow: inset 0 0 0 2px var(--ink); }
 
 /* ── 说明栏 ── */
 .dock { display: flex; flex-direction: column; scroll-padding-bottom: 130px; }

@@ -71,6 +71,15 @@ const UI = {
     } tr.addEventListener('pointerdown', e => { try { tr.setPointerCapture(e.pointerId); } catch { /* 无妨 */ } at(e); tr.onpointermove = at; }); for (const k of ['pointerup', 'pointercancel']) tr.addEventListener(k, () => { tr.onpointermove = null; });
     return this.bind(n, () => { const v = o.get(), t = o.fmt ? o.fmt(v) : fmtN(v); fill.style.width = 100 * clamp(to(v), 0, 1) + '%'; if (!o.type) vl.textContent = t; else if (document.activeElement !== vl) vl.value = t; n.setAttribute('aria-valuenow', v); n.setAttribute('aria-valuetext', t); if (o.note) nt.textContent = o.note(v); });
   },
+  // ── “高级控制”：收起来的细项 ──
+  // 平时只露一个按钮，写着里面有什么、改过几项，点开才看得到。开没开着记在这台设备上。k 是哪一页的；keys 是里面那些设置的名字，或者一个返回改过几项的函数；more 是里面不是一行一行的东西叫什么，写成一句话就只显示这句
+  shown(k) { const F = App.folds; return !!(F[k] ?? F.all); },
+  fold(k, inner, keys = [], more = [], name = $t('高级控制')) {
+    const num = el('span', 'nt'), say = el('small'), b = el('button', 'f adv', el('b', '', name), num, say), box = el('div', 'advb', inner), n = el('div', 'fold', b, box); b.type = 'button'; b.dataset.k = 'adv:' + k; b.addEventListener('click', () => { App.sfx.wake(); App.sfx.fx('ok'); App.folds[k] = !this.shown(k); disk.set('fold', App.folds); this.sync(); this.sync(); });
+    return this.bind(n, () => { const on = this.shown(k), L = typeof more === 'string' ? [more] : [...[...box.querySelectorAll('.row')].filter(r => !r.hidden && r._t).map(r => r._t), ...more], c = typeof keys === 'function' ? keys() : keys.filter(q => JSON.stringify(App.S[q]) !== JSON.stringify(S_DEF[q])).length; n.hidden = !L.length; box.hidden = !on; b.setAttribute('aria-expanded', on); say.hidden = on; say.textContent = L.join($t('、')); num.textContent = c ? $t`改过 ${c} 项` : ''; });
+  },
+  // 只在“高级控制”开着（yes）或者收着的时候才露出来，旁边那一栏的图表用
+  when(k, yes, ...kids) { const n = el('div', 'sbx', kids); return this.bind(n, () => { n.hidden = this.shown(k) !== yes; }); },
   // 选项：少的时候全部摊开，多的时候左右切换
   pick(label, o) {
     const n = this.row(label, o, 'radiogroup'), list = () => (typeof o.opts === 'function' ? o.opts() : o.opts); const go = i => { const L = list(), v = L[i].v; if (v === o.get()) return false; o.set(v); this.sync(); o.done?.(); return true; };

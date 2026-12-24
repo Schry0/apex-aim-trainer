@@ -1,6 +1,6 @@
 // ───────────────────────── 主程序：状态、主循环、开局与结算 ─────────────────────────
 const App = {
-  store: new Store(), pace: new Pace(), mode: 'menu', page: 'train', game: null, run: null, ed: null, live: null, tick: null, grab: null, grabKey: null, cal: null, cat: { pad: 'sens', kb: 'sens', tp: 'sens', pix: 'q' }, raw: null, wait: false, fsAt: -1e9, fsKeep: -1e9,
+  store: new Store(), pace: new Pace(), mode: 'menu', page: 'train', game: null, run: null, ed: null, live: null, tick: null, grab: null, grabKey: null, cal: null, cat: { pad: 'sens', kb: 'sens', tp: 'sens', pix: 'q' }, folds: (f => (f && typeof f === 'object' && !Array.isArray(f) ? f : {}))(disk.get('fold')), raw: null, wait: false, fsAt: -1e9, fsKeep: -1e9,
   get S() { return this.store.S; }, get T() { return this.store.T; },
   // 菜单里哪个是确定：平常是第 0 个。用 Switch 图标时总是右边那个键，A、B 对调以后右边的键正好就是第 0 个
   okBtn() { return this.input.face === 'ns' && !this.input.flip.ab ? 1 : 0; }, noBtn() { return 1 - this.okBtn(); },
