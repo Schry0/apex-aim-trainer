@@ -199,11 +199,6 @@ class Input {
   get mbName() { return this.mbAct === 'boost' ? this.keyName('boost') : $t(MB_BY.find(k => k.v === this.mbAct).n); }
   get jumpHint() { return this.hintOf('jump'); }
   get mbHint() { return this.S.mb === 'off' ? null : this.mbAct === 'boost' ? this.cap('boost') : this.hintOf(this.mbAct); }
-  // 数一数浏览器一秒能拿到多少次新的手柄数据
-  async rate(ms = 1500) {
-    const t0 = performance.now(), seen = new Set(), ch = new MessageChannel(); let done; const p = new Promise(r => (done = r));
-    ch.port1.onmessage = () => { const g = this.list().find(q => q.index === this.pad?.index); if (g?.timestamp) seen.add(g.timestamp); if (performance.now() - t0 < ms) ch.port2.postMessage(0); else done(); }; ch.port2.postMessage(0); await p; ch.port1.close(); return Math.round(Math.max(0, seen.size - 1) / (ms / 1000));
-  }
 }
 
 // 校准：依次提示，看哪个轴或按键变化最大

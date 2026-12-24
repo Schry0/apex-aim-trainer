@@ -129,6 +129,7 @@ const Pages = {
       { id: 'sens', n: $t('灵敏度'), say: () => $r(sensName(S, o)), f: (m, side) => { this.stick(m, side); return this.tryOut(false, $t('去靶场试手感')); } },
       { id: 'btn', n: $t('按键'), say: () => $t(BTN_SETS.find(b => b.id === S.btn).n), f: (m, side) => { this.buttons(m); this.padLive(side); } },
       { id: 'stick', n: $t('摇杆和扳机'), say: () => $t(STICKS[S.stick].n) + ' · ' + (S.rumble ? $t`震动 ${S.rumble}%` : $t('不震动')), f: (m, side) => { this.sticks(m); this.padLive(side); } },
+      { id: 'rate', n: $t('回报率'), d: $t('手柄每秒把新数据发给网页多少次。'), say: () => this.rateSay(App.rate.raw.avg || App.rate.pad.avg), f: (m, side) => this.ratePad(m, side) },
       { id: 'aim', n: $t('辅助瞄准'), say: () => this.aidSay(false), f: (m, side) => { m.append(...this.aid(false)); side.append(...this.aidBoth('h3')); } },
     ]);
   },
@@ -136,8 +137,34 @@ const Pages = {
     const S = App.S, o = OPTICS[1]; this.device(p, [
       { id: 'sens', n: $t('灵敏度'), say: () => $r(mouseName(S, o)), f: (m, side) => { this.mouse(m, side); return this.tryOut(true, $t('去靶场试手感')); } },
       { id: 'keys', n: $t('按键#键鼠'), d: $t('点一下键帽，再按新的键。键盘、鼠标键、滚轮都可以，一个动作最多三个键。'), say: () => { const n = KEYS.filter(a => a.k.length && !S.keys[a.id].length).length, m = KEYS.filter(a => String(a.k) !== String(S.keys[a.id])).length; return n ? $t`${n} 个动作没有键` : m ? $t`改了 ${m} 个` : $t('默认'); }, f: (m, side) => { this.binds(m, side); return this.tryOut(true, $t('去靶场试试')); } },
+      { id: 'rate', n: $t('回报率'), d: $t('鼠标和键盘每秒把新数据发给网页多少次。'), say: () => this.rateSay(App.rate.mouse.avg), f: (m, side) => this.rateKb(m, side) },
       { id: 'aim', n: $t('辅助瞄准'), say: () => this.aidSay(true), f: (m, side) => { m.append(...this.aid(true)); side.append(...this.aidBoth('h3')); } },
     ]);
+  },
+  // ── 回报率 ──
+  rateSay(hz) { return hz ? Math.round(hz) + ' Hz' : ''; },
+  // 一块表：大字是现在每秒多少次，下面是曲线、平均和最高。hint 是还没动的时候说的话
+  gauge(M, title, hint) {
+    const big = el('b'), gr = el('small'), sub = el('p'), cv = el('canvas'), n = el('div', 'gauge', title && el('h3', '', title), el('div', 'gz', big, el('span', '', 'Hz'), gr), cv, sub);
+    n.draw = now => {
+      M.tick(now); const g = gradeOf(M.avg || M.hz), k = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight; n.classList.toggle('live', M.live(now)); big.textContent = M.hz ? String(Math.round(M.hz)) : '—'; gr.textContent = g ? $t`${g} Hz 档` : ''; sub.textContent = M.avg ? $t`平均 ${Math.round(M.avg)}，最高 ${Math.round(M.top)}` : hint; if (W < 40) return;
+      if (cv.width !== Math.round(W * k)) { cv.width = Math.round(W * k); cv.height = Math.round(H * k); } const x = cv.getContext('2d'); x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, W, H); const top = GRADES.find(v => v >= Math.max(...M.line, 60) * .98) || 8000, Y = v => H - 4 - v / top * (H - 20); x.strokeStyle = '#4a4e55'; x.lineWidth = 1; x.fillStyle = '#b4b0a8'; x.font = '13px "Barlow Condensed",sans-serif'; x.textBaseline = 'middle'; for (const v of top > 125 ? [top, top / 2] : [top]) { const y = Math.round(Y(v)) + .5; x.beginPath(); x.moveTo(38, y); x.lineTo(W, y); x.stroke(); x.textAlign = 'right'; x.fillText(String(v), 32, y); }
+      x.strokeStyle = '#ffcf33'; x.lineWidth = 2; x.lineJoin = 'round'; x.beginPath(); M.line.forEach((v, i) => { const X = 38 + (W - 40) * (i + 100 - M.line.length) / 99; (i ? x.lineTo : x.moveTo).call(x, X, Y(v)); }); x.stroke();
+    }; return n;
+  },
+  // 对局里也显示：和帧率写在一起
+  rateShow() { return el('div', 'rows', UI.toggle($t('对局里也显示'), { k: 'showhz', ...bug(() => App.S, 'showHz'), d: $t('写在右上角，和帧率在一起。用鼠标玩显示鼠标的，用手柄玩显示手柄的。') })); },
+  ratePad(m, side) {
+    const Q = App.rate, I = App.input, a = this.gauge(Q.pad, '', $t('快速转动摇杆，不要停。')), b = this.gauge(Q.raw, $t('精确测量'), $t('快速转动摇杆，不要停。')), say = el('p', 'in'), none = el('p', 'in bad', $t('先连上手柄，按一下上面的任意键。')); b.hidden = say.hidden = true; Q.pad.clear(); Q.raw.clear();
+    const go = UI.btn($t('精确测量'), async () => { const r = await Q.openRaw(); b.hidden = r !== 'ok'; say.hidden = r === 'ok'; say.textContent = { no: $t('这个浏览器没有这个功能，用 Chrome 或者 Edge 打开才行。'), blocked: $t('这个窗口不让用。在浏览器的新标签页里打开这个网页再试。'), none: $t('没有选手柄。'), busy: $t('这个手柄不让网页直接读，看上面那个数就行。') }[r] || ''; }, '', { k: 'raw' });
+    m.append(none, a, el('div', 'pre', go), say, b, this.rateShow()); side.append(el('h3', '', $t('怎么看')), el('ul', 'how2', [$t('125 Hz 是每 8 毫秒来一次，250 Hz 是每 4 毫秒，1000 Hz 是每 1 毫秒。'), $t('要快速转动摇杆。转得慢，前后两次的数值一样，就会少数。'), $t('Chrome 和 Edge 自己每 4 毫秒看一次手柄，所以平常最多量到 250 Hz。对局里每画一帧用一次最新的数据，屏幕刷新率越高越跟手。'), $t('“精确测量”直接收手柄发来的每一份数据，没有 250 的上限。点了以后在浏览器弹出的列表里选你的手柄。有的手柄不让网页直接读。')].map(t => el('li', '', t))));
+    Q.watchPad(true, true); App.tick = () => { const t = performance.now(); none.hidden = !!I.pad; a.draw(t); if (!b.hidden) b.draw(t); };
+  },
+  rateKb(m, side) {
+    const Q = App.rate, a = this.gauge(Q.mouse, $t('鼠标'), $t('在这一页里快速晃动鼠标，不要停。')), big = el('b', '', '—'), gr = el('small'), sub = el('p', '', $t('点“测键盘”，然后用手掌在键盘上乱按 5 秒。')), k = el('div', 'gauge', el('h3', '', $t('键盘')), el('div', 'gz', big, el('span', '', 'Hz'), gr), sub); let end = 0;
+    const go = UI.btn($t('测键盘'), () => { if (end) return; end = performance.now() + 5000; Q.watchKeys(true); document.activeElement?.blur(); }, '', { k: 'keyhz' }), over = () => { const r = Q.keys; end = 0; Q.watchKeys(false); big.textContent = r.hz ? String(r.hz) : '—'; sub.textContent = r.hz ? $t`按了 ${r.n} 下，最短隔了 ${r.min.toFixed(1)} 毫秒。` : r.n < 14 ? $t('按得太少，量不出来。再试一次，多几根手指一起按。') : $t`对不上常见的档位，最短隔了 ${r.min.toFixed(1)} 毫秒。`; UI.focus(go); };
+    Q.mouse.clear(); m.append(a, k, el('div', 'pre', go), this.rateShow()); side.append(el('h3', '', $t('怎么看')), el('ul', 'how2', [$t('125 Hz 是每 8 毫秒来一次，250 Hz 是每 4 毫秒，1000 Hz 是每 1 毫秒。'), $t('鼠标：数的是浏览器收到多少次移动。4000、8000 Hz 的鼠标，浏览器可能收不全，显示的会低一些。'), $t('键盘只在按键的时候才发数据，所以看两次变化之间隔多久来推算。好几个键一起乱按才量得出来，避开 Win 键。')].map(t => el('li', '', t))));
+    Q.watchMouse(true); App.tick = () => { const t = performance.now(); a.draw(t); if (!end) return; if (t > end) return over(); big.textContent = '…'; sub.textContent = $t`用手掌在键盘上乱按，还有 ${Math.ceil((end - t) / 1000)} 秒`; };
   },
   // ── 触屏：滑动灵敏度、按钮、辅助瞄准 ──
   tp(p) {
@@ -385,8 +412,8 @@ const Pages = {
     const st = el('div', 'pst'), cv = el('canvas', 'pcv'), bt = el('div', 'pbt', Array.from({ length: 17 }, (_, i) => UI.glyph(i))), dr = el('p', 'sm'); side.append(st, cv, bt, dr);
     const draw = () => {
       const g = I.pad; st.replaceChildren(g ? el('div', '', el('b', '', $t`${$t(PADNAME[I.kind])} 已连接`), el('small', '', g.id.slice(0, 80)), !S.cal[g.id] && g.mapping !== 'standard' && el('p', 'bad', $t('浏览器没认出这个手柄，已经按最常见的顺序对应到 Xbox 布局。哪个键不对，就点“校准按键”。'))) : el('div', '', el('b', '', I.blockedPads ? $t('这个页面不允许读取手柄') : $t('没有检测到手柄')), el('p', '', I.blockedPads ? $t('当前窗口不让网页读手柄，聊天旁边的预览窗口常见这种情况。请在浏览器的新标签页里打开这个页面的链接。') : $t('用数据线或蓝牙连上电脑，然后按一下手柄上的任意键。浏览器要等你按了键才会让网页看到手柄。'))));
-      const ac = el('div', 'acts'); if (g) { ac.append(UI.btn(S.cal[g.id] ? $t('重新校准') : $t('校准按键'), () => Pages.calibrate(), 'sm', { k: 'cal' })); if (S.cal[g.id]) ac.append(UI.btn($t('清除校准'), () => { delete S.cal[g.id]; App.changed(); draw(); }, 'sm', { k: 'uncal' })); const rb = UI.btn($t('测回报率'), async () => { UI.toast($t('一直转动右摇杆'), 1600); const n = await I.rate(); rate = n; UI.toast(n ? $t`浏览器每秒收到 ${n} 次新数据` : $t('没有收到数据，转动摇杆再试一次'), 4000); }, 'sm', { k: 'rate' }); ac.append(rb); } st.append(ac);
-    }; let rate = 0; draw(); App.onPadChange = () => { if (this.padKind() !== kd) App.render(true); else draw(); };
+      const ac = el('div', 'acts'); if (g) { ac.append(UI.btn(S.cal[g.id] ? $t('重新校准') : $t('校准按键'), () => Pages.calibrate(), 'sm', { k: 'cal' })); if (S.cal[g.id]) ac.append(UI.btn($t('清除校准'), () => { delete S.cal[g.id]; App.changed(); draw(); }, 'sm', { k: 'uncal' })); } st.append(ac);
+    }; draw(); App.onPadChange = () => { if (this.padKind() !== kd) App.render(true); else draw(); };
     const trail = []; App.tick = () => {
       const k = devicePixelRatio || 1, W = side.clientWidth - 30, H = 160; if (W < 50) return; const w = Math.min(W, 420); if (cv.width !== Math.round(w * k)) { cv.width = Math.round(w * k); cv.height = Math.round(H * k); cv.style.width = w + 'px'; cv.style.height = H + 'px'; } const x = cv.getContext('2d'); x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, w, H); trail.push([...I.ax, App.t0]); while (trail[0][4] < App.t0 - 1500) trail.shift(); const R = 62, dz = [DZ_MOVE[S.dzMove].v, S.sensMode === 'alc' ? S.alc.dz / 100 : DZ_LOOK[S.dzLook].v];
       [0, 1].forEach(j => { const cx = j ? w - R - 34 : R + 34, cy = 70, a = I.ax[j * 2], b = I.ax[j * 2 + 1]; x.strokeStyle = '#7c8086'; x.lineWidth = 1.5; x.beginPath(); x.arc(cx, cy, R, 0, TAU); x.stroke(); x.fillStyle = 'rgba(243,239,232,.12)'; x.beginPath(); x.arc(cx, cy, R * dz[j], 0, TAU); x.fill(); x.strokeStyle = 'rgba(255,106,92,.55)'; x.lineWidth = 2; x.beginPath(); trail.forEach((t, i) => (i ? x.lineTo : x.moveTo).call(x, cx + t[j * 2] * R, cy + t[j * 2 + 1] * R)); x.stroke(); x.fillStyle = Math.hypot(a, b) > dz[j] ? '#ff6a5c' : '#f3efe8'; x.beginPath(); x.arc(cx + a * R, cy + b * R, 6, 0, TAU); x.fill(); x.fillStyle = '#f3efe8'; x.font = '15px "Barlow Condensed",sans-serif'; x.textAlign = 'center'; x.fillText(`${a.toFixed(2)}  ${(-b).toFixed(2)}`, cx, H - 6); const v = I.b[6 + j], tx = j ? w - 15 : 3; x.fillStyle = '#3a3e44'; x.fillRect(tx, 8, 12, 124); x.fillStyle = v > TRIG[S.trig].v ? '#ff6a5c' : '#b4b0a8'; x.fillRect(tx, 132 - 124 * v, 12, 124 * v); x.fillStyle = '#f3efe8'; x.fillRect(tx - 3, 132 - 124 * TRIG[S.trig].v, 18, 1.5); });
