@@ -296,6 +296,7 @@ class Renderer {
       // q[6] 是颜色，只有对战地图的箱子有。围墙不整面涂，只涂腰上一条；写成 #rrggbb 的再高也整面涂
       const h = q[4], cap = Math.min(5, h * .2), k = q[6] && HUES[q[6]] !== '' && q[6] !== 'fence' ? hex(HUES[q[6]] || q[6]) : null, wall = h > 190 && q[6]?.[0] !== '#', own = k && !wall, A = own ? k : a, B = own ? k.map(v => v + (1 - v) * .28) : b, C = own ? k.map(v => v * .45) : c; if (k && wall) m.box(q[0] - .4, 88, q[2] - .4, q[3] + .4, 106, q[5] + .4, k);
       m.box(q[0], 0, q[2], q[3], h - cap, q[5], A); m.box(q[0] - .8, h - cap, q[2] - .8, q[3] + .8, h, q[5] + .8, B); if (h > 60) m.box(q[0] - .3, h - cap - 5, q[2] - .3, q[3] + .3, h - cap - 2.4, q[5] + .3, C); if (kick && h > 140) this.brick(m, q, h - cap); }
+    for (const d of boxes.deco || []) m.box(...d.slice(0, 6), hex(HUES[d[6]] || d[6]));          // 屋顶、横梁这些只给人看的
     this.cover = m.v.length ? this.vbo(new Float32Array(m.v)) : null; this.dim(boxes);
   }
   // 箱子和墙脚下一圈淡淡的暗，光照不进去的地方。看着才像真的放在地上
@@ -324,7 +325,7 @@ class Renderer {
   // 字形图集：只有数字和少量符号，给伤害数字、距离标记、准星刻度用
   atlas() {
     const c = document.createElement('canvas'); c.width = 1024; c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 8, 8); x.font = '700 84px "Barlow Condensed","Arial Narrow",Arial,sans-serif'; x.textBaseline = 'alphabetic'; this.gly = {}; let px = 14;
-    for (const ch of '0123456789.-+%m×°') { const w = x.measureText(ch).width; x.fillText(ch, px, 92); this.gly[ch] = [px / 1024, 14 / 128, (px + w) / 1024, 108 / 128, w / 94]; px += Math.ceil(w) + 6; }
+    for (const ch of '0123456789.-+%m×°AB') { const w = x.measureText(ch).width; x.fillText(ch, px, 92); this.gly[ch] = [px / 1024, 14 / 128, (px + w) / 1024, 108 / 128, w / 94]; px += Math.ceil(w) + 6; }
     // 柔光圆点
     const g = x.createRadialGradient(960, 64, 0, 960, 64, 60); g.addColorStop(0, '#fff'); g.addColorStop(.35, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(900, 4, 120, 120); this.dot = [900 / 1024, 4 / 128, 1020 / 1024, 124 / 128];
     const gl = this.gl; gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -415,6 +416,8 @@ class Renderer {
     // 墙脚的暗、地面距离标记、弹孔、粒子、弹道
     gl.polygonOffset(-2, -6); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); this.qp = Qw; gl.useProgram(Qw.p); gl.uniform1i(Qw.u.uT, 0); gl.uniformMatrix4fv(Qw.u.uVP, false, this.VP); if (this.shadeM) { gl.bindVertexArray(this.shadeM.a); gl.drawArrays(gl.TRIANGLES, 0, this.shadeM.n); }
     if (!fr.game?.map) for (const d of [10, 20, 30, 40, 50, 75, 100]) for (const s of [-1, 1]) { const t = d + 'm', h = 46 + d * .7, W = this.textW(t, h); let x = s * (210 + d * 3) - W / 2; const z = -d * M - 8; for (const ch of t) { const g = this.gly[ch], w = g[4] * h; this.quad(x, .5, z, x + w, .5, z, x + w, .5, z - h * 1.5, x, .5, z - h * 1.5, K.mark, K.mark[3], 0, g); x += w; } }
+    // 地图上写在地上的字：A 点、B 点
+    for (const [t, mx, mz, size] of fr.game?.map?.marks || []) { const h = size * M, X = mx * M, Z = -(mz + AR.at) * M, y = fr.game.floorAt(X, Z, 1e6) + .5, W = this.textW(t, h), s = f[2] > 0 ? -1 : 1; let x = X - s * W / 2; for (const ch of t) { const g = this.gly[ch], w = g[4] * h * s; this.quad(x, y, Z + s * h / 2, x + w, y, Z + s * h / 2, x + w, y, Z - s * h / 2, x, y, Z - s * h / 2, K.mark, .5, 0, g); x += w; } }
     fr.fx.world(this, fr); this.flush(this.VP); gl.disable(gl.POLYGON_OFFSET_FILL);
     // 枪
     const mel = fr.vm?.mel, wear = fr.vm?.show === 'hand', show = fr.vm?.show === 'heir' || wear, melee = mel && this.blade && (wear ? this.glove : show ? this.blade.item : fr.game && (mel.on || mel.grip));

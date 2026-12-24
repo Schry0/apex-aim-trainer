@@ -630,6 +630,7 @@ button.pl:hover { background: var(--p2); }
 .sum div { display: flex; justify-content: space-between; gap: 14px; padding: 9px 0; border-bottom: 1px solid var(--line); }
 .sum dt { color: var(--mut); }
 canvas.mapv { display: block; width: calc(100% - 28px); height: 190px; margin: 0 14px; background: var(--p2); }
+.rows canvas.mapv.sm { height: 132px; width: 100%; margin: 0; border-bottom: 1px solid var(--line); background: rgba(20, 21, 24, .55); }
 .dlg canvas.mapv { width: 100%; margin: 10px 0 0; height: 210px; }
 p.code { word-break: break-all; user-select: all; }
 .h-perf { right: 1.4em; top: 2.9em; font-size: .8em; line-height: 1.45; text-align: right; white-space: pre; opacity: .9; font-variant-numeric: tabular-nums; } .h-perf canvas { display: block; margin: 4px 0 0 auto; width: 120px; height: 34px; }

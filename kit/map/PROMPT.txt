@@ -51,6 +51,9 @@ map_tool.py                 检查和出图工具，只要 Python、numpy、Pill
     h      多高，0.2 到 8。箱子都是从地面往上长的，不能悬空，也不能斜着放
     color  crate 橙色木箱、metal 灰色金属、dark 深灰、light 浅色、wall 场景的墙色、red、blue、green、yellow、tree（一棵树：箱子是树干，树冠只是样子，不挡子弹，高 4 到 6 米），或者 "#rrggbb"
     note   随便写备注
+- deco（可以不写）：只给人看的东西，比如屋顶、横梁、吊着的箱子，最多 60 个。不挡人，也不挡子弹，所以要放得高一点
+    at、size、color 和箱子一样；y 写成 [底, 顶]，底至少 2.8 米
+- marks（可以不写）：写在地上的字，最多 6 个，写成 ["A", x, z, 几米高]。只能是 A、B 和数字
 
 
 【尺寸要对得上人】
