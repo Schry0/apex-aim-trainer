@@ -32,6 +32,8 @@ export async function open(browser, { w = 1280, h = 720, pad = 'Xbox 360 Control
     shot: async name => { const dir = process.env.SHOTS || fileURLToPath(new URL('shots', import.meta.url)), f = `${dir}/${name}.png`; mkdirSync(dir, { recursive: true }); await page.screenshot({ path: f }); return f; },
   }; return P;
 }
+// 屏幕正中有没有东西盖着准星：有底色的、有边框的、有字的都算。开局的倒数不算
+export const COVER = () => { const cx = innerWidth / 2, cy = innerHeight / 2, R = 60, out = []; for (const e of document.querySelectorAll('#hud *, #touch *')) { if (!e.getClientRects().length || e.closest('.h-count')) continue; const c = getComputedStyle(e), r = e.getBoundingClientRect(); if (r.width < 1 || r.height < 1 || c.visibility === 'hidden' || +c.opacity < .02 || r.right < cx - R || r.left > cx + R || r.bottom < cy - R || r.top > cy + R) continue; if (!/, 0\)$|transparent/.test(c.backgroundColor) || c.backgroundImage !== 'none' || parseFloat(c.borderTopWidth) > 0 || e.tagName === 'CANVAS' || [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim())) out.push(`${e.className} ${Math.round(r.width)}×${Math.round(r.height)}`); } return out; };
 // 开一个不连网的房间，坐进几个假的客人，用来看大厅和对局里的界面
 export const SEATS = ([names, set]) => { const A = __AIM__; A.net = { relays: [{ up: true, open() {}, close() {}, send() {} }], stun: [] }; A.tab('vs'); A.lastSet = { n: 3, rule: 'tdm', goal: 20, map: 'yard', ...set }; A.openRoom(); const R = A.room.ref; names.forEach((name, i) => { R.hear(i + 1, { k: 'hi', name, dev: ['pad', 'kb', 'touch'][i % 3] }); R.hear(i + 1, { k: 'ping', v: 23 + i * 17 }); }); A.room.beat = () => {}; };
 // 用内存里的数据库代替在线工坊

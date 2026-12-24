@@ -527,6 +527,7 @@ body[data-dev=pad] .padonly { display: inline-flex; }
 /* ── 对战：比分、播报、名字、战绩 ── */
 #hud.vs .h-top, #hud.vs .h-left { display: none; }
 .h-vs { inset: 0; }
+#hud:not(.vs) .h-vs { display: none; }
 .h-vs > * { position: absolute; }
 .v-bar { top: 1em; left: 50%; transform: translateX(-50%); display: flex; align-items: stretch; background: rgba(20, 21, 24, .72); }
 .v-bar > b { min-width: 2.2em; padding: .1em .5em; font-size: 2em; line-height: 1.25; text-align: center; text-shadow: none; }
