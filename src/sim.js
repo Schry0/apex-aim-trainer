@@ -362,7 +362,7 @@ class Game extends Mover {
     this.movePlayer(dt, inp, first);
     for (const t of this.targets) { t.still(); if (live) this.moveTarget(t, dt); }
     if (this.mel.go || this.mel.push) this.lunge(dt, inp);
-    if (this.sc.walk && !pl.mt) for (const t of this.targets) if (t.alive && t.kind === 'man') this.shove(t);
+    if (this.sc.walk && !pl.mt) for (const t of this.targets) if (t.alive && t.kind === 'man') this.shove(t, dt);
     const nx = pl.x, ny = pl.y + pl.eye, nz = pl.z;
     // 2 视角：摇杆 → 减速辅助 → 抵消后坐力 → 旋转辅助
     const s = this.sens, A = aidOf(S, inp.touch ? 'tp' : !inp.pad); this.look.update(inp.rx, inp.ry, dt, s, gun.z, this.aa.on && A.slow > 0);

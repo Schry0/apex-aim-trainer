@@ -41,26 +41,39 @@ function drawArena(cv, m, me = 0) {
 // ── 位置包：每人每秒发 60 次，一份 25 个字节 ──
 const PK = { me: 1, all: 2, ping: 3, pong: 4, size: 25, z: 1900 }, FL = { ground: 1, slide: 2, wall: 4, mantle: 8, ads: 16, reload: 32, sprint: 64, away: 128 }, i16 = v => clamp(Math.round(v), -32767, 32767);
 function packState(g, t, shots, punches) {
-  const v = new DataView(new ArrayBuffer(PK.size + 1)), p = g.pl; v.setUint8(0, PK.me); v.setUint8(1, 0); v.setUint16(2, t & 65535); v.setInt16(4, i16(p.x * 8)); v.setInt16(6, i16(p.y * 8)); v.setInt16(8, i16((p.z + PK.z) * 8)); v.setInt16(10, i16(p.vx * 8)); v.setInt16(12, i16(p.vy * 8)); v.setInt16(14, i16(p.vz * 8)); v.setUint16(16, Math.round((g.view.yaw / 360 % 1 + 1) * 65536) & 65535); v.setInt16(18, i16(g.view.pitch * 256)); v.setUint8(20, Math.round(p.crouch * 255));
+  const v = new DataView(new ArrayBuffer(PK.size + 1)), p = g.pl, q = t % 1 / 1000;          // 时间戳只到毫秒，零头折到位置里
+   v.setUint8(0, PK.me); v.setUint8(1, 0); v.setUint16(2, t & 65535); v.setInt16(4, i16((p.x - p.vx * q) * 8)); v.setInt16(6, i16(p.y * 8)); v.setInt16(8, i16((p.z - p.vz * q + PK.z) * 8)); v.setInt16(10, i16(p.vx * 8)); v.setInt16(12, i16(p.vy * 8)); v.setInt16(14, i16(p.vz * 8)); v.setUint16(16, Math.round((g.view.yaw / 360 % 1 + 1) * 65536) & 65535); v.setInt16(18, i16(g.view.pitch * 256)); v.setUint8(20, Math.round(p.crouch * 255));
   v.setUint8(21, (p.ground ? FL.ground : 0) | (p.sliding ? FL.slide : 0) | (p.wall ? FL.wall : 0) | (p.mt ? FL.mantle : 0) | (g.gun.z > .5 ? FL.ads : 0) | (g.gun.reloading ? FL.reload : 0) | (p.sprinting ? FL.sprint : 0) | (g.away ? FL.away : 0)); v.setUint8(22, Math.max(0, WEAPONS.findIndex(w => w.id === g.gun.w.id))); v.setUint8(23, shots & 255); v.setUint8(24, punches & 255); return v.buffer.slice(0, PK.size);
 }
+// 到没到发下一份的时候：平均每秒 60 次。屏幕是 90、144 赫兹的时候和 60 对不齐，就有时隔一帧、有时隔两帧，不会掉到四十几次
+const beat = (o, now) => { if (now < o.sendAt - 3) return false; o.sendAt = Math.max(o.sendAt + 1000 / 60, now + 5); return true; };
 const readState = (v, o) => ({ id: v.getUint8(o), t: v.getUint16(o + 1), x: v.getInt16(o + 3) / 8, y: v.getInt16(o + 5) / 8, z: v.getInt16(o + 7) / 8 - PK.z, vx: v.getInt16(o + 9) / 8, vy: v.getInt16(o + 11) / 8, vz: v.getInt16(o + 13) / 8, yaw: v.getUint16(o + 15) / 65536 * 360, pitch: v.getInt16(o + 17) / 256, c: v.getUint8(o + 19) / 255, f: v.getUint8(o + 20), w: v.getUint8(o + 21), n: v.getUint8(o + 22), m: v.getUint8(o + 23) });
 
 // 别人：收到的位置攒着，晚几十毫秒放出来，两份之间补成连续的
 class Rival extends Target {
   constructor(p) { super({ ...GROUP0, body: p.body, shield: 0 }, p.id); this.pid = p.id; this.net = true; this.wipe(); }
-  wipe() { this.q = []; this.off = null; this.T = 0; this.jit = 0; this.gap = 17; this.last = null; this.pend = []; this.sn = 0; }
+  wipe() { this.q = []; this.off = null; this.T = 0; this.jit = 0; this.gap = 17; this.last = null; this.pend = []; this.sn = 0; this.raw = null; this.ox = this.oy = this.oz = this.dvx = this.dvz = 0; }
   // now 是自己的时钟（毫秒）。对方的时钟和自己的差多少，看到得最快的那几份
   push(s, now) {
     let t = s.t; if (this.last) { t += Math.round((this.last.u - t) / 65536) * 65536; if (t <= this.last.u) return; } const o = t - now; if (this.off == null || Math.abs(o - this.off) > 4000) this.off = o; else this.off = o > this.off ? o : this.off + (o - this.off) * .004; this.jit += (clamp(this.off - o, 0, 200) - this.jit) * .06;
-    if (this.last) this.gap += (clamp(t - this.last.u, 4, 120) - this.gap) * .08; s.u = t; s.shots = this.last ? Math.min(6, s.n - this.last.n & 255) : 0; s.hits = this.last ? Math.min(2, s.m - this.last.m & 255) : 0; if (this.last && Math.hypot(s.x - this.last.x, s.z - this.last.z) > 140) s.cut = true; this.last = s; this.q.push(s); if (this.q.length > 40) this.q.shift();
+    if (this.last) this.gap += (clamp(t - this.last.u, 4, 120) - this.gap) * .08; s.u = t; s.shots = this.last ? Math.min(6, s.n - this.last.n & 255) : 0; s.hits = this.last ? Math.min(2, s.m - this.last.m & 255) : 0; if (this.last && Math.hypot(s.x - this.last.x, s.z - this.last.z) > 260) s.cut = true; this.last = s; this.q.push(s); if (this.q.length > 40) this.q.shift();
   }
   // 走到现在该放的那一刻。返回这一小步里开了几枪、挥了几拳
   play(now, dt) {
     const Q = this.q; if (!Q.length) return null; const want = now + this.off - clamp(this.gap * 1.5 + this.jit * 2.2 + 4, 14, 170), e = want - this.T; this.T = Math.abs(e) > 180 ? want : this.T + dt * 1000 + (e - dt * 1000) * (1 - Math.exp(-dt / .3)); let out = null;
     while (Q.length > 1 && Q[1].u <= this.T) { Q.shift(); const s = Q[0]; if (s.shots || s.hits) { out ||= { shots: 0, hits: 0 }; out.shots += s.shots; out.hits += s.hits; } if (s.cut) this.cut = true; }
-    const a = Q[0], b = Q[1], k = b && !b.cut ? clamp((this.T - a.u) / (b.u - a.u), 0, 1) : 0, far = b ? 0 : clamp(this.T - a.u, 0, 110) / 1000, mix = f => (b && !b.cut ? lerp(a[f], b[f], k) : a[f]); this.x = mix('x') + a.vx * far; this.y = mix('y'); this.z = mix('z') + a.vz * far; this.vx = mix('vx'); this.vy = mix('vy'); this.vz = mix('vz'); this.yaw = b && !b.cut ? a.yaw + wrap180(b.yaw - a.yaw) * k : a.yaw; this.look = mix('pitch'); this.crouch = mix('c');
+    const a = Q[0], b = Q[1], k = b && !b.cut ? clamp((this.T - a.u) / (b.u - a.u), 0, 1) : 0, mix = f => (b && !b.cut ? lerp(a[f], b[f], k) : a[f]);
+    // 新的还没到：先照着刚才的速度往前猜，最多猜 0.07 秒，再不来就慢慢停下，不是一下子定住
+    const g = b ? 0 : Math.max(0, this.T - a.u) / 1000, over = Math.max(0, g - .07), slow = Math.exp(-over / .06), far = Math.min(g, .07) + .06 * (1 - slow), up = a.f & FL.ground ? 0 : Math.min(far, .05), P = this.raw, X = mix('x') + a.vx * far, Y = Math.max(Math.min(0, a.y), mix('y') + a.vy * up - MOVE.g / 2 * up * up), Z = mix('z') + a.vz * far, vx = mix('vx') * slow, vy = mix('vy'), vz = mix('vz') * slow;
+    this.glide(P, X, Y, Z, vx, vy, vz, dt); this.vy = vy; this.yaw = b && !b.cut ? a.yaw + wrap180(b.yaw - a.yaw) * k : a.yaw; this.look = mix('pitch'); { const m = P && !this.cut ? dt / .12 : 1; this.crouch += clamp(mix('c') - this.crouch, -m, m); }          // 蹲下、站起来也不会一下子到位
     const f = a.f; this.ground = !!(f & FL.ground); this.slide = f & FL.slide ? 1 : 0; this.fly = false; this.grip = toward(this.grip, f & (FL.wall | FL.mantle) ? .8 : 0, dt, .06); this.aim = f & FL.sprint ? 0 : f & FL.ads ? 1 : .55; this.gunL = WREACH[WEAPONS[a.w]?.c] || 1; this.wid = a.w; if (this.cut) { this.cut = false; this.fresh = true; this.rig.reset(this); } return out;
+  }
+  // 位置和速度对不上的时候（断了一下猜错了、上台阶、近战扑过来）：差的那一点先记着，零点几秒里慢慢抹平，看到的人不会跳。差得太远就是换了地方，直接过去。
+  // 腿照着看到的速度迈，所以扑过来的时候脚也在跑，不是站着滑过来
+  glide(P, X, Y, Z, vx, vy, vz, dt) {
+    if (!P || this.cut) { this.ox = this.oy = this.oz = this.dvx = this.dvz = 0; this.raw = { x: X, y: Y, z: Z, vx, vz }; this.x = X; this.y = Y; this.z = Z; this.vx = vx; this.vz = vz; return; }
+    const ex = X - P.x - (vx + P.vx) / 2 * dt, ey = Y - P.y - vy * dt, ez = Z - P.z - (vz + P.vz) / 2 * dt, d = Math.hypot(ex, ey, ez); if (d > 260) this.ox = this.oy = this.oz = 0; else if (d > 150 * dt) { this.ox -= ex; this.oy -= ey; this.oz -= ez; } P.x = X; P.y = Y; P.z = Z; P.vx = vx; P.vz = vz;
+    const k = Math.exp(-dt / .065), x = this.x, z = this.z; this.ox *= k; this.oy *= k; this.oz *= k; this.x = X + this.ox; this.y = Y + this.oy; this.z = Z + this.oz; const m = 1 - Math.exp(-dt / .03); if (dt > 0 && d <= 260) { this.dvx += ((this.x - x) / dt - vx - this.dvx) * m; this.dvz += ((this.z - z) / dt - vz - this.dvz) * m; } const D = Math.hypot(this.dvx, this.dvz), w = smooth(90, 200, D) * Math.min(1, 260 / (D || 1)); this.vx = vx + this.dvx * w; this.vz = vz + this.dvz * w;
   }
 }
 const WREACH = { smg: .74, ar: 1, lmg: 1.08, mm: 1.16, sg: .96, pi: .46 };
@@ -73,7 +86,7 @@ class Arena extends Game {
     super(S, T, { ...SPEC0, name: map.name, time: 0, goal: 0, walk: true, lvl: 3, shield: set.shield, weapon: set.gun, boxes: all.map(b => [b.x, b.z + at, b.w, b.d, b.h]), groups: [], start: [x, z + at, yaw], vs: true }, seed);
     // 围墙：爬不上去，靠自己这边的涂蓝条，靠对面的涂红条
     const X = map.size[0] / 2, Z = map.size[1] / 2, mk = (x0, z0, x1, z1, c) => [x0 * M, 0, -(at + z1) * M, x1 * M, AR.fence * M, -(at + z0) * M, c], s = me.team ? -1 : 1; this.fence = [mk(-X - 1, -Z - 1, X + 1, -Z, s > 0 ? 'blue' : 'red'), mk(-X - 1, Z, X + 1, Z + 1, s > 0 ? 'red' : 'blue'), mk(-X - 1, -Z, -X, Z, 'fence'), mk(X, -Z, X + 1, Z, 'fence')];
-    this.cover.forEach((b, i) => { b[6] = all[i].c; }); this.boxes = this.fence.concat(this.cover); this.paint = this.cover.concat(this.fence); Object.assign(this, { room, net: true, map, mates: [], men: new Map(), hits: [], hn: 0, shotN: 0, dead: null, sentAt: 0, tick: null, feed: [], hide: null }); this.crowd();
+    this.cover.forEach((b, i) => { b[6] = all[i].c; }); this.boxes = this.fence.concat(this.cover); this.paint = this.cover.concat(this.fence); Object.assign(this, { room, net: true, map, mates: [], men: new Map(), hits: [], hn: 0, shotN: 0, dead: null, sendAt: 0, tick: null, feed: [], hide: null }); this.crowd();
   }
   // 名单变了：谁是对手，谁是队友
   crowd() {
@@ -84,11 +97,15 @@ class Arena extends Game {
   // 收到别人的位置
   state(s) { const t = this.men.get(s.id); if (!t) return; if (t.wait) { if (Math.hypot(s.x - t.wait[0], s.z - t.wait[1]) > 220 && performance.now() - t.wait[2] < 1500) return; t.wait = null; } t.push(s, performance.now()); }
   verdict() {}
-  shove() {}
+  // 对手挡路，队友不挡。别人的位置总是晚一点点才到，所以撞上了就停住，叠在一起就慢慢挤开，不会猛地弹走
+  shove(t, dt) {
+    if (this.dead) return; const p = this.pl, dx = p.x - t.x, dz = p.z - t.z, r = MOVE.hull + girth(t) - 2, d = Math.hypot(dx, dz); if (d >= r || p.y >= t.y + this.tall(t) - 4 || p.y + MOVE.h <= t.y) return;
+    const ux = d > .5 ? dx / d : -Math.sin(p.yaw * DEG), uz = d > .5 ? dz / d : Math.cos(p.yaw * DEG), v = p.vx * ux + p.vz * uz, q = Math.min((r - d) * (1 - Math.exp(-dt / .05)), 170 * dt); p.x += ux * q; p.z += uz * q; if (v < 0) { p.vx -= ux * v; p.vz -= uz * v; } this.collide(p, MOVE.hull, p.y);
+  }
   place() {}
   update(dt, inp) {
     const now = performance.now(), t0 = now - dt * 1000; this.tick = this.tick == null || Math.abs(t0 - this.tick) > 250 ? t0 : this.tick + (t0 - this.tick) * .1; if (this.dead) { this.dead.t += dt; inp = { ...NOINP, pad: inp.pad, touch: inp.touch }; } super.update(dt, inp);
-    if (this.hits.length) { this.room.say({ k: 'hit', L: this.hits }); this.hits = []; } if (!this.dead && now - this.sentAt > 14.5) { this.sentAt = now; this.room.push(packState(this, now, this.shotN, this.mel.n)); }
+    if (this.hits.length) { this.room.say({ k: 'hit', L: this.hits }); this.hits = []; } if (!this.dead && beat(this, now)) { this.room.push(packState(this, now, this.shotN, this.mel.n)); }
   }
   step(dt, inp, mdx, mdy, first, gk = 0) { this.tick += dt * 1000; for (const t of this.mates) { t.still(); this.moveTarget(t, dt); } if (this.count > 0) for (const t of this.targets) { t.still(); this.moveTarget(t, dt); } super.step(dt, inp, mdx, mdy, first, gk); }
   moveTarget(t, dt) {
