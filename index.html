@@ -368,7 +368,7 @@ code { font: 500 14px/1.5 ui-monospace, Consolas, monospace; overflow-wrap: anyw
 body[data-dev=pad] .padonly { display: inline-flex; }
 
 /* ── 开始画面 ── */
-#title { position: absolute; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; padding: 20px clamp(16px, 5vw, 76px) clamp(18px, 6vh, 60px); cursor: pointer; overflow: hidden; }
+#title { position: absolute; inset: 0; isolation: isolate; display: grid; grid-template-rows: minmax(0, 1fr) auto; padding: 20px clamp(16px, 5vw, 76px) clamp(18px, 6vh, 60px); cursor: pointer; overflow: hidden; }
 #title:not([hidden]) ~ #hints { display: none; }
 #title > claude-share { position: absolute; top: 14px; right: 16px; }
 .t-lang { position: absolute; top: 14px; left: clamp(16px, 5vw, 76px); z-index: 1; display: flex; gap: 2px; }
@@ -380,7 +380,18 @@ body[data-dev=pad] .padonly { display: inline-flex; }
 .t-in::before { content: ""; position: absolute; z-index: -1; inset: -110px -100vw -100vh; background: linear-gradient(to bottom, rgba(13, 14, 16, 0), rgba(13, 14, 16, .74) 130px, rgba(13, 14, 16, .93) 330px); }
 .t-in h2 { font-size: clamp(38px, 5.2vw, 84px); line-height: 1.05; }
 .t-top { display: flex; align-items: baseline; gap: 14px; }
-.t-ver { font-size: clamp(18px, 1.7vw, 26px); font-weight: 600; color: var(--sand); }
+#title .btn.t-ver { position: relative; align-self: center; display: inline-flex; align-items: baseline; gap: 8px; min-height: 36px; padding: 4px 12px; font: 600 16px/1.6 var(--font); background: rgba(29, 31, 34, .8); color: var(--ink); }
+.t-ver b { font-size: 18px; color: var(--sand); }
+.t-ver.new::after { content: ""; position: absolute; right: -4px; top: -4px; width: 11px; height: 11px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 2px rgba(13, 14, 16, .8); }
+.news { display: grid; gap: 26px; }
+.news section { display: grid; gap: 14px; }
+.news h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0; padding: 0 0 6px; border-bottom: 1px solid rgba(255, 255, 255, .14); }
+.news h3 b { font-size: 22px; color: var(--sand); }
+.news h3 small { font-size: 15px; font-weight: 600; color: var(--mut); }
+.news h3 i { font-style: normal; font-size: 14px; padding: 1px 8px; background: var(--red); color: #fff; }
+.news h4 { margin: 0 0 4px; font-size: 17px; }
+.news ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; color: var(--mut); }
+.news li { line-height: 1.6; }
 .t-now { display: flex; flex-wrap: wrap; gap: 2px 36px; }
 .t-now b { font-size: 22px; margin-right: 10px; }
 .t-now span { color: var(--sand); }
@@ -760,7 +771,7 @@ p.code { word-break: break-all; user-select: all; }
 // 源码里的文字都写简体中文，同时也是字典的键：$t('开火')，或者 $t`第 ${n} 发`，后一种的键是“第 {0} 发”。
 // 加文字时在 WORDS 里补一行 [简体, 繁體, English, 日本語]。漏了的会显示简体，测试会报出来。
 // {0|run|runs}：第 0 个数是 1 时用前一个，否则用后一个。键末尾的“#说明”用来区分同一个词的不同意思，不会显示。
-const GAME = 'Aimpex', VER = "1.41";          // 游戏的名字，四种语言都一样；版本号写在 package.json 里，拼网页时放进来，每次更新加一
+const GAME = 'Aimpex', VER = "1.42", NEWS = [["1.42",[2026,12,24],[["换过弹以后，掏枪不再变慢",["以前换过一次弹，再切回这把枪，掏枪的时间错用了换弹的时间：R-301 要 2.16 秒，本来只要 0.45 秒。现在 19 把枪换弹前后掏枪都一样快","换弹换到一半切枪、收起来再拿出来，也都是正常的速度"]],["开始画面能看更新日志",["版本号旁边多了“更新日志”，点开就能看每个版本改了什么，最新的在最上面。设置页最下面也有","更新以后第一次打开，按钮上会亮一个红点，看过就没有了","内容就是这一份日志，以后每次更新都会自动带上"]],["1v1 对枪：对手按 Apex 段位分八档",["菜鸟、青铜、白银、黄金、白金、钻石、大师、猎杀者，在“训练 → 1v1 对枪 → 对手段位”里选","猎杀者打中你的比例七成左右，往下是 62%、53%、45%、37%、28%、20%，菜鸟 12%。每一档都实际跑过，不管你站着、左右晃还是边晃边蹲，都差不多是这个数","段位越高，反应越快：猎杀者 0.19 秒，菜鸟 0.75 秒。挨了打，高段位会马上变向","走位也分档。菜鸟只会慢慢横移、偶尔站住；往上一档一档加上下蹲、起跳、滑铲、左右快抖、突然压上来、往后撤、绕圈跑；大师和猎杀者还会滑铲接跳、半空变向","场地里有箱子的时候，白金以上换弹会先躲到箱子后面","打完能看到对手的命中率。以前的“简单、普通、困难、真人”四档换成了差不多的段位，成绩重新记","创意工坊里也能用：“怎么动”选“段位对手”"]]]],["1.41",[2026,12,24],[["人物的腿和脚重做了",["脚不再穿进地里：脚跟、脚尖抬起来的角度按腿够不够得着来算，冲刺、下蹲、滑铲都量过","腿朝着走的方向迈，脚尖和走的方向对得上。横着走的时候胯和腿转过去，胸口和枪还对着人；往后退就倒着迈","突然往回走，先迈外面那只脚转过身，不再两条腿交叉着滑过去；快速左右晃的时候不转身，小步来回挪","膝盖只往前弯，蹲得再低也不会压进地里；踩在地上的脚不打滑、不原地拧","脚有了脚趾，蹬地的时候前脚掌还贴着地","对战里看别人、练枪时的人机都是这一套。五条规则写进了自动测试，以后改坏了会报出来"]],["换弹不抽了",["和平捍卫者、敖犬、30-30 开完一枪、枪还在上膛的时候按换弹，枪会一下跳过去 13 度。现在慢慢放平","换弹时枪口来回抖的次数从 7 到 10 次减到 3 次，动作更稳。19 把枪和七款神话皮肤都改了，神话皮肤个头大，以前看着最明显","Skippy 换弹时左手去拉的地方没有枪栓，现在拉的是它自己那个红色的枪栓；猛禽补上了枪栓"]],["换枪不卡了",["拿着神话皮肤换枪，每换一次要重新拼一遍模型，会卡一下。现在开局就拼好，用过的留着，换回来直接用"]],["自己做皮肤",["导入皮肤的时候多查几样：有没有弹匣、枪栓，位置对不对，换弹时会不会挡住左手、两只手会不会撞在一起","给 AI 的文件包重做了：换弹的规则写清楚了，多了一份改现成皮肤的提示词，七款皮肤的文件都放在里面，预览网页能直接看换弹"]]]],["1.40",[2026,12,24],[["开始画面有版本号了",["“Aimpex”旁边写着现在是哪个版本，每次更新加一。看到的号比这里最上面的小，就是浏览器还存着旧网页，按 Ctrl + F5 刷新一下","从 1.40 开始数，因为到这次一共更新了 40 次"]],["换弹动画",["19 把枪都有自己的换弹动作：左手离开护木，拔掉弹匣，换一个新的插进去，手最后回到护木上。以前手一直不动，弹匣自己上下动一下","没打空：换好弹匣往上拍一下。打空了：把空弹匣甩掉，插好新的，再拉一下枪栓；R-301、C.A.R.、RE-45 打空以后枪栓停在后面，拍一下才弹回去","特别的几把单独做：小帮手甩开转轮、倒掉空弹壳、六发一起塞；和平捍卫者扳开杠杆装一排；敖犬和 30-30 一发一发塞；哈沃克换能量罐；双持莫桑比克两把一起抖掉弹壳","动作跟着换弹时间走，换弹速度自己调过也对得上。换到一半收枪、挥拳，手和枪会滑回来，不会跳一下","拔弹匣、插弹匣、拉枪栓、塞弹都有对应的声音，按动作的时间响","对战里看得到对手在换弹：枪抬起来，左手在弹匣和腰之间来回"]],["连点检视转刀",["收起枪跑着的时候，连着点检视（手柄 X，键盘 N），手里的东西会一直转，和 Apex 里一样：检视开头那一下转得很快，跑步又把检视打断。停手就接着跑，站着不动就把检视做完","六把传家宝转法各不一样；空手也有，是翻一下手掌","空手的时候，X 以前是把枪掏出来，现在是检视。掏枪用开镜、换枪或者 1、2 键"]],["穿模",["机器人的拳套：两只拳套碰在一起时最多陷进去 3 厘米，现在只会贴着；弹簧拳头和自己的小臂也对齐了","双刀：跑步、检视、掏出来、挥第三下的时候，两把刀会从对方中间切过去，现在一前一后错开"]],["神话皮肤",["和平捍卫者“激流掠食者”：一条机械鲨鱼，枪尾的能量环一直转，击倒有水花。另有深紫、血海、幽骨三套配色","转换者“Skippy”：黄蓝涂装，枪尾的屏幕会笑，旁边浮着一个小人，位置在准星下面，不挡瞄准。另有急救、霓虹、军犬三套配色"]],["平滑后坐力默认 2.1 倍",["以前默认 ×3，现在默认自定义 2.1 倍。以前没动过这一项的，打开以后自动换成 2.1；自己选过倍率的不变。以前的分享码也照这个规则换算"]]]],["",[2026,12,24],[["对战里的人物走得更顺",["脚不再乱飞。以前脚是朝着提前算好的落脚点甩过去的，对方急转向、甩枪、滑铲跳，或者网络卡一下，脚就会甩出去一大截。现在离地的脚跟着身子摆，跑得再快、变向再急也甩不出去","快速左右晃的时候，两条腿在身子下面小步挪，不再劈开，也不会绊在一起。一下子转身的时候，胸口先转，胯和腿慢半拍跟上","起跳、落地、滑铲、蹲下都带着惯性，不会突然换姿势","网络卡一下以后，人不再一下子闪到新位置，而是零点几秒里快步赶过去；对方断线或者切到别的窗口，人会停下来站好，以前会在原地一直跑。卡住 0.25 秒的时候，一帧里多跳的距离从 80 厘米左右降到 10 厘米左右","90、144 赫兹的屏幕上，自己的位置每秒只发得出 45 到 48 次，现在和 60 赫兹一样是 60 次，对方看你更连贯，也更及时","对手会挡路了，以前能直接从身上穿过去；叠在一起会慢慢挤开，不会弹飞。队友还是可以穿过去","练枪时的人形靶用的是同一套动作，也一起变顺了。命中范围照旧跟着身体走，看到哪就是打到哪"]],["修复：黑点",["准星正中的小圆点，白芯太小、黑边太粗，看起来像个黑点。现在白芯大了一半，黑边更细更淡","自定义准星的圆点改成实心的，以前小一点的会画成灰色的星形","真显卡算光照有舍入误差，正对着你的墙面、地面和人身上可能冒出零星的黑点，“极致”画质里会变成发亮的白点。会出错的地方全部堵上，平常的画面一点没变"]],["修复：准星被黑方块盖住",["普通训练里，联机用的战绩框、提示条和比分条没有藏起来，正好盖在准星上。现在只有联机时才出现"]],["解放帧率",["“画质 → 全屏和帧率”里多了“解放帧率”：对局里不等屏幕刷新，画完一帧马上画下一帧，90 赫兹的屏幕也能跑到几百帧","手柄、鼠标、开枪都按更高的帧率来算；Windows 上的 Chrome 和 Edge 里，画面画完就直接送到屏幕，更跟手","默认最高 300 帧，可以选 120 到 500，或者不限。默认关着，打开以后更耗电"]],["名字改成 Aimpex",["开始画面、标签页、四种语言、GitHub 首页都换成 Aimpex。网址和以前一样，旧链接、旧存档、旧分享码照样能用"]],["和朋友联机对战",["多了“对战”页：1v1、2v2、3v3、4v4、5v5。一个人开房间当主机，把链接发给朋友，点开就进来，不用登录，也不用租服务器","两种玩法：抢人头（倒下 3 秒后重生）、回合制（每回合一条命）。人数、地图、时间、护甲、脱战回血、统一用哪把枪都能选","手柄、键鼠、触屏能一起玩，各用各的灵敏度和辅助瞄准，自己选体型","打到一半能进来，掉线了能回来，战绩还在。按住 Tab（手柄按住视图键，触屏点比分）看战绩","第一张对战地图“小院”。地图是一张箱子的清单，能自己做、能导入，开房间时朋友会自动拿到，不开房间也能先进去逛逛","给 AI 做地图用的文件包放在 kit/map：提示词、格式说明、检查和出图工具"]],["人物重做，五种体型",["人形靶从头到脚重新做：头盔、护甲、靴子、手里的枪都有了，每种体型各有各的样子","五种体型：标准、小个子、高个子（机器人）、宽身板、大块头，大小照着 Apex 传奇的五档体型。训练页里有“体型”一行，也能选“混合”；创意工坊里每组靶子都能单独选。命中范围跟着体型变，成绩分开记","动作不再是摆来摆去的几个样子：脚踩在地上就不动，身子过去了再迈下一步；急停、变向、下蹲、滑铲、起跳、落地都有过渡","被打倒的人会往后倒下，枪掉在旁边，躺一会儿再消失","标准体型的头、胸、腰和以前一样大，以前的成绩还能比"]],["又两款神话皮肤",["电能“密码核心”：六边形的方块在枪身上浮着，枪尾的小屏幕会笑。另有黑客、警报、樱三套配色","平行步枪“拆弹专家”：绑着炸药和电线，枪尾是倒计时。另有烈焰、拆除、荒野三套配色"]],["两款新的神话皮肤",["R-301“虚空裂隙”：灰白和橙色的装甲裂开，蓝色的虚空能量在缝里游动，枪尾有一颗会转的核心。另有朱红、青柠、黄蜂三套配色","C.A.R.“众神印记”：白金两色的羽翼，枪尾是乌鸦头和转动的日轮。另有渡鸦、猎血、极光三套配色","在“外观 → 枪械”里选。枪口火光、弹道、击倒特效跟着皮肤变"]],["实时回报率",["“手柄”和“键鼠”两页都多了“回报率”：现在每秒收到多少次新数据，有曲线、平均、最高","手柄可以“精确测量”，直接数手柄发来的每一份数据，不受浏览器每秒 250 次的限制","键盘乱按 5 秒，推算出是 125、250、500 还是 1000","能在对局里显示，写在右上角，和帧率在一起"]],["身法练习",["新的“身法”页，十一个动作：滑铲跳、滑铲连跳、空中转弯、TS、MB、滑铲冲浪、超级滑翔、蹬墙跳、原地蹬墙跳、爬墙横跑、出拳加速。做法和时机照 apexmovement.tech 的 wiki","每个动作有动图、分步做法和要点。“看示范”会在场地里做给你看，按任意键换你来做","对局里显示现在该做哪一步，还有时机条。做错了会说差在哪、差多少毫秒，打完有成功率和最常见的失误","能慢放到 75% 和 50%","移动系统补上了超级滑翔、滑铲冲浪、对着墙出拳会被弹开。在别的项目里也能用","“MB 身法”和“蹬墙跳”从训练页搬到了身法页，以前的成绩还在"]],["Chrome 里按住右键不再弹出别的东西",["装了“鼠标手势”扩展时，对局里按住右键开镜会弹出别的窗口。现在鼠标锁在一个看不见的小框架里，扩展收不到右键，弹不出来","电脑上的手势软件和鼠标驱动，网页拦不住。右键被抢走，或者弹出的窗口盖住了网页，都会停下来，一步一步教怎么关，也能一键换开镜键"]],["画质单独一页",["新的“画质”页：画质、场景、视野和比例、全屏和帧率从“设置”里搬了过来，分成四类。右边空着，后面的画面就是现在的效果，调视野时跟着变","场景改成按钮，点一下就换"]],["倍镜重做，自定义准星",["1 倍、2 倍、3 倍、2 到 4 倍照着游戏里开镜的样子重新搭过，分划也各不相同。3 倍镜下面能看到剩几发，快打空时变红。装上以后枪压得更低，视野更开阔","“外观”里多了“准星”：七种形状，长短、粗细、空隙、圆点、黑边、颜色都能调，也有现成的几套，旁边实时预览","瞄具分划能换形状、颜色、大小，下坠刻度能关"]],["横移压枪的提示到处都能用",["多了“横移压枪提示”这个设置：训练页、设置页、暂停里都能开，近战跟枪、1v1、自由靶场、工坊项目都有箭头、节奏条和提示音。打完还会告诉你跟对了多少","“横移压枪”项目里的假人能动了：速度从不动到每秒 9 米，匀速来回或者突然变向。速度不同的成绩分开记"]],["枪械皮肤，19 把枪全部重做",["其余 12 把枪也照着游戏里的外形和配色重新搭过，现在 19 把都一眼认得出来。小帮手打一枪转轮转一格，换弹时甩出来","新的“外观”页：枪械、传家宝、手套放在一起，上面一排按钮切换","R-99 的神话皮肤“猛禽”：鸟头枪身、枪口带刀刃，三套配色，机瞄也是自己的。枪口火光、弹道、击倒特效跟着皮肤变","能导入自己做的皮肤文件：选文件，或者把 AI 的回答整段粘贴进去，哪个零件有问题会说清楚","手机上选皮肤、传家宝、手套时，最上面能看到模型了"]],["近战、掏枪、上膛声",["收着枪的时候，按开火就是挥拳，快打完时按的那一下会接上。瞄准、换枪键才把枪拿出来","近战吸附：前面三米左右有人就扑上去，视角也转过去，打中以后两边弹开，对方退一步。在“辅助瞄准”页里可以关","每类枪都有自己的掏枪、收枪动作，左手会自己搭上来，还有声音","霰弹枪和 30-30 两枪之间有上膛的声音，最后一声正好在能打下一枪的时候","走路不会再从靶子身上穿过去","设置页右边的说明变短时，鼠标底下的那一行不会再跳开"]],["枪的模型重做",["R-301、平行、R-99、和平捍卫者、转换者、CAR、电能照着游戏里的外形和配色重新搭过。换弹时弹匣会掉下去换新的，拉机柄、杠杆会动"]],["修好苹果手机上陀螺仪左右和上下对调",["横着打开网页时，苹果的浏览器会一直说手机是竖着的，往下压准星就变成左右走。现在会对照画面的宽高和重力的方向，自己认出手机是怎么拿的","“触屏 → 灵敏度”里多了“左右和上下对调”的开关，万一还是反的，自己也能改"]],["手机上不再容易滑出去",["从屏幕边上往里滑是手机的“返回”，以前一滑网页就关了。现在对局里第一次会拦住，一秒半以内又来一次才暂停","安卓全屏被滑掉以后，手指一抬会自己再进全屏","iPhone、iPad 点“全屏”，会讲怎么添加到主屏幕","右手那组按钮离屏幕边远了一点"]],["陀螺仪瞄准",["“触屏 → 灵敏度”里打开：只在开镜时，或者一直开。转动手机微调准星，和手指滑动一起用","灵敏度、开镜倍率、上下的比例单独调，左右、上下都能反转；开关下面有个小窗口，不用开局就能试"]]]],["",[2026,12,23],[["设置分享码",["调好以后一键复制，换了电脑或者手机，粘贴进去就和原来一样"]],["四档画质、五个场景、自动开火",["流畅、均衡、高清、极致，默认按显卡自动选","峡谷、雪山、云上花园、霓虹夜城、训练室，随时能换","准星压到靶子上就自己开枪，手柄、键鼠、触屏各一个开关"]],["触屏",["手机和平板能直接玩：左边摇杆走路，右边滑动转视角，按钮照着 Apex 手游摆，位置和大小都能改"]],["键鼠改键",["每个动作的键都能改，也能从游戏的 settings.cfg 导入；手柄、键鼠、触屏的设置各放一页"]],["传家宝和手套",["棒球棍、爪子刀、双刀、拳击手套、苦无、能量阅读器，每把都能换颜色，有自己的连招和检视动作","八副运动手套，也能自己配花纹和颜色；手部模型重做，不再穿模"]],["移动",["移动按游戏的参数重写：起步、急停、滑铲跳、连跳、爬墙、翻越，键鼠能做 TS（空中转弯）","MB（攀爬加速）和蹬墙跳照游戏录像量的，各有专门的训练"]],["训练和手感",["新训练：横移压枪、瓦基起飞空摘、跳伞塔空摘；1v1 加入受击反馈","枪械数据换成老葛的 31 赛季表格，弹道方向按 31 赛季核对；每把枪的换弹速度能自己调","辅助瞄准按官方公布的下调比例和游戏文件改准，单独一页；键鼠也能打开","平滑后坐力加入 ×2.5 和自己填的倍率","Switch 手柄可以对调 A、B 和 X、Y"]],["画面和语言",["全屏，帧率跟着显示器走，能到 240 帧；视野 70 到 120，画面比例 16:9、16:10、4:3","界面有简体中文、繁體中文、English、日本語","解决 Edge 里用键鼠时弹出窗口的问题"]],["第一版",["41bug、42bug、43bug 灵敏度，倍率 0.1 一格地调；自定义视角控制、响应曲线、死角","创意工坊：自己做练枪项目，用分享码交换","打开网页按任意键就开始，不用登录"]]]]];          // 游戏的名字，四种语言都一样；版本号写在 package.json 里，拼网页时放进来，每次更新加一。NEWS 是 CHANGELOG.md 里的更新日志：[版本, [年, 月, 日], [[小标题, [说明, …]], …]]
 const LANGS = [{ v: 'zh', n: '简体中文', tag: 'zh-CN' }, { v: 'tw', n: '繁體中文', tag: 'zh-TW' }, { v: 'en', n: 'English', tag: 'en' }, { v: 'ja', n: '日本語', tag: 'ja' }];
 const WORDS = [
   ["滑铲跳", "滑行跳", "Slide jump", "スライディングジャンプ"],
@@ -1269,8 +1280,63 @@ const WORDS = [
   ["5 到 100 米都有靶子，不计时。试枪、调灵敏度就用这里。", "5 到 100 公尺都有靶子，不計時。試槍、調靈敏度就用這裡。", "Targets from 5 to 100 m and no timer. The place to try guns and tune your sensitivity.", "5〜100 mに的があり、時間制限はありません。試し撃ちや感度調整はここで。"],
   ["近战跟枪", "近戰跟槍", "Close Tracking", "近距離トラッキング"],
   ["贴身来回变向的靶子，一直咬住它。打空血立刻补满，跟枪不中断。", "貼身來回變向的靶子，一直咬住它。打空血立刻補滿，跟槍不中斷。", "A target that keeps changing direction up close. Stay on it: its health refills at once, so tracking never stops.", "至近距離で切り返し続ける的を追い続けます。HPは尽きるとすぐ満タンに戻るので、途切れません。"],
+  ["更新日志", "更新日誌", "What’s new", "更新履歴"],
+  ["现在的版本", "目前的版本", "Current version", "現在のバージョン"],
+  ["{0} 年 {1} 月 {2} 日", "{0} 年 {1} 月 {2} 日", "{0}/{1}/{2}", "{0}年{1}月{2}日"],
+  ["开始画面能看更新日志", "開始畫面能看更新日誌", "What’s new, on the start screen", "スタート画面に更新履歴"],
+  ["1v1 对枪：对手按 Apex 段位分八档", "1v1 對槍：對手按 Apex 段位分八級", "1v1 Duel: opponents in eight Apex ranks", "1v1 撃ち合い：Apexのランク8段階の相手"],
+  ["人物的腿和脚重做了", "人物的腿和腳重做了", "Legs and feet rebuilt", "脚と足の動きを作り直し"],
+  ["换过弹以后，掏枪不再变慢", "裝填過以後，掏槍不再變慢", "Drawing after a reload is no longer slow", "リロード後の持ち替えが遅い不具合を修正"],
+  ["换弹不抽了", "裝填不抽動了", "Smoother reloads", "リロードのがたつきを解消"],
+  ["换枪不卡了", "換槍不卡了", "No more hitch when swapping weapons", "武器切り替えのカクつきを解消"],
+  ["自己做皮肤", "自己做造型", "Making your own skins", "スキンの自作"],
+  ["开始画面有版本号了", "開始畫面有版本號了", "Version number on the start screen", "スタート画面にバージョン番号"],
+  ["换弹动画", "裝填動畫", "Reload animations", "リロードモーション"],
+  ["连点检视转刀", "連點檢視轉刀", "Inspect spam to spin your heirloom", "インスペクト連打で武器を回す"],
+  ["穿模", "穿模", "Clipping fixes", "めり込みの修正"],
+  ["神话皮肤", "神話造型", "Mythic skins", "ミシックスキン"],
+  ["平滑后坐力默认 2.1 倍", "平滑後座力預設 2.1 倍", "Recoil smoothing now defaults to ×2.1", "リコイルスムージングの初期値を2.1倍に"],
+  ["对战里的人物走得更顺", "對戰裡的人物走得更順", "Smoother movement in versus", "対戦中のキャラの動きを滑らかに"],
+  ["修复：黑点", "修復：黑點", "Fixed: black specks", "修正：黒い点"],
+  ["修复：准星被黑方块盖住", "修復：準心被黑方塊蓋住", "Fixed: black box over the crosshair", "修正：照準を隠す黒い四角"],
+  ["名字改成 Aimpex", "名字改成 Aimpex", "Renamed to Aimpex", "名前をAimpexに変更"],
+  ["和朋友联机对战", "和朋友連線對戰", "Versus with friends", "フレンドとオンライン対戦"],
+  ["人物重做，五种体型", "人物重做，五種體型", "Characters rebuilt, five body types", "キャラを作り直し、体型は5種類"],
+  ["又两款神话皮肤", "又兩款神話造型", "Two more mythic skins", "ミシックスキンをさらに2種追加"],
+  ["两款新的神话皮肤", "兩款新的神話造型", "Two new mythic skins", "新しいミシックスキン2種"],
+  ["实时回报率", "即時回報率", "Live polling rate", "ポーリングレートをリアルタイム表示"],
+  ["身法练习", "身法練習", "Movement practice", "キャラコン練習"],
+  ["Chrome 里按住右键不再弹出别的东西", "Chrome 裡按住右鍵不再跳出別的東西", "Chrome: holding right-click no longer opens other things", "Chromeで右ボタンを押し続けても何も開かないように"],
+  ["画质单独一页", "畫質單獨一頁", "Graphics on its own page", "グラフィックを独立したページに"],
+  ["倍镜重做，自定义准星", "倍鏡重做，自訂準心", "Optics rebuilt, custom crosshairs", "スコープを作り直し、照準のカスタム"],
+  ["横移压枪的提示到处都能用", "橫移壓槍的提示到處都能用", "Recoil strafing cues in any drill", "リコイルストレイフの合図をどこでも"],
+  ["枪械皮肤，19 把枪全部重做", "槍械造型，19 把槍全部重做", "Weapon skins, all 19 guns rebuilt", "武器スキン、19丁すべて作り直し"],
+  ["近战、掏枪、上膛声", "近戰、掏槍、上膛聲", "Melee, weapon draw, rechamber sound", "近接、武器の構え、装填音"],
+  ["枪的模型重做", "槍的模型重做", "Gun models rebuilt", "銃のモデルを作り直し"],
+  ["修好苹果手机上陀螺仪左右和上下对调", "修好蘋果手機上陀螺儀左右和上下對調", "Fixed: swapped gyro axes on iPhone", "修正：iPhoneでジャイロの上下左右が入れ替わる"],
+  ["手机上不再容易滑出去", "手機上不再容易滑出去", "Harder to swipe out by accident on phones", "スマホで誤って画面から抜けにくく"],
+  ["四档画质、五个场景、自动开火", "四檔畫質、五個場景、自動開火", "Four quality levels, five scenes, auto-fire", "画質4段階、5つのステージ、オートファイア"],
+  ["键鼠改键", "鍵鼠改鍵", "Rebindable keyboard and mouse", "キーボード・マウスのキー変更"],
+  ["传家宝和手套", "傳家寶和手套", "Heirlooms and gloves", "家宝とグローブ"],
+  ["训练和手感", "訓練和手感", "Drills and feel", "シナリオと操作感"],
+  ["画面和语言", "畫面和語言", "Visuals and languages", "画面と言語"],
+  ["第一版", "第一版", "First version", "最初のバージョン"],
   ["1v1 对枪", "1v1 對槍", "1v1 Duel", "1v1 撃ち合い"],
-  ["对手会横移、下蹲、起跳，也会还击。看谁先打空谁。", "對手會橫移、蹲下、起跳，也會還擊。看誰先打空誰。", "Your opponent strafes, crouches, jumps and shoots back. See who drops first.", "相手はストレイフ、しゃがみ、ジャンプをしながら撃ち返してきます。先に倒した方の勝ちです。"],
+  ["对手按 Apex 的段位分八档，从菜鸟到猎杀者：枪越来越准，走位越来越多变。看谁先打空谁。", "對手按 Apex 的段位分八級，從新手到獵殺者：槍越來越準，走位越來越多變。看誰先打空誰。", "Opponents come in eight Apex ranks, from Rookie to Predator: better aim and wilder movement at every step up. See who drops first.", "相手は Apex のランクと同じ8段階。ルーキーからプレデターまで、上がるほどエイムが正確になり、動きも多彩になります。先に倒した方の勝ちです。"],
+  ["菜鸟", "新手", "Rookie", "ルーキー"],
+  ["青铜", "青銅", "Bronze", "ブロンズ"],
+  ["白银", "白銀", "Silver", "シルバー"],
+  ["黄金", "黃金", "Gold", "ゴールド"],
+  ["白金", "白金", "Platinum", "プラチナ"],
+  ["钻石", "鑽石", "Diamond", "ダイヤモンド"],
+  ["大师", "大師", "Master", "マスター"],
+  ["猎杀者", "獵殺者", "Predator", "プレデター"],
+  ["段位", "段位", "Rank", "ランク"],
+  ["对手段位", "對手段位", "Opponent rank", "相手のランク"],
+  ["子弹大约有 {0}% 会打中你，{1} 秒反应过来，会 {2} 种走位。段位越高，枪越准，走位越多变。", "子彈大約有 {0}% 會打中你，{1} 秒反應過來，會 {2} 種走位。段位越高，槍越準，走位越多變。", "About {0}% of its shots hit you. It reacts in {1} s and mixes {2} kinds of movement. Higher ranks aim better and are harder to read.", "弾の約 {0}% が命中し、{1} 秒で反応し、{2} 種類の動きを混ぜます。ランクが上がるほどエイムが正確になり、動きも読みにくくなります。"],
+  ["对手命中率", "對手命中率", "Opponent accuracy", "相手の命中率"],
+  ["段位对手", "段位對手", "Ranked opponent", "ランクの相手"],
+  ["像排位里遇到的人。段位越高，枪越准，反应越快，走位越多变。", "像積分賽裡遇到的人。段位越高，槍越準，反應越快，走位越多變。", "Plays like someone you meet in Ranked. Higher ranks aim better, react faster and are harder to read.", "ランクマッチの相手のように動きます。ランクが高いほど、エイムが正確で反応が速く、動きも読みにくくなります。"],
   ["多目标转火", "多目標轉火", "Target Switching", "ターゲット切り替え"],
   ["五个靶子散在前方，打倒一个马上转下一个。", "五個靶子散在前方，打倒一個馬上轉下一個。", "Five targets spread out ahead. Drop one and move straight to the next.", "前方に散らばる5体の的。1体倒したらすぐ次へ。"],
   ["压枪训练", "壓槍訓練", "Recoil Control", "リコイル練習"],
@@ -3285,6 +3351,7 @@ function lay(o) {
 const AIS = [
   { id: 'still', n: '静止', d: '站着不动。加上“停留时间”就是闪现靶。' },
   { id: 'strafe', n: '左右横移', d: '像真人一样来回变向，可以加下蹲、起跳、滑铲。' },
+  { id: 'duel', n: '段位对手', d: '像排位里遇到的人。段位越高，枪越准，反应越快，走位越多变。' },
   { id: 'patrol', n: '来回走', d: '匀速走到头再折返，没有突然变向。' },
   { id: 'smooth', n: '平滑飘动', d: '没有急停急转，适合练手稳。' },
   { id: 'orbit', n: '绕着你转', d: '围着你转圈，练大角度转身。' },
@@ -3305,7 +3372,19 @@ const SCORES = [
 ];
 const SCORE = Object.fromEntries(SCORES.map(s => [s.id, s]));
 const FIREBACK = [{ n: '不还击' }, { n: '手生', react: .6, aim: .28, err: 24 }, { n: '普通', react: .45, aim: .18, err: 16 }, { n: '很准', react: .32, aim: .11, err: 10 }];
-const GROUP0 = { shape: 'man', body: 'mid', n: 1, size: 1, near: 10, far: 10, arc: 0, h: 0, hv: 0, pts: [], ai: 'strafe', speed: 1, span: 3, a: .45, b: 1.15, crouch: 0, jump: 0, slide: 0, hp: 100, shield: 2, endless: false, wait: .3, life: 0, fire: 0 };
+// 1v1 的对手分八档，名字用 Apex 的段位。acc 是打中的比例，会一边打一边自己校准，所以不管你怎么走位都差不多是这个数（躲得特别好还能再低一点）；react 几秒才反应过来，
+// lag 准星慢你半拍多少秒，rest 打一小串以后停多久，lvl 弹匣几级。走位：speed 几倍走路，a、b 多久换一次动作，dodge 挨了打马上变向的可能（百分比），ways 会哪些动作、各占多少份
+const RANKS = [
+  { n: '菜鸟', c: '#a89a8c', acc: .12, react: .75, lag: .32, rest: [.5, 1.1], lvl: 0, speed: .7, a: .95, b: 2, dodge: 0, ways: { side: 10, stop: 5 } },
+  { n: '青铜', c: '#c07f45', acc: .2, react: .6, lag: .26, rest: [.35, .8], lvl: 0, speed: .85, a: .7, b: 1.6, dodge: 0, ways: { side: 10, stop: 3, duck: 1 } },
+  { n: '白银', c: '#c3ccd4', acc: .28, react: .5, lag: .21, rest: [.25, .6], lvl: 1, speed: .95, a: .55, b: 1.35, dodge: 5, ways: { side: 10, stop: 2, duck: 2, hop: 1 } },
+  { n: '黄金', c: '#e8bd45', acc: .37, react: .42, lag: .17, rest: [.15, .45], lvl: 1, speed: 1, a: .42, b: 1.15, dodge: 12, ways: { side: 10, stop: 1, duck: 3, hop: 1.6, slide: .8, jig: 1 } },
+  { n: '白金', c: '#62d3d6', acc: .45, react: .35, lag: .14, rest: [.1, .35], lvl: 2, speed: 1, a: .32, b: 1, dodge: 22, ways: { side: 9, stop: .8, duck: 3, hop: 2, slide: 1.4, jig: 2, push: .8, back: .8 } },
+  { n: '钻石', c: '#6f9bff', acc: .53, react: .29, lag: .11, rest: [.05, .25], lvl: 2, speed: 1, a: .24, b: .8, dodge: 35, ways: { side: 9, stop: .7, duck: 3, hop: 2, slide: 1.5, jig: 3.4, push: 1.2, back: 1.1, loop: .9 } },
+  { n: '大师', c: '#b36bff', acc: .62, react: .24, lag: .09, rest: [0, .15], lvl: 3, speed: 1.05, a: .17, b: .66, dodge: 48, ways: { side: 9, stop: .6, duck: 3.2, hop: 2, slide: 1.4, leap: 1.2, jig: 5, push: 1.3, back: 1.2, loop: .9 } },
+  { n: '猎杀者', c: '#ff4a3d', acc: .7, react: .19, lag: .07, rest: [0, .06], lvl: 3, speed: 1.1, a: .12, b: .55, dodge: 65, ways: { side: 9, stop: .7, duck: 3.4, hop: 2.2, slide: 1.4, leap: 1.8, jig: 7, push: 1.5, back: 1.4, loop: .8 } },
+];
+const GROUP0 = { shape: 'man', body: 'mid', n: 1, size: 1, near: 10, far: 10, arc: 0, h: 0, hv: 0, pts: [], ai: 'strafe', speed: 1, span: 3, a: .45, b: 1.15, crouch: 0, jump: 0, slide: 0, hp: 100, shield: 2, endless: false, wait: .3, life: 0, fire: 0, rank: 3 };
 const SPEC0 = { v: 1, name: '未命名练习', by: '', desc: '', time: 60, goal: 0, score: 'kill', miss: 0, only: false, one: false, weapon: '', optic: -1, lvl: -1, inf: false, walk: true, shield: -1, start: [0, 0, 0], boxes: [], groups: [] };
 const LIMIT = { groups: 8, per: 12, total: 24, pts: 24, boxes: 40, x: 36, back: 15, front: 105 };
 
@@ -3321,7 +3400,7 @@ function cleanSpec(raw) {
   let total = 0; s.groups = [];
   for (const g of arr(o.groups, LIMIT.groups)) {
     if (!g || typeof g !== 'object') continue;
-    const q = { ...GROUP0, shape: one(g.shape, SHAPES, 'man'), body: one(g.body, KINDS, 'mid'), n: int(g.n, 1, LIMIT.per, 1), size: num(g.size, .4, 3, 1), near: num(g.near, 2, 100, 10), far: num(g.far, 2, 100, 10), arc: int(g.arc, 0, 180, 0), h: num(g.h, 0, 8, 0), hv: num(g.hv, 0, 4, 0), ai: one(g.ai, AIS, 'still'), speed: num(g.speed, .1, 3, 1), span: num(g.span, .5, 20, 3), a: num(g.a, .1, 10, .45), b: num(g.b, .1, 10, 1.15), crouch: int(g.crouch, 0, 100, 0), jump: int(g.jump, 0, 100, 0), slide: int(g.slide, 0, 100, 0), hp: int(g.hp, 1, 1000, 100), shield: int(g.shield, 0, 4, 0), endless: !!g.endless, wait: num(g.wait, -1, 10, .3), life: num(g.life, 0, 30, 0), fire: int(g.fire, 0, 3, 0) };
+    const q = { ...GROUP0, shape: one(g.shape, SHAPES, 'man'), body: one(g.body, KINDS, 'mid'), n: int(g.n, 1, LIMIT.per, 1), size: num(g.size, .4, 3, 1), near: num(g.near, 2, 100, 10), far: num(g.far, 2, 100, 10), arc: int(g.arc, 0, 180, 0), h: num(g.h, 0, 8, 0), hv: num(g.hv, 0, 4, 0), ai: one(g.ai, AIS, 'still'), speed: num(g.speed, .1, 3, 1), span: num(g.span, .5, 20, 3), a: num(g.a, .1, 10, .45), b: num(g.b, .1, 10, 1.15), crouch: int(g.crouch, 0, 100, 0), jump: int(g.jump, 0, 100, 0), slide: int(g.slide, 0, 100, 0), hp: int(g.hp, 1, 1000, 100), shield: int(g.shield, 0, 4, 0), endless: !!g.endless, wait: num(g.wait, -1, 10, .3), life: num(g.life, 0, 30, 0), fire: int(g.fire, 0, 3, 0), rank: int(g.rank, 0, 7, 3) };
     if (q.far < q.near) [q.near, q.far] = [q.far, q.near]; if (q.b < q.a) [q.a, q.b] = [q.b, q.a]; if (q.wait < 0) q.wait = -1;
     q.pts = arr(g.pts, LIMIT.pts).filter(Array.isArray).map(p => [num(p[0], -LIMIT.x, LIMIT.x, 0), num(p[1], -LIMIT.back, LIMIT.front, 10)]);
     q.n = Math.min(q.n, LIMIT.total - total); if (q.n <= 0) break; total += q.n; s.groups.push(q);
@@ -3361,10 +3440,10 @@ async function unpackCode(text) {
 
 // 靶子难度：变向间隔、下蹲、起跳、滑铲
 const DIFF = [
-  { n: '简单', speed: .7, a: .9, b: 1.8, crouch: 0, jump: 0, slide: 0, fire: 1 },
-  { n: '普通', speed: 1, a: .45, b: 1.15, crouch: 10, jump: 4, slide: 0, fire: 2 },
-  { n: '困难', speed: 1, a: .25, b: .8, crouch: 25, jump: 8, slide: 3, fire: 2 },
-  { n: '真人', speed: 1, a: .14, b: .95, crouch: 30, jump: 10, slide: 6, fire: 3 },
+  { n: '简单', speed: .7, a: .9, b: 1.8, crouch: 0, jump: 0, slide: 0 },
+  { n: '普通', speed: 1, a: .45, b: 1.15, crouch: 10, jump: 4, slide: 0 },
+  { n: '困难', speed: 1, a: .25, b: .8, crouch: 25, jump: 8, slide: 3 },
+  { n: '真人', speed: 1, a: .14, b: .95, crouch: 30, jump: 10, slide: 6 },
 ];
 const LANES = [5, 10, 20, 30, 50, 75, 100];
 const ai = d => { const { speed, a, b, crouch, jump, slide } = DIFF[d]; return { speed, a, b, crouch, jump, slide }; };
@@ -3376,7 +3455,7 @@ const HIGH = [{ n: '矮', h: [1.1] }, { n: '中等', h: [1.7] }, { n: '高', h: 
 const BUILTIN = [
   { id: 'range', n: '自由靶场', d: '5 到 100 米都有靶子，不计时。试枪、调灵敏度就用这里。', opts: ['body', 'move'], make: T => ({ time: 0, score: 'dmg', groups: [...LANES.map((m, i) => ({ ...GROUP0, ai: 'still', shield: i % 4 + 1, wait: 1.5, pts: [[(i % 2 ? 1 : -1) * (1 + m * .11), m]] })), ...(T.rangeMove ? [{ ...GROUP0, n: 4, ai: 'patrol', span: 7, wait: 1.5, pts: [[-6, 14], [7, 24], [-9, 40], [10, 62]] }] : [])], boxes: [[-9, 8, 2, 2, 1.1], [9, 8, 2, 2, 1.1], [-13, 20, 4, 1.4, 1.7], [13, 20, 4, 1.4, 1.7]] }) },
   { id: 'track', n: '近战跟枪', d: '贴身来回变向的靶子，一直咬住它。打空血立刻补满，跟枪不中断。', dist: [4, 15, 8], opts: ['diff', 'body', 'shield', 'dur'], make: T => ({ time: T.dur, score: 'dmg', groups: [{ ...GROUP0, ...ai(T.diff), near: T.d, far: T.d, endless: true, shield: T.shield }] }) },
-  { id: 'duel', n: '1v1 对枪', d: '对手会横移、下蹲、起跳，也会还击。看谁先打空谁。', dist: [5, 40, 14], opts: ['diff', 'body', 'shield', 'dur', 'fire', 'box'], make: T => ({ time: T.dur, score: 'kill', groups: [{ ...GROUP0, ...ai(T.diff), near: T.d, far: T.d, arc: 25, shield: T.shield, wait: 1.1, fire: T.fireback ? DIFF[T.diff].fire : 0 }], boxes: T.box ? [[-3, T.d * .4, 2.6, 1.2, 1.1], [3.6, T.d * .5, 2.6, 1.2, 1.7], [-8, T.d * .75, 3, 1.2, 1.7], [9, T.d * .8, 3, 1.2, 1.1], [0, T.d + 6, 4, 1.4, 1.1], [-7, -3, 3, 1.2, 1.1], [7, -4, 3, 1.2, 1.7]] : [] }) },
+  { id: 'duel', n: '1v1 对枪', d: '对手按 Apex 的段位分八档，从菜鸟到猎杀者：枪越来越准，走位越来越多变。看谁先打空谁。', dist: [5, 40, 14], opts: ['rank', 'body', 'shield', 'dur', 'fire', 'box'], make: T => ({ time: T.dur, score: 'kill', groups: [{ ...GROUP0, ai: 'duel', rank: T.rank ?? 3, speed: 1, near: T.d, far: T.d, arc: 25, shield: T.shield, wait: 1.1, fire: T.fireback ? 1 : 0 }], boxes: T.box ? [[-3, T.d * .4, 2.6, 1.2, 1.1], [3.6, T.d * .5, 2.6, 1.2, 1.7], [-8, T.d * .75, 3, 1.2, 1.7], [9, T.d * .8, 3, 1.2, 1.1], [0, T.d + 6, 4, 1.4, 1.1], [-7, -3, 3, 1.2, 1.1], [7, -4, 3, 1.2, 1.7]] : [] }) },
   { id: 'swap', n: '多目标转火', d: '五个靶子散在前方，打倒一个马上转下一个。', dist: [5, 25, 10], opts: ['diff', 'body', 'shield', 'dur'], make: T => ({ time: T.dur, score: 'kill', groups: [{ ...GROUP0, ...ai(T.diff), speed: DIFF[T.diff].speed * .55, n: 5, arc: 50, near: T.d * .75, far: T.d * 1.25, shield: T.shield }] }) },
   { id: 'recoil', n: '压枪训练', d: '固定靶，屏幕上给出压枪方向。每打完一梭子显示命中率和弹着点。', dist: [10, 100, 30], opts: ['body', 'guide'], make: T => ({ time: 0, score: 'acc', groups: [{ ...GROUP0, ai: 'still', near: T.d, far: T.d, endless: true, shield: T.shield }], boxes: [[0, T.d + 1.3, 20, .5, 8]] }) },
   { id: 'sway', n: '横移压枪', d: '开枪时跟着弹道左右走，左右后坐力会被抵消一大半。跟着箭头和提示音换方向，视角反着转，跟住靶子。', dist: [10, 100, 25], opts: ['body', 'pace', 'cue'], mag: true, guns: w => !!RHYTHM[w.id], make: T => ({ time: 0, score: 'beat', groups: [{ ...GROUP0, ...(T.pace > 0 ? { ai: T.dart ? 'strafe' : 'patrol', speed: T.pace * M / MOVE.walk, span: 3 + T.pace * .7 } : { ai: 'still' }), near: T.d, far: T.d, endless: true, shield: T.shield }], boxes: [[0, T.d + 1.3, 30, .5, 8]] }) },
@@ -3761,9 +3840,11 @@ class Gun {
   constructor(w, lvl, optic, rng) {
     Object.assign(this, { w, cls: CLS[w.c], lvl, optic, rng, rec: RECOIL[w.id] });
     this.magMax = w.mag[lvl]; this.ammo = this.magMax; this.z = 0; this.choke = 0; this.sk = 0; this.skT = 9; this.mv = 0; this.spin = 0;
-    this.state = 'draw'; this.t = 0; this.dur = (w.dep ?? this.cls.dep) * (this.stock = stockOf(w, lvl)); this.next = 0; this.burst = 0; this.burstN = 0; this.burstEnd = -9; this.edge = -9; this.wasTrig = false; this.filled = false; this.out = 0; this.fireT = 9;
+    this.stock = stockOf(w, lvl); this.draw(); this.next = 0; this.burst = 0; this.burstN = 0; this.burstEnd = -9; this.edge = -9; this.wasTrig = false; this.filled = false; this.out = 0; this.fireT = 9;
     this.rel = 1; this.kick = w.kick || this.cls.kick; this.fov = gunFov(w, optic); this.stab = w.bar === 'stab' ? lvl : 0; this.laser = w.bar === 'laser' ? LASER[lvl] : 1;
   }
+  // 掏出来。dur 换弹时也用，每次掏枪都要重新算，不然换过弹以后掏枪会和换弹一样慢
+  draw() { this.state = 'draw'; this.t = 0; this.dur = (this.w.dep ?? this.cls.dep) * this.stock; }
   get reloading() { return this.state === 'reload'; }
   // 这一枪打出的弹丸：霰弹枪一直是，装了粉碎帽的枪只在腰射时是
   get pellets() { return this.w.pel || (this.z < .5 && this.w.shat) || null; }
@@ -3889,7 +3970,7 @@ class Game extends Mover {
       mt: null, wall: null, base: 0, att: 1e9, bump: 9, mtT: 9, mbT: 9, topT: 9, kickT: 9, mb: false, hands: false, dip: 0, tip: 0, got: 0, sg: null, shoveT: 0 };          // mt 正在翻的边；wall 正在爬的墙；base 能爬的范围从哪算起；att 上次抓墙的高度；bump 上次撞墙到现在多久；mb 是 MB 弹出去还没落地；dip、tip 镜头往下点和侧倾几度；hands 手没空拿枪
     this.cover = spec.boxes.map(boxOf); this.boxes = WALLS.concat(this.cover); this.pl.y = this.pl.base = this.floorAt(this.pl.x, this.pl.z, 1e6);
     this.shots = []; this.eshots = []; this.aa = { t: null, w: 0, on: false, e: 9, f: 0, dy: 0, dp: 0, R: 0, d: 0 }; this.over = false; this.on = false; this.elapsed = 0;
-    this.st = { shots: 0, hits: 0, heads: 0, dmg: 0, kills: 0, deaths: 0, reach: 0, missed: 0, ttk: [], react: [], onT: 0, aimT: 0, mags: [], errN: 0, err: 0, lagN: 0, lag: 0, errY: 0, mb: { n: 0, ok: 0, early: 0, late: 0, miss: 0, at: 0 }, wb: { n: 0, ok: 0, early: 0, low: 0, high: 0, held: 0, up: 0, top: 0 }, got: 0 };
+    this.foeErr = {}; this.st = { foe: [0, 0], shots: 0, hits: 0, heads: 0, dmg: 0, kills: 0, deaths: 0, reach: 0, missed: 0, ttk: [], react: [], onT: 0, aimT: 0, mags: [], errN: 0, err: 0, lagN: 0, lag: 0, errY: 0, mb: { n: 0, ok: 0, early: 0, late: 0, miss: 0, at: 0 }, wb: { n: 0, ok: 0, early: 0, low: 0, high: 0, held: 0, up: 0, top: 0 }, got: 0 };
     this.clip = { shots: 0, hits: 0, marks: [] }; this.view = { yaw: sy, pitch: 0 }; this.recIdx = 0; this.jumpTry = this.taps = this.fdt = this.holdT = 0; this.away = this.stow = this.trig = false; this.still = 9; this.mel = { t: 9, n: 0, hit: true, next: 0, want: 0, go: false, to: null, stun: 0, push: null };
     const lvl = spec.lvl >= 0 ? spec.lvl : T.lvl, w1 = WBYID[spec.weapon || T.weapon], w2 = WBYID[T.weapon2], op = (w, i) => this.opticFor(w, spec.optic >= 0 ? spec.optic : i);
     this.slots = [this.arm(w1, lvl, op(w1, T.optic))]; if (!spec.weapon && w2) this.slots.push(this.arm(w2, lvl, op(w2, T.optic2)));
@@ -3933,7 +4014,7 @@ class Game extends Mover {
       t.x = clamp(t.x, -1440, 1440); t.z = clamp(t.z, -4440, 640);
     }
     t.y = man ? this.floorAt(t.x, t.z, 1e6) : Math.max(t.r + 1, (g.h + this.R(-g.hv, g.hv)) * M);
-    Object.assign(t, { vx: 0, vy: 0, vz: 0, crouch: 0, wantC: 0, slide: 0, ground: true, dirT: g.ai === 'peek' ? this.R(g.a, g.b) * .6 : 0, dir: 0, fwd: 0, age: 0, alive: true, stage: 0, ax: t.x, ay: t.y, az: t.z, born: this.now, gunT: null, waitUp: 0, deadT: 0, slotY: t.y, fly: false, up: 0, grip: 0, jx: 0, jz: 0, kT: 0, off: false });
+    Object.assign(t, { vx: 0, vy: 0, vz: 0, crouch: 0, wantC: 0, slide: 0, way: '', gas: 1, duckT: 0, jigs: 0, next: null, tap: false, leap: false, sinceHit: 9, dodged: 0, ground: true, dirT: g.ai === 'peek' ? this.R(g.a, g.b) * .6 : 0, dir: 0, fwd: 0, age: 0, alive: true, stage: 0, ax: t.x, ay: t.y, az: t.z, born: this.now, gunT: null, waitUp: 0, deadT: 0, slotY: t.y, fly: false, up: 0, grip: 0, jx: 0, jz: 0, kT: 0, off: false });
     t.home = Math.atan2(t.x - p.x, -(t.z - p.z)) / DEG; t.D = Math.hypot(t.x - p.x, t.z - p.z); t.rx = Math.cos(t.home * DEG); t.rz = Math.sin(t.home * DEG);
     if (g.ai === 'orbit') t.dir = this.rng() < .5 ? 1 : -1;
     if (g.ai === 'patrol') t.dir = this.rng() < .5 ? 1 : -1;
@@ -4080,6 +4161,8 @@ class Game extends Mover {
       const f = d > t.D * 1.3 ? 1 : d < t.D * .72 ? -1 : t.fwd, k = sp * (t.wantC ? .46 : g.ai === 'bounce' ? .7 : 1);
       wx = uz * t.dir + ux * f; wz = -ux * t.dir + uz * f; const l = Math.max(1, Math.hypot(wx, wz)); wx *= k / l; wz *= k / l;
       if (g.ai === 'bounce' && t.ground) { t.vy = MOVE.jumpV * (man ? 1 : this.R(.9, 1.5)); t.ground = false; }
+    } else if (g.ai === 'duel') {
+      [wx, wz] = this.foe(t, dt, RANKS[g.rank], d, ux, uz);
     } else if (g.ai === 'patrol') {
       const s = (t.x - t.ax) * t.rx + (t.z - t.az) * t.rz, h = g.span * M / 2; if (s > h) t.dir = -1; else if (s < -h) t.dir = 1; wx = t.rx * t.dir * sp; wz = t.rz * t.dir * sp;
     } else if (g.ai === 'orbit') {
@@ -4155,24 +4238,51 @@ class Game extends Mover {
     if (t.jx || t.jz) { const k = Math.exp(-dt / .07); t.jx *= k; t.jz *= k; if (Math.abs(t.jx) + Math.abs(t.jz) < .02) t.jx = t.jz = 0; }
     if (man) t.rig.step(t, dt); if (this.fine) t.build(); if (g.fire) this.enemyFire(t, dt);
   }
+  // 段位对手：每隔一小会儿从自己会的动作里挑一个。t.way 是现在在做什么，t.dir 是往哪边（面朝玩家的左右），t.fwd 是往前往后，t.gas 是跑几成（1 是走，1.7 是冲刺）
+  //   side 换边横移，stop 突然站住，duck 横移时连蹲，jig 左右快速抖，hop 跳起来换方向，slide 滑铲，leap 滑铲接跳，push 冲上来，back 往后撤，loop 绕着你跑一大圈
+  foe(t, dt, K, d, ux, uz) {
+    const g = t.g, D = t.D, R = (a, b) => this.R(a, b), v = Math.hypot(t.vx, t.vz), hurt = t.hitT < .3 && t.hitT < t.sinceHit; t.sinceHit = t.hitT; t.dirT -= dt; t.duckT -= dt; t.dodged -= dt;
+    // 挨了打：段位高的马上变向
+    if (hurt && t.dodged <= 0 && t.dirT > .12 && t.ground && t.slide <= 0 && this.rng() * 100 < K.dodge) { t.dirT = R(.02, .12); t.dodged = .5; }
+    if (t.dirT <= 0 && t.slide <= 0) {
+      let L = Object.entries(K.ways).filter(([k]) => k !== t.way || k === 'side'); if (t.kind !== 'man') L = L.filter(([k]) => !['duck', 'hop', 'slide', 'leap'].includes(k)); if (!t.ground || !L.length) L = [['side', 1]]; if (d > D * 1.25) L = L.filter(([k]) => k !== 'back'); if (d < D * .7) L = L.filter(([k]) => k !== 'push'); let n = this.rng() * L.reduce((q, [, w]) => q + w, 0); const w = t.way = (L.find(([, w]) => (n -= w) <= 0) || L[0])[0], turn = () => { t.dir = t.dir ? (this.rng() < .86 ? -t.dir : t.dir) : this.rng() < .5 ? 1 : -1; };
+      t.gas = 1; t.duckT = 0; t.wantC = 0; t.fwd = this.rng() < .4 ? R(-.7, .7) : 0; t.dirT = R(K.a, K.b);
+      if (w === 'stop') { t.dir = 0; t.dirT = R(.12, .4); if (this.rng() < .4) t.wantC = 1; } else turn();
+      if (w === 'jig') { t.jigs = 2 + Math.floor(this.rng() * 4); t.dirT = R(.09, .2); } else if (w === 'duck') { t.dirT = R(.5, 1.1); t.duckT = R(.12, .3); t.wantC = 1; } else if (w === 'hop') { t.vy = MOVE.jumpV; t.ground = false; t.dirT = R(.25, .5); t.tap = this.rng() < .5; }
+      else if (w === 'slide' || w === 'leap') { t.gas = 1.7; t.dirT = R(.12, .22); t.next = w; } else if (w === 'push') { t.fwd = 1.2; t.gas = 1.6; t.dirT = R(.35, .8); } else if (w === 'back') { t.fwd = -1.1; t.gas = 1.35; t.dirT = R(.35, .75); } else if (w === 'loop') { t.gas = 1.4; t.dirT = R(.9, 1.6); }
+    }
+    // 做到一半的动作：左右抖接着抖，助跑够了就滑出去，滑到一半跳起来
+    if (t.way === 'jig' && t.dirT < dt * 1.5 && t.jigs > 0) { t.jigs--; t.dir = -t.dir || 1; t.dirT = this.R(.09, .2); }
+    if (t.next && t.ground && t.dirT < .05) { const q = t.next; t.next = null; if (v > 90) { const k = Math.max(1, Math.min(v + MOVE.slideBoost, MOVE.slideCap) / v); t.vx *= k; t.vz *= k; t.slide = q === 'leap' ? this.R(.18, .32) : .7; t.wantC = 1; t.dirT = t.slide + (q === 'leap' ? .5 : .05); if (q === 'leap') t.leap = true; } }
+    if (t.slide > 0) { t.slide -= dt; if (t.slide <= 0) { t.wantC = 0; if (t.leap && t.ground) { t.vy = MOVE.jumpV; t.ground = false; } t.leap = false; } }
+    if (t.way === 'duck' && t.duckT <= 0) { t.wantC = t.wantC ? 0 : 1; t.duckT = this.R(.14, .36); }
+    // 半空中换方向：玩家用的空中转弯，只有大师以上会
+    if (!t.ground && t.tap && t.dirT < .1 && RANKS.indexOf(K) > 5) { t.tap = false; t.dir = -t.dir || 1; const k = Math.min(v, 230); t.vx = uz * t.dir * k; t.vz = -ux * t.dir * k; }
+    // 换弹：先往箱子后面躲，没有箱子就拉开距离
+    const dry = g.fire && t.ammo <= 0 && RANKS.indexOf(K) > 3; let hide = null; if (dry && this.sc.boxes.length && t.ground) { for (const b of this.cover) { const x = (b[0] + b[3]) / 2, z = (b[2] + b[5]) / 2, q = Math.hypot(x - this.pl.x, z - this.pl.z) || 1, r = Math.max(b[3] - b[0], b[5] - b[2]) / 2 + 26, X = x + (x - this.pl.x) / q * r, Z = z + (z - this.pl.z) / q * r, e = Math.hypot(X - t.x, Z - t.z); if (b[4] >= 38 && e < 260 && e < (hide?.[2] ?? 1e9)) hide = [X, Z, e]; } }
+    if (hide) { const [X, Z, e] = hide, s = MOVE.sprint * .95; t.wantC = e < 30 ? 1 : 0; return e < 12 ? [0, 0] : [(X - t.x) / e * s, (Z - t.z) / e * s]; }
+    // 不跑出规定的角度和距离
+    const off = wrap180(Math.atan2(t.x - this.pl.x, -(t.z - this.pl.z)) / DEG - this.home.yaw), lim = Math.max(40, g.arc + 16); if (g.arc < 120 && Math.abs(off) > lim && t.dir !== -Math.sign(off)) { t.dir = -Math.sign(off); t.dirT = Math.max(t.dirT, .5); }
+    const f = d > D * 1.45 ? 1 : d < D * .55 ? -1 : t.fwd, s = MOVE.walk * K.speed * g.speed * (t.wantC && t.slide <= 0 ? .5 : t.gas || 1), l = Math.max(1, Math.hypot(t.dir, f)); return [(uz * t.dir + ux * f) * s / l, (-ux * t.dir + uz * f) * s / l];
+  }
   // 被打倒的人往后倒下去，躺一会儿再淡掉。只是样子，不挡子弹
   fell(t, x, z) { if (this.fallen.length > 7) this.fallen.shift(); this.fallen.push({ ...t, caps: t.caps.slice(), rig: t.rig, fall: [x, z], deadT: 0, alive: false, hitT: 0 }); t.rig = new Rig(); }
   rest(dt) { const L = this.fallen; for (let i = L.length - 1; i >= 0; i--) { const o = L[i]; o.deadT += dt; o.hitT += dt; if (o.deadT > LIE.end) { L.splice(i, 1); continue; } lay(o); } }
   // 飞到顶、跑掉了
   flee(t) { this.st.missed++; t.alive = false; t.deadT = 0; this.ev.push({ k: 'flee', t }); }
-  // 还击：先有反应时间，瞄准点总是慢半拍，所以横移能躲掉一部分子弹
+  // 还击：先有反应时间，瞄准点总是慢半拍，所以横移能躲掉一部分子弹。段位对手会照着你现在的速度提前瞄，匀速走躲不掉，突然变向的那一下才会打空
   enemyFire(t, dt) {
-    const p = this.pl, f = FIREBACK[t.g.fire], w = WBYID.r301, ball = t.kind === 'ball', J = t.rig?.J, F = t.rig?.F, mx = ball ? t.x : J[48] + F[6] * 21, my = ball ? t.y : J[49] + F[7] * 21, mz = ball ? t.z : J[50] + F[8] * 21;
-    if (t.gunT == null) { t.gunT = -f.react - this.rng() * .25; t.ammo = 21; t.tx = p.x + this.R(-40, 40); t.ty = p.y + 45; t.tz = p.z; t.err = f.err * 2; t.losT = 0; t.los = false; }
+    const p = this.pl, K = t.g.ai === 'duel' ? RANKS[t.g.rank] : null, f = K || FIREBACK[t.g.fire], w = WBYID.r301, ball = t.kind === 'ball', J = t.rig?.J, F = t.rig?.F, mx = ball ? t.x : J[48] + F[6] * 21, my = ball ? t.y : J[49] + F[7] * 21, mz = ball ? t.z : J[50] + F[8] * 21;
+    if (t.gunT == null) { t.gunT = -f.react - this.rng() * .25; t.ammo = K ? w.mag[K.lvl] : 21; t.tx = p.x + this.R(-40, 40); t.ty = p.y + 45; t.tz = p.z; t.err = K ? 0 : f.err * 2; t.wob = [0, 0]; t.gx = p.vx; t.gz = p.vz; t.losT = 0; t.los = false; }
     t.losT -= dt; if (t.losT <= 0) { t.losT = .1; const v = !this.cover.some(b => segBox(mx, my, mz, p.x - mx, p.y + p.eye - 6 - my, p.z - mz, b) <= 1); if (v && !t.los) t.gunT = Math.min(t.gunT, -f.react * .7); t.los = v; }
-    const k = 1 - Math.exp(-dt / f.aim); t.tx += (p.x - t.tx) * k; t.ty += (p.y + p.eye * .72 - t.ty) * k; t.tz += (p.z - t.tz) * k; t.err += (f.err - t.err) * (1 - Math.exp(-dt * 1.4));
-    if (t.ammo <= 0) { t.gunT += dt; if (t.gunT > w.re[0]) { t.gunT = 0; t.ammo = 21; } return; }
+    const k = 1 - Math.exp(-dt / (K ? K.lag : f.aim)); t.tx += (p.x - t.tx) * k; t.ty += (p.y + p.eye * .72 - t.ty) * k; t.tz += (p.z - t.tz) * k; if (K) { const e = 1 - Math.exp(-dt / (K.lag * 1.3)); t.gx += (p.vx - t.gx) * e; t.gz += (p.vz - t.gz) * e; } if (!K) t.err += (f.err - t.err) * (1 - Math.exp(-dt * 1.4)); else for (const i of [0, 1]) t.wob[i] += -t.wob[i] * dt / .16 + (this.rng() + this.rng() + this.rng() - 1.5) * 2 * Math.sqrt(2 * dt / .16);          // 手会慢慢飘，不是每一发都各偏各的
+    if (t.ammo <= 0) { t.gunT += dt; if (t.gunT > w.re[0]) { t.gunT = 0; t.ammo = K ? w.mag[K.lvl] : 21; } return; }
     if (!t.los) { t.gunT = Math.min(t.gunT, 0); return; }
     t.gunT += dt;
     while (t.gunT > 0 && t.ammo > 0) {
-      t.gunT -= 1 / w.rof; t.ammo--; if (t.ammo % 9 === 0) t.gunT -= this.R(.15, .5);
-      const q = t.err * (.5 + t.D / 1200), ax = t.tx + (this.rng() + this.rng() - 1) * q, ay = t.ty + (this.rng() + this.rng() - 1) * q, l = Math.hypot(ax - mx, ay - my, t.tz - mz) || 1, v = w.v / l;
-      this.eshots.push({ x: mx, y: my, z: mz, px: mx, py: my, pz: mz, sx: mx, sy: my, sz: mz, vx: (ax - mx) * v, vy: (ay - my) * v, vz: (t.tz - mz) * v, t: 0, from: t }); this.ev.push({ k: 'eshot', x: mx, y: my, z: mz });
+      t.gunT -= 1 / w.rof; t.ammo--; if (t.ammo % 9 === 0) t.gunT -= K ? this.R(...K.rest) : this.R(.15, .5);
+      const q = K ? this.foeErr[t.g.rank] ??= 9 / (1 - Math.sqrt(1 - K.acc)) : t.err * (.5 + t.D / 1200), W = K ? t.wob : [0, 0], z = K ? .55 : 1, lead = K ? K.lag + Math.hypot(p.x - mx, p.z - mz) / w.v : 0, tz = t.tz + (K ? t.gz * lead : 0), ax = t.tx + (K ? t.gx * lead : 0) + (W[0] * .5 + (this.rng() + this.rng() - 1) * z) * q, ay = t.ty + (W[1] * .3 + (this.rng() + this.rng() - 1) * z * (K ? .7 : 1)) * q, l = Math.hypot(ax - mx, ay - my, tz - mz) || 1, v = w.v / l;
+      this.eshots.push({ x: mx, y: my, z: mz, px: mx, py: my, pz: mz, sx: mx, sy: my, sz: mz, vx: (ax - mx) * v, vy: (ay - my) * v, vz: (tz - mz) * v, t: 0, from: t }); this.ev.push({ k: 'eshot', x: mx, y: my, z: mz });
     }
     if (t.ammo <= 0) t.gunT = 0;
   }
@@ -4180,10 +4290,12 @@ class Game extends Mover {
     const p = this.pl, L = this.eshots, c = this.pcap ||= new Float32Array(8); c[0] = c[3] = p.x; c[1] = p.y + 10; c[2] = c[5] = p.z; c[4] = p.y + p.eye; c[6] = 11;
     for (let i = L.length - 1; i >= 0; i--) {
       const s = L[i]; if (!s) continue; s.px = s.x; s.py = s.y; s.pz = s.z; const dx = s.vx * dt, dy = s.vy * dt, dz = s.vz * dt, u = segCapsule(s.x, s.y, s.z, dx, dy, dz, c, 0, 0); let wall = 2; for (const b of this.cover) wall = Math.min(wall, segBox(s.x, s.y, s.z, dx, dy, dz, b));
-      if (u < 2 && u <= wall) { L.splice(i, 1); this.hurt(15, s); if (!L.length) return; continue; }
-      s.x += dx; s.y += dy; s.z += dz; s.t += dt; if (wall < 2 || s.t > .5 || s.y < 0) L.splice(i, 1);
+      if (u < 2 && u <= wall) { L.splice(i, 1); this.judge(s, 1); this.hurt(15, s); if (!L.length) return; continue; }
+      s.x += dx; s.y += dy; s.z += dz; s.t += dt; if (wall < 2 || s.t > .5 || s.y < 0) { if (wall >= 2 || s.y < 0) this.judge(s, 0); L.splice(i, 1); }
     }
   }
+  // 对手这一发打中没有。段位对手会照着自己该有的命中率慢慢校准：老打不中就瞄细一点，打得太准就放松一点。打在箱子上的不算
+  judge(s, hit) { const g = s.from?.g; if (g?.ai !== 'duel' || this.count > 0) return; const K = RANKS[g.rank]; this.st.foe[0]++; this.st.foe[1] += hit; this.foeErr[g.rank] = clamp(this.foeErr[g.rank] * Math.exp(.22 * (hit - K.acc)), 3, 260); }
   hurt(d, s) {
     const p = this.pl, f = s.from; if (this.count > 0) return; this.slow(); p.hurtT = 0; p.got += d; this.st.got += d;
     const a = Math.min(p.sh, d), broke = p.sh > 0 && a >= p.sh; p.sh -= a; p.hp -= d - a; this.ev.push({ k: 'hurt', yaw: Math.atan2(f.x - p.x, -(f.z - p.z)) / DEG, x: f.x, z: f.z, from: f, broke, flesh: d > a, tier: this.shield });
@@ -4194,7 +4306,7 @@ class Game extends Mover {
   // 收起武器：键盘有单独的键；手柄按住换枪键不松，枪收好以后就不再拿出来。收着的时候开火就是挥拳，换弹、检视键是把手里的东西转一下、看一看；瞄准、按换枪键会把刚才那把拿出来。
   // slotHit 是直接拿第几把：已经拿着的不动，正在收枪的改成拿它
   updateGun(dt, inp, live, first) {
-    const g = this.gun, p = this.pl, put = (to, stow) => { this.swapTo = to; this.stow = stow; this.swapT = (g.w.hol ?? g.cls.hol) * g.stock; if (g.state === 'reload') g.state = 'ready'; g.burst = 0; this.ev.push({ k: 'holster' }); }, draw = () => { const n = this.gun; this.away = false; this.holdT = -1e9; n.state = 'draw'; n.t = 0; n.z = 0; n.cont = false; this.ev.push({ k: 'draw' }); };
+    const g = this.gun, p = this.pl, put = (to, stow) => { this.swapTo = to; this.stow = stow; this.swapT = (g.w.hol ?? g.cls.hol) * g.stock; if (g.state === 'reload') g.state = 'ready'; g.burst = 0; this.ev.push({ k: 'holster' }); }, draw = () => { const n = this.gun; this.away = false; this.holdT = -1e9; n.draw(); n.z = 0; n.cont = false; this.ev.push({ k: 'draw' }); };
     this.holdT = inp.swap ? this.holdT + dt : 0; const mel = this.mel, tap = first && inp.fire && !this.trig; this.trig = !!inp.fire; mel.t += dt; mel.want -= dt; if (live && !mel.hit && mel.t >= MEL.hit) this.punch();
     if (live && first && (inp.meleeHit || (tap && this.away))) mel.want = MEL.soon;
     if (mel.want > 0 && live && !p.hands && this.swapTo < 0 && mel.t >= MEL.dur) { mel.want = mel.t = 0; mel.n++; mel.hit = false; mel.go = this.S.lunge; mel.to = mel.go ? this.near(MEL.pull, MEL.turn) : null; if (!this.away) { if (g.state === 'reload') g.state = 'ready'; g.burst = 0; this.endClip(g); } this.ev.push({ k: 'melee', n: mel.n, id: this.S.heir }); }
@@ -7601,9 +7713,9 @@ const S_DEF = {
   // 声音
   vol: 70, volShot: 70, volHit: 100, volUi: 60,
   // 界面语言：auto 是没选过，跟着浏览器走
-  lang: 'auto', nick: '', me: 'mid', welcomed: false,
+  lang: 'auto', nick: '', me: 'mid', welcomed: false, seenVer: '',
 };
-const T_DEF = { id: 'track', map: '', weapon: 'r301', weapon2: 'wingman', optic: 1, optic2: 1, lvl: 3, shield: 3, diff: 1, dur: 60, dist: { track: 8, duel: 14, swap: 10, recoil: 30, sway: 25, smooth: 12, air: 18, valk: 35, tower: 40, flick: 15, peek: 20 }, rangeMove: true, fireback: true, guide: true, cue: 0, pace: 0, dart: false, fly: 0, body: 'mid', high: 3, box: false, infinite: false, rel: {}, mv: 'sj', at: '', fps: 60, slow: 1, steps: true };          // pace 是“横移压枪”里假人每秒走几米，0 不动；dart 是突然变向，不然就匀速来回。mv 是“身法”页里选的动作，at 是上一局玩的哪一边（'mv' 是身法），fps 是超级滑翔按多少帧算，slow 是慢放，steps 是分步提示。rel：改过换弹速度的枪，{ r301: 1.2 } 是快到 1.2 倍
+const T_DEF = { id: 'track', map: '', weapon: 'r301', weapon2: 'wingman', optic: 1, optic2: 1, lvl: 3, shield: 3, diff: 1, rank: 3, dur: 60, dist: { track: 8, duel: 14, swap: 10, recoil: 30, sway: 25, smooth: 12, air: 18, valk: 35, tower: 40, flick: 15, peek: 20 }, rangeMove: true, fireback: true, guide: true, cue: 0, pace: 0, dart: false, fly: 0, body: 'mid', high: 3, box: false, infinite: false, rel: {}, mv: 'sj', at: '', fps: 60, slow: 1, steps: true };          // pace 是“横移压枪”里假人每秒走几米，0 不动；dart 是突然变向，不然就匀速来回。mv 是“身法”页里选的动作，at 是上一局玩的哪一边（'mv' 是身法），fps 是超级滑翔按多少帧算，slow 是慢放，steps 是分步提示。rel：改过换弹速度的枪，{ r301: 1.2 } 是快到 1.2 倍
 const S_RANGE = { look: [1, 8], ads: [1, 8], curve: [0, 4], dzLook: [0, 2], dzMove: [0, 2], bugBase: [1, 3], aaPreset: [0, 6], aaCustom: [0, 100], aaSlow: [0, 80], aaWhen: [0, 2], aaMin: [0, 30], kaaPreset: [0, 6], kaaCustom: [0, 100], kaaSlow: [0, 80], kaaWhen: [0, 2], taaPreset: [0, 6], taaCustom: [0, 100], taaSlow: [0, 80], taaWhen: [0, 2], tSens: [10, 500], tAds: [10, 300], tFire: [10, 300], tAcc: [0, 100], tSmooth: [0, 3], tSize: [60, 150], tAlpha: [20, 100], gSens: [10, 1000], gAds: [10, 300], gVert: [30, 300], smoothRecoil: [0, 4], smoothMul: [1, 10], smoothWay: [0, 1], stick: [0, 3], trig: [0, 4], rumble: [0, 100], mouse: [.1, 20], mouseAds: [.1, 3], dpi: [100, 32000], div: [1, 4], fov: [70, 120], scale: [40, 100], flash: [0, 1], dmgNum: [0, 3], mbUi: [0, 2], sway: [0, 3], csKind: [0, 6], csLen: [1, 40], csThick: [1, 10], csGap: [-6, 40], csDot: [0, 10], csRing: [4, 80], csAlpha: [20, 100], csEdge: [0, 100], rtKind: [0, 4], rtSize: [50, 200], hurtFx: [0, 2], hurtMove: [0, 2], vol: [0, 100], volShot: [0, 100], volHit: [0, 100], volUi: [0, 100] };
 const MUL = { min: .2, max: 5, step: .1 }, r3 = v => Math.round(v * 1000) / 1000;
 // 加减一档：落到下一个整格，1.25 往上是 1.3，往下是 1.2
@@ -7632,14 +7744,15 @@ function cleanS(raw) {
   s.binds = Object.fromEntries(Object.entries(raw?.binds || {}).filter(([k, v]) => ACTS.some(a => a.id === k) && Number.isInteger(v) && v >= 0 && v < 17)); { const L = Object.values(s.binds); if (s.btn === 'cus' && s.binds.melee == null && L.includes(11)) s.binds.melee = [1, 5, 4, 3, 2].find(i => !L.includes(i)) ?? 11; }          // 近战是后来加的，自己改过按键的存档里，它的默认键可能已经被占了
   s.cal = raw?.cal && typeof raw.cal === 'object' ? raw.cal : {}; return s;
 }
-function cleanT(raw) { const t = fit(T_DEF, raw); if (BID[t.id]?.mv) { t.mv = t.id; t.id = T_DEF.id; if (!t.map) t.at = 'mv'; } if (!BID[t.mv]?.mv) t.mv = T_DEF.mv; if (t.at !== 'mv') t.at = ''; if (!KINDS.some(b => b.id === t.body)) t.body = 'mid'; if (!TECH_FPS.includes(t.fps)) t.fps = 60; if (!SLOW.includes(t.slow)) t.slow = 1; if (!Object.hasOwn(WBYID, t.weapon)) t.weapon = 'r301'; if (!Object.hasOwn(WBYID, t.weapon2)) t.weapon2 = 'wingman'; for (const k of ['optic', 'optic2', 'shield']) t[k] = clamp(Math.round(t[k]), 0, 4); for (const k of ['lvl', 'diff', 'cue']) t[k] = clamp(Math.round(t[k]), 0, 3); t.fly = clamp(Math.round(t.fly), 0, 2); t.pace = Math.round(clamp(t.pace, 0, PACE) * 2) / 2; t.high = clamp(Math.round(t.high), 0, 3); t.dur = clamp(Math.round(t.dur), 15, 600); for (const b of BUILTIN) if (b.dist) t.dist[b.id] = clamp(t.dist[b.id], b.dist[0], b.dist[1]);
+function cleanT(raw) { const t = fit(T_DEF, raw); if (BID[t.id]?.mv) { t.mv = t.id; t.id = T_DEF.id; if (!t.map) t.at = 'mv'; } if (!BID[t.mv]?.mv) t.mv = T_DEF.mv; if (t.at !== 'mv') t.at = ''; if (!KINDS.some(b => b.id === t.body)) t.body = 'mid'; if (!TECH_FPS.includes(t.fps)) t.fps = 60; if (!SLOW.includes(t.slow)) t.slow = 1; if (!Object.hasOwn(WBYID, t.weapon)) t.weapon = 'r301'; if (!Object.hasOwn(WBYID, t.weapon2)) t.weapon2 = 'wingman'; for (const k of ['optic', 'optic2', 'shield']) t[k] = clamp(Math.round(t[k]), 0, 4); for (const k of ['lvl', 'diff', 'cue']) t[k] = clamp(Math.round(t[k]), 0, 3); t.rank = clamp(Math.round(isObj(raw) && !Object.hasOwn(raw, 'rank') && Object.hasOwn(raw, 'diff') ? t.diff * 2 + 1 : t.rank), 0, RANKS.length - 1);          // 以前 1v1 用的是“靶子难度”那四档，换成差不多的段位
+  t.fly = clamp(Math.round(t.fly), 0, 2); t.pace = Math.round(clamp(t.pace, 0, PACE) * 2) / 2; t.high = clamp(Math.round(t.high), 0, 3); t.dur = clamp(Math.round(t.dur), 15, 600); for (const b of BUILTIN) if (b.dist) t.dist[b.id] = clamp(t.dist[b.id], b.dist[0], b.dist[1]);
   t.rel = Object.fromEntries(Object.entries(raw?.rel && typeof raw.rel === 'object' ? raw.rel : {}).filter(([k, v]) => Object.hasOwn(WBYID, k) && Number.isFinite(v)).map(([k, v]) => [k, r3(clamp(v, REL.min, REL.max))]).filter(([, v]) => v !== 1)); return t; }
 
 // ── 设置分享码：只装和默认不同的，换一台设备贴进去就和这里一样 ──
 // 和这台设备的性能有关的设置：云端存档和分享码都不带走，手机不能用上电脑选的极致
 const HERE = ['gfx', 'auto0', 'scale', 'autoRes', 'div', 'free', 'cap', 'gSwap'];
 // 分享码还不带：手柄校准（换个浏览器顺序就可能不一样）、上次用的设备、提醒过什么、语言、昵称
-const STAY = [...HERE, 'cal', 'last', 'told', 'welcomed', 'lang', 'nick'];
+const STAY = [...HERE, 'cal', 'last', 'told', 'welcomed', 'seenVer', 'lang', 'nick'];
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
 // a 里和 d 不同的部分，全一样就是 undefined；overlay 反过来，把不同的部分盖回去
 const differ = (a, d) => { if (!isObj(a) || !isObj(d)) return JSON.stringify(a) === JSON.stringify(d) ? undefined : a; const L = Object.entries(a).map(([k, v]) => [k, Object.hasOwn(d, k) ? differ(v, d[k]) : v]).filter(([, v]) => v !== undefined); return L.length ? Object.fromEntries(L) : undefined; };
@@ -8552,6 +8665,7 @@ const Pages = {
       if (sp.weapon && sp.optic < 0) R.push(Pages.optic($t('瞄具'), null, 'optic', sp));
       if (b?.dist) R.push(UI.range($t('距离'), { min: b.dist[0], max: b.dist[1], step: 1, get: () => T.dist[b.id], set: v => { T.dist[b.id] = v; App.changed(); }, fmt: v => $t`${v} 米` }));
       if (has('diff')) R.push(UI.pick($t('靶子难度'), { opts: DIFF.map((d, i) => ({ v: i, n: $t(d.n) })), ...bug(() => T, 'diff'), d: $t('越难，变向越突然，下蹲、起跳、滑铲越多。') }));
+      if (has('rank')) R.push(UI.pick($t('对手段位'), { k: 'rank', opts: RANKS.map((r, i) => ({ v: i, n: $t(r.n), c: r.c, d: $t`子弹大约有 ${Math.round(r.acc * 100)}% 会打中你，${r.react.toFixed(2)} 秒反应过来，会 ${Object.keys(r.ways).length} 种走位。段位越高，枪越准，走位越多变。` })), ...bug(() => T, 'rank') }));
       if (has('body')) R.push(UI.pick($t('体型'), { k: 'body', opts: KINDS.map(b => ({ v: b.id, n: $t(b.n), d: $t(b.d) })), ...bug(() => T, 'body') }));
       if (has('fly')) R.push(UI.pick($t('怎么飞'), { k: 'fly', opts: FLY.map((n, i) => ({ v: i, n: $t(n) })), ...bug(() => T, 'fly'), d: $t('大招直上 150 米，越来越快。喷气背包每秒升 11 米，会左右变向，油用完就落地。') }));
       if (has('shield')) R.push(UI.pick($t('靶子护甲'), { opts: SHIELDS.map((d, i) => ({ v: i, n: $t(d.n.replace('甲', '')), c: d.c })), ...bug(() => T, 'shield') }));
@@ -8992,7 +9106,7 @@ const Pages = {
     p.append(col(el('div', 'rows', UI.pick($t('语言 / Language'), { k: 'lang', opts: LANGS, get: () => LANGS[COL].v, set: v => { setTimeout(() => App.setLang(v)); } })), Pages.share(),
       el('h3', '', $t('准星与反馈')), el('div', 'rows', UI.pick($t('伤害数字'), { opts: [$t('叠加'), $t('浮动'), $t('两者'), $t('关闭')].map((n, v) => ({ v, n })), ...bug(() => S, 'dmgNum') }), UI.pick($t('靶子颜色'), { opts: [sw($t('红'), '#ff4a36'), sw($t('黄'), '#ffd23a'), sw($t('青'), '#25d3e6'), sw($t('紫'), '#d05bff'), sw($t('绿'), '#5fe04a')], ...bug(() => S, 'tint') }), Pages.cue(), UI.toggle($t('显示摇杆'), { ...bug(() => S, 'showStick'), d: $t('对局里在左下角显示两个摇杆的位置和当前转速。') })), el('div', 'pre', UI.btn($t('调准星'), () => App.tab('xhair'), 'sm', { k: 'toxhair' })), el('h3', '', $t('被打中时')), el('div', 'rows', UI.pick($t('屏幕边缘效果'), { k: 'hurtfx', opts: [$t('关'), $t('弱'), $t('正常')].map((n, v) => ({ v, n })), ...bug(() => S, 'hurtFx'), d: $t('打在护甲上，边缘亮护甲的颜色；打在身上，边缘变红；护甲碎了会有碎片。从哪边打来，哪边更亮。') }), UI.pick($t('画面晃动'), { k: 'hurtmv', opts: [$t('关'), $t('轻'), $t('重')].map((n, v) => ({ v, n })), ...bug(() => S, 'hurtMove'), d: $t('只是画面往旁边歪一下，准星不会动。现在的 Apex 里，被枪打中准星也不抖。') }))),
     el('div', 'main dock', el('h3', '', $t('声音')), el('div', 'rows', vol($t('总音量'), 'vol'), vol($t('枪声'), 'volShot'), vol($t('命中提示'), 'volHit'), vol($t('界面'), 'volUi')), el('h3', '', $t('攀爬加速（MB）和蹬墙跳')), el('div', 'rows', Pages.boost()), el('div', 'info', el('details', '', el('summary', 'f', $t('MB 怎么做')), el('ol', '', [$t('按住前冲向箱子或矮墙，跳起来，会自己翻上去。'), $t('看屏幕正中的圆圈。两边的括号碰到圆圈时，再按一次跳跃键。'), $t('翻完的那一刻会弹出去。摇杆往哪边推，就往哪边飞。'), $t('落地会自动滑一小段，这时接着跳，可以翻下一个箱子。')].map(t => el('li', '', t))), el('p', 'sm', $t('按早了只会普通地跳一下。先玩“MB 身法”这个训练，熟了再把提示关掉。'))), Pages.howWall()),
-      el('h3', '', $t('其他')), el('div', 'pre', UI.btn($t('恢复默认设置'), () => UI.dialog($t('恢复默认设置？'), el('p', '', $t('灵敏度、手柄、键鼠、画面、声音都会回到初始值。成绩和项目不受影响。')), [{ n: $t('取消'), first: true }, { n: $t('恢复默认'), k: 'pri', f: () => { const { nick, last, lang } = S; Object.assign(S, cleanS(null), { nick, last, lang, full: App.full, welcomed: true }); App.changed(); App.renew(); } }]), 'sm')), Pages.about()));
+      el('h3', '', $t('其他')), el('div', 'pre', UI.btn($t('恢复默认设置'), () => UI.dialog($t('恢复默认设置？'), el('p', '', $t('灵敏度、手柄、键鼠、画面、声音都会回到初始值。成绩和项目不受影响。')), [{ n: $t('取消'), first: true }, { n: $t('恢复默认'), k: 'pri', f: () => { const { nick, last, lang } = S; Object.assign(S, cleanS(null), { nick, last, lang, full: App.full, welcomed: true }); App.changed(); App.renew(); } }]), 'sm'), UI.btn($t('更新日志'), () => Panels.news(), 'sm', { k: 'news' })), Pages.about()));
     App.showGun(false);
   },
   // 设置分享码：一直是现在这套设置的，改了就跟着变
@@ -9036,9 +9150,17 @@ const Pages = {
 
 // ── 开始画面、暂停和结算 ──
 const Panels = {
+  // 上次来的时候还是旧版本，这次有新的：开始画面的“更新日志”上亮一个红点，看过就没有了
+  get fresh() { const S = App.S; return !!(S.welcomed || S.seenVer) && S.seenVer !== VER; },
+  // 更新日志：每个版本改了什么，最新的在最上面。小标题四种语言都有，细节写的是中文
+  news() {
+    const S = App.S, full = COL < 2, body = el('div', 'news', NEWS.map(([v, [y, m, d], L], i) => el('section', '', el('h3', '', v ? el('b', '', 'v' + v) : '', el('small', '', $t`${y} 年 ${m} 月 ${d} 日`), i === 0 && el('i', '', $t('现在的版本'))), L.map(([t, k]) => el('div', '', el('h4', '', $t(t)), full && el('ul', '', k.map(x => el('li', '', x))))))));
+    S.seenVer = VER; App.store.saveS(); document.querySelector('#title .t-ver')?.classList.remove('new'); return UI.dialog($t('更新日志'), body, [{ n: $t('知道了'), first: true }], { wide: true });
+  },
   title() {
+    if (!App.S.welcomed && !App.S.seenVer) App.S.seenVer = VER;          // 第一次来的人没有“旧版本”，不用亮红点
     const n = $('title'), go = UI.btn('', () => App.go(), 'pri t-go', { k: 'start' }), menu = UI.btn('', () => App.toMenu(), 't-menu', { k: 'menu' }), vs = UI.btn($t('和朋友对战'), () => { App.toMenu(); App.tab('vs'); }, 't-menu', { k: 'vs' }), full = UI.btn('', () => App.toggleFull(), 't-menu', { k: 'full' }), now = el('div', 't-now'), say = el('p', 't-say'), keys = el('div', 't-keys'); go.dataset.first = '';
-    this.t = { go, menu, full, say, keys }; n.replaceChildren(el('claude-share'), el('div', 't-lang', LANGS.map((l, i) => { const b = UI.btn(l.n, () => App.setLang(l.v), i === COL ? 'on' : '', { k: 'lang:' + l.v }); b.lang = l.tag; b.setAttribute('aria-pressed', i === COL); return b; })), el('div', 't-gun'), el('div', 't-in', el('div', 't-top', el('h2', '', GAME), el('span', 't-ver', 'v' + VER)), now, el('div', 'acts', go, vs, menu, full), say, keys)); n.onclick = e => { if (!e.target.closest('button, claude-share')) App.go(); };
+    this.t = { go, menu, full, say, keys }; n.replaceChildren(el('claude-share'), el('div', 't-lang', LANGS.map((l, i) => { const b = UI.btn(l.n, () => App.setLang(l.v), i === COL ? 'on' : '', { k: 'lang:' + l.v }); b.lang = l.tag; b.setAttribute('aria-pressed', i === COL); return b; })), el('div', 't-gun'), el('div', 't-in', el('div', 't-top', el('h2', '', GAME), UI.btn([el('b', '', 'v' + VER), $t('更新日志')], () => Panels.news(), 't-ver' + (this.fresh ? ' new' : ''), { k: 'news' })), now, el('div', 'acts', go, vs, menu, full), say, keys)); n.onclick = e => { if (!e.target.closest('button, claude-share')) App.go(); };
     UI.bind(now, () => { const s = App.selected(), o = App.optic(), p = (a, b) => el('p', '', el('b', '', a), el('span', '', ...b.split(' · ').flatMap((x, i) => [i ? ' · ' : '', el('span', 'nb', x)]))); now.replaceChildren(p(s.title, $r(s.cfg)), p($r(App.sname(o)), feel(o))); });
   },
   // 换了设备、连上手柄时更新文字
@@ -9079,7 +9201,7 @@ const Panels = {
   },
   result(q) {
     const { rec, old } = q, g = App.game, r = App.run, st = g.st, m = SCORE[r.spec.score], u = unitOf(m), pc = (a, b) => (b ? Math.round(1000 * a / b) / 10 + '%' : '—'), w = WBYID[r.spec.weapon || r.T.weapon], sh = SHIELDS[r.spec.groups[0].shield].v, best = ttk(w, r.spec.groups[0].hp + sh, false, r.spec.lvl >= 0 ? r.spec.lvl : r.T.lvl)[1], avg = a => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0), n = $('panel');
-    const cells = [[$t('命中率'), pc(st.hits, st.shots), $t`${st.hits} / ${st.shots} 发`], [$t('爆头率'), pc(st.heads, st.hits), $t`${st.heads} 发#爆头`], [$t('准星停留率'), pc(st.onT, st.aimT), $t('准星压在目标上的时间')]]; if (st.errN > 20) cells.push([$t('平均偏差'), (st.err / st.errN).toFixed(1) + '°', $t('开火时准星离目标中线')]); if (st.dmg && r.spec.score !== 'dmg') cells.push([$t('总伤害'), String(st.dmg), $t`每秒 ${Math.round(st.dmg / Math.max(1, g.elapsed))}`]); if (st.ttk.length && !r.spec.one) cells.push([$t('平均击倒用时'), $t`${avg(st.ttk).toFixed(2)} 秒`, $t`全中身体 ${best.toFixed(2)} 秒`]); if (r.spec.one && st.react.length) cells.push([$t('平均每个用时'), $t`${avg(st.react).toFixed(2)} 秒`, $t('从出现到打掉')]); if (st.deaths) cells.push([$t('被打倒'), $t`${st.deaths} 次`, '']); if (st.got) cells.push([$t('挨了伤害'), String(st.got), $t`每次击倒平均挨 ${Math.round(st.got / Math.max(1, st.kills))}`]);
+    const cells = [[$t('命中率'), pc(st.hits, st.shots), $t`${st.hits} / ${st.shots} 发`], [$t('爆头率'), pc(st.heads, st.hits), $t`${st.heads} 发#爆头`], [$t('准星停留率'), pc(st.onT, st.aimT), $t('准星压在目标上的时间')]]; if (st.errN > 20) cells.push([$t('平均偏差'), (st.err / st.errN).toFixed(1) + '°', $t('开火时准星离目标中线')]); if (st.dmg && r.spec.score !== 'dmg') cells.push([$t('总伤害'), String(st.dmg), $t`每秒 ${Math.round(st.dmg / Math.max(1, g.elapsed))}`]); if (st.ttk.length && !r.spec.one) cells.push([$t('平均击倒用时'), $t`${avg(st.ttk).toFixed(2)} 秒`, $t`全中身体 ${best.toFixed(2)} 秒`]); if (r.spec.one && st.react.length) cells.push([$t('平均每个用时'), $t`${avg(st.react).toFixed(2)} 秒`, $t('从出现到打掉')]); if (st.deaths) cells.push([$t('被打倒'), $t`${st.deaths} 次`, '']); if (st.got) cells.push([$t('挨了伤害'), String(st.got), $t`每次击倒平均挨 ${Math.round(st.got / Math.max(1, st.kills))}`]); if (st.foe[0]) cells.push([$t('对手命中率'), pc(st.foe[1], st.foe[0]), $t`${st.foe[1]} / ${st.foe[0]} 发`]);
     if (r.spec.score === 'mb') { const q = st.mb, tm = n => $t`${n} 次`; cells.unshift([$t('成功率'), pc(q.ok, q.n), $t`翻了 ${q.n} 次`], [$t('按早了'), tm(q.early), $t('括号还没碰到圆圈')], [$t('按晚了'), tm(q.late), $t('已经翻完了')], [$t('没按'), tm(q.miss), ''], [$t('平均提前'), q.ok ? $t`${Math.round(1000 * q.at / q.ok)} 毫秒` : '—', $t('翻完前多久按的，150 以内都行')]); }
     if (r.spec.score === 'wb') { const q = st.wb, tm = n => $t`${n} 次`, up = v => (q.ok ? $t`${(v / M).toFixed(1)} 米` : '—'); cells.unshift([$t('成功率'), pc(q.ok, q.n + q.early), $t`蹬了 ${q.n} 次`], [$t('平均弹高'), up(q.up / q.ok), $t('离起跳的地面')], [$t('最高一次'), up(q.top), $t('最多 3.2 米左右')], [$t('按早了'), tm(q.early), $t('还没碰到墙')], [$t('太低'), tm(q.low), $t('离地不到 0.5 米')], [$t('太高'), tm(q.high), $t('离地超过 1.2 米')], [$t('没松前推'), tm(q.held), $t('只往上，不往外')]); } if (st.reach) cells.push([$t('被贴到'), $t`${st.reach} 次`, '']); if (st.missed) cells.push([$t('漏掉'), $t`${st.missed} 个`, $t('没打掉就跑了')]);
     // 身法：成功率、做得多好、最常见的几种失误
@@ -9204,7 +9326,8 @@ class Editor {
     const S = this.s, g = () => this.g, man = this.g.shape === 'man', fix = this.g.pts.length > 0, a = this.g.ai, tot = S.groups.reduce((x, q) => x + q.n, 0), R = [];
     const gs = el('div', 'pre', S.groups.map((q, i) => UI.btn([Object.assign(el('i', 'sw'), { style: 'background:' + GC[i % 8] }), $t`第 ${i + 1} 组`], () => { this.gi = i; this.build(true); }, 'sm' + (i === this.gi ? ' on' : ''), { k: 'g:' + i })), S.groups.length < LIMIT.groups && tot < LIMIT.total && UI.btn($t('加一组'), () => { S.groups.push({ ...structuredClone(GROUP0) }); this.gi = S.groups.length - 1; this.touch(); this.build(true); }, 'sm', { k: 'g+' }), S.groups.length > 1 && UI.btn($t('删除这组'), () => { S.groups.splice(this.gi, 1); this.gi = Math.max(0, this.gi - 1); this.touch(); this.build(true); }, 'sm', { k: 'g-' }));
     R.push(this.sel($t('外形'), g, 'shape', SHAPES.map(x => ({ v: x.id, n: $t(x.n) })), { re: true }), man && this.sel($t('体型'), g, 'body', KINDS.map(b => ({ v: b.id, n: $t(b.n), d: $t(b.d) }))), this.num($t('数量'), g, 'n', 1, LIMIT.per, 1, { set: v => { this.g.n = Math.min(v, LIMIT.total - (tot - this.g.n)); this.touch(); }, note: () => (fix ? $t`${this.g.pts.length} 个点位` : '') }), this.num($t('大小'), g, 'size', .4, 3, .1, { fmt: v => $t`${v.toFixed(1)} 倍` }));
-    R.push(UI.pick($t('怎么动'), { cycle: true, k: 'e:ai', opts: AIS.map(x => ({ v: x.id, n: $t(x.n) })), get: () => this.g.ai, set: v => { this.g.ai = v; if (v === 'peek' && this.g.span > 5) this.g.span = 2; this.touch(); setTimeout(() => this.build(true)); }, sub: () => $t(AIS.find(x => x.id === this.g.ai).d) }));
+    R.push(UI.pick($t('怎么动'), { cycle: true, k: 'e:ai', opts: AIS.map(x => ({ v: x.id, n: $t(x.n) })), get: () => this.g.ai, set: v => { this.g.ai = v; if (v === 'peek' && this.g.span > 5) this.g.span = 2; if (v === 'duel' && !this.g.fire) this.g.fire = 1; this.touch(); setTimeout(() => this.build(true)); }, sub: () => $t(AIS.find(x => x.id === this.g.ai).d) }));
+    if (a === 'duel') R.push(this.sel($t('段位'), g, 'rank', RANKS.map((r, i) => ({ v: i, n: $t(r.n), c: r.c }))));
     if (a !== 'still') R.push(this.num($t('速度'), g, 'speed', .1, 3, .1, { fmt: v => $t`${v.toFixed(1)} 倍`, d: a === 'smooth' ? '' : ['valk', 'jets', 'tower'].includes(a) ? $t('1 倍就是游戏里的速度。') : $t('1 倍等于游戏里的走路速度。') })); if (a === 'patrol' || a === 'peek') R.push(this.num(a === 'patrol' ? $t('来回距离') : $t('闪出距离'), g, 'span', .5, 20, .5, { fmt: v => $t`${v} 米` }));
     if (['strafe', 'bounce', 'orbit', 'rush', 'peek'].includes(a)) { const t = a === 'peek' ? [$t('停留最短'), $t('停留最长')] : [$t('变向间隔最短'), $t('变向间隔最长')]; R.push(this.num(t[0], g, 'a', .1, 5, .05, { fmt: v => $t`${v.toFixed(2)} 秒`, set: v => { this.g.a = v; if (this.g.b < v) this.g.b = v; this.touch(); } }), this.num(t[1], g, 'b', .1, 8, .05, { fmt: v => $t`${v.toFixed(2)} 秒`, set: v => { this.g.b = v; if (this.g.a > v) this.g.a = v; this.touch(); } })); }
     if (['valk', 'jets', 'tower'].includes(a)) { const t = a === 'valk' ? [$t('起飞前最短'), $t('起飞前最长')] : a === 'jets' ? [$t('变向间隔最短'), $t('变向间隔最长')] : [$t('跳下来的间隔最短'), $t('跳下来的间隔最长')], q = { fmt: v => $t`${v.toFixed(2)} 秒` }; R.push(this.num(t[0], g, 'a', .1, 5, .05, { ...q, set: v => { this.g.a = v; if (this.g.b < v) this.g.b = v; this.touch(); } }), this.num(t[1], g, 'b', .1, 8, .05, { ...q, set: v => { this.g.b = v; if (this.g.a > v) this.g.a = v; this.touch(); } })); if (a === 'tower') R.push(this.num($t('中途跳下来'), g, 'jump', 0, 100, 5, { fmt: v => v + '%', d: $t('每到间隔时间，松开绳子跳一下再挂上去的概率。玩家常用这招躲子弹。') })); }
@@ -9212,7 +9335,7 @@ class Editor {
     const P = fix ? [el('div', 'acts', this.ptx = el('p', 'sm'), UI.btn($t('改成随机范围'), () => { this.g.pts = []; this.touch(); this.build(true); }, 'sm', { k: 'rnd' }))] : [this.num($t('最近'), g, 'near', 2, 100, 1, { fmt: v => $t`${v} 米`, set: v => { this.g.near = v; if (this.g.far < v) this.g.far = v; this.touch(); } }), this.num($t('最远'), g, 'far', 2, 100, 1, { fmt: v => $t`${v} 米`, set: v => { this.g.far = v; if (this.g.near > v) this.g.near = v; this.touch(); } }), this.num($t('左右范围'), g, 'arc', 0, 180, 5, { fmt: v => (v ? `±${v}°` : $t('正前方')) }), el('div', 'acts', UI.btn($t('改成固定点位'), () => { this.tool = 'pt'; this.bar(); UI.toast($t('在右边的地图上点几下，放点位')); }, 'sm', { k: 'fix' }))];
     if (!man) P.push(this.num($t('离地高度'), g, 'h', 0, 8, .1, { fmt: v => $t`${v.toFixed(1)} 米` }), this.num($t('高度浮动'), g, 'hv', 0, 4, .1, { fmt: v => $t`±${v.toFixed(1)} 米` }));
     if (fix) UI.bind(this.ptx, () => { this.ptx.textContent = $t`固定在 ${this.g?.pts.length ?? 0} 个点位上，数量比点位少时随机挑。`; });
-    return [gs, el('div', 'rows', R), el('h3', '', $t('出现在哪里')), el('div', 'rows', P), el('h3', '', $t('血量和重生')), el('div', 'rows', this.num($t('血量'), g, 'hp', 1, 500, 5), this.sel($t('护甲'), g, 'shield', SHIELDS.map((x, i) => ({ v: i, n: $t(x.n), c: x.c }))), this.sw($t('打不倒'), g, 'endless', $t('血打空立刻补满，跟枪不中断。每打空一次算一次击倒。')), this.num($t('重生等待'), g, 'wait', -1, 10, .1, { fmt: v => (v < 0 ? $t('不重生') : $t`${v.toFixed(1)} 秒`), set: v => { this.g.wait = v < 0 ? -1 : v; this.touch(); } }), this.num($t('最多停留'), g, 'life', 0, 30, .5, { fmt: v => (v ? $t`${v} 秒` : $t('一直在')), d: $t('到时间没打掉就换个位置，算漏掉一个。') }), this.sel($t('还击'), g, 'fire', FIREBACK.map((x, i) => ({ v: i, n: $t(x.n) }))))];
+    return [gs, el('div', 'rows', R), el('h3', '', $t('出现在哪里')), el('div', 'rows', P), el('h3', '', $t('血量和重生')), el('div', 'rows', this.num($t('血量'), g, 'hp', 1, 500, 5), this.sel($t('护甲'), g, 'shield', SHIELDS.map((x, i) => ({ v: i, n: $t(x.n), c: x.c }))), this.sw($t('打不倒'), g, 'endless', $t('血打空立刻补满，跟枪不中断。每打空一次算一次击倒。')), this.num($t('重生等待'), g, 'wait', -1, 10, .1, { fmt: v => (v < 0 ? $t('不重生') : $t`${v.toFixed(1)} 秒`), set: v => { this.g.wait = v < 0 ? -1 : v; this.touch(); } }), this.num($t('最多停留'), g, 'life', 0, 30, .5, { fmt: v => (v ? $t`${v} 秒` : $t('一直在')), d: $t('到时间没打掉就换个位置，算漏掉一个。') }), a === 'duel' ? UI.toggle($t('还击'), { k: 'e:fire', get: () => this.g.fire > 0, set: v => { this.g.fire = +v; this.touch(); } }) : this.sel($t('还击'), g, 'fire', FIREBACK.map((x, i) => ({ v: i, n: $t(x.n) }))))];
   }
   field() {
     const S = this.s, b = () => S.boxes[this.bi], has = this.bi >= 0 && b(), at = (i, l, a, z, st) => UI.range(l, { k: 'bx' + i, min: a, max: z, step: st, get: () => b()?.[i] ?? a, set: v => { b()[i] = v; this.touch(); }, fmt: v => $t`${v} 米` });
@@ -9388,10 +9511,10 @@ const App = {
   get moving() { const r = this.mode !== 'menu' && this.run; return r ? !!r.b?.mv : !this.titled && this.page === 'mv' ? true : !this.titled && (this.page === 'train' || this.page === 'work') ? false : this.T.at === 'mv'; },
   selected() {
     const T = this.T, mv = this.moving, b = mv ? BID[T.mv] : BID[T.id] || BID.track; let spec, id, name, desc, title, src; if (T.map && !mv) { const m = this.store.maps[T.map], d = SAMPLES.find(s => s.id === T.map); if (m && !m.del) { spec = m.spec; id = 'm:' + T.map; src = m.rev; } else if (d) { spec = d; id = T.map; } else T.map = ''; }
-    if (!spec) { spec = cleanSpec({ ...SPEC0, ...b.make({ ...T, d: T.dist[b.id] }), name: b.n }); if (b.mv) spec.tech = b.id; if (b.opts.includes('body')) for (const g of spec.groups) g.body = T.body; id = b.id; name = b.n; title = $t(b.n); desc = $t(b.d); } else { name = spec.name; title = nameOf(spec); desc = aboutOf(spec); }
+    if (!spec) { spec = cleanSpec({ ...SPEC0, ...b.make({ ...T, d: T.dist[b.id] }), name: b.n }); if (b.mv) spec.tech = b.id; if (b.opts.includes('body')) for (const g of spec.groups) g.body = T.body; id = b.id; name = b.n; title = $t(b.n) + (b.opts.includes('rank') ? ' · ' + $t(RANKS[T.rank].n) : ''); desc = $t(b.d); } else { name = spec.name; title = nameOf(spec); desc = aboutOf(spec); }
     const map = mv ? '' : T.map, w = WBYID[spec.weapon || (map ? T.weapon : this.fitGun(b, T.weapon))], o = this.fitOptic(w, spec.optic >= 0 ? spec.optic : T.optic), lvl = spec.lvl >= 0 ? spec.lvl : T.lvl, inf = !!((T.infinite && (map || !b.mag)) || spec.inf), rel = inf ? 1 : relOf(T, w.id), has = k => !map && b.opts.includes(k), slow = !map && b.mv && T.slow !== 1;
-    const cfg = [!map && b.dist && `${T.dist[b.id]} 米`, has('diff') && DIFF[T.diff].n, has('body') && T.body !== 'mid' && KINDS.find(b => b.id === T.body).n, has('shield') && SHIELDS[T.shield].n, has('fly') && FLY[T.fly], has('high') && HIGH[T.high].n, has('box') && T.box && '有箱子', has('pace') && T.pace && `假人 ${T.pace} 米/秒`, has('fps') && `${T.fps} 帧`, slow && `慢放 ${T.slow * 100}%`, spec.time ? `${spec.time} 秒` : '', `${w.s} ${o.s}`, rel !== 1 && `换弹 ${rel}×`].filter(Boolean).join(' · ');
-    const key = [id, src || '', !map && b.dist ? T.dist[b.id] : '', has('diff') ? T.diff : '', has('shield') ? T.shield : '', spec.time, has('fire') ? +T.fireback : '', w.id, o.id, lvl, +inf].join('|') + (has('fly') ? '|f' + T.fly : '') + (has('high') ? '|h' + T.high : '') + (has('box') && T.box ? '|b' : '') + (has('pace') && T.pace ? '|p' + T.pace + (T.dart ? 'd' : '') : '') + (has('body') && T.body !== 'mid' ? '|y' + T.body : '') + (has('fps') ? '|q' + T.fps : '') + (slow ? '|s' + T.slow : '') + (rel !== 1 ? '|r' + rel : ''); return { id, spec, name, title, desc, cfg, key, w, o, b: map ? null : b };
+    const cfg = [!map && b.dist && `${T.dist[b.id]} 米`, has('diff') && DIFF[T.diff].n, has('rank') && RANKS[T.rank].n, has('body') && T.body !== 'mid' && KINDS.find(b => b.id === T.body).n, has('shield') && SHIELDS[T.shield].n, has('fly') && FLY[T.fly], has('high') && HIGH[T.high].n, has('box') && T.box && '有箱子', has('pace') && T.pace && `假人 ${T.pace} 米/秒`, has('fps') && `${T.fps} 帧`, slow && `慢放 ${T.slow * 100}%`, spec.time ? `${spec.time} 秒` : '', `${w.s} ${o.s}`, rel !== 1 && `换弹 ${rel}×`].filter(Boolean).join(' · ');
+    const key = [id, src || '', !map && b.dist ? T.dist[b.id] : '', has('diff') ? T.diff : has('rank') ? 'R' + T.rank : '', has('shield') ? T.shield : '', spec.time, has('fire') ? +T.fireback : '', w.id, o.id, lvl, +inf].join('|') + (has('fly') ? '|f' + T.fly : '') + (has('high') ? '|h' + T.high : '') + (has('box') && T.box ? '|b' : '') + (has('pace') && T.pace ? '|p' + T.pace + (T.dart ? 'd' : '') : '') + (has('body') && T.body !== 'mid' ? '|y' + T.body : '') + (has('fps') ? '|q' + T.fps : '') + (slow ? '|s' + T.slow : '') + (rel !== 1 ? '|r' + rel : ''); return { id, spec, name, title, desc, cfg, key, w, o, b: map ? null : b };
   },
   // 有的项目只能用一部分枪：选着别的枪时先用 R-301，玩家原来的选择不动
   fitGun(b, id) { return b?.guns && !b.guns(WBYID[id]) ? 'r301' : id; },

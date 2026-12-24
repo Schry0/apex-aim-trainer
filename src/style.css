@@ -348,7 +348,7 @@ code { font: 500 14px/1.5 ui-monospace, Consolas, monospace; overflow-wrap: anyw
 body[data-dev=pad] .padonly { display: inline-flex; }
 
 /* ── 开始画面 ── */
-#title { position: absolute; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; padding: 20px clamp(16px, 5vw, 76px) clamp(18px, 6vh, 60px); cursor: pointer; overflow: hidden; }
+#title { position: absolute; inset: 0; isolation: isolate; display: grid; grid-template-rows: minmax(0, 1fr) auto; padding: 20px clamp(16px, 5vw, 76px) clamp(18px, 6vh, 60px); cursor: pointer; overflow: hidden; }
 #title:not([hidden]) ~ #hints { display: none; }
 #title > claude-share { position: absolute; top: 14px; right: 16px; }
 .t-lang { position: absolute; top: 14px; left: clamp(16px, 5vw, 76px); z-index: 1; display: flex; gap: 2px; }
@@ -360,7 +360,18 @@ body[data-dev=pad] .padonly { display: inline-flex; }
 .t-in::before { content: ""; position: absolute; z-index: -1; inset: -110px -100vw -100vh; background: linear-gradient(to bottom, rgba(13, 14, 16, 0), rgba(13, 14, 16, .74) 130px, rgba(13, 14, 16, .93) 330px); }
 .t-in h2 { font-size: clamp(38px, 5.2vw, 84px); line-height: 1.05; }
 .t-top { display: flex; align-items: baseline; gap: 14px; }
-.t-ver { font-size: clamp(18px, 1.7vw, 26px); font-weight: 600; color: var(--sand); }
+#title .btn.t-ver { position: relative; align-self: center; display: inline-flex; align-items: baseline; gap: 8px; min-height: 36px; padding: 4px 12px; font: 600 16px/1.6 var(--font); background: rgba(29, 31, 34, .8); color: var(--ink); }
+.t-ver b { font-size: 18px; color: var(--sand); }
+.t-ver.new::after { content: ""; position: absolute; right: -4px; top: -4px; width: 11px; height: 11px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 2px rgba(13, 14, 16, .8); }
+.news { display: grid; gap: 26px; }
+.news section { display: grid; gap: 14px; }
+.news h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0; padding: 0 0 6px; border-bottom: 1px solid rgba(255, 255, 255, .14); }
+.news h3 b { font-size: 22px; color: var(--sand); }
+.news h3 small { font-size: 15px; font-weight: 600; color: var(--mut); }
+.news h3 i { font-style: normal; font-size: 14px; padding: 1px 8px; background: var(--red); color: #fff; }
+.news h4 { margin: 0 0 4px; font-size: 17px; }
+.news ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; color: var(--mut); }
+.news li { line-height: 1.6; }
 .t-now { display: flex; flex-wrap: wrap; gap: 2px 36px; }
 .t-now b { font-size: 22px; margin-right: 10px; }
 .t-now span { color: var(--sand); }

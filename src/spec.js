@@ -4,6 +4,7 @@
 const AIS = [
   { id: 'still', n: '静止', d: '站着不动。加上“停留时间”就是闪现靶。' },
   { id: 'strafe', n: '左右横移', d: '像真人一样来回变向，可以加下蹲、起跳、滑铲。' },
+  { id: 'duel', n: '段位对手', d: '像排位里遇到的人。段位越高，枪越准，反应越快，走位越多变。' },
   { id: 'patrol', n: '来回走', d: '匀速走到头再折返，没有突然变向。' },
   { id: 'smooth', n: '平滑飘动', d: '没有急停急转，适合练手稳。' },
   { id: 'orbit', n: '绕着你转', d: '围着你转圈，练大角度转身。' },
@@ -24,7 +25,19 @@ const SCORES = [
 ];
 const SCORE = Object.fromEntries(SCORES.map(s => [s.id, s]));
 const FIREBACK = [{ n: '不还击' }, { n: '手生', react: .6, aim: .28, err: 24 }, { n: '普通', react: .45, aim: .18, err: 16 }, { n: '很准', react: .32, aim: .11, err: 10 }];
-const GROUP0 = { shape: 'man', body: 'mid', n: 1, size: 1, near: 10, far: 10, arc: 0, h: 0, hv: 0, pts: [], ai: 'strafe', speed: 1, span: 3, a: .45, b: 1.15, crouch: 0, jump: 0, slide: 0, hp: 100, shield: 2, endless: false, wait: .3, life: 0, fire: 0 };
+// 1v1 的对手分八档，名字用 Apex 的段位。acc 是打中的比例，会一边打一边自己校准，所以不管你怎么走位都差不多是这个数（躲得特别好还能再低一点）；react 几秒才反应过来，
+// lag 准星慢你半拍多少秒，rest 打一小串以后停多久，lvl 弹匣几级。走位：speed 几倍走路，a、b 多久换一次动作，dodge 挨了打马上变向的可能（百分比），ways 会哪些动作、各占多少份
+const RANKS = [
+  { n: '菜鸟', c: '#a89a8c', acc: .12, react: .75, lag: .32, rest: [.5, 1.1], lvl: 0, speed: .7, a: .95, b: 2, dodge: 0, ways: { side: 10, stop: 5 } },
+  { n: '青铜', c: '#c07f45', acc: .2, react: .6, lag: .26, rest: [.35, .8], lvl: 0, speed: .85, a: .7, b: 1.6, dodge: 0, ways: { side: 10, stop: 3, duck: 1 } },
+  { n: '白银', c: '#c3ccd4', acc: .28, react: .5, lag: .21, rest: [.25, .6], lvl: 1, speed: .95, a: .55, b: 1.35, dodge: 5, ways: { side: 10, stop: 2, duck: 2, hop: 1 } },
+  { n: '黄金', c: '#e8bd45', acc: .37, react: .42, lag: .17, rest: [.15, .45], lvl: 1, speed: 1, a: .42, b: 1.15, dodge: 12, ways: { side: 10, stop: 1, duck: 3, hop: 1.6, slide: .8, jig: 1 } },
+  { n: '白金', c: '#62d3d6', acc: .45, react: .35, lag: .14, rest: [.1, .35], lvl: 2, speed: 1, a: .32, b: 1, dodge: 22, ways: { side: 9, stop: .8, duck: 3, hop: 2, slide: 1.4, jig: 2, push: .8, back: .8 } },
+  { n: '钻石', c: '#6f9bff', acc: .53, react: .29, lag: .11, rest: [.05, .25], lvl: 2, speed: 1, a: .24, b: .8, dodge: 35, ways: { side: 9, stop: .7, duck: 3, hop: 2, slide: 1.5, jig: 3.4, push: 1.2, back: 1.1, loop: .9 } },
+  { n: '大师', c: '#b36bff', acc: .62, react: .24, lag: .09, rest: [0, .15], lvl: 3, speed: 1.05, a: .17, b: .66, dodge: 48, ways: { side: 9, stop: .6, duck: 3.2, hop: 2, slide: 1.4, leap: 1.2, jig: 5, push: 1.3, back: 1.2, loop: .9 } },
+  { n: '猎杀者', c: '#ff4a3d', acc: .7, react: .19, lag: .07, rest: [0, .06], lvl: 3, speed: 1.1, a: .12, b: .55, dodge: 65, ways: { side: 9, stop: .7, duck: 3.4, hop: 2.2, slide: 1.4, leap: 1.8, jig: 7, push: 1.5, back: 1.4, loop: .8 } },
+];
+const GROUP0 = { shape: 'man', body: 'mid', n: 1, size: 1, near: 10, far: 10, arc: 0, h: 0, hv: 0, pts: [], ai: 'strafe', speed: 1, span: 3, a: .45, b: 1.15, crouch: 0, jump: 0, slide: 0, hp: 100, shield: 2, endless: false, wait: .3, life: 0, fire: 0, rank: 3 };
 const SPEC0 = { v: 1, name: '未命名练习', by: '', desc: '', time: 60, goal: 0, score: 'kill', miss: 0, only: false, one: false, weapon: '', optic: -1, lvl: -1, inf: false, walk: true, shield: -1, start: [0, 0, 0], boxes: [], groups: [] };
 const LIMIT = { groups: 8, per: 12, total: 24, pts: 24, boxes: 40, x: 36, back: 15, front: 105 };
 
@@ -40,7 +53,7 @@ function cleanSpec(raw) {
   let total = 0; s.groups = [];
   for (const g of arr(o.groups, LIMIT.groups)) {
     if (!g || typeof g !== 'object') continue;
-    const q = { ...GROUP0, shape: one(g.shape, SHAPES, 'man'), body: one(g.body, KINDS, 'mid'), n: int(g.n, 1, LIMIT.per, 1), size: num(g.size, .4, 3, 1), near: num(g.near, 2, 100, 10), far: num(g.far, 2, 100, 10), arc: int(g.arc, 0, 180, 0), h: num(g.h, 0, 8, 0), hv: num(g.hv, 0, 4, 0), ai: one(g.ai, AIS, 'still'), speed: num(g.speed, .1, 3, 1), span: num(g.span, .5, 20, 3), a: num(g.a, .1, 10, .45), b: num(g.b, .1, 10, 1.15), crouch: int(g.crouch, 0, 100, 0), jump: int(g.jump, 0, 100, 0), slide: int(g.slide, 0, 100, 0), hp: int(g.hp, 1, 1000, 100), shield: int(g.shield, 0, 4, 0), endless: !!g.endless, wait: num(g.wait, -1, 10, .3), life: num(g.life, 0, 30, 0), fire: int(g.fire, 0, 3, 0) };
+    const q = { ...GROUP0, shape: one(g.shape, SHAPES, 'man'), body: one(g.body, KINDS, 'mid'), n: int(g.n, 1, LIMIT.per, 1), size: num(g.size, .4, 3, 1), near: num(g.near, 2, 100, 10), far: num(g.far, 2, 100, 10), arc: int(g.arc, 0, 180, 0), h: num(g.h, 0, 8, 0), hv: num(g.hv, 0, 4, 0), ai: one(g.ai, AIS, 'still'), speed: num(g.speed, .1, 3, 1), span: num(g.span, .5, 20, 3), a: num(g.a, .1, 10, .45), b: num(g.b, .1, 10, 1.15), crouch: int(g.crouch, 0, 100, 0), jump: int(g.jump, 0, 100, 0), slide: int(g.slide, 0, 100, 0), hp: int(g.hp, 1, 1000, 100), shield: int(g.shield, 0, 4, 0), endless: !!g.endless, wait: num(g.wait, -1, 10, .3), life: num(g.life, 0, 30, 0), fire: int(g.fire, 0, 3, 0), rank: int(g.rank, 0, 7, 3) };
     if (q.far < q.near) [q.near, q.far] = [q.far, q.near]; if (q.b < q.a) [q.a, q.b] = [q.b, q.a]; if (q.wait < 0) q.wait = -1;
     q.pts = arr(g.pts, LIMIT.pts).filter(Array.isArray).map(p => [num(p[0], -LIMIT.x, LIMIT.x, 0), num(p[1], -LIMIT.back, LIMIT.front, 10)]);
     q.n = Math.min(q.n, LIMIT.total - total); if (q.n <= 0) break; total += q.n; s.groups.push(q);
@@ -80,10 +93,10 @@ async function unpackCode(text) {
 
 // 靶子难度：变向间隔、下蹲、起跳、滑铲
 const DIFF = [
-  { n: '简单', speed: .7, a: .9, b: 1.8, crouch: 0, jump: 0, slide: 0, fire: 1 },
-  { n: '普通', speed: 1, a: .45, b: 1.15, crouch: 10, jump: 4, slide: 0, fire: 2 },
-  { n: '困难', speed: 1, a: .25, b: .8, crouch: 25, jump: 8, slide: 3, fire: 2 },
-  { n: '真人', speed: 1, a: .14, b: .95, crouch: 30, jump: 10, slide: 6, fire: 3 },
+  { n: '简单', speed: .7, a: .9, b: 1.8, crouch: 0, jump: 0, slide: 0 },
+  { n: '普通', speed: 1, a: .45, b: 1.15, crouch: 10, jump: 4, slide: 0 },
+  { n: '困难', speed: 1, a: .25, b: .8, crouch: 25, jump: 8, slide: 3 },
+  { n: '真人', speed: 1, a: .14, b: .95, crouch: 30, jump: 10, slide: 6 },
 ];
 const LANES = [5, 10, 20, 30, 50, 75, 100];
 const ai = d => { const { speed, a, b, crouch, jump, slide } = DIFF[d]; return { speed, a, b, crouch, jump, slide }; };
@@ -95,7 +108,7 @@ const HIGH = [{ n: '矮', h: [1.1] }, { n: '中等', h: [1.7] }, { n: '高', h: 
 const BUILTIN = [
   { id: 'range', n: '自由靶场', d: '5 到 100 米都有靶子，不计时。试枪、调灵敏度就用这里。', opts: ['body', 'move'], make: T => ({ time: 0, score: 'dmg', groups: [...LANES.map((m, i) => ({ ...GROUP0, ai: 'still', shield: i % 4 + 1, wait: 1.5, pts: [[(i % 2 ? 1 : -1) * (1 + m * .11), m]] })), ...(T.rangeMove ? [{ ...GROUP0, n: 4, ai: 'patrol', span: 7, wait: 1.5, pts: [[-6, 14], [7, 24], [-9, 40], [10, 62]] }] : [])], boxes: [[-9, 8, 2, 2, 1.1], [9, 8, 2, 2, 1.1], [-13, 20, 4, 1.4, 1.7], [13, 20, 4, 1.4, 1.7]] }) },
   { id: 'track', n: '近战跟枪', d: '贴身来回变向的靶子，一直咬住它。打空血立刻补满，跟枪不中断。', dist: [4, 15, 8], opts: ['diff', 'body', 'shield', 'dur'], make: T => ({ time: T.dur, score: 'dmg', groups: [{ ...GROUP0, ...ai(T.diff), near: T.d, far: T.d, endless: true, shield: T.shield }] }) },
-  { id: 'duel', n: '1v1 对枪', d: '对手会横移、下蹲、起跳，也会还击。看谁先打空谁。', dist: [5, 40, 14], opts: ['diff', 'body', 'shield', 'dur', 'fire', 'box'], make: T => ({ time: T.dur, score: 'kill', groups: [{ ...GROUP0, ...ai(T.diff), near: T.d, far: T.d, arc: 25, shield: T.shield, wait: 1.1, fire: T.fireback ? DIFF[T.diff].fire : 0 }], boxes: T.box ? [[-3, T.d * .4, 2.6, 1.2, 1.1], [3.6, T.d * .5, 2.6, 1.2, 1.7], [-8, T.d * .75, 3, 1.2, 1.7], [9, T.d * .8, 3, 1.2, 1.1], [0, T.d + 6, 4, 1.4, 1.1], [-7, -3, 3, 1.2, 1.1], [7, -4, 3, 1.2, 1.7]] : [] }) },
+  { id: 'duel', n: '1v1 对枪', d: '对手按 Apex 的段位分八档，从菜鸟到猎杀者：枪越来越准，走位越来越多变。看谁先打空谁。', dist: [5, 40, 14], opts: ['rank', 'body', 'shield', 'dur', 'fire', 'box'], make: T => ({ time: T.dur, score: 'kill', groups: [{ ...GROUP0, ai: 'duel', rank: T.rank ?? 3, speed: 1, near: T.d, far: T.d, arc: 25, shield: T.shield, wait: 1.1, fire: T.fireback ? 1 : 0 }], boxes: T.box ? [[-3, T.d * .4, 2.6, 1.2, 1.1], [3.6, T.d * .5, 2.6, 1.2, 1.7], [-8, T.d * .75, 3, 1.2, 1.7], [9, T.d * .8, 3, 1.2, 1.1], [0, T.d + 6, 4, 1.4, 1.1], [-7, -3, 3, 1.2, 1.1], [7, -4, 3, 1.2, 1.7]] : [] }) },
   { id: 'swap', n: '多目标转火', d: '五个靶子散在前方，打倒一个马上转下一个。', dist: [5, 25, 10], opts: ['diff', 'body', 'shield', 'dur'], make: T => ({ time: T.dur, score: 'kill', groups: [{ ...GROUP0, ...ai(T.diff), speed: DIFF[T.diff].speed * .55, n: 5, arc: 50, near: T.d * .75, far: T.d * 1.25, shield: T.shield }] }) },
   { id: 'recoil', n: '压枪训练', d: '固定靶，屏幕上给出压枪方向。每打完一梭子显示命中率和弹着点。', dist: [10, 100, 30], opts: ['body', 'guide'], make: T => ({ time: 0, score: 'acc', groups: [{ ...GROUP0, ai: 'still', near: T.d, far: T.d, endless: true, shield: T.shield }], boxes: [[0, T.d + 1.3, 20, .5, 8]] }) },
   { id: 'sway', n: '横移压枪', d: '开枪时跟着弹道左右走，左右后坐力会被抵消一大半。跟着箭头和提示音换方向，视角反着转，跟住靶子。', dist: [10, 100, 25], opts: ['body', 'pace', 'cue'], mag: true, guns: w => !!RHYTHM[w.id], make: T => ({ time: 0, score: 'beat', groups: [{ ...GROUP0, ...(T.pace > 0 ? { ai: T.dart ? 'strafe' : 'patrol', speed: T.pace * M / MOVE.walk, span: 3 + T.pace * .7 } : { ai: 'still' }), near: T.d, far: T.d, endless: true, shield: T.shield }], boxes: [[0, T.d + 1.3, 30, .5, 8]] }) },
