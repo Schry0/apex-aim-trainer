@@ -30,15 +30,16 @@ const S_DEF = {
   // 画面。asp 是对局画面的比例，bars 为真时比例不同就留黑边，否则拉伸铺满
   // gfx：auto 是自动选，0 到 3 是 GFX 里的第几档；auto0 是自动选出来的结果；scene 是哪个场景
   gfx: 'auto', auto0: -1, scene: 'canyon', fov: 110, asp: 'win', bars: false, scale: 100, particles: true, flash: 1, dmgNum: 0, tint: '#ff4a36', cross: '#ffffff', reticle: '#ff4a36', ...CROSS0, rtKind: 0, rtSize: 100, rtDrop: true, showAA: false, showStick: true, showHz: false, showFps: true,
+  // perf：对局里显示 CPU、显卡用了多少，0 不显示，1 一行字，2 详细
   // 全屏与帧率：div 是每几次屏幕刷新画一帧；free 是解放帧率，不等屏幕刷新，cap 是这时候最高多少帧，0 是不限
-  full: false, div: 1, autoRes: true, free: false, cap: 300,
+  full: false, div: 1, autoRes: true, free: false, cap: 300, perf: 0,
   // 声音
   vol: 70, volShot: 70, volHit: 100, volUi: 60,
   // 界面语言：auto 是没选过，跟着浏览器走
   lang: 'auto', nick: '', me: 'mid', welcomed: false, seenVer: '',
 };
 const T_DEF = { id: 'track', map: '', weapon: 'r301', weapon2: 'wingman', optic: 1, optic2: 1, lvl: 3, shield: 3, diff: 1, acts: false, rank: 3, dur: 60, dist: { track: 8, duel: 14, swap: 10, recoil: 30, sway: 25, smooth: 12, air: 18, valk: 35, tower: 40, flick: 15, peek: 20 }, rangeMove: true, fireback: true, guide: true, cue: 0, pace: 0, dart: false, fly: 0, body: 'mid', high: 3, box: false, infinite: false, rel: {}, mv: 'sj', at: '', fps: 60, slow: 1, steps: true };          // pace 是“横移压枪”里假人每秒走几米，0 不动；dart 是突然变向，不然就匀速来回。mv 是“身法”页里选的动作，at 是上一局玩的哪一边（'mv' 是身法），fps 是超级滑翔按多少帧算，slow 是慢放，steps 是分步提示。rel：改过换弹速度的枪，{ r301: 1.2 } 是快到 1.2 倍
-const S_RANGE = { look: [1, 8], ads: [1, 8], curve: [0, 4], dzLook: [0, 2], dzMove: [0, 2], bugBase: [1, 3], aaPreset: [0, 6], aaCustom: [0, 100], aaSlow: [0, 80], aaWhen: [0, 2], aaMin: [0, 30], kaaPreset: [0, 6], kaaCustom: [0, 100], kaaSlow: [0, 80], kaaWhen: [0, 2], taaPreset: [0, 6], taaCustom: [0, 100], taaSlow: [0, 80], taaWhen: [0, 2], tSens: [10, 500], tAds: [10, 300], tFire: [10, 300], tAcc: [0, 100], tSmooth: [0, 3], tSize: [60, 150], tAlpha: [20, 100], gSens: [10, 1000], gAds: [10, 300], gVert: [30, 300], smoothRecoil: [0, 4], smoothMul: [1, 10], smoothWay: [0, 1], stick: [0, 3], trig: [0, 4], rumble: [0, 100], mouse: [.1, 20], mouseAds: [.1, 3], dpi: [100, 32000], div: [1, 4], fov: [70, 120], scale: [40, 100], flash: [0, 1], dmgNum: [0, 3], mbUi: [0, 2], sway: [0, 3], csKind: [0, 6], csLen: [1, 40], csThick: [1, 10], csGap: [-6, 40], csDot: [0, 10], csRing: [4, 80], csAlpha: [20, 100], csEdge: [0, 100], rtKind: [0, 4], rtSize: [50, 200], hurtFx: [0, 2], hurtMove: [0, 2], vol: [0, 100], volShot: [0, 100], volHit: [0, 100], volUi: [0, 100] };
+const S_RANGE = { look: [1, 8], ads: [1, 8], curve: [0, 4], dzLook: [0, 2], dzMove: [0, 2], bugBase: [1, 3], aaPreset: [0, 6], aaCustom: [0, 100], aaSlow: [0, 80], aaWhen: [0, 2], aaMin: [0, 30], kaaPreset: [0, 6], kaaCustom: [0, 100], kaaSlow: [0, 80], kaaWhen: [0, 2], taaPreset: [0, 6], taaCustom: [0, 100], taaSlow: [0, 80], taaWhen: [0, 2], tSens: [10, 500], tAds: [10, 300], tFire: [10, 300], tAcc: [0, 100], tSmooth: [0, 3], tSize: [60, 150], tAlpha: [20, 100], gSens: [10, 1000], gAds: [10, 300], gVert: [30, 300], smoothRecoil: [0, 4], smoothMul: [1, 10], smoothWay: [0, 1], stick: [0, 3], trig: [0, 4], rumble: [0, 100], mouse: [.1, 20], mouseAds: [.1, 3], dpi: [100, 32000], div: [1, 4], perf: [0, 2], fov: [70, 120], scale: [40, 100], flash: [0, 1], dmgNum: [0, 3], mbUi: [0, 2], sway: [0, 3], csKind: [0, 6], csLen: [1, 40], csThick: [1, 10], csGap: [-6, 40], csDot: [0, 10], csRing: [4, 80], csAlpha: [20, 100], csEdge: [0, 100], rtKind: [0, 4], rtSize: [50, 200], hurtFx: [0, 2], hurtMove: [0, 2], vol: [0, 100], volShot: [0, 100], volHit: [0, 100], volUi: [0, 100] };
 const MUL = { min: .2, max: 5, step: .1 }, r3 = v => Math.round(v * 1000) / 1000;
 // 加减一档：落到下一个整格，1.25 往上是 1.3，往下是 1.2
 const nudge = (v, s, st, lo, hi) => r3(clamp((s > 0 ? Math.floor(v / st + 1e-6) + 1 : Math.ceil(v / st - 1e-6) - 1) * st, lo, hi));
@@ -72,7 +73,7 @@ function cleanT(raw) { const t = fit(T_DEF, raw); if (BID[t.id]?.mv) { t.mv = t.
 
 // ── 设置分享码：只装和默认不同的，换一台设备贴进去就和这里一样 ──
 // 和这台设备的性能有关的设置：云端存档和分享码都不带走，手机不能用上电脑选的极致
-const HERE = ['gfx', 'auto0', 'scale', 'autoRes', 'div', 'free', 'cap', 'gSwap'];
+const HERE = ['gfx', 'auto0', 'scale', 'autoRes', 'div', 'free', 'cap', 'perf', 'gSwap'];
 // 分享码还不带：手柄校准（换个浏览器顺序就可能不一样）、上次用的设备、提醒过什么、语言、昵称
 const STAY = [...HERE, 'cal', 'last', 'told', 'welcomed', 'seenVer', 'lang', 'nick'];
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);

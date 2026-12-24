@@ -7,7 +7,7 @@ class Hud {
       el('div', 'h-left', T('name', 'b'), T('l1'), T('l2'), T('l3')),
       el('div', 'h-gun', el('div', 'h-am', T('ammo', 'b'), T('mag')), T('wpn'), T('alt'), T('bar', 'i')),
       el('div', 'h-bl', el('div', 'h-ctl', this.stick = el('canvas', 'h-stick'), this.sens = el('div', 'h-sens', T('sn', 'b'), T('sd'), T('sp'), T('sk'))), this.hpbox = el('div', 'h-hp', this.sh = el('div', 'h-sh'), el('div', 'h-hb', this.hp = el('i')))),
-      this.rec = el('div', 'h-rec', this.rcv = el('canvas'), T('rt')), this.beat = el('div', 'h-beat'), this.mbx = el('div', 'h-mb'), this.tec = el('div', 'h-tech'), T('count', 'b'), T('clip', 'div'), T('fps'), T('msg', 'div'));
+      this.rec = el('div', 'h-rec', this.rcv = el('canvas'), T('rt')), this.beat = el('div', 'h-beat'), this.mbx = el('div', 'h-mb'), this.tec = el('div', 'h-tech'), T('count', 'b'), T('clip', 'div'), T('fps'), this.pfm = el('div', 'h-perf', T('pf1', 'div'), this.pfc = el('canvas')), T('msg', 'div'));
     $('hud').append(this.root); this.pathKey = '';
   }
   set(k, v) { if (this.last[k] !== v) { this.last[k] = v; this[k].textContent = v; } }
@@ -80,7 +80,13 @@ class Hud {
     }
     // 摇杆小图一秒画 60 次就够了，高帧率时省点时间
     if (S.showStick && !this.kb && !this.tp && (this.sT += dt) > .0155) { this.sT %= .0155; this.sticks(g); } if (this.guide) this.recoil(g); if (this.eye && !this.J) this.rhythm(g); else this.show('beat', false);
-    if ((S.showFps && App.pace.fps) || S.showHz) { const M = S.showHz && !this.tp && App.rate[this.kb ? 'mouse' : 'pad'], hz = M && M.hz ? (this.kb ? $t`鼠标 ${Math.round(M.hz)} Hz` : $t`手柄 ${Math.round(M.hz)} Hz`) : ''; this.set('fps', [S.showFps && App.pace.fps ? (App.pace.lv ? $t`${App.pace.fps} 帧 · 清晰度 ${Math.round(App.pace.q * 100)}%` : $t`${App.pace.fps} 帧`) : '', hz].filter(Boolean).join(' · ')); }
+    if (this.pfm.hidden !== (S.perf !== 2)) this.pfm.hidden = S.perf !== 2; if (S.perf === 2 && (this.pfT = (this.pfT || 0) - dt) <= 0) { this.pfT = .1; this.perf(); }
+    if ((S.showFps && App.pace.fps) || S.showHz || S.perf === 1) { const M = S.showHz && !this.tp && App.rate[this.kb ? 'mouse' : 'pad'], hz = M && M.hz ? (this.kb ? $t`鼠标 ${Math.round(M.hz)} Hz` : $t`手柄 ${Math.round(M.hz)} Hz`) : ''; this.set('fps', [S.showFps && App.pace.fps ? (App.pace.lv ? $t`${App.pace.fps} 帧 · 清晰度 ${Math.round(App.pace.q * 100)}%` : $t`${App.pace.fps} 帧`) : '', S.perf === 1 ? App.probe.line() : '', hz].filter(Boolean).join(' · ')); }
+  }
+  // 详细的性能：几行数字，加一条最近一百来帧的曲线。白的是 CPU，黄的是显卡，横线是显示器一次刷新的时间
+  perf() {
+    const P = App.probe, v = P.v, f = (x, n = 1) => (x == null ? '—' : x.toFixed(n)), pc = x => (x == null ? '—' : Math.round(x * 100) + '%'), h = mb(v.heap), g = mb(App.R.vram?.()); this.set('pf1', [$t`最慢的 1% 有 ${v.low ? Math.round(v.low) : '—'} 帧`, $t`CPU ${f(v.cms)} 毫秒 ${pc(v.cpu)}`, $t`显卡 ${f(v.gms)} 毫秒 ${pc(v.gpu)}`, $t`内存 ${(h || 0) + (g || 0)} MB`].join('\n'));
+    const c = this.pfc, w = 120, H = 34, x = c.getContext('2d'); if (c.width !== w) { c.width = w; c.height = H; } x.clearRect(0, 0, w, H); const T = 1000 / (App.pace.hz || 60), k = H / (T * 1.6), L = P.past; x.fillStyle = 'rgba(243,239,232,.75)'; L.forEach(([a], i) => { const y = Math.min(H, a * k); x.fillRect(w - L.length + i, H - y, 1, y); }); x.fillStyle = 'rgba(255,196,77,.8)'; L.forEach(([a, b], i) => { const y = Math.min(H, a * k), z = Math.min(H - y, b * k); x.fillRect(w - L.length + i, H - y - z, 1, z); }); x.fillStyle = 'rgba(255,255,255,.4)'; x.fillRect(0, H - T * k, w, 1);
   }
   // 两个摇杆的位置、死角和转速
   sticks(g) {

@@ -221,7 +221,7 @@ const RGB = {}; const rgb = s => RGB[s] ||= hex(s);
 class Renderer {
   // aa 要不要抗锯齿；q 是第几档画质，也可以是看了显卡再决定的函数。fast 是画完就直接送到屏幕，不等网页的下一次刷新：Windows 上的 Chrome 和 Edge 有这条路（浏览器源码 d3d_image_backing.cc 的 PresentSwapChain）
   constructor(cv, aa = true, id = 'canyon', q = 1, fast = false) {
-    this.cv = cv; this.sync = []; const gl = this.gl = cv.getContext('webgl2', { alpha: false, antialias: aa, stencil: true, depth: true, powerPreference: 'high-performance', desynchronized: fast }); if (!gl) throw new Error('webgl');
+    this.cv = cv; this.sync = []; const gl = this.gl = cv.getContext('webgl2', { alpha: false, antialias: aa, stencil: true, depth: true, powerPreference: 'high-performance', desynchronized: fast }); if (!gl) throw new Error('webgl'); this.vram = vramOf(gl);
     this.flt = gl.getExtension('EXT_color_buffer_float') ? gl.R11F_G11F_B10F : gl.getExtension('EXT_color_buffer_half_float') ? gl.RGBA16F : 0; gl.getExtension('KHR_parallel_shader_compile'); this.kits = new Map(); this.top = 3; this.q = -1; this.boxes = []; this.cover = this.shadeM = null; this.gunMesh = null; this.gunKey = '';
     // 胶囊体网格 + 实例缓冲
     const D = [], seg = 16, rings = []; for (let i = 0; i <= 5; i++) rings.push([Math.PI - i / 5 * Math.PI / 2, 0]); for (let i = 0; i <= 5; i++) rings.push([Math.PI / 2 - i / 5 * Math.PI / 2, 1]);
