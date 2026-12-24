@@ -3,7 +3,7 @@
 """皮肤检查和出图工具。只需要 Python 3、numpy、Pillow。
 
   python skin_tool.py check 皮肤.json              只检查，把要改的地方一条一条列出来
-  python skin_tool.py draw  皮肤.json 预览.png      检查，再画一张图：左右两面、第一人称、开镜、上面、后面
+  python skin_tool.py draw  皮肤.json 预览.png      检查，再画一张图：左右两面、第一人称、开镜、上面、后面，还有换弹时拔弹匣、拉枪栓
   python skin_tool.py draw  白模/r301.json 白模.png  白模也能画
 
 坐标单位是英寸：x 往右，y 往上，z 往枪口。零件的画法和游戏里一样。
@@ -14,7 +14,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 SHAPES = ['side', 'top', 'front', 'tube', 'ball', 'box', 'blade', 'pixels']
 KILLS = ['none', 'feather', 'void', 'bomb', 'water', 'pixel', 'gold']
-GUNS = ['r301', 'flatline', 'r99', 'pk', 'alternator', 'car', 'volt']
+GUNS = ('r301', 'flatline', 'nemesis', 'hemlok', 'havoc', 'r99', 'car', 'volt', 'alternator', 'prowler', 'wingman', 're45', 'pk', 'mastiff', 'eva', 'mozam', 'g7', 'r3030', 'spitfire')
 MAX = dict(parts=260, tris=16000, z=(-17, 29), y=(-11, 7), x=5)
 TAU = 2 * math.pi
 HEX = re.compile(r'^#[0-9a-fA-F]{6}$')
@@ -204,6 +204,39 @@ def vet(o):
     return dict(o, colors=colors, W=W, list=parts), bad, note
 
 
+def moves(gun):
+    for d in (os.path.join(HERE, 'white', 'reload'), os.path.join(HERE, '白模', 'reload')):
+        f = os.path.join(d, gun + '.json')
+        if os.path.exists(f): return json.load(open(f, encoding='utf-8'))
+    return None
+
+
+def span(parts, g):
+    P = [t for t in (tris(p) for p in parts if group(p) == g) if len(t)]
+    if not P: return None
+    v = np.concatenate(P).reshape(-1, 3) * np.array([1, 1, -1]); return v.min(0), v.max(0)
+
+
+# 换弹：弹匣、枪栓有没有，位置对不对，左手一路过来会不会从别的零件中间穿过去
+def reload(s):
+    W, bad, R = s['W'], [], moves(s['W']['gun']); mine = [p for _, p in s['list']]
+    a, b = span(W['parts'], 'mag'), span(mine, 'mag')
+    if a and not b: bad.append('没有弹匣零件（group 写 mag），换弹时左手会抓空')
+    elif a and b:
+        d = float(np.linalg.norm(((a[0] + a[1]) / 2 - (b[0] + b[1]) / 2)[1:]))
+        if d > 1.5: bad.append('弹匣和白模的位置差了 %.1f 英寸，换弹时左手抓不准' % d)
+    if not R: return bad
+    if R['pull'] and not span(mine, 'bolt'): bad.append('没有枪栓零件（group 写 bolt），打空以后左手会拉空气')
+    C = np.array([c for _, L in R['hands'] for c in L]).reshape(-1, 7) if R['hands'] else np.zeros((0, 7))
+    for i, p in s['list']:
+        t = tris(p)
+        if group(p) in ('mag', 'bolt', 'lever', 'cyl', 'sight') or not len(t) or not len(C): continue
+        P = dense(t) * np.array([1, 1, -1]); lo, hi = P.min(0), P.max(0); r = C[:, 6:7] - .5; A, B = np.minimum(C[:, :3], C[:, 3:6]) - r, np.maximum(C[:, :3], C[:, 3:6]) + r; near = C[(A < hi).all(1) & (B > lo).all(1)]; deep = 0
+        for c in near: q, u = c[:3], c[3:6] - c[:3]; k = np.clip(((P - q) @ u) / (u @ u or 1), 0, 1)[:, None]; deep = min(deep, (np.linalg.norm(P - q - u * k, axis=1) - c[6]).min())
+        if deep < -.8: bad.append('第 %d 个零件（%s，%s）：换弹时左手会从它中间穿过去 %.1f 英寸。往里收一点；要是弹匣上的装饰，group 写 mag 让它跟着弹匣走' % (i + 1, p['type'], p.get('color'), -deep))
+    return bad
+
+
 def dense(t, step=.45):
     out = []
     for q in t:
@@ -230,6 +263,7 @@ def fit(s):
                 a, b, r = np.array(c[1:4]), np.array(c[4:7]), c[7]; u = b - a; k = np.clip(((P - a) @ u) / (u @ u or 1), 0, 1)[:, None]; d = (np.linalg.norm(P - a - u * k, axis=1) - r).min()
                 if d < -.22 and d < worst.get(c[0], 0): worst[c[0]] = d
         if worst: bad.append(n + '伸进了' + '、'.join('%s %.1f 英寸' % (k, -d) for k, d in sorted(worst.items(), key=lambda q: q[1])[:3]))
+    bad += reload(s)
     if total > MAX['tris']: bad.append('三角形太多：%d 个，最多 %d 个' % (total, MAX['tris']))
     return bad, total
 
@@ -281,12 +315,21 @@ def draw(s, out):
         a, b = math.radians(yaw), math.radians(pitch); M = np.eye(4); M[:3, :3] = np.array([[1, 0, 0], [0, math.cos(b), -math.sin(b)], [0, math.sin(b), math.cos(b)]]) @ np.array([[math.cos(a), 0, math.sin(a)], [0, 1, 0], [-math.sin(a), 0, math.cos(a)]]); return M
     arm = lambda k: [(capsule(c), np.array([.03, .035, .045]) if '袖子' not in c[0] else np.array([.10, .13, .13]), False) for c in W['hands'][k]]; V = lambda k: np.array(W['view'][k], float).reshape(4, 4).T
     A = mesh(); B = mesh(True); shots = [('left side', shoot(A, rot(90, 0), (900, 400), False)), ('right side', shoot(A, rot(-90, 0), (900, 400), False)), ('first person (hip)', shoot(A + arm('hip'), V('hip'), (900, 520), True)), ('aiming (iron sight)', shoot(B + arm('ads'), V('ads'), (900, 520), True)), ('from above', shoot(A, rot(90, 80), (900, 260), False)), ('from behind, left', shoot(A, rot(28, 16), (900, 260), False))]
-    img = Image.new('RGB', (1810, 1200), (17, 19, 22)); d = ImageDraw.Draw(img); y = 0
-    for i in range(0, 6, 2):
-        for j in (0, 1):
-            t, a = shots[i + j]; img.paste(Image.fromarray(a), (j * 910, y)); d.text((j * 910 + 8, y + 6), t, fill=(255, 225, 120))
+    # 换弹的那一刻：弹匣跟着左手，枪栓往后
+    for name, m in (moves(W['gun']) or {}).get('shots', []):
+        L = []
+        for p, t in P:
+            g = group(p) if p not in W['fixed'] else 'body'
+            if not len(t) or g == 'sight': continue
+            if m.get(g): X = np.array(m[g]).reshape(4, 4).T; t = t @ X[:3, :3].T + X[:3, 3]
+            L.append((t, get(p.get('color')), bool(p.get('glow'))))
+        L += [(capsule(c), np.array([.03, .035, .045]) if '袖' not in c[0] else np.array([.10, .13, .13]), False) for c in m['hands']]; shots.append((name, shoot(L, np.array(m['view']).reshape(4, 4).T, (900, 520), True)))
+    rows = [shots[i:i + 2] for i in range(0, len(shots), 2)]; img = Image.new('RGB', (1810, sum(r[0][1].shape[0] + 10 for r in rows)), (17, 19, 22)); d = ImageDraw.Draw(img); y = 0
+    for row in rows:
+        for j, (t, a) in enumerate(row):
+            img.paste(Image.fromarray(a), (j * 910, y)); d.text((j * 910 + 8, y + 6), t, fill=(255, 225, 120))
             if t.startswith('aiming'): cx, cy = j * 910 + 450, y + 260; d.line((cx - 14, cy, cx + 14, cy), fill=(255, 60, 60)); d.line((cx, cy - 14, cx, cy + 14), fill=(255, 60, 60))          # 准星在这里，下面的东西不能高过它
-        y += shots[i][1].shape[0] + 10
+        y += row[0][1].shape[0] + 10
     img.save(out)
 
 

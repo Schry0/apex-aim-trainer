@@ -5,7 +5,7 @@
 const SUITS = {};
 class Suit {
   // lo 是精简版：面数只有三分之一，远处的人和低画质用
-  constructor(b, lo) { this.b = b; this.lo = lo; this.w = b.w; this.h = b.h; this.d = lerp(1, b.w, .75); this.V = []; this.I = []; this.rest = [...restOf(b), [0, 57 * b.h, 3.4 * this.d]]; this.arm = armOf(b); }
+  constructor(b, lo) { this.b = b; this.lo = lo; this.w = b.w; this.h = b.h; this.d = lerp(1, b.w, .75); this.V = []; this.I = []; this.rest = [...restOf(b), [0, 57 * b.h, 3.4 * this.d], [-4.4 * b.w, 1.2 * b.h, -4.8 * this.d], [4.4 * b.w, 1.2 * b.h, -4.8 * this.d]]; this.arm = armOf(b); }
   // 按体型缩放。手臂是垂着的，长短按手臂自己的比例
   at(p) { return [p[0] * this.w, p[1] * this.h, p[2] * this.d]; }
   vert(p, n, c, o, B) { const l = Math.hypot(...n) || 1; this.V.push(p[0], p[1], p[2], n[0] / l, n[1] / l, n[2] / l, c, o, B[0], B[1], B[2]); return this.V.length / 11 - 1; }
@@ -107,9 +107,9 @@ function suitOf(b, lo = false) {
       const x = big ? 1.5 : wide ? 1.15 : small ? .6 : .9; if (!small) A([[-30, 32.6], [55, 34.2], [118, 33], [112, 26.4], [46, 23.2], [-18, 24.8]], x, 0, { puff: .2 }, th); else A([[40, 33], [118, 32.6], [108, 27.4], [50, 26.6]], x, 2, {}, th); if (wide) A([[60, 31], [120, 31], [120, 25.4], [60, 25.4]], x + 1.3, 2, { bev: .6 }, th);
       A([[-62, 22.6], [0, 23.6], [62, 22.6], [70, 18.8], [0, 15.8], [-70, 18.8]], big ? 1.9 : 1.25, big ? 3 : 2, { bev: .8, puff: .5 }, sh); A([[-98, 15.9], [0, 17], [98, 15.9], [88, 7.6], [0, 6.2], [-88, 7.6]], big ? 1.4 : .8, 0, {}, sh); if (!small) A([[-13, 14.8], [13, 14.8], [10, 8.6], [-10, 8.6]], big ? 1.7 : 1.1, 5, { bev: .3 }, sh);
     }
-    // 靴子：沿着脚的方向一段一段连起来，下面一层厚底
-    const w = big || wide ? 1.08 : 1, boot = (R, c, y0) => s.grid(R.map(([z, W, H]) => Array.from({ length: s.few(12, 8) }, (_, j) => { const a = j / s.few(12, 8) * TAU, u = Math.sin(a), v = Math.cos(a), E = .56; return s.at([g * 4.4 + Math.sign(u) * Math.abs(u) ** E * W * w / 2, y0 + H / 2 + Math.sign(v) * Math.abs(v) ** E * H / 2, z]); })), c, 1, [f, f, 1], true);
-    boot([[4.1, .3, 1.5], [3.7, 3, 3.6], [2.4, 4.4, 5.6], [.2, 4.6, 6.2], [-2.6, 4.7, 5], [-5.4, 4.8, 3.6], [-7.6, 4.3, 2.7], [-8.7, 3, 1.9], [-9, .3, 1]], bot ? 3 : 2, .7); boot([[4.4, .3, .8], [4.1, 3.8, 1.3], [2, 5, 1.4], [-2.6, 5.1, 1.4], [-6, 5.2, 1.4], [-8.6, 4, 1.3], [-9.6, .3, .9]], 7, 0); s.box([g * 4.4, 4.6, -4.4], [1.9 * b.w, .5, 1.5], bot ? 0 : 5, f, { rx: -24, bev: .25 });
+    // 靴子：沿着脚的方向一段一段连起来，下面一层厚底。前脚掌那里能弯，脚跟抬起来的时候脚趾还平贴着地
+    const toe = g > 0 ? TOES + 1 : TOES, w = big || wide ? 1.08 : 1, tipB = p => { const e = smooth(3.7, 5.9, -p[2] / s.d); return e >= .999 ? [toe, toe, 1] : e <= .001 ? [f, f, 1] : [toe, f, e]; }, boot = (R, c, y0) => s.grid(R.map(([z, W, H]) => Array.from({ length: s.few(12, 8) }, (_, j) => { const a = j / s.few(12, 8) * TAU, u = Math.sin(a), v = Math.cos(a), E = .56; return s.at([g * 4.4 + Math.sign(u) * Math.abs(u) ** E * W * w / 2, y0 + H / 2 + Math.sign(v) * Math.abs(v) ** E * H / 2, z]); })), c, 1, tipB, true);
+    boot([[4.1, .3, 1.5], [3.7, 3, 3.6], [2.4, 4.4, 5.6], [.2, 4.6, 6.2], [-2.6, 4.7, 5], [-4, 4.75, 4.25], [-5.4, 4.8, 3.6], [-7.6, 4.3, 2.7], [-8.7, 3, 1.9], [-9, .3, 1]], bot ? 3 : 2, .7); boot([[4.4, .3, .8], [4.1, 3.8, 1.3], [2, 5, 1.4], [-2.6, 5.1, 1.4], [-4.4, 5.15, 1.4], [-6, 5.2, 1.4], [-8.6, 4, 1.3], [-9.6, .3, .9]], 7, 0); s.box([g * 4.4, 4.6, -4.4], [1.9 * b.w, .5, 1.5], bot ? 0 : 5, f, { rx: -24, bev: .25 });
   }
   // ── 手臂。手臂的长短和身高不是一个比例，所以高度从肩膀往下量 ──
   for (const g of [-1, 1]) {

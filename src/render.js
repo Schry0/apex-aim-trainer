@@ -142,7 +142,7 @@ void main(){
   // 人：带骨头的网格。每个点跟着一根或两根骨头走。远处看不清细节，上半身的衣服和枪（far）慢慢变回主色，免得颜色被打碎，靶子变得难认
   manV: `#version 300 es
 layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec2 aC;layout(location=3) in vec3 aB;
-uniform mat4 uVP;uniform vec4 uB[54];uniform vec3 uL;uniform float uMode;out vec3 vP,vN,vO;flat out float vG;out float vA;
+uniform mat4 uVP;uniform vec4 uB[60];uniform vec3 uL;uniform float uMode;out vec3 vP,vN,vO;flat out float vG;out float vA;
 void main(){int i=int(aB.x)*3,j=int(aB.y)*3;float w=aB.z;vec4 a=uB[i]*w+uB[j]*(1.-w),b=uB[i+1]*w+uB[j+1]*(1.-w),c=uB[i+2]*w+uB[j+2]*(1.-w),q=vec4(aP,1.);vec3 p=vec3(dot(a,q),dot(b,q),dot(c,q));
  if(uMode>1.5&&uMode<2.5){p-=uL*(max(p.y-.4,0.)/uL.y);p.y=.4;}vP=p;vN=vec3(dot(a.xyz,aN),dot(b.xyz,aN),dot(c.xyz,aN));vO=aP;vG=aC.x;vA=aC.y;gl_Position=uVP*vec4(p,1.);}`,
   manF: `#version 300 es
@@ -308,7 +308,12 @@ class Renderer {
     const gl = this.gl, G = this.gunInfo, L = Object.entries(G.part || {}), u = this.W.u.uM, T = this.LM ||= new Float32Array(16); let a = 0; const flush = b => { if (b > a) { gl.uniformMatrix4fv(u, false, this.M); gl.drawArrays(gl.TRIANGLES, a, b - a); } };
     for (const [k, [s, n]] of L) { const m = k === 'body' ? null : vm.limb(k, G); if (!m) continue; flush(s); a = s + n; if (m !== HIDE) { gl.uniformMatrix4fv(u, false, mul4(T, this.M, m)); gl.drawArrays(gl.TRIANGLES, s, n); } } flush(this.gunMesh.n);
   }
-  setGun(w, optic) { const k = w.id + optic.id + (WORN[w.id]?.key || ''); if (k === this.gunKey) return; this.gunKey = k; const g = buildGun(w, optic); this.drop(this.gunMesh); this.gunMesh = this.vbo(g.v); this.gunInfo = g; g.dual = !!w.dual; g.hold = gripsOf(w); }
+  // 拼一把枪要几十毫秒，神话皮肤更久，每次换枪都拼就会卡一下。最近用过的六把留着，换回来直接用。皮肤文件换过了就重新拼
+  gunOf(w, optic) {
+    const s = WORN[w.id], k = w.id + optic.id + (s?.key || ''), L = this.guns ||= new Map(); let o = L.get(k); L.delete(k); if (o && o.from !== s?.parts) { this.drop(o.m); o = null; } if (!o) { const g = buildGun(w, optic); g.dual = !!w.dual; g.hold = gripsOf(w); o = { k, g, m: this.vbo(g.v), from: s?.parts }; } L.set(k, o);
+    for (const [a, q] of L) { if (L.size <= 6) break; if (q !== o && q.m !== this.gunMesh) { this.drop(q.m); L.delete(a); } } return o;
+  }
+  setGun(w, optic) { const k = w.id + optic.id + (WORN[w.id]?.key || ''); if (k === this.gunKey) return; const o = this.gunOf(w, optic); this.gunKey = k; this.gunMesh = o.m; this.gunInfo = o.g; }
   // 传家宝：拿的是哪把、什么颜色，变了才重新拼
   setBlade(id, c) {
     const k = id + (c || ''); if (k === this.bladeKey) return; this.bladeKey = k; const mk = f => { const m = new Mesh(), info = f(m); return [this.vbo(new Float32Array(m.v)), info]; }; if (!this.blade) this.blade = { arm: mk(buildArm)[0], parts: {} };
@@ -430,7 +435,7 @@ const WHITE = [2 / 1024, 2 / 128, 6 / 1024, 6 / 128], WHITE3 = [1, 1, 1], BLACK 
 // ── 手里的枪：位置、后坐动画、摆动 ──
 const HIDE = 'hide', CYL = [.6, -.5];          // CYL 是转轮的中心和甩出来时绕着转的轴，离握把的高度
 class Viewmodel {
-  constructor() { this.p = { z: 0, r: 0, u: 0, s: 0 }; this.v = { z: 0, r: 0, u: 0, s: 0 }; this.L = { p: { z: 0, r: 0, u: 0, s: 0 }, v: { z: 0, r: 0, u: 0, s: 0 } }; this.side = 1; this.m = new Float32Array(16); this.sx = this.sy = 0; this.sp = this.dr = this.cr = 0; this.z = 0; this.fl = 9; this.show = null; this.bob = 0; this.t = 0; this.spin = 0; this.mv = this.land = this.slide = 0; this.mel = new Blade(); this.off = new Float64Array(6); this.was = new Float64Array(6); this.cyc = new Float64Array(6); this.mode = ''; this.mixT = 9; this.lh = 1; this.wasU = -1; this.fresh = null; this.say = () => {}; this.load = new Load(); this.load.say = (s, v) => this.say(s, v); this.reset(); }
+  constructor() { this.p = { z: 0, r: 0, u: 0, s: 0 }; this.v = { z: 0, r: 0, u: 0, s: 0 }; this.L = { p: { z: 0, r: 0, u: 0, s: 0 }, v: { z: 0, r: 0, u: 0, s: 0 } }; this.side = 1; this.m = new Float32Array(16); this.sx = this.sy = 0; this.sp = this.dr = this.cr = 0; this.z = 0; this.fl = 9; this.show = null; this.bob = 0; this.t = 0; this.spin = 0; this.mv = this.land = this.slide = 0; this.mel = new Blade(); this.off = new Float64Array(6); this.was = new Float64Array(6); this.cyc = new Float64Array(6); this.cut = new Float64Array(6); this.cutT = 9; this.mode = ''; this.mixT = 9; this.lh = 1; this.wasU = -1; this.fresh = null; this.say = () => {}; this.load = new Load(); this.load.say = (s, v) => this.say(s, v); this.reset(); }
   reset() { this.dip = this.wide = this.roll = this.lean = this.tilt = this.runT = this.over = this.jolt = this.joltV = 0; }
   // 被打中时画面往旁边歪一下再弹回来。只是侧倾，准星的位置不动
   hit(side, k) { this.joltV += side * k; }
@@ -453,7 +458,7 @@ class Viewmodel {
     if (this.fresh) { along6(K, u, O, S); const k = u > 1 ? 1 - q.z : 1; for (let i = 0; i < 6; i++) O[i] *= k; for (const [at, s, v] of DRAW_CUE[kind]) if (this.wasU < at && u >= at) this.say(s, v); this.wasU = u; } else { const k = smooth(0, 1, this.dr); for (let i = 0; i < 6; i++) O[i] = S[i] * k; this.wasU = -1; }
     this.lh += clamp((this.fresh ? gripAt(K, u) : 1) - this.lh, -30 * dt, 14 * dt);
     this.mixT += dt; if (this.mixT < .08) { const k = smooth(0, .08, this.mixT); for (let i = 0; i < 6; i++) O[i] = lerp(W[i], O[i], k); }
-    const C = PUMP[q.w.id], iv = C && 1 / rofOf(q.w, q.lvl), on = C && q.state === 'ready' && q.ammo > 0 && q.fireT < iv; if (on) along6(C, q.fireT / iv, this.cyc); else if (this.cyc[4]) this.cyc.fill(0);
+    const C = PUMP[q.w.id], iv = C && 1 / rofOf(q.w, q.lvl), on = C && q.state === 'ready' && q.ammo > 0 && q.fireT < iv; if (on) { along6(C, q.fireT / iv, this.cyc); this.cut.set(this.cyc); this.cutT = 0; } else if (this.cutT < .18) { const k = 1 - smooth(0, .18, this.cutT += dt); for (let i = 0; i < 6; i++) this.cyc[i] = this.cut[i] * k; }          // 上膛上到一半去换弹、收枪：枪慢慢放平，不会一下跳回去
   }
   matrix(o, G, side = 1) {
     let x, y, z, a, b, c; const p = side < 0 ? this.L.p : this.p;                                  // a 左右转、b 抬头、c 侧倾（度）；side = −1 是左手那把

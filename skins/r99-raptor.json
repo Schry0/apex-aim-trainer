@@ -74,6 +74,8 @@
     {"type": "blade", "color": "dark", "path": [[0.72,2.4,-1.1],[0.84,3.05,-1.05],[0.74,3.62,-1.1],[0.34,4.02,-1.2]], "width": [0.6,0.5,0.34,0.04], "thick": [0.2,0.18,0.12,0.03], "mirror": true, "steps": 5, "group": "sight"},
     {"type": "blade", "color": "glow", "path": [[0.66,3.5,-1.36],[0.5,3.86,-1.4],[0.34,4.02,-1.4]], "width": [0.08,0.07,0.03], "thick": 0.05, "mirror": true, "steps": 4, "group": "sight", "glow": true},
     {"type": "blade", "color": "dark", "path": [[0,2.7,11.2],[0,3.3,11.3],[0,3.62,11.6]], "width": [0.7,0.4,0.12], "thick": [0.16,0.12,0.07], "steps": 4, "group": "sight"},
-    {"type": "blade", "color": "glow", "path": [[0,3.56,11.55],[0,3.75,11.75]], "width": [0.12,0.03], "thick": [0.08,0.03], "group": "sight", "glow": true}
+    {"type": "blade", "color": "glow", "path": [[0,3.56,11.55],[0,3.75,11.75]], "width": [0.12,0.03], "thick": [0.08,0.03], "group": "sight", "glow": true},
+    {"type": "side", "color": "gold", "width": 1.7, "points": [[-2.85,2.5],[-3.75,2.5],[-4.05,2.2],[-3.8,1.95],[-2.95,1.95]], "bevel": 0.05, "group": "bolt", "note": "枪栓：换弹时左手拉这里"},
+    {"type": "side", "color": "black", "width": 1.76, "points": [[-3.1,2.36],[-3.6,2.36],[-3.72,2.2],[-3.6,2.08],[-3.15,2.08]], "bevel": 0.03, "group": "bolt"}
   ]
 }

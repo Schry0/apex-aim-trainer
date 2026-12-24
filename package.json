@@ -1,6 +1,6 @@
 {
   "name": "aimpex",
-  "version": "1.40.0",
+  "version": "1.41.0",
   "private": true,
   "description": "Aimpex：网页版的 Apex 练枪工具",
   "scripts": {

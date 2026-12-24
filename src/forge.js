@@ -90,19 +90,37 @@ function vetSkin(raw) {
   const E = o.effects || {}, effects = { flash: HEX.test(E.flash || '') ? E.flash : null, tracer: HEX.test(E.tracer || '') ? E.tracer : null, kill: KILLS.includes(E.kill) ? E.kill : 'none' }; if (E.kill && !KILLS.includes(E.kill)) note.push($t`effects.kill 只能是 ${KILLS.join(', ')}`);
   return { skin: parts.length ? { format: 'apex-skin-1', gun: o.gun, name: String(o.name || $t('没起名')).slice(0, 24), colors, variants, motion, effects, parts } : null, bad, note };
 }
-// 两只手在枪的坐标里在哪，写成一截一截的胶囊 [名字, x0, y0, z0, x1, y1, z1, 半径]。z 是开镜几成，sp 是冲刺几成
-function handCaps(w, z = 0, sp = 0) {
-  const G = buildGun(w, OPTICS[0]), vm = new Viewmodel(), M = new Float32Array(16), L = [], fake = { gl: { bindVertexArray() {}, uniformMatrix4fv() {}, drawArrays() {}, TRIANGLES: 4 }, W: { u: {} }, gunMesh: {}, hands(a) { this.L = [...a]; } }; G.hold = gripsOf(w); vm.show = null; vm.z = z; vm.sp = sp; vm.matrix(M, G, 1); vm.arms(fake, M, 1);
-  const inv = p => { const v = [p[0] - M[12], p[1] - M[13], p[2] - M[14]]; return [M[0] * v[0] + M[1] * v[1] + M[2] * v[2], M[4] * v[0] + M[5] * v[1] + M[6] * v[2], -(M[8] * v[0] + M[9] * v[1] + M[10] * v[2])]; };
-  fake.L.forEach((h, k) => { const who = k ? '左手' : '右手', H = h.R, on = q => inv(on34(H, ...q)); DIGIT.forEach((D, i) => { for (let n = 0; n < 3; n++) { const m = h.F[1 + i * 3 + n]; L.push([who + ['食指', '中指', '无名指', '小指', '拇指'][i], ...on(on34(m, 0, 0, 0)), ...on(on34(m, 0, 0, -D.len[n])), (D.r[n] + D.r[n + 1]) / 2]); } }); for (const [y, r] of [[.85, .5], [.1, .55], [-.7, .48]]) L.push([who + '手掌', ...on([0, y, -1.3]), ...on([-.05, y * .8, 1.7]), r]); const F = h.F[16]; L.push([who + '袖口', ...on(on34(F, 0, 0, .2)), ...on(on34(F, 0, 0, 2.6)), 1.1], [who + '袖子', ...on(on34(F, 0, 0, 2.8)), ...on(on34(F, 0, 0, 13)), 1.5]); }); return L;
+// 一只手写成一截一截的胶囊 [名字, x0, y0, z0, x1, y1, z1, 半径]，在枪的坐标里。M 是枪的位置
+function capsOf(h, M, who) {
+  const L = [], inv = p => { const v = [p[0] - M[12], p[1] - M[13], p[2] - M[14]]; return [M[0] * v[0] + M[1] * v[1] + M[2] * v[2], M[4] * v[0] + M[5] * v[1] + M[6] * v[2], -(M[8] * v[0] + M[9] * v[1] + M[10] * v[2])]; }, H = h.R, on = q => inv(on34(H, ...q));
+  DIGIT.forEach((D, i) => { for (let n = 0; n < 3; n++) { const m = h.F[1 + i * 3 + n]; L.push([who + ['食指', '中指', '无名指', '小指', '拇指'][i], ...on(on34(m, 0, 0, 0)), ...on(on34(m, 0, 0, -D.len[n])), (D.r[n] + D.r[n + 1]) / 2]); } }); for (const [y, r] of [[.85, .5], [.1, .55], [-.7, .48]]) L.push([who + '手掌', ...on([0, y, -1.3]), ...on([-.05, y * .8, 1.7]), r]); const F = h.F[16]; L.push([who + '袖口', ...on(on34(F, 0, 0, .2)), ...on(on34(F, 0, 0, 2.6)), 1.1], [who + '袖子', ...on(on34(F, 0, 0, 2.8)), ...on(on34(F, 0, 0, 13)), 1.5]); return L;
 }
-// 皮肤合不合适：太大、挡住准星、伸进手里。每一条都写清楚是第几个零件，好让做的人改
+const nullGL = () => ({ gl: { bindVertexArray() {}, uniformMatrix4fv() {}, drawArrays() {}, TRIANGLES: 4 }, W: { u: {} }, gunMesh: {}, hands(a) { this.L = [...a]; } });
+// 两只手拿着枪时在哪。z 是开镜几成，sp 是冲刺几成
+function handCaps(w, z = 0, sp = 0) { const G = buildGun(w, OPTICS[0]), vm = new Viewmodel(), M = new Float32Array(16), fake = nullGL(); G.hold = gripsOf(w); vm.show = null; vm.z = z; vm.sp = sp; vm.matrix(M, G, 1); vm.arms(fake, M, 1); return fake.L.flatMap((h, k) => capsOf(h, M, k ? '左手' : '右手')); }
+// 换弹时两只手一路经过哪里：[做到几成, 左手的胶囊, 右手的胶囊]。一发一发塞的枪没有弹匣，不用查
+function sweepOf(w, n = 16) {
+  if (w.seg || w.dual) return []; const G = buildGun(w, OPTICS[1]), vm = new Viewmodel(), M = new Float32Array(16), out = []; G.hold = gripsOf(w); vm.show = null;
+  for (const ammo of [0, 1]) { vm.load = new Load(); const q = { w, reloading: true, t: 0, dur: 1, ammo, magMax: w.mag[3], rel: 1, state: 'reload' }; for (let i = 0; i <= n; i++) { q.t = i / n * .999; vm.load.update(1 / n, q, G); vm.matrix(M, G, 1); const f = nullGL(); vm.arms(f, M, 1); if (f.L[1]) out.push([q.t, capsOf(f.L[1], M, '左手'), capsOf(f.L[0], M, '右手')]); } } return out;
+}
+// 一段时间里先穿上这个皮肤
+const wearing = (skin, f) => { const old = WORN[skin.gun]; WORN[skin.gun] = skin; try { return f(); } finally { if (old) WORN[skin.gun] = old; else delete WORN[skin.gun]; } };
+// 一组零件的中心和最靠左的地方：[左, 高低, 前后]
+const middle = (G, k) => { const q = G.part[k]; if (!q || !q[1]) return null; let x = 0, a = [99, 99], b = [-99, -99]; for (let i = q[0]; i < q[0] + q[1]; i++) { x = Math.max(x, -G.v[i * 14]); for (let j = 0; j < 2; j++) { const v = j ? -G.v[i * 14 + 2] : G.v[i * 14 + 1]; a[j] = Math.min(a[j], v); b[j] = Math.max(b[j], v); } } return [x, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
+// 皮肤合不合适：太大、挡住准星、伸进手里、换弹时抓不住。每一条都写清楚是第几个零件，好让做的人改
 function fitSkin(skin) {
-  const w = WBYID[skin.gun], X = MODELS[skin.gun], bad = [], H = [handCaps(w, 0), handCaps(w, 1)], B = SKIN_MAX; let tris = 0; const D = (p, c) => { const [, a, b, d, e, f, g, r] = c, u = [e - a, f - b, g - d], v = [p[0] - a, p[1] - b, p[2] - d], t = clamp((u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / (u[0] ** 2 + u[1] ** 2 + u[2] ** 2 || 1), 0, 1); return Math.hypot(v[0] - u[0] * t, v[1] - u[1] * t, v[2] - u[2] * t) - r; };
+  const w = WBYID[skin.gun], X = MODELS[skin.gun], bad = [], H = [handCaps(w, 0), handCaps(w, 1)], B = SKIN_MAX, own = { colors: {}, variants: [], motion: {}, effects: {}, ...skin }, way = LOADS[w.id], white = wearing({ ...own, parts: X.parts, colors: X.c }, () => buildGun(w, OPTICS[1])), G0 = wearing(own, () => buildGun(w, OPTICS[1])), path = wearing(own, () => sweepOf(w)); let tris = 0; const D = (p, c) => { const [, a, b, d, e, f, g, r] = c, u = [e - a, f - b, g - d], v = [p[0] - a, p[1] - b, p[2] - d], t = clamp((u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / (u[0] ** 2 + u[1] ** 2 + u[2] ** 2 || 1), 0, 1); return Math.hypot(v[0] - u[0] * t, v[1] - u[1] * t, v[2] - u[2] * t) - r; };
   skin.parts.forEach((p, i) => {
     const G = forge([p], { [p.color]: '#808080' }), V = Object.values(G)[0]?.v || [], P = [], say = t => bad.push($t`第 ${p.no || i + 1} 个零件（${p.type + ', ' + p.color}）：${t}`); tris += V.length / 42; for (let k = 0; k < V.length; k += 42) { const T = [0, 14, 28].map(o => [V[k + o], V[k + o + 1], -V[k + o + 2]]), l = Math.max(...[[0, 1], [1, 2], [2, 0]].map(([a, b]) => Math.hypot(T[a][0] - T[b][0], T[a][1] - T[b][1], T[a][2] - T[b][2]))), n = Math.min(24, Math.ceil(l / .45)); for (let a = 0; a <= n; a++) for (let b = 0; b <= n - a; b++) P.push([0, 1, 2].map(j => (T[0][j] * a + T[1][j] * b + T[2][j] * (n - a - b)) / (n || 1))); }
     const ext = j => [Math.min(...P.map(q => q[j])), Math.max(...P.map(q => q[j]))], [x, y, z] = [ext(0), ext(1), ext(2)]; if (!P.length) return say($t('没有画出东西，检查一下点的顺序和尺寸')); if (z[0] < B.z[0] || z[1] > B.z[1] || y[0] < B.y[0] || y[1] > B.y[1] || x[0] < -B.x || x[1] > B.x) say($t`太大或者太远了。x 要在 ${'±' + B.x} 以内，y 在 ${B.y.join(' ~ ')}，z 在 ${B.z.join(' ~ ')}`);
     const grp = groupOf(p); if (!['sight', 'stock'].includes(grp)) { const h = P.filter(q => Math.abs(q[0]) < .5 && q[1] > X.sh - .22 && q[2] > -3).reduce((m, q) => Math.max(m, q[1]), -99); if (h > -99) say($t`高到 ${h.toFixed(2)}，会挡住瞄准线。中间 1 英寸宽的地方，y 不要超过 ${(X.sh - .22).toFixed(2)}`); }
     if (grp === 'sight') return; const W = {}; for (const [zi, L] of H.entries()) for (const c of L) { if (zi && grp === 'stock') continue; for (const q of P) { const d = D(q, c); if (d < -.22 && d < (W[c[0]] ?? 0)) W[c[0]] = d; } } const s = Object.entries(W).sort((a, b) => a[1] - b[1]); if (s.length) say($t`伸进了${s.slice(0, 3).map(([k, d]) => $t`${$t(k.slice(0, 2))}（${$t(k.slice(2))}）${(-d).toFixed(1)} 英寸`).join(' / ')}`);
-  }); if (tris > B.tris) bad.push($t`三角形太多：${tris} 个，最多 ${B.tris} 个`); return { bad, tris };
+    // 换弹时左手要从旁边过：跟着弹匣走的、枪栓、瞄具不算
+    if (['mag', 'bolt', 'lever', 'cyl'].includes(grp)) return; let deep = 0; for (const [, L] of path) for (const c of L) { const r = c[7] - .5, box = [0, 1, 2].every(j => [x, y, z][j][0] < Math.max(c[1 + j], c[4 + j]) + r && [x, y, z][j][1] > Math.min(c[1 + j], c[4 + j]) - r); if (box) for (const q of P) deep = Math.min(deep, D(q, c)); } if (deep < -.7) say($t`换弹时左手会从它中间穿过去 ${(-deep).toFixed(1)} 英寸。往里收一点；要是弹匣上的装饰，group 写 mag 让它跟着弹匣走`);
+  });
+  // 换弹要用到的零件：弹匣、枪栓
+  { const a = middle(white, 'mag'), b = middle(G0, 'mag'); if (a && !b) bad.push($t('没有弹匣零件（group 写 mag），换弹时左手会抓空')); else if (a && b) { const d = Math.hypot(a[1] - b[1], a[2] - b[2]); if (d > 1.5) bad.push($t`弹匣和白模的位置差了 ${d.toFixed(1)} 英寸，换弹时左手抓不准`); } }
+  if (way.bolt && !middle(G0, 'bolt')) bad.push($t('没有枪栓零件（group 写 bolt），打空以后左手会拉空气'));
+  if (way.way === 'mag' || way.way === 'cell') { let near = 9; for (const [, L, R] of path) for (const a of L) if (!/袖/.test(a[0])) for (const b of R) if (!/袖/.test(b[0])) for (const t of [0, .5, 1]) near = Math.min(near, D([0, 1, 2].map(j => lerp(a[1 + j], a[4 + j], t)), b) - a[7]); if (near < -.45) bad.push($t('换弹时两只手会撞在一起。枪栓、弹匣离握把远一点')); }
+  if (tris > B.tris) bad.push($t`三角形太多：${tris} 个，最多 ${B.tris} 个`); return { bad, tris };
 }

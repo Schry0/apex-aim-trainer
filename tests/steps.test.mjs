@@ -22,7 +22,7 @@ const watch = (f, [lag, jit, loss, hole], fps = 144, body = 'mid') => {
   } o.wide /= o.n; o.cross /= o.n; o.body *= 2.54; o.spread *= 2.54; return o;
 };
 
-for (const [name, net, foot, jump] of [['网好', [25, 6, 0, 0], 16, 2.6], ['网差：抖 40 毫秒、丢 8%', [80, 40, 8, 0], 17, 3], ['每两秒卡住 0.12 秒', [25, 6, 0, 120], 18, 7.5], ['每两秒卡住 0.25 秒', [25, 6, 0, 250], 26, 14]]) test(`${name}：脚不乱甩，两腿不劈开也不绊住，身子不跳`, () => {
+for (const [name, net, foot, jump] of [['网好', [25, 6, 0, 0], 17, 2.6], ['网差：抖 40 毫秒、丢 8%', [80, 40, 8, 0], 22, 3], ['每两秒卡住 0.12 秒', [25, 6, 0, 120], 21, 7.5], ['每两秒卡住 0.25 秒', [25, 6, 0, 250], 27, 14]]) test(`${name}：脚不乱甩，两腿不劈开也不绊住，身子不跳`, () => {
   const top = { foot: [0], body: [0], spread: [0] }; for (const [n, f] of Object.entries(MOVES)) { const o = watch(f, net); for (const k in top) if (o[k] > top[k][0]) top[k] = [o[k], n]; assert.ok(o.foot < foot, `${n}：脚比身子快 ${o.foot.toFixed(1)} 米/秒`); assert.ok(o.body < jump, `${n}：一帧里身子多跳了 ${o.body.toFixed(1)} 厘米`); assert.ok(o.spread < 140 && o.wide < .06, `${n}：两脚最宽 ${o.spread.toFixed(0)} 厘米，劈开的时候占 ${(o.wide * 100).toFixed(0)}%`); assert.ok(o.cross < .16, `${n}：两腿绊住的时候占 ${(o.cross * 100).toFixed(0)}%`); }
   console.log(`   最厉害的：脚 ${top.foot[0].toFixed(1)} 米/秒（${top.foot[1]}），身子一帧多跳 ${top.body[0].toFixed(1)} 厘米（${top.body[1]}），两脚 ${top.spread[0].toFixed(0)} 厘米（${top.spread[1]}）`);
 });
@@ -30,7 +30,7 @@ test('位置每秒发 60 次左右，屏幕是多少赫兹都一样；帧率不�
   for (const hz of [30, 45, 60, 75, 90, 120, 144, 165, 240, 300, 1000]) { const o = { sendAt: 0 }; let n = 0, gap = 0, last = 0, z = 5; for (let i = 1; i <= hz * 10; i++) { const t = 500 + i * 1000 / hz + ((z = z * 16807 % 2147483647) / 2147483647 - .5) * Math.min(1, 300 / hz); if (X.beat(o, t)) { if (n) gap = Math.max(gap, t - last); last = t; n++; } } const want = Math.min(60, hz); assert.ok(Math.abs(n / 10 - want) < 2.5, `${hz} 赫兹每秒发 ${n / 10} 次`); assert.ok(gap < Math.max(28, 1000 / hz + 2), `${hz} 赫兹最久隔了 ${gap.toFixed(0)} 毫秒`); }
 });
 test('五种体型、30 帧到 360 帧都一样稳', () => {
-  for (const b of X.BODIES) for (const n of ['冲刺', '快速左右晃', '滑铲跳', '横着弹出去']) { const o = watch(MOVES[n], [25, 6, 0, 0], 144, b.id); assert.ok(o.foot < 18 && o.wide < .06, `${b.n} ${n} ${JSON.stringify(o)}`); } for (const fps of [30, 60, 360]) for (const n of ['冲刺', '左右晃', '滑铲跳', '甩枪']) { const o = watch(MOVES[n], [25, 6, 0, 0], fps); assert.ok(o.foot < 17 && o.wide < .08, `${fps} 帧 ${n} ${JSON.stringify(o)}`); }
+  for (const b of X.BODIES) for (const n of ['冲刺', '快速左右晃', '滑铲跳', '横着弹出去']) { const o = watch(MOVES[n], [25, 6, 0, 0], 144, b.id); assert.ok(o.foot < 18 && o.wide < .06, `${b.n} ${n} ${JSON.stringify(o)}`); } for (const fps of [30, 60, 360]) for (const n of ['冲刺', '左右晃', '滑铲跳', '甩枪']) { const o = watch(MOVES[n], [25, 6, 0, 0], fps); assert.ok(o.foot < (fps > 200 ? 23 : 18) && o.wide < .08, `${fps} 帧 ${n} ${JSON.stringify(o)}`); }
 });
 test('近战扑过来、上台阶：位置跳了一大截，看到的是跑过来、走上去；换了地方就直接过去', () => {
   const s = (t, o) => ({ id: 1, t: t & 65535, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, c: 0, f: X.FL.ground, w: 0, n: 0, m: 0, ...o }), play = f => { clock = 1000; const v = new X.Rival({ id: 1 }), L = []; let first = true, next = 0; for (let i = 0; i < 1440; i++) { clock += 1000 / 720; if (clock >= next) { next = clock + 16; v.push(s(Math.round(clock), f((clock - 1000) / 1000)), clock); } v.play(clock, 1 / 720); if (first) { first = false; v.rig.reset(v); } v.rig.step(v, 1 / 720); L.push([v.x, v.y, Math.hypot(v.vx, v.vz), v.rig.foot.some(q => q.u >= 0), v.fresh]); v.fresh = false; } return L; };

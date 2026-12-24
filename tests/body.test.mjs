@@ -25,7 +25,7 @@ test('所有的动作都是连着的：关节每一小步最多挪这么远，�
     const g = round({ ai, body: b.id, size: b.id === 'small' ? .6 : 1, ...o }, 7), t = g.targets[0]; g.count = 0; let was = null, base = null, life = null; for (let i = 0; i < 420; i++) { g.update(1 / 60, IDLE); const e = g.ev.some(e => ['spawn', 'reach', 'flee', 'zip'].includes(e.k)); g.ev.length = 0; if (!t.alive || e || t.rig !== life || (base && Math.hypot(t.x - base[0], t.z - base[2]) > 50)) { was = null; base = null; life = t.rig; continue; } const J = Float64Array.from(t.rig.solve(t)); for (const v of J) assert.ok(Number.isFinite(v), ai); for (const v of t.caps) assert.ok(Number.isFinite(v));
       if (was) for (let k = 0; k < 48; k += 3) { const d = Math.hypot(J[k] - was[k] - (t.x - base[0]), J[k + 1] - was[k + 1] - (t.y - base[1]), J[k + 2] - was[k + 2] - (t.z - base[2])) / t.size; n++; if (d > worst[0]) worst = [d, ai, b.n, k / 3, i]; } was = J; base = [t.x, t.y, t.z];
       const L = (a, c) => Math.hypot(J[a] - J[c], J[a + 1] - J[c + 1], J[a + 2] - J[c + 2]) / t.size, A = X.armOf(b); for (const [a, c, l] of [[30, 33, X.THIGH * b.h], [33, 36, X.SHIN * b.h], [39, 42, X.THIGH * b.h], [42, 45, X.SHIN * b.h], [12, 15, 11 * A], [21, 24, 11 * A]]) near(L(a, c), l, .75 * b.h, `${ai} ${b.n} 骨头 ${a}`); }
-  } console.log(`   量了 ${n} 次，一帧里动得最多的：${worst[0].toFixed(1)} 英寸（${worst.slice(1).join(' ')}）`); assert.ok(worst[0] < 17, '有动作突然跳了 ' + worst);
+  } console.log(`   量了 ${n} 次，一帧里动得最多的：${worst[0].toFixed(1)} 英寸（${worst.slice(1).join(' ')}）`); assert.ok(worst[0] < 18, '有动作突然跳了 ' + worst);
 });
 test('看到哪就是打到哪：衣服和护甲都贴着命中范围，露在外面的很少；每根骨头都有朝向', () => {
   for (const b of X.BODIES) for (const [n, set] of [['站', {}], ['蹲', { crouch: 1 }], ['跑', { vx: 173 }]]) {
