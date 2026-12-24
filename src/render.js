@@ -373,7 +373,7 @@ class Renderer {
       this.light(this.W, q); gl.uniformMatrix4fv(this.W.u.uVP, false, this.G); gl.uniformMatrix3fv(this.W.u.uIV, false, T);
       // 从手里拿着传家宝换成枪的那一眨眼，两样都画：一个往下收，一个往上来
       if (!melee || (mel.quit > 0 && !show)) { gl.bindVertexArray(this.gunMesh.a); for (const s of this.gunInfo.dual ? [1, -1] : [1]) { gl.uniformMatrix4fv(this.W.u.uM, false, fr.vm.matrix(this.M, this.gunInfo, s)); this.limbs(fr.vm); if (!fr.vm.show) fr.vm.arms(this, this.M, s); } gl.enable(gl.BLEND);
-      fr.vm.flashes(this, fr); this.flush(this.G); gl.disable(gl.BLEND); }
+      fr.vm.gauge(this, fr); fr.vm.flashes(this, fr); this.flush(this.G); gl.disable(gl.BLEND); }
       if (wear) mel.pair(this); else if (melee) { mel.draw(this, show); gl.enable(gl.BLEND); gl.depthMask(false); mel.after(this, 0, show); this.flush(this.G); gl.depthMask(true); } gl.enable(gl.BLEND);
     }
     // 屏幕层：准星和数字直接画在屏幕上，不受泛光影响
@@ -418,7 +418,7 @@ class Viewmodel {
       const t = this.t, mid = (G.muz[1] + G.back) / 2, len = G.muz[1] - G.back; a = 74 + Math.sin(t * .35) * 16; b = 4 + Math.sin(t * .6) * 1.6; c = 0; let D = Math.max(24, len * 1.16 / (.9326 * (this.fit || 1))); if (this.orbit) { a = this.orbit[0]; b = this.orbit[1]; D *= this.orbit[2]; } const A = a * DEG; x = -mid * Math.sin(A); y = .6 + Math.sin(t * .9) * .15 - mid * Math.sin(b * DEG); z = -D + mid * Math.cos(A); if (G.dual) { x += side * 1.2; y -= side * 2.6; z += side * 1.5 - 5; }
     }
     else {
-      const k = G.dual ? 0 : smooth(0, 1, this.z), h = 1 - k, aim = G.dual ? smooth(0, 1, this.z) : 0, bob = this.mv * lerp(1, .12, k), s = this.sp * h, dz = { iron: 13, x1: 11.2, x2: 10.4, x3: 8.8, x4: 7.6 }[this.op] || 11;
+      const k = G.dual ? 0 : smooth(0, 1, this.z), h = 1 - k, aim = G.dual ? smooth(0, 1, this.z) : 0, bob = this.mv * lerp(1, .12, k), s = this.sp * h, dz = G.eye;
       x = lerp(G.pistol ? 4.4 : 5.2, 0, k) + Math.sin(this.bob * Math.PI) * .32 * bob + this.sx * .055 * lerp(1, .35, k) + p.s * .02 - s * 3; y = lerp(G.pistol ? -5.2 : -6.5, -G.sh, k) - Math.abs(Math.cos(this.bob * Math.PI)) * .26 * bob + this.sy * .05 * lerp(1, .3, k) - this.land * 1.1 * lerp(1, .25, k) - this.rl * 2.2 - s * 1.2 - this.over * 2.6;
       z = -lerp(G.pistol ? 20 : 17.5, dz, k) + p.z * lerp(1, .8, k) + this.rl * 1.2; a = lerp(-3, 0, k) + this.sx * .5 * h - s * 34 + this.rl * 10; b = lerp(1.2, this.op === 'iron' ? 0 : -3, k) + p.u * .055 + this.sy * .4 * h - s * 9 + this.rl * (12 + 4 * Math.sin((this.rt || 0) * 9)); c = lerp(-1.5, 0, k) + p.r * .02 + this.rl * 24 + s * 8 + this.slide * 9 * h + this.over * 16;
       { const D = this.off, C = this.cyc, w = 1 - .72 * k; x += D[0] + C[0] * w; y += D[1] + C[1] * w; z += D[2] + C[2] * w; a += D[3] + C[3] * w; b += D[4] + C[4] * w; c += D[5] + C[5] * w; }
@@ -446,6 +446,11 @@ class Viewmodel {
     const H = this.hands ||= [new Hand(), new Hand()], h = this.info.hold, L = [], F = this.Mf ||= new Float32Array(16), go = (i, m, q, e) => { L.push(H[i].set(m, q.G, q.pose, e)); }; F.set(M); F[0] = -F[0]; F[1] = -F[1]; F[2] = -F[2];
     if (side < 0) go(1, F, h.r, flipX(ELBOW_LOW)); else { { const u = h.r.g.yaw ? 1 : clamp(Math.max(this.off[4] + this.cyc[4], -this.off[5] * .6) / 8, 0, 1); go(0, M, h.r, ELBOW_LOW.map((v, i) => lerp(v, ELBOW_WIDE[i], u))); }          // 枪口抬起来、枪往左倒的时候，枪托会压过来，手肘要往外让
       if (h.l) { const e = ELBOW_FORE, k = this.rl, u = 1 - this.lh; let l = h.l; if (u > 0) { const G = [...l.G]; for (let i = 0; i < 3; i++) G[i * 4 + 3] += REACH[i] * u; l = { G, pose: mixPose(l.pose, OPEN, Math.min(1, u * 2.5)) }; } go(1, F, l, [e[0] - 9 * k, e[1] + 9 * k, e[2] - 4 * k]); } } const gl = R.gl, a = R.blade?.arm; if (a) { gl.bindVertexArray(a.a); for (const q of L) { gl.uniformMatrix4fv(R.W.u.uM, false, q.S); gl.drawArrays(gl.TRIANGLES, 0, a.n); } } R.hands(L); gl.bindVertexArray(R.gunMesh.a);
+  }
+  // 瞄具上的弹药数字：一格一格画在枪的坐标里，跟着枪走。剩四分之一以下变红
+  gauge(R, fr) {
+    const N = this.info.num, q = fr.game?.gun; if (!N || !q || this.show) return; const m = this.m, [x0, y0, z0, s] = N, t = String(q.ammo), W = t.length * 4 - 1, c = q.ammo <= q.magMax / 4 ? [1, .36, .28] : [.62, .93, 1], at = (x, y) => [m[0] * x + m[4] * y + m[8] * -z0 + m[12], m[1] * x + m[5] * y + m[9] * -z0 + m[13], m[2] * x + m[6] * y + m[10] * -z0 + m[14]];
+    [...t].forEach((d, i) => { const D = DIGIT35[+d]; for (let r = 0; r < 5; r++) for (let k = 0; k < 3; k++) if (D[r * 3 + k] === '#') { const x = x0 + (i * 4 + k - W / 2) * s, y = y0 + (2.5 - r) * s, e = s * .04; R.quad(...at(x - e, y - s - e), ...at(x + s + e, y - s - e), ...at(x + s + e, y + e), ...at(x - e, y + e), c, .95, 0); } });
   }
   flashes(R, fr) {
     if (this.show || this.fl > .045 || !fr.S.flash) return; const m = this.m, G = this.info, y = G.muz[0], z = -G.muz[1] - 1, X = m[4] * y + m[8] * z + m[12], Y = m[5] * y + m[9] * z + m[13], Z = m[6] * y + m[10] * z + m[14], a = (1 - this.fl / .045) * fr.S.flash * lerp(1, .5, this.z), E = G.flash, c = E || [1, .82, .5], s = 5.2, w3 = E ? E.map(v => lerp(v, 1, .45)) : [1, .9, .66];
@@ -541,17 +546,16 @@ class Fx {
     // 辅助瞄准范围
     if (S.showAA && g.aa.t && g.aa.w > 0) { const a = g.aa, t = a.t, feet = g.feet(t), H = g.tall(t), dx = t.x - g.pl.x, dz = t.z - g.pl.z, d = Math.hypot(dx, dz), rx = -dz / d * a.R, rz = dx / d * a.R, c = a.on ? rgb('#5fe08a') : WHITE3, P = []; for (const [s, y] of [[-1, feet - a.R * .3], [1, feet - a.R * .3], [1, feet + H + a.R * .3], [-1, feet + H + a.R * .3]]) { const p = R.project(t.x + rx * s, y, t.z + rz * s); if (!p) break; P.push([p[0], p[1]]); } if (P.length === 4) for (let i = 0; i < 4; i++) { const p = P[i], n = P[(i + 1) % 4], b = P[(i + 3) % 4]; R.line(p[0], p[1], lerp(p[0], n[0], .22), lerp(p[1], n[1], .22), 1.6 * k, c, .85); R.line(p[0], p[1], lerp(p[0], b[0], .22), lerp(p[1], b[1], .22), 1.6 * k, c, .85); } }
     // 腰射准星：张开程度就是真实扩散
-    const hip = 1 - smooth(.35, .8, z), eg = R.look.edge || .35, ob = Math.max(1, k), blk = (x, y, w, h, a) => { R.rect(x - ob, y - ob, w + 2 * ob, h + 2 * ob, BLACK, a * eg); R.rect(x, y, w, h, col, a); };
+    const hip = 1 - smooth(.35, .8, z), eg = R.look.edge || .35;
     if (hip > 0 && g.swapTo < 0 && !g.away && g.mel.t >= MEL.dur && !(g.pl.mt && S.mb !== 'off' && S.mbUi < 2)) {          // 翻的时候正中画的是 MB 的圆圈，不和准星叠在一起
       const a = hip * (g.pl.sprinting ? .3 : .95);
-      const u = q.pellets || (z > .35 && q.w.shat); if (u) { const m = u.s / 512 * (q.w.dual ? lerp(1, u.ads, q.z) : 1); for (const p of u.p) R.disc(cx + p[0] * m * px, cy - p[1] * m * px, 3.4 * k, BLACK, a * Math.max(.5, eg)); for (const p of u.p) R.disc(cx + p[0] * m * px, cy - p[1] * m * px, 2.6 * k, col, a); }
-      else { const s = Math.max(4 * k, T(q.spread(g.pl) / 2)), l = Math.max(6, 8 * k), w = Math.max(2, 2 * k); blk(cx - s - l, cy - w / 2, l, w, a); blk(cx + s, cy - w / 2, l, w, a); blk(cx - w / 2, cy - s - l, w, l, a); blk(cx - w / 2, cy + s, w, l, a); blk(cx - w / 2, cy - w / 2, w, w, a); }
+      const u = !(S.csKind && S.csPel) && (q.pellets || (z > .35 && q.w.shat)); if (u) { const m = u.s / 512 * (q.w.dual ? lerp(1, u.ads, q.z) : 1); for (const p of u.p) R.disc(cx + p[0] * m * px, cy - p[1] * m * px, 3.4 * k, BLACK, a * Math.max(.5, eg)); for (const p of u.p) R.disc(cx + p[0] * m * px, cy - p[1] * m * px, 2.6 * k, col, a); }
+      else drawCross(R, cx, cy, S, T(q.spread(g.pl) / 2), k, a, eg);
     }
     // 开镜分划：画在屏幕正中，就是子弹去的地方；下方刻度是 75 / 100 米的真实下坠
     const ads = smooth(.72, 1, z);
     if (ads > 0) {
-      const id = q.optic.id, a = ads, w = Math.max(1, 1.5 * k), dot = r => { R.disc(cx, cy, r * 4, BLACK, a * .45); R.disc(cx, cy, r * 3, ref, a); R.disc(cx, cy, r * 1.9, ref, a); R.disc(cx, cy, r * .9, WHITE3, a * .85); };
-      if (id === 'x1') dot(2.3 * k); else if (id !== 'iron') { dot(1.7 * k); const L = (id === 'x2' ? 26 : 34) * k, G0 = 10 * k; R.line(cx - L, cy, cx - G0, cy, w, ref, a * .9); R.line(cx + G0, cy, cx + L, cy, w, ref, a * .9); R.line(cx, cy + G0, cx, cy + L * 1.5, w, ref, a * .75); for (const [m, l] of [[75, 9], [100, 6]]) { const y = T(dropDeg(q, m)); if (y > 5 * k && y < R.h * .3) R.line(cx - l * k, cy + y, cx + l * k, cy + y, w, ref, a); } }
+      const a = ads, w = Math.max(1, 1.5 * k); drawReticle(R, q.optic.id, cx, cy, S, k, Math.min(R.h, R.w * .75) / 1080, a, [[75, 9], [100, 6]].map(([m, l]) => [T(dropDeg(q, m)), l * k]).filter(([y]) => y > 5 * k && y < R.h * .3));
       if (q.choke > 0 && q.choke < 1) { const s = lerp(26, 9, q.choke) * k; for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) R.line(cx + x * s, cy + y * s, cx + x * (s + 6 * k), cy + y * (s + 6 * k), w * 1.3, ref, a); } else if (q.w.pel) { const u = q.w.pel, m = u.s / 512 * (u.ads || 1) * lerp(1, .15, q.choke); for (const p of u.p) R.disc(cx + p[0] * m * px, cy - p[1] * m * px, 2 * k, ref, a * .7); }
     }
     // 压枪引导：红箭头指着接下来该推的方向，和准星之间留出空当

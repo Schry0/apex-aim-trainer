@@ -18,8 +18,8 @@ const App = {
     const T = this.T, b = BID[T.id] || BID.track; let spec, id, name, desc, title, src; if (T.map) { const m = this.store.maps[T.map], d = SAMPLES.find(s => s.id === T.map); if (m && !m.del) { spec = m.spec; id = 'm:' + T.map; src = m.rev; } else if (d) { spec = d; id = T.map; } else T.map = ''; }
     if (!spec) { spec = cleanSpec({ ...SPEC0, ...b.make({ ...T, d: T.dist[b.id] }), name: b.n }); id = b.id; name = b.n; title = $t(b.n); desc = $t(b.d); } else { name = spec.name; title = nameOf(spec); desc = aboutOf(spec); }
     const w = WBYID[spec.weapon || (T.map ? T.weapon : this.fitGun(b, T.weapon))], o = this.fitOptic(w, spec.optic >= 0 ? spec.optic : T.optic), lvl = spec.lvl >= 0 ? spec.lvl : T.lvl, inf = !!((T.infinite && (T.map || !b.mag)) || spec.inf), rel = inf ? 1 : relOf(T, w.id), has = k => !T.map && b.opts.includes(k);
-    const cfg = [!T.map && b.dist && `${T.dist[b.id]} 米`, has('diff') && DIFF[T.diff].n, has('shield') && SHIELDS[T.shield].n, has('fly') && FLY[T.fly], has('high') && HIGH[T.high].n, has('box') && T.box && '有箱子', spec.time ? `${spec.time} 秒` : '', `${w.s} ${o.s}`, rel !== 1 && `换弹 ${rel}×`].filter(Boolean).join(' · ');
-    const key = [id, src || '', !T.map && b.dist ? T.dist[b.id] : '', has('diff') ? T.diff : '', has('shield') ? T.shield : '', spec.time, has('fire') ? +T.fireback : '', w.id, o.id, lvl, +inf].join('|') + (has('fly') ? '|f' + T.fly : '') + (has('high') ? '|h' + T.high : '') + (has('box') && T.box ? '|b' : '') + (rel !== 1 ? '|r' + rel : ''); return { id, spec, name, title, desc, cfg, key, w, o, b: T.map ? null : b };
+    const cfg = [!T.map && b.dist && `${T.dist[b.id]} 米`, has('diff') && DIFF[T.diff].n, has('shield') && SHIELDS[T.shield].n, has('fly') && FLY[T.fly], has('high') && HIGH[T.high].n, has('box') && T.box && '有箱子', has('pace') && T.pace && `假人 ${T.pace} 米/秒`, spec.time ? `${spec.time} 秒` : '', `${w.s} ${o.s}`, rel !== 1 && `换弹 ${rel}×`].filter(Boolean).join(' · ');
+    const key = [id, src || '', !T.map && b.dist ? T.dist[b.id] : '', has('diff') ? T.diff : '', has('shield') ? T.shield : '', spec.time, has('fire') ? +T.fireback : '', w.id, o.id, lvl, +inf].join('|') + (has('fly') ? '|f' + T.fly : '') + (has('high') ? '|h' + T.high : '') + (has('box') && T.box ? '|b' : '') + (has('pace') && T.pace ? '|p' + T.pace + (T.dart ? 'd' : '') : '') + (rel !== 1 ? '|r' + rel : ''); return { id, spec, name, title, desc, cfg, key, w, o, b: T.map ? null : b };
   },
   // 有的项目只能用一部分枪：选着别的枪时先用 R-301，玩家原来的选择不动
   fitGun(b, id) { return b?.guns && !b.guns(WBYID[id]) ? 'r301' : id; },
@@ -263,7 +263,7 @@ const App = {
   },
 };
 const IDLE = { lx: 0, ly: 0, rx: 0, ry: 0, fire: false, ads: false, pad: false };
-Object.assign(App, { UI, Pages, Panels, SAMPLES, GLOVES, paintGlove, sensName, mouseName, mouseCm, mouseZoom, OPTICS, resolveSens, parseCfg, packSpec, unpackCode, cleanSpec, packSet, unpackSet, S_DEF, STAY, forge, MODELS, LOCK, gripsOf, vetSkin, KILLS, hex, AMMO });          // 给自动测试用
+Object.assign(App, { UI, Pages, Panels, SAMPLES, GLOVES, paintGlove, sensName, mouseName, mouseCm, mouseZoom, OPTICS, resolveSens, parseCfg, packSpec, unpackCode, cleanSpec, packSet, unpackSet, S_DEF, STAY, forge, MODELS, LOCK, gripsOf, vetSkin, KILLS, hex, AMMO, CROSS0, WEAPONS, optsOf });          // 给自动测试用
 window.__AIM__ = App;
 // 页面更新后接着用：设置和成绩已经存好，只需要回到原来的标签页和没保存的项目
 const boot = d => { App.start(); if (!App.R) return; const t = d?.tab === 'sens' || TABS.some(q => q[0] === tabOf(d?.tab)); if (t) App.tab(d.tab); if (App.reopen(d?.ed || disk.get('d'))) return; if (t) App.ask(); else App.title(); }; const hot = window.claude?.hot;

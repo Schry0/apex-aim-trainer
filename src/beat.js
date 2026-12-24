@@ -24,7 +24,7 @@ class Beat {
     const s = lx > .3 ? -1 : lx < -.3 ? 1 : 0; if (s !== this.side) { this.side = s; this.sideT = now; }
     const L = this.L, T = this.T, r = g.recoil; if (!L) return;
     // 一梭子打完往往偏到一边了，换弹时该往哪边走回来
-    const p = g.pl, h = g.home, o = (p.x - h.x) * Math.cos(h.yaw * DEG) + (p.z - h.z) * Math.sin(h.yaw * DEG); this.back = Math.abs(o) > 1.5 * M ? Math.sign(o) : 0;
+    const p = g.pl, h = g.home, o = (p.x - h.x) * Math.cos(h.yaw * DEG) + (p.z - h.z) * Math.sin(h.yaw * DEG); this.back = g.sc.score === 'beat' && Math.abs(o) > 1.5 * M ? Math.sign(o) : 0;
     if (!r.live || g.away || g.swapTo >= 0 || q.reloading || q.ammo <= 0) { if (this.live) this.rest(); return; }
     const i = Math.min(r.i, T.length), t = T[i - 1] + Math.min(r.since, (T[i] ?? T[i - 1]) - T[i - 1]); if (t < this.t) this.rest(); this.live = true; this.t = t;
     let k = 0; while (k + 1 < L.length && i >= RHYTHM[q.w.id][k + 1]) k++; if (k > this.k) this.want = { d: L[k][0], t: now }; this.k = k; this.dir = L[k][0]; this.next = k + 1 < L.length ? -this.dir : 0; this.in = this.next ? L[k][2] - t : 9;

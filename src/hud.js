@@ -14,10 +14,14 @@ class Hud {
   show(k, on) { const id = '_' + k; if (this.last[id] !== on) { this.last[id] = on; this[k].hidden = !on; } }
   start(run) {
     this.last = {}; const g = App.game, s = SCORE[run.spec.score]; this.set('name', run.title); for (const k of ['time', 'score', 'unit', 'l1', 'l2', 'l3', 'ammo', 'mag', 'wpn', 'alt', 'sn', 'sd', 'sp', 'count', 'clip', 'msg', 'fps', 'rt']) this.set(k, '');
-    this.mbOn = run.spec.score === 'mb'; this.wbOn = run.spec.score === 'wb'; this.combo = 0; this.gh = 100; this.gs = SHIELDS[g.shield].v; this.show('mbx', false); this.fire = run.spec.groups.some(q => q.fire > 0); this.show('hpbox', this.fire); this.guide = run.id === 'recoil' && App.T.guide; this.show('rec', this.guide); const cue = run.id === 'sway' ? run.T.cue : 3; this.eye = cue < 2; this.ear = cue === 0 || cue === 2; this.show('beat', false); this.barOf = null; this.show('clip', false); this.show('msg', false); this.show('fps', App.S.showFps); this.t = 0; this.sT = 1; this.device();
+    this.mbOn = run.spec.score === 'mb'; this.wbOn = run.spec.score === 'wb'; this.combo = 0; this.gh = 100; this.gs = SHIELDS[g.shield].v; this.show('mbx', false); this.fire = run.spec.groups.some(q => q.fire > 0); this.show('hpbox', this.fire); this.guide = run.id === 'recoil' && App.T.guide; this.show('rec', this.guide); this.show('beat', false); this.barOf = null; this.show('clip', false); this.show('msg', false); this.show('fps', App.S.showFps); this.t = 0; this.sT = 1; this.device();
     if (this.fire) { const n = Math.round(SHIELDS[g.shield].v / 25); this.sh.replaceChildren(...Array.from({ length: n }, () => el('i'))); this.sh.style.setProperty('--c', SHIELDS[g.shield].c); }
     this.clipT = 0; this.msgT = 0; this.countT = 0; if (this.mbOn && !g.elapsed) this.message(App.S.mb === 'off' ? $t('攀爬加速是关着的，在“设置”里打开') : $t`翻箱子时，括号碰到圆圈就按${App.input.mbName}`, 5000); if (this.wbOn && !g.elapsed) this.message($t('橙线滑铲，绿线起跳，松开前推，括号碰到圆圈（碰到墙）再按跳跃'), 5000);
   }
+  // 横移压枪的提示：0 画面和声音，1 只有画面，2 只有声音，3 关。“横移压枪”用它自己的选项，别的项目看设置，暂停时改了马上生效
+  get cue() { const r = App.run; return !r ? 3 : r.id === 'sway' ? r.T.cue : [3, 0, 1, 2][App.S.sway]; }
+  get eye() { return this.cue < 2; }
+  get ear() { return this.cue % 2 === 0; }
   // 手柄还是键鼠：提示哪两个键、画不画摇杆
   device() { this.mbK = null; const kb = this.kb = App.kb, tp = this.tp = App.tp, I = App.input; $('hud').classList.toggle('tp', tp); App.touch.show(tp && App.mode === 'play'); this.show('stick', App.S.showStick && !kb && !tp); this.show('sp', kb); if (tp) this.sk.replaceChildren(); else this.sk.replaceChildren(...(kb ? [I.cap('mulDn'), I.cap('mulUp')] : [UI.glyph(I.btnOf('mulDn')), UI.glyph(I.btnOf('mulUp'))])); }
   message(t, ms = 1800) { this.set('msg', t); this.show('msg', true); this.msgT = ms / 1000; this.msg.classList.remove('in'); void this.msg.offsetWidth; this.msg.classList.add('in'); }
@@ -25,7 +29,7 @@ class Hud {
     if (e.k === 'count') { this.set('count', e.n > 0 ? String(e.n) : $t('开始#倒计时')); this.show('count', true); this.countT = e.n > 0 ? 1.2 : .5; }
     else if (e.k === 'beat') { if (this.ear) App.sfx.fx(e.d > 0 ? 'left' : 'right', 'ui', 1.6, -.8 * e.d, false); }
     else if (e.k === 'reload' && this.eye && App.game.beat.back && !this.toldBack) { this.toldBack = true; this.message($t('换弹时顺着白箭头走回中间'), 2600); }
-    else if (e.k === 'clip' && ['recoil', 'range', 'sway'].includes(App.run.id)) { const r = e.r, b = App.run.id === 'sway' && r.beat.p != null ? r.beat : null, big = App.run.id !== 'range'; this.clip.replaceChildren(el('b', '', (b ? b.p : Math.round(r.acc * 100)) + '%'), b ? el('span', '', $t('跟对节奏')) : '', b && b.off != null ? el('span', '', offText(b.off)) : '', el('span', '', $t`${r.hits} / ${r.shots} 发命中`), big ? Chart.marks(el('canvas'), r, 190, 150) : ''); this.show('clip', true); this.clipT = big ? 6 : 3; }
+    else if (e.k === 'clip' && ['recoil', 'range', 'sway'].includes(App.run.id)) { const r = e.r, own = App.run.id === 'sway', b = (own || this.cue < 3) && r.beat.p != null ? r.beat : null, big = App.run.id !== 'range'; this.clip.replaceChildren(el('b', '', (own && b ? b.p : Math.round(r.acc * 100)) + '%'), b ? el('span', '', own ? $t('跟对节奏') : $t`跟对节奏 ${b.p}%`) : '', b && b.off != null ? el('span', '', offText(b.off)) : '', el('span', '', $t`${r.hits} / ${r.shots} 发命中`), big ? Chart.marks(el('canvas'), r, 190, 150) : ''); this.show('clip', true); this.clipT = big ? 6 : 3; }
     else if (e.k === 'hurt') this.flinch(e); else if (e.k === 'die') this.message($t`你被打倒了，对手还剩 ${e.left} 血`, 2000); else if (e.k === 'won') { if (App.run.id === 'duel') this.message(e.got ? $t`打赢了，挨了 ${e.got} 伤害` : $t('打赢了，一枪没挨'), 1500); }
     else if (e.k === 'mb') {
       this.combo = e.ok ? this.combo + 1 : 0; const ms = Math.max(1, Math.round(Math.abs(e.by || 0) * 1000)); if (!this.mbOn) return;
@@ -62,7 +66,7 @@ class Hud {
       if (this.last.sw !== s || this.last.gs !== b) { this.last.sw = s; this.last.gs = b; for (let i = 0; i < n; i++) { const q = this.sh.children[i].style; q.setProperty('--f', seg(p.sh, i)); q.setProperty('--g', seg(this.gs, i)); } }
     }
     // 摇杆小图一秒画 60 次就够了，高帧率时省点时间
-    if (S.showStick && !this.kb && !this.tp && (this.sT += dt) > .0155) { this.sT %= .0155; this.sticks(g); } if (this.guide) this.recoil(g); if (this.eye) this.rhythm(g);
+    if (S.showStick && !this.kb && !this.tp && (this.sT += dt) > .0155) { this.sT %= .0155; this.sticks(g); } if (this.guide) this.recoil(g); if (this.eye) this.rhythm(g); else this.show('beat', false);
     if (S.showFps && App.pace.fps) this.set('fps', App.pace.lv ? $t`${App.pace.fps} 帧 · 清晰度 ${Math.round(App.pace.q * 100)}%` : $t`${App.pace.fps} 帧`);
   }
   // 两个摇杆的位置、死角和转速

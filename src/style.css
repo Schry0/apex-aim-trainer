@@ -231,9 +231,12 @@ body[data-dev=pad] .row:focus .kc.at, body[data-dev=kb] .row:focus .kc.at { back
 .fillh { flex: 1 0 auto; }
 .skins .btn { justify-content: flex-start; padding: 6px 11px; }
 .chips { display: inline-flex; }
-.seg3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 1; background: var(--line); }
+.seg3 { display: grid; grid-template-columns: repeat(4, auto); gap: 1px; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 1; background: var(--line); }
 .seg3 .btn { padding: 9px 4px; border: 0; background: var(--p1); font-size: 15px; line-height: 1.2; min-height: 44px; }
 .seg3 .btn.on { background: var(--p3); }
+.xi { width: 34px; height: 34px; margin: -4px 0; flex: none; }
+.show.xs { position: relative; }
+.xp { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .got ul { margin: 6px 0 10px; padding-left: 1.2em; display: grid; gap: 4px; max-height: 190px; overflow: auto; font-size: 14px; }
 .got .ok { color: var(--ok, #6fd08c); font-weight: 600; }
 .chips .sw { width: 15px; height: 20px; }
@@ -512,7 +515,7 @@ body[data-dev=pad] .padonly { display: inline-flex; }
 }
 @media (min-width: 900px) and (max-width: 1099px) {
   .page.train.heir { grid-template: minmax(0, 1fr) / 166px minmax(0, 1fr) minmax(280px, 33%); }
-  .seg3 { grid-template-columns: repeat(3, auto); }
+  .seg3 { grid-template-columns: 1fr 1fr; }
   .seg3 .btn { font-size: 14px; padding: 9px 2px; white-space: nowrap; }
   .page.train.heir .show { grid-column: auto; }
   .page.train.dev { grid-template: minmax(0, 1fr) / 150px minmax(0, 1fr) minmax(280px, 32%); }
@@ -562,7 +565,7 @@ body[data-dev=pad] .padonly { display: inline-flex; }
   .page.train > :not(.list) { grid-column: 2; }
   .page.train > .list .it, .page.train > .list h3 { padding-left: 12px; padding-right: 8px; }
   .page.train.heir { grid-template: minmax(0, 1fr) / 166px minmax(0, 1fr) 33%; overflow: hidden; }
-  .seg3 { grid-template-columns: repeat(3, auto); }
+  .seg3 { grid-template-columns: 1fr 1fr; }
   .seg3 .btn { font-size: 14px; padding: 9px 2px; white-space: nowrap; }
   .page.train.heir > .list { position: static; grid-row: auto; height: auto; }
   .page.train.heir > :not(.list) { grid-column: auto; }

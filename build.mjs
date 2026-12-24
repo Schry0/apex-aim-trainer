@@ -1,7 +1,7 @@
 // 把 src/ 里的源码、样式和字体拼成一个可以单独打开的 index.html
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'; import { pathToFileURL } from 'node:url';
 const at = p => new URL(p, import.meta.url), src = f => readFileSync(at('src/' + f), 'utf8');
-export const ORDER = ['lang', 'data', 'spec', 'move', 'sim', 'beat', 'guns', 'hands', 'forge', 'models', 'skins', 'gloves', 'heirs', 'melee', 'acts', 'scenes', 'render', 'pace', 'input', 'touch', 'gyro', 'stay', 'audio', 'store', 'ui', 'hud', 'pages', 'workshop', 'main'];
+export const ORDER = ['lang', 'data', 'spec', 'move', 'sim', 'beat', 'guns', 'hands', 'forge', 'models', 'sights', 'skins', 'gloves', 'heirs', 'melee', 'acts', 'scenes', 'render', 'cross', 'pace', 'input', 'touch', 'gyro', 'stay', 'audio', 'store', 'ui', 'hud', 'pages', 'workshop', 'main'];
 export function build() {
   const font = w => `@font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: ${w}; font-display: swap; src: url(data:font/woff2;base64,${readFileSync(at(`fonts/barlow-condensed-latin-${w}-normal.woff2`)).toString('base64')}) format("woff2"); }`;
   const fonts = '/* Barlow Condensed，Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)，SIL Open Font License 1.1 */\n' + [600, 700].map(font).join('\n');
