@@ -1,5 +1,5 @@
 // ───────────────────────── 页面：训练、灵敏度、手柄、设置、成绩、暂停、结算 ─────────────────────────
-const TABS = [['train', '训练'], ['work', '创意工坊'], ['pad', '手柄'], ['kb', '键鼠#页面'], ['tp', '触屏'], ['aim', '辅助瞄准'], ['heir', '传家宝'], ['hand', '手套'], ['set', '设置'], ['rec', '成绩']];
+const TABS = [['train', '训练'], ['work', '创意工坊'], ['pad', '手柄'], ['kb', '键鼠#页面'], ['tp', '触屏'], ['aim', '辅助瞄准'], ['look', '外观'], ['set', '设置'], ['rec', '成绩']];
 const bug = (o, k) => ({ get: () => o()[k], set: v => { o()[k] = v; App.changed(); } });
 const MIXED = '中途改过';                                                    // 一局里换过灵敏度，不参与对比
 const deg = v => $t`${Math.round(v * 10) / 10}°/秒`;
@@ -14,6 +14,8 @@ const unitOf = m => (m.pct ? '%' : m.low ? ' ' + $t('秒') : ''), recName = r =>
 const fsBtn = cls => { const b = UI.btn('', () => App.toggleFull(), cls, { k: 'full' }); return UI.bind(b, () => { b.textContent = App.full ? $t('退出全屏') : $t('全屏'); b.hidden = App.noFs; }); };
 const byKey = i => OPTICS.find(o => o.key === i && o.id !== 'iron');
 // 嵌在别的网页里不让全屏时，请玩家改开这个网址
+// “外观”里分三页，上面一排按钮切换；tabOf 是某一页算在哪一栏
+const LOOKS = [['gun', '枪械'], ['heir', '传家宝'], ['hand', '手套']], tabOf = k => (LOOKS.some(x => x[0] === k) ? 'look' : k);
 const SITE = 'https://schry0.github.io/apex-aim-trainer/';
 const Pages = {
   // ── 训练 ──
@@ -226,20 +228,48 @@ const Pages = {
   },
   // ── 手套：左边选哪一副，中间是说明和自己配的选项，右边戴在手上看 ──
   hand(p) {
-    const S = App.S, list = el('div', 'list'), opts = el('div', 'opts'), show = el('aside', 'show', el('div', 'wpn hk', el('p', '', $t('拿枪、拿传家宝都会戴着。只有机器人的拳击手套不戴，那是机械手。')))), chips = c => el('span', 'chips', c.map(v => Object.assign(el('i', 'sw'), { style: 'background:' + v }))); p.className = 'page train heir'; p.append(list, opts, show);
+    const S = App.S, list = el('div', 'list'), opts = el('div', 'opts'), show = el('aside', 'show', el('div', 'wpn hk', el('p', '', $t('拿枪、拿传家宝都会戴着。只有机器人的拳击手套不戴，那是机械手。')))), chips = c => el('span', 'chips', c.map(v => Object.assign(el('i', 'sw'), { style: 'background:' + v }))); p.className = 'page train heir'; p.append(list, opts, show); this.looks(list);
     // 画一副要一点时间，停下来再换，连着往下翻的时候不卡
     let wait = 0; const fresh = () => { App.changed(); UI.sync(); clearTimeout(wait); wait = setTimeout(() => App.arm(), 80); }, three = g => (g.c ? [g.c[0], g.tip || g.c[6], g.c[5]] : S.own.slice(1));
     const fill = () => {
       const g = GID[S.glove], put = i => v => { S.own[i] = v; fresh(); const n = list.querySelector('.on .chips'); if (n) n.replaceWith(chips(S.own.slice(1))); }, R = g.c ? [el('div', 'pre', UI.btn($t('照这副改颜色'), () => { S.own = ownOf(g); UI.focus(list.querySelector('[data-k="g:own"]')); }, 'sm', { k: 'mine' }))]
         : [el('div', 'rows', UI.pick($t('花纹'), { k: 'cloth', cycle: true, opts: CLOTHS.map(([v, n]) => ({ v, n: $t(n) })), get: () => S.own[0], set: put(0) }), [$t('中间和手心'), $t('侧面和指尖'), $t('胶条和包边')].map((n, i) => Pages.tint(n, 'part' + i, () => S.own[i + 1], put(i + 1)))), el('div', 'pre', UI.btn($t('恢复默认颜色'), () => { S.own = [...OWN]; put(0)(OWN[0]); }, 'sm', { k: 'own0' }))];
-      const go = UI.btn($t('去靶场试试'), () => { App.T.id = 'range'; App.T.map = ''; App.changed(); App.play('hand'); }, 'pri', { id: 'go', k: 'go' }); opts.replaceChildren(el('div', 'hd', el('h2', '', $t(g.n)), el('p', '', $t(g.d))), el('div', 'fillh', R), el('div', 'go', go)); fresh(); App.layout();
+      const go = UI.btn($t('去靶场试试'), () => { App.T.id = 'range'; App.T.map = ''; App.changed(); App.play('hand'); }, 'pri', { id: 'go', k: 'go' }); opts.replaceChildren(el('div', 'hd', el('h2', '', $t(g.n)), el('p', '', $t(g.d))), el('div', 'fillh', R, this.thin(show)), el('div', 'go', go)); fresh(); App.layout();
     };
-    for (const g of GLOVES) { const b = el('button', 'f it gl' + (S.glove === g.id ? ' on' : ''), chips(three(g)), el('b', '', $t(g.n))); b.type = 'button'; b.dataset.k = 'g:' + g.id; if (S.glove === g.id) b.dataset.first = ''; b.addEventListener('focus', () => { if (S.glove === g.id) return; for (const x of list.querySelectorAll('.on')) { x.classList.remove('on'); delete x.dataset.first; } b.classList.add('on'); b.dataset.first = ''; S.glove = g.id; if (!g.c) b.querySelector('.chips').replaceWith(chips(three(g))); fill(); }); list.append(b); }
+    for (const g of GLOVES) { const b = el('button', 'f it gl' + (S.glove === g.id ? ' on' : ''), chips(three(g)), el('b', '', $t(g.n))); b.type = 'button'; b.dataset.k = 'g:' + g.id; if (S.glove === g.id) b.dataset.first = ''; b.addEventListener('focus', () => { if (S.glove === g.id) return; for (const x of list.querySelectorAll('.it.on')) { x.classList.remove('on'); delete x.dataset.first; } b.classList.add('on'); b.dataset.first = ''; S.glove = g.id; if (!g.c) b.querySelector('.chips').replaceWith(chips(three(g))); fill(); }); list.append(b); }
     fill(); App.showGun('hand');
+  },
+  // 手机上展示的那一块只放得下模型，说明挪到选项下面
+  thin(show) { return el('div', 'hk thin', [...show.querySelectorAll('.hk > p')].map(p => p.cloneNode(true))); },
+  // 外观三页最上面的切换按钮
+  looks(list) { list.append(el('div', 'seg3', LOOKS.map(([k, n]) => { const on = App.page === k, b = UI.btn($t(n), () => App.tab(k), 'sm' + (on ? ' on' : ''), { k: 'look:' + k }); b.setAttribute('aria-pressed', on); return b; }))); },
+  // ── 枪的皮肤：左边选哪一把，中间选皮肤和配色，右边看样子 ──
+  gun(p) {
+    const S = App.S, list = el('div', 'list'), opts = el('div', 'opts'), show = el('aside', 'show', el('div', 'wpn hk', el('p', '', $t('皮肤只换样子，伤害、后坐力和准星的位置都不变。')))), chips = c => el('span', 'chips', c.map(v => Object.assign(el('i', 'sw'), { style: 'background:' + v }))); p.className = 'page train heir'; p.append(list, opts, show); this.looks(list);
+    const own = s => s.id.startsWith('my-'), word = (s, t) => (own(s) ? t : $t(t)), of = id => App.skins().filter(s => s.gun === id), now = id => { const q = wornOf(S.worn[id]), s = q && of(id).find(x => x.id === q[0]); return s ? [s, q[1]] : null; }, say = id => { const q = now(id); return q ? word(q[0], q[0].name) : of(id).length ? $t`${of(id).length} 款皮肤` : ''; }, put = v => { if (v) S.worn[App.rack] = v; else delete S.worn[App.rack]; App.changed(); App.preview(); fill(true); };
+    const fill = keep => {
+      const w = WBYID[App.rack], L = of(w.id), q = now(w.id), k = keep && UI.cur()?.dataset.k, R = [], pick = (k, on, label, f) => { const b = UI.btn(label, f, 'sm' + (on ? ' on' : ''), { k }); b.setAttribute('aria-pressed', on); return b; };
+      R.push(el('h3', '', $t('皮肤')), el('div', 'pre skins', pick('sk:0', !q, $t('原样'), () => put('')), L.map(s => pick('sk:' + s.id, q?.[0] === s, [chips(skinChips(s)), word(s, s.name)], () => put(s.id + ':0')))));
+      if (q?.[0].variants.length) R.push(el('h3', '', $t('配色')), el('div', 'pre skins', [null, ...q[0].variants].map((v, i) => pick('tone:' + i, q[1] === i, [chips(skinChips(q[0], i)), v ? word(q[0], v.name) : $t('原来的颜色')], () => put(q[0].id + ':' + i)))));
+      const E = q?.[0].effects; if (E && (E.flash || E.tracer || E.kill !== 'none')) R.push(el('p', 'in', $t('枪口火光、弹道和击倒特效会跟着皮肤变。')));
+      R.push(el('h3', '', $t('自己做的皮肤')), el('div', 'pre', UI.btn($t('导入皮肤文件'), () => Pages.importSkin(), 'sm', { k: 'skin-in' }), q && own(q[0]) && UI.btn($t('删除'), () => UI.dialog($t`删除“${q[0].name}”？`, el('p', '', $t('删除后不能恢复，要用的话得重新导入。')), [{ n: $t('取消'), first: true }, { n: $t('删除'), k: 'pri', f: () => { App.store.delSkin(q[0].id); put(''); } }]), 'sm', { k: 'skin-del' })), el('p', 'in', $t('可以让 AI 来做。提示词、白模和检查工具在 GitHub 仓库的 kit 文件夹里。')), this.thin(show));
+      const go = UI.btn($t('去靶场试试'), () => { App.T.id = 'range'; App.T.map = ''; App.T.weapon = App.rack; App.changed(); App.play('gun'); }, 'pri', { id: 'go', k: 'go' }); opts.replaceChildren(el('div', 'hd', el('h2', '', $t(w.n)), el('p', '', $t(CLS[w.c].n))), el('div', 'fillh', R), el('div', 'go', go)); UI.sync(); App.layout(); if (k) UI.focus([...opts.querySelectorAll('.f')].find(e => e.dataset.k === k) || opts.querySelector('.f'));
+    };
+    for (const c in CLS) { const L = WEAPONS.filter(w => w.c === c); if (!L.length) continue; list.append(el('h3', '', $t(CLS[c].n))); for (const w of L) { const on = App.rack === w.id, t = el('small'), b = el('button', 'f it' + (on ? ' on' : ''), el('b', '', $t(w.n)), t); b.type = 'button'; b.dataset.k = 'w:' + w.id; if (on) b.dataset.first = ''; UI.bind(b, () => { t.textContent = say(w.id); t.hidden = !t.textContent; }); b.addEventListener('focus', () => { if (App.rack === w.id) return; for (const x of list.querySelectorAll('.it.on')) { x.classList.remove('on'); delete x.dataset.first; } b.classList.add('on'); b.dataset.first = ''; App.rack = w.id; App.preview(); fill(); }); list.append(b); } }
+    fill(); App.showGun('gun');
+  },
+  // 导入皮肤：贴文字或者选文件，马上说清楚有哪些地方不对，能用的照样能装上
+  importSkin() {
+    const ta = el('textarea', 'f'), out = el('div', 'got'), f = el('input'); ta.id = 'skin-text'; ta.rows = 6; ta.placeholder = $t('也可以把 AI 回答的内容整段粘贴到这里'); ta.setAttribute('aria-label', $t('皮肤文件的内容')); f.type = 'file'; f.accept = '.json,.txt'; f.id = 'skin-file'; f.hidden = true; let res = null, tips = [];
+    const read = () => {
+      res = null; tips = []; if (!ta.value.trim()) return out.replaceChildren(); const { skin, bad, note } = vetSkin(ta.value); tips = [...bad, ...note]; if (skin) { res = skin; tips.push(...fitSkin(skin).bad); }
+      out.replaceChildren(...[skin && el('p', 'ok', $t`${$t(WBYID[skin.gun].n)}：“${skin.name}”，${skin.parts.length} 个零件`), tips.length ? el('p', 'bad', skin ? $t`能装上，不过有 ${tips.length} 处要改：` : $t('装不上：')) : skin && el('p', '', $t('检查过了，没有问题。')), tips.length && el('ul', '', tips.slice(0, 12).map(t => el('li', '', t))), tips.length > 12 && el('p', 'sm', $t`还有 ${tips.length - 12} 处`), tips.length && UI.btn($t('复制这些问题，发给 AI 改'), () => UI.copy(tips.join('\n'), ta), 'sm', { k: 'tips' })].filter(Boolean));
+    }; ta.addEventListener('input', read); f.onchange = async () => { const x = f.files[0]; if (!x) return; if (x.size > 2e6) return UI.toast($t('文件太大，不像是皮肤文件')); ta.value = await x.text(); read(); };
+    UI.dialog($t('导入皮肤文件'), el('div', '', el('p', '', $t('选 AI 做好的 .json 文件，或者把它的回答整段粘贴进来。')), ta, f, out), [{ n: $t('选择文件'), keep: true, f: () => { App.fsKeep = performance.now(); f.click(); } }, { n: $t('装上'), k: 'pri', keep: true, f: shut => { if (!res) return UI.toast($t('先选择文件或粘贴内容')); const id = App.store.addSkin(res); if (!id) return UI.toast($t('存不下了，先删掉几款')); App.S.worn[res.gun] = id + ':0'; App.rack = res.gun; App.wornKey = ''; App.changed(); shut(); App.tab('gun'); UI.toast($t`装好了：${res.name}`); } }, { n: $t('取消') }]);
   },
   // ── 传家宝：左边选哪一把，中间换颜色，右边是实物 ──
   heir(p) {
-    const S = App.S, I = App.input, list = el('div', 'list'), opts = el('div', 'opts'), show = el('aside', 'show'), chip = c => Object.assign(el('i', 'sw'), { style: 'background:' + c }), keys = el('div', 'wpn hk'); p.className = 'page train heir'; show.append(keys); p.append(list, opts, show);
+    const S = App.S, I = App.input, list = el('div', 'list'), opts = el('div', 'opts'), show = el('aside', 'show'), chip = c => Object.assign(el('i', 'sw'), { style: 'background:' + c }), keys = el('div', 'wpn hk'); p.className = 'page train heir'; show.append(keys); p.append(list, opts, show); this.looks(list);
     const w = id => I.cap(id), fresh = () => { App.changed(); App.arm(); UI.sync(); };
     const fill = () => {
       const h = HID[S.heir], c = () => S.skin[h.id], R = [];
@@ -249,9 +279,9 @@ const Pages = {
         R.push(el('div', 'pre', UI.btn($t('恢复默认颜色'), () => { S.skin[h.id] = [...h.c]; fresh(); }, 'sm', { k: 'skin0' })));
       }
       const go = UI.btn($t('去靶场试试'), () => { App.T.id = 'range'; App.T.map = ''; App.changed(); App.play('heir'); }, 'pri', { id: 'go', k: 'go' }), g = id => UI.glyph(I.btnOf(id));
-      opts.replaceChildren(el('div', 'hd', el('h2', '', $t(h.n)), el('p', '', $t(h.d))), el('div', 'fillh', R), el('div', 'go', go)); keys.replaceChildren(...[el('p', '', w('stow'), g('swap'), $t('收起枪（手柄按住不放），传家宝就拿在手里')), el('p', '', w('fire'), g('fire'), $t('收起枪以后，按开火就是挥拳')), el('p', '', w('melee'), g('melee'), $t('近战，拿着枪也能打')), h.c && el('p', '', w('look'), g('reload'), $t('检视，要先收起枪'))].filter(Boolean)); UI.sync(); App.arm(); App.layout();
+      keys.replaceChildren(...[el('p', '', w('stow'), g('swap'), $t('收起枪（手柄按住不放），传家宝就拿在手里')), el('p', '', w('fire'), g('fire'), $t('收起枪以后，按开火就是挥拳')), el('p', '', w('melee'), g('melee'), $t('近战，拿着枪也能打')), h.c && el('p', '', w('look'), g('reload'), $t('检视，要先收起枪'))].filter(Boolean)); opts.replaceChildren(el('div', 'hd', el('h2', '', $t(h.n)), el('p', '', $t(h.d))), el('div', 'fillh', R, this.thin(show)), el('div', 'go', go)); UI.sync(); App.arm(); App.layout();
     };
-    for (const h of HEIRS) { const b = el('button', 'f it' + (S.heir === h.id ? ' on' : ''), el('b', '', $t(h.n))); b.type = 'button'; b.dataset.k = 'h:' + h.id; if (S.heir === h.id) b.dataset.first = ''; b.addEventListener('focus', () => { if (S.heir === h.id) return; for (const x of list.querySelectorAll('.on')) { x.classList.remove('on'); delete x.dataset.first; } b.classList.add('on'); b.dataset.first = ''; S.heir = h.id; App.changed(); fill(); }); list.append(b); }
+    for (const h of HEIRS) { const b = el('button', 'f it' + (S.heir === h.id ? ' on' : ''), el('b', '', $t(h.n))); b.type = 'button'; b.dataset.k = 'h:' + h.id; if (S.heir === h.id) b.dataset.first = ''; b.addEventListener('focus', () => { if (S.heir === h.id) return; for (const x of list.querySelectorAll('.it.on')) { x.classList.remove('on'); delete x.dataset.first; } b.classList.add('on'); b.dataset.first = ''; S.heir = h.id; App.changed(); fill(); }); list.append(b); }
     fill(); App.showGun('heir');
   },
   howWall() { return el('details', '', el('summary', 'f', $t('蹬墙跳怎么做')), el('ol', '', [$t('朝着墙冲刺，离墙 7 米左右按下蹲滑铲，滑到 3.5 米左右按跳跃。训练里地上画了线：橙线滑铲，绿线起跳。'), $t('起跳以后松开前推，人会自己飞到墙上。'), $t('碰到墙的那一下再按一次跳跃，就往后上方弹出去。')].map(t => el('li', '', t))), el('p', 'sm', $t('不滑铲也行，离墙 5 米左右起跳，等过了最高点、往下落一点再碰墙。一直推着前，就只往上、不往外弹。'))); },

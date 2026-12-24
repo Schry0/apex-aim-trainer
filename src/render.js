@@ -298,8 +298,8 @@ class Renderer {
     const P = this.F; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, S.w, S.h); gl.useProgram(P.p); gl.uniform1i(P.u.uT, 0); gl.uniform1i(P.u.uB, 1); gl.bindTexture(gl.TEXTURE_2D, S.one.t); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, L[0].t); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   }
 
-  // ── 四边形批：颜色为 [r,g,b]，a 不透明度，add=1 时叠加发光 ──
-  vtx(i, x, y, z, u, v, c, a, add) { const q = this.qv, k = i * 9; q[k] = x; q[k + 1] = y; q[k + 2] = z; q[k + 3] = u; q[k + 4] = v; q[k + 5] = c[0] * a; q[k + 6] = c[1] * a; q[k + 7] = c[2] * a; q[k + 8] = add ? 0 : a; }
+  // ── 四边形批：颜色为 [r,g,b]，a 不透明度，add=1 时叠加发光，0 到 1 之间是两种掺着来 ──
+  vtx(i, x, y, z, u, v, c, a, add) { const q = this.qv, k = i * 9; q[k] = x; q[k + 1] = y; q[k + 2] = z; q[k + 3] = u; q[k + 4] = v; q[k + 5] = c[0] * a; q[k + 6] = c[1] * a; q[k + 7] = c[2] * a; q[k + 8] = a * (1 - (add || 0)); }
   quad(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, c, a, add, uv) {
     if (this.qn >= 2399) return; const i = this.qn++ * 6, t = uv || WHITE; this.vtx(i, ax, ay, az, t[0], t[3], c, a, add); this.vtx(i + 1, bx, by, bz, t[2], t[3], c, a, add); this.vtx(i + 2, cx, cy, cz, t[2], t[1], c, a, add); this.vtx(i + 3, ax, ay, az, t[0], t[3], c, a, add); this.vtx(i + 4, cx, cy, cz, t[2], t[1], c, a, add); this.vtx(i + 5, dx, dy, dz, t[0], t[1], c, a, add);
   }
@@ -384,7 +384,7 @@ class Renderer {
 const WHITE = [2 / 1024, 2 / 128, 6 / 1024, 6 / 128], WHITE3 = [1, 1, 1], BLACK = [0, 0, 0], OUTLINE = [[-1, 0], [1, 0], [0, -1], [0, 1]];
 
 // ── 手里的枪：位置、后坐动画、摆动 ──
-const HIDE = 'hide';
+const HIDE = 'hide', CYL = [.6, -.5];          // CYL 是转轮的中心和甩出来时绕着转的轴，离握把的高度
 class Viewmodel {
   constructor() { this.p = { z: 0, r: 0, u: 0, s: 0 }; this.v = { z: 0, r: 0, u: 0, s: 0 }; this.L = { p: { z: 0, r: 0, u: 0, s: 0 }, v: { z: 0, r: 0, u: 0, s: 0 } }; this.side = 1; this.m = new Float32Array(16); this.sx = this.sy = 0; this.sp = this.rl = this.dr = this.cr = 0; this.z = 0; this.fl = 9; this.show = null; this.bob = 0; this.t = 0; this.spin = 0; this.mv = this.land = this.slide = 0; this.mel = new Blade(); this.off = new Float64Array(6); this.was = new Float64Array(6); this.cyc = new Float64Array(6); this.mode = ''; this.mixT = 9; this.lh = 1; this.wasU = -1; this.fresh = null; this.say = () => {}; this.reset(); }
   reset() { this.dip = this.wide = this.roll = this.lean = this.tilt = this.runT = this.over = this.jolt = this.joltV = 0; }
@@ -436,6 +436,7 @@ class Viewmodel {
     if (k === 'mag') { if (!on) return null; const d = rt < .42 ? smooth(.16, .34, rt) : 1 - smooth(.54, .72, rt); return d >= .999 ? HIDE : d <= 0 ? null : set(0, -9 * d * d - 1.2 * d, 0, -18 * d, -3, -3); }
     if (k === 'bolt') { const d = Math.max(this.fl < .07 ? 1 - this.fl / .07 : 0, on ? smooth(.8, .86, rt) * (1 - smooth(.9, .93, rt)) : 0); return d > .01 ? set(0, 0, -1.7 * d) : null; }
     if (k === 'lever') { const d = clamp(this.cyc[4] / 13, 0, 1); return d > .01 ? set(0, 0, 0, 46 * d, -1, -2.4) : null; }
+    if (k === 'cyl') { const a = -60 * (1 - smooth(0, .16, this.fl)) + (on ? 720 * smooth(.45, .75, rt) : 0), b = on ? 74 * smooth(.1, .24, rt) * (1 - smooth(.74, .86, rt)) : 0; if (Math.abs(a) < .01 && b < .01) return null; const c = Math.cos(a * DEG), s = Math.sin(a * DEG), C = Math.cos(b * DEG), S = Math.sin(b * DEG), y = CYL[0], q = CYL[1]; L.fill(0); L[10] = L[15] = 1; L[0] = C * c - S * s; L[1] = S * c + C * s; L[4] = -L[1]; L[5] = L[0]; L[12] = -S * (y - q) - L[4] * y; L[13] = q + C * (y - q) - L[5] * y; return L; }
     if (k === 'stock') { const d = this.show ? 0 : smooth(.1, .9, this.z); return d > .01 ? set(0, -1.6 * d, -5.5 * d) : null; }
     const m = G.motion?.[k]; if (!m) return null; const t = this.t, [x, y, z] = m.at || [0, 0, 0]; if (m.type === 'float') return set(0, Math.sin(t * TAU * (m.speed ?? .5)) * (m.amount ?? .2), 0); if (m.type !== 'spin') return null;
     const a = t * (m.speed ?? 90) * DEG, c = Math.cos(a), s = Math.sin(a), Z = -z; L.fill(0); L[15] = 1; if (m.axis === 'x') { L[0] = 1; L[5] = L[10] = c; L[6] = s; L[9] = -s; } else if (m.axis === 'y') { L[5] = 1; L[0] = L[10] = c; L[2] = -s; L[8] = s; } else { L[10] = 1; L[0] = L[5] = c; L[1] = s; L[4] = -s; } L[12] = x - L[0] * x - L[4] * y - L[8] * Z; L[13] = y - L[1] * x - L[5] * y - L[9] * Z; L[14] = Z - L[2] * x - L[6] * y - L[10] * Z; return L;
@@ -447,8 +448,8 @@ class Viewmodel {
       if (h.l) { const e = ELBOW_FORE, k = this.rl, u = 1 - this.lh; let l = h.l; if (u > 0) { const G = [...l.G]; for (let i = 0; i < 3; i++) G[i * 4 + 3] += REACH[i] * u; l = { G, pose: mixPose(l.pose, OPEN, Math.min(1, u * 2.5)) }; } go(1, F, l, [e[0] - 9 * k, e[1] + 9 * k, e[2] - 4 * k]); } } const gl = R.gl, a = R.blade?.arm; if (a) { gl.bindVertexArray(a.a); for (const q of L) { gl.uniformMatrix4fv(R.W.u.uM, false, q.S); gl.drawArrays(gl.TRIANGLES, 0, a.n); } } R.hands(L); gl.bindVertexArray(R.gunMesh.a);
   }
   flashes(R, fr) {
-    if (this.show || this.fl > .045 || !fr.S.flash) return; const m = this.m, G = this.info, y = G.muz[0], z = -G.muz[1] - 1, X = m[4] * y + m[8] * z + m[12], Y = m[5] * y + m[9] * z + m[13], Z = m[6] * y + m[10] * z + m[14], a = (1 - this.fl / .045) * fr.S.flash * lerp(1, .5, this.z), c = [1, .82, .5], s = 5.2;
-    R.quad(X - s, Y - s, Z, X + s, Y - s, Z, X + s, Y + s, Z, X - s, Y + s, Z, c, a * .55, 1, R.dot); for (let i = 0; i < 3; i++) { const t = this.spin + i * 2.09, l = 4.6, w = .55, dx = Math.cos(t), dy = Math.sin(t); R.quad(X - dy * w, Y + dx * w, Z, X + dx * l, Y + dy * l, Z, X + dx * l, Y + dy * l, Z, X + dy * w, Y - dx * w, Z, [1, .9, .66], a * .8, 1); }
+    if (this.show || this.fl > .045 || !fr.S.flash) return; const m = this.m, G = this.info, y = G.muz[0], z = -G.muz[1] - 1, X = m[4] * y + m[8] * z + m[12], Y = m[5] * y + m[9] * z + m[13], Z = m[6] * y + m[10] * z + m[14], a = (1 - this.fl / .045) * fr.S.flash * lerp(1, .5, this.z), E = G.flash, c = E || [1, .82, .5], s = 5.2, w3 = E ? E.map(v => lerp(v, 1, .45)) : [1, .9, .66];
+    R.quad(X - s, Y - s, Z, X + s, Y - s, Z, X + s, Y + s, Z, X - s, Y + s, Z, c, a * .55, 1, R.dot); for (let i = 0; i < 3; i++) { const t = this.spin + i * 2.09, l = 4.6, w = .55, dx = Math.cos(t), dy = Math.sin(t); R.quad(X - dy * w, Y + dx * w, Z, X + dx * l, Y + dy * l, Z, X + dx * l, Y + dy * l, Z, X + dy * w, Y - dx * w, Z, w3, a * .8, 1); }
   }
 }
 
@@ -456,14 +457,24 @@ class Viewmodel {
 const JET = hex('#ffb066'), ROPE = hex('#23262a');
 class Fx {
   constructor() { this.parts = Array.from({ length: 260 }, () => ({ l: 0 })); this.pi = 0; this.decals = []; this.reset(); this.rng = Math.random; }
-  reset() { for (const p of this.parts) p.l = 0; this.decals.length = 0; this.nums = []; this.stack = new Map(); this.hit = { t: 9, c: WHITE3, k: 0 }; this.hurts = []; this.recPath = null; this.mb = null; this.rush = this.eS = this.eR = this.crack = this.beatT = 0; this.side = [0, 0, 0, 0]; this.hex = []; this.shard = []; }
-  burst(x, y, z, n, sp, c, size, life, add, g = 500, dir) { for (let i = 0; i < n; i++) { const p = this.parts[this.pi = (this.pi + 1) % this.parts.length], a = this.rng() * TAU, u = this.rng() * 2 - 1, s = Math.sqrt(1 - u * u), v = sp * (.35 + this.rng()); p.x = x; p.y = y; p.z = z; p.vx = Math.cos(a) * s * v + (dir ? dir[0] * sp : 0); p.vy = Math.abs(u) * v * .8 + (dir ? dir[1] * sp : 0); p.vz = Math.sin(a) * s * v + (dir ? dir[2] * sp : 0); p.l = p.m = life * (.6 + this.rng() * .6); p.s = size * (.6 + this.rng() * .8); p.c = c; p.add = add; p.g = g; } }
+  reset() { for (const p of this.parts) p.l = 0; this.decals.length = 0; this.nums = []; this.stack = new Map(); this.hit = { t: 9, c: WHITE3, k: 0 }; this.hurts = []; this.recPath = null; this.mb = null; this.rush = this.eS = this.eR = this.crack = this.beatT = 0; this.side = [0, 0, 0, 0]; this.hex = []; this.shard = []; this.rings = []; }
+  burst(x, y, z, n, sp, c, size, life, add, g = 500, dir) { for (let i = 0; i < n; i++) { const p = this.parts[this.pi = (this.pi + 1) % this.parts.length], a = this.rng() * TAU, u = this.rng() * 2 - 1, s = Math.sqrt(1 - u * u), v = sp * (.35 + this.rng()); p.x = x; p.y = y; p.z = z; p.vx = Math.cos(a) * s * v + (dir ? dir[0] * sp : 0); p.vy = Math.abs(u) * v * .8 + (dir ? dir[1] * sp : 0); p.vz = Math.sin(a) * s * v + (dir ? dir[2] * sp : 0); p.l = p.m = life * (.6 + this.rng() * .6); p.s = size * (.6 + this.rng() * .8); p.c = c; p.add = add; p.g = g; p.kind = 0; } }
+  // 神话皮肤的击倒特效。粒子的 kind：1 是方块，2 是羽毛，飘着往下落；rings 是一圈光，半径从 a 变到 b，flat 是贴着地
+  finish(k, x, y, z) {
+    const add = (n, f) => { for (let i = 0; i < n; i++) { const p = this.parts[this.pi = (this.pi + 1) % this.parts.length]; Object.assign(p, { x, y, z, vx: 0, vy: 0, vz: 0, g: 0, add: 1, s: 3, kind: 0, spin: this.rng() * TAU }, f(this.rng() * TAU, this.rng(), i)); p.m = p.l; } }, ring = (a, b, t, c, w, flat) => this.rings.push({ x, y: flat ? .8 : y, z, a, b, t: 0, m: t, c: rgb(c), w, flat }), some = L => rgb(L[Math.floor(this.rng() * L.length)]);
+    if (k === 'feather') { add(22, (a, r) => ({ vx: Math.cos(a) * (40 + 90 * r), vy: 60 + 90 * r, vz: Math.sin(a) * (40 + 90 * r), g: 150, l: 1.1 + r * .6, s: 5 + r * 3, c: some(['#d3d7da', '#8d949b', '#b4281e', '#f4f1ec']), add: 0, kind: 2 })); this.burst(x, y, z, 14, 190, rgb('#ff5a36'), 2.4, .4, 1, 200); }
+    else if (k === 'void') { add(34, (a, r, i) => { const e = Math.acos(2 * this.rng() - 1), R = 58 + r * 30, u = [Math.cos(a) * Math.sin(e), Math.cos(e), Math.sin(a) * Math.sin(e)], T = .34; return { x: x + u[0] * R, y: Math.max(2, y + u[1] * R), z: z + u[2] * R, vx: -u[0] * R / T, vy: -u[1] * R / T, vz: -u[2] * R / T, l: T, s: 2.8 + r * 2.4, c: rgb(i % 3 ? '#7a3cff' : '#38b6ff'), add: .25 }; }); ring(80, 6, .34, '#8a4dff', 3.4); ring(8, 62, .5, '#38b6ff', 1.8); }
+    else if (k === 'bomb') { ring(6, 70, .32, '#ffa22e', 5); ring(10, 110, .5, '#ff6a1c', 2.6, true); this.burst(x, y, z, 34, 380, rgb('#ffb347'), 3, .5, 1, 420); add(12, (a, r) => ({ vx: Math.cos(a) * 40 * r, vy: 34 + 40 * r, vz: Math.sin(a) * 40 * r, g: -10, l: .9 + r * .5, s: 11 + r * 8, c: rgb('#4a453f'), add: 0 })); }
+    else if (k === 'water') { add(40, (a, r) => ({ vx: Math.cos(a) * (30 + 120 * r), vy: 190 + 190 * this.rng(), vz: Math.sin(a) * (30 + 120 * r), g: 780, l: .75, s: 2.4 + r * 2.6, c: some(['#5fcfff', '#1f8dff', '#e2fbff']), add: .3 })); ring(6, 78, .7, '#4fc4ff', 2.8, true); ring(2, 46, .9, '#c8f4ff', 1.8, true); }
+    else if (k === 'pixel') add(34, (a, r) => { const e = this.rng() * 2 - 1, q = Math.sqrt(1 - e * e), v = 70 + 190 * r; return { vx: Math.cos(a) * q * v, vy: e * v + 60, vz: Math.sin(a) * q * v, g: 130, l: .6 + r * .4, s: 2 + Math.floor(r * 3), c: some(['#3fe0d0', '#ff6f61', '#ffffff', '#1d2c3a']), add: 0, kind: 1 }; });
+    else { add(26, (a, r) => ({ vx: Math.cos(a) * 46 * r, vy: 60 + 130 * r, vz: Math.sin(a) * 46 * r, g: -40, l: .8 + r * .6, s: 1.8 + r * 1.8, c: some(['#ffd772', '#fff2c4', '#ffb938']) })); add(9, (a, r) => ({ vx: Math.cos(a) * 70, vy: 70 + 40 * r, vz: Math.sin(a) * 70, g: 130, l: 1.3, s: 6 + r * 2, c: rgb('#ffd772'), kind: 2 })); this.rings.push({ x, y: 0, z, t: 0, m: .7, beam: y + 110, c: rgb('#ffc93c') }); }
+  }
   event(e, g, S) {
     if (e.k === 'hit') {
       const col = rgb(e.head ? HEAD : tierHex(e.tier)); this.hit.t = 0; this.hit.c = e.kill ? rgb('#ff4b3a') : col; this.hit.k = e.kill ? 1 : 0; this.hit.h = e.head;
       if (e.d > 0) { const last = this.nums.at(-1); if (last && last.id === e.id && last.o === e.t) { last.v += e.d; last.h ||= e.head; if (e.tier < 0) last.r = -1; } else this.nums.push({ id: e.id, o: e.t, v: e.d, h: e.head, r: e.tier, t: 0, x: e.x, y: e.y, z: e.z, sx: 14 + this.rng() * 26, sy: -8 - this.rng() * 22 }); if (this.nums.length > 60) this.nums.shift();
         const s = this.stack.get(e.t); if (s && s.t < 1.1 && !s.k) { s.v += e.d; s.t = 0; s.h = e.head; s.r = e.tier; s.k = e.kill; s.b = 0; } else this.stack.set(e.t, { v: e.d, t: 0, h: e.head, r: e.tier, k: e.kill, b: 0 }); }
-      if (S.particles) { this.burst(e.x, e.y, e.z, 4, 120, col, 1.5, .22, 1, 300); if (e.broke) this.burst(e.x, e.y, e.z, 22, 260, rgb(tierHex(e.tier)), 2.4, .45, 1, 420); if (e.kill) this.burst(e.t.x, e.t.kind === 'man' ? e.t.y + 44 * e.t.size : e.t.y, e.t.z, 26, 210, rgb(S.tint), 3, .5, 0, 380); }
+      if (S.particles) { this.burst(e.x, e.y, e.z, 4, 120, col, 1.5, .22, 1, 300); if (e.broke) this.burst(e.x, e.y, e.z, 22, 260, rgb(tierHex(e.tier)), 2.4, .45, 1, 420); if (e.kill) { const y = e.t.kind === 'man' ? e.t.y + 44 * e.t.size : e.t.y, k = !e.mel && WORN[g.gun.w.id]?.effects.kill; if (k && k !== 'none') this.finish(k, e.t.x, y, e.t.z); else this.burst(e.t.x, y, e.t.z, 26, 210, rgb(S.tint), 3, .5, 0, 380); } }
     } else if (e.k === 'wall') { const b = e.b, n = !b ? 1 : 0; if (this.decals.length > 90) this.decals.shift(); let nx = 0, ny = 1, nz = 0; if (b) { ny = 0; const d = [Math.abs(e.x - b[0]), Math.abs(e.x - b[3]), Math.abs(e.z - b[2]), Math.abs(e.z - b[5]), Math.abs(e.y - b[4])], i = d.indexOf(Math.min(...d)); nx = i === 0 ? -1 : i === 1 ? 1 : 0; nz = i === 2 ? -1 : i === 3 ? 1 : 0; ny = i === 4 ? 1 : 0; } this.decals.push({ x: e.x, y: e.y, z: e.z, nx, ny, nz, t: 0 }); if (S.particles) this.burst(e.x + nx * 2, e.y + ny * 2, e.z + nz * 2, 4, 70, rgb(n ? LOOK[S.scene].dust : '#cfc8ba'), 3, .35, 0, 220, [nx * .6, ny * .6, nz * .6]); }
     else if (e.k === 'hurt') {
       // 同一个人连着打中，只留一条，越打越亮
@@ -481,19 +492,31 @@ class Fx {
     if (g && g.S.particles) for (const t of g.targets) if (t.alive && t.fly && t.g.ai !== 'tower' && t.stage === 1) { t.puff = (t.puff || 0) + dt; for (; t.puff > .03; t.puff -= .03) this.burst(t.x, t.y + 30 * t.size, t.z, 1, 55, JET, 5.5, .4, 1, 0, [0, -3.4, 0]); }
     // 护甲没了、血不多时的心跳
     if (g?.S.hurtFx && g.pl.sh <= 0 && g.pl.hp <= 45 && g.pl.got > 0) { const b = Math.floor(this.beatT); this.beatT += dt * 1.15; if (Math.floor(this.beatT) !== b) App.sfx.fx('heart', 'hit', .8, 0, false); } else this.beatT = .8;
-    for (const p of this.parts) if (p.l > 0) { p.l -= dt; p.vy -= p.g * dt; p.x += p.vx * dt; p.y = Math.max(.5, p.y + p.vy * dt); p.z += p.vz * dt; }
+    this.rings = this.rings.filter(r => (r.t += dt) < r.m); for (const p of this.parts) if (p.l > 0) { p.l -= dt; p.vy -= p.g * dt; if (p.kind === 2) { const k = Math.exp(-dt * 3.2); p.vx *= k; p.vz *= k; p.vy = Math.max(p.vy * Math.exp(-dt * 1.6), -34); p.spin += dt * (2 + p.s * .3); p.x += Math.sin(p.spin * 1.7) * 16 * dt; } p.x += p.vx * dt; p.y = Math.max(.5, p.y + p.vy * dt); p.z += p.vz * dt; }
     this.nums = this.nums.filter(n => (n.t += dt) < .75); for (const [k, s] of this.stack) { s.t += dt; s.b += dt; if (s.t > 1.5) this.stack.delete(k); } this.hit.t += dt; this.hurts = this.hurts.filter(h => (h.t += dt) < 1.1); this.hex = this.hex.filter(h => (h.t += dt) < .4); this.rush = Math.max(0, this.rush - dt); this.crack = Math.max(0, this.crack - dt); this.eS *= Math.exp(-dt / .16); this.eR *= Math.exp(-dt / .3); if (this.mb && this.mb.t >= 0 && (this.mb.t += dt) > 1) this.mb = null; this.decals = this.decals.filter(d => (d.t += dt) < 12);
   }
   world(R, fr) {
     const { r, u, e } = R;
     for (const d of this.decals) { const s = 2.1, a = .75 * clamp((12 - d.t) / 2, 0, 1), o = .3; if (d.ny > .5) R.quad(d.x - s, d.y + o, d.z + s, d.x + s, d.y + o, d.z + s, d.x + s, d.y + o, d.z - s, d.x - s, d.y + o, d.z - s, DARK, a, 0, R.dot); else { const tx = d.nz, tz = -d.nx, x = d.x + d.nx * o, z = d.z + d.nz * o; R.quad(x - tx * s, d.y - s, z - tz * s, x + tx * s, d.y - s, z + tz * s, x + tx * s, d.y + s, z + tz * s, x - tx * s, d.y + s, z - tz * s, DARK, a, 0, R.dot); } }
-    for (const p of this.parts) if (p.l > 0) { const s = p.s * (p.add ? 1 : 1.6 - p.l / p.m * .6), a = clamp(p.l / p.m * 1.6, 0, 1) * (p.add ? .95 : .7); R.quad(p.x - (r[0] + u[0]) * s, p.y - (r[1] + u[1]) * s, p.z - (r[2] + u[2]) * s, p.x + (r[0] - u[0]) * s, p.y + (r[1] - u[1]) * s, p.z + (r[2] - u[2]) * s, p.x + (r[0] + u[0]) * s, p.y + (r[1] + u[1]) * s, p.z + (r[2] + u[2]) * s, p.x - (r[0] - u[0]) * s, p.y - (r[1] - u[1]) * s, p.z - (r[2] - u[2]) * s, p.c, a, p.add, R.dot); }
+    for (const q of this.rings) this.halo(R, q);
+    for (const p of this.parts) if (p.l > 0) { const a = clamp(p.l / p.m * 1.6, 0, 1) * (p.add ? .95 : .7); if (p.kind) { this.flake(R, p, a / (p.add ? 1 : .7)); continue; } const s = p.s * (p.add ? 1 : 1.6 - p.l / p.m * .6); R.quad(p.x - (r[0] + u[0]) * s, p.y - (r[1] + u[1]) * s, p.z - (r[2] + u[2]) * s, p.x + (r[0] - u[0]) * s, p.y + (r[1] - u[1]) * s, p.z + (r[2] - u[2]) * s, p.x + (r[0] + u[0]) * s, p.y + (r[1] + u[1]) * s, p.z + (r[2] + u[2]) * s, p.x - (r[0] - u[0]) * s, p.y - (r[1] - u[1]) * s, p.z - (r[2] - u[2]) * s, p.c, a, p.add, R.dot); }
     if (fr.S.particles && R.q > 0 && R.look.amb && !calm.matches) this.drift(R); const g = fr.game; if (!g) return;
     // 跳伞塔的绳子；大招升空拖出来的两条尾迹，越往下越淡
     for (const [x, z] of g.ropes) this.beam(R, x, z, 2, LIFT.top + 40, 1.1, ROPE, .85, .85, 1, 0);
     for (const t of g.targets) if (t.alive && t.fly && t.g.ai === 'valk') { const y = t.y + 34 * t.size, L = Math.min(y - t.ay, 40 + t.vy * .7), q = 5.5 * t.size; for (const s of [-1, 1]) this.beam(R, t.x + r[0] * s * q, t.z + r[2] * s * q, y - L, y, 2.6, JET, 0, .8, 6, 1); }
     const z = g.gun.z, f = R.f, mx = 4.4 * (1 - z), my = -4.2 * (1 - .55 * z);
-    for (const s of g.shots) this.tracer(R, s, r[0] * mx + u[0] * my, r[1] * mx + u[1] * my, r[2] * mx + u[2] * my, rgb(AMMO[s.w.am].c), 30, z); for (const s of g.eshots) this.tracer(R, s, 0, 0, 0, ENEMY, 0, 0);
+    for (const s of g.shots) this.tracer(R, s, r[0] * mx + u[0] * my, r[1] * mx + u[1] * my, r[2] * mx + u[2] * my, rgb(WORN[s.w.id]?.effects.tracer || AMMO[s.w.am].c), 30, z); for (const s of g.eshots) this.tracer(R, s, 0, 0, 0, ENEMY, 0, 0);
+  }
+  // 方块和羽毛：不是圆点，有自己的朝向。羽毛是一头尖的长片，翻着落
+  flake(R, p, a) {
+    const { r, u } = R, c = Math.cos(p.spin), s = Math.sin(p.spin), L = p.s * (p.kind === 2 ? 1.5 : 1), W = p.kind === 2 ? p.s * .42 * (.35 + .65 * Math.abs(Math.cos(p.spin * 1.3))) : L, X = [0, 1, 2].map(i => (r[i] * c + u[i] * s) * L), Y = [0, 1, 2].map(i => (u[i] * c - r[i] * s) * W), at = (m, n) => [p.x + X[0] * m + Y[0] * n, p.y + X[1] * m + Y[1] * n, p.z + X[2] * m + Y[2] * n];
+    if (p.kind === 1) return R.quad(...at(-1, -1), ...at(1, -1), ...at(1, 1), ...at(-1, 1), p.c, a, p.add); R.quad(...at(-1, -.1), ...at(.1, -1), ...at(.1, 1), ...at(-1, .1), p.c, a, p.add); R.quad(...at(.1, -1), ...at(1, -.15), ...at(1, .15), ...at(.1, 1), p.c, a, p.add);
+  }
+  // 一圈光：正对镜头，或者贴着地。beam 是一根往上的光柱
+  halo(R, q) {
+    const k = q.t / q.m, a = (1 - k) ** 1.4; if (q.beam) { const y = q.beam * (.4 + .6 * k); this.beam(R, q.x, q.z, 0, y, 17 * (1 - k * .7), q.c, a * .75, a * .14, 6, .25); this.beam(R, q.x, q.z, 0, y, 5, WHITE3, a * .8, 0, 6, .4); return; }
+    const e = 1 - (1 - k) ** 2, m = lerp(q.a, q.b, e), w = q.w * (1 - k * .5), U = q.flat ? [1, 0, 0] : R.r, V = q.flat ? [0, 0, 1] : R.u, N = 30, at = (i, r) => { const t = i / N * TAU, c = Math.cos(t) * r, s = Math.sin(t) * r; return [q.x + U[0] * c + V[0] * s, Math.max(.6, q.y + U[1] * c + V[1] * s), q.z + U[2] * c + V[2] * s]; };
+    for (let i = 0; i < N; i++) R.quad(...at(i, m - w), ...at(i + 1, m - w), ...at(i + 1, m + w), ...at(i, m + w), q.c, a * .95, .25);
   }
   // 空中飘的雪、花瓣和灰尘：每一片在一个跟着人走的方盒子里循环，走到哪都有。离得太近和太远的都淡掉，不挡准星
   drift(R) {

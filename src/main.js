@@ -52,7 +52,7 @@ const App = {
 
   // ── 菜单 ──
   // 灵敏度分在“手柄”和“键鼠”两页里：tab('sens') 去现在用的那一边。sub 是那一页里的哪一类
-  tab(k, sub) { if (k === 'sens') { k = sub || (this.kb ? 'kb' : this.tp ? 'tp' : 'pad'); sub = 'sens'; } if (this.cat[k] && sub) this.cat[k] = sub; if (this.cat[k] || k === 'aim') { this.sensDev = k === 'aim' ? sub || (this.kb ? 'kb' : this.tp ? 'tp' : 'pad') : k; if (!this.S.welcomed) { this.S.welcomed = true; this.store.saveS(); } } if (k === 'set') this.pace.measure(performance.now() + 200); this.page = k; $('tabs').querySelectorAll('button').forEach(b => { const on = b.dataset.t === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); if (on) b.scrollIntoView({ block: 'nearest', inline: 'center' }); }); this.render(); },
+  tab(k, sub) { if (k === 'look') k = this.lookAt || 'gun'; if (LOOKS.some(x => x[0] === k)) this.lookAt = k; if (k === 'sens') { k = sub || (this.kb ? 'kb' : this.tp ? 'tp' : 'pad'); sub = 'sens'; } if (this.cat[k] && sub) this.cat[k] = sub; if (this.cat[k] || k === 'aim') { this.sensDev = k === 'aim' ? sub || (this.kb ? 'kb' : this.tp ? 'tp' : 'pad') : k; if (!this.S.welcomed) { this.S.welcomed = true; this.store.saveS(); } } if (k === 'set') this.pace.measure(performance.now() + 200); this.page = k; $('tabs').querySelectorAll('button').forEach(b => { const on = b.dataset.t === tabOf(k); b.classList.toggle('on', on); b.setAttribute('aria-selected', on); if (on) b.scrollIntoView({ block: 'nearest', inline: 'center' }); }); this.render(); },
   render(keep) {
     if (this.ed) return; if (this.said !== this.S.lang) { this.words(); if (this.titled) { Panels.title(); UI.first(); } } const p = $('page'), k = keep && UI.cur()?.dataset.k, y = keep ? [...p.children].map(c => c.scrollTop) : [], top = keep ? p.scrollTop : 0; this.live = this.tick = this.onPadChange = this.onCloud = this.onPace = null; this.gyro.stop(); p.replaceChildren(); Pages[this.page](p); const h = el('div', 'help'), dock = p.querySelector('.side, .show, .dock'); h.hidden = true; h.dock = dock; (dock || p).append(h);
     if (keep) { [...p.children].forEach((c, i) => { c.scrollTop = y[i] || 0; }); p.scrollTop = top; } else p.scrollTop = 0; UI.sync(); if (UI.top === $('menu')) { const n = k && [...p.querySelectorAll('.f')].find(e => e.dataset.k === k); UI.focus(n || p.querySelector('[data-now] [data-first]') || p.querySelector('[data-first]') || p.querySelector('.f')); } this.hint(); this.layout();
@@ -67,13 +67,18 @@ const App = {
     if (this.mode === 'play') { const t = performance.now(), again = t - (this.slipAt ?? -1e9) < 1500; this.slipAt = again ? -1e9 : t; if (again) this.pause(); else this.hud.message($t('返回手势拦住了，再滑一次就暂停'), 1500); return true; }
     const t = UI.top; if (t && t !== $('menu') && t._back) { t._back(); return true; } if (t !== $('menu') || this.page === 'train') return false; this.sfx.fx('back'); this.tab('train'); return true;
   },
-  turn(s) { if (this.ed && UI.top === this.ed.root) { const L = ['rule', 'tgt', 'map']; this.ed.tab = L[(L.indexOf(this.ed.tab) + s + 3) % 3]; this.ed.build(true); return; } if (UI.top !== $('menu')) return; const L = TABS.map(t => t[0]).filter(k => k !== 'tp' || TOUCH || k === this.page); this.sfx.fx('move'); this.tab(L[(L.indexOf(this.page) + s + L.length) % L.length]); },
+  turn(s) { if (this.ed && UI.top === this.ed.root) { const L = ['rule', 'tgt', 'map']; this.ed.tab = L[(L.indexOf(this.ed.tab) + s + 3) % 3]; this.ed.build(true); return; } if (UI.top !== $('menu')) return; const L = TABS.map(t => t[0]).filter(k => k !== 'tp' || TOUCH || k === this.page); this.sfx.fx('move'); this.tab(L[(L.indexOf(tabOf(this.page)) + s + L.length) % L.length]); },
   // 枪的展示位置跟着版面走
   showGun(on) { this.gunOn = !!on; this.vm.show = on; if (on === 'heir' || on === 'hand') this.arm(); else if (on) this.preview(); this.layout(); },
   // 传家宝、手套换了哪一样、什么颜色，把模型换上
   arm() { const S = this.S; this.vm.mel.id = S.heir; this.R.setBlade(S.heir, S.skin[S.heir]); this.vm.mel.fit = this.R.blade.fit; this.R.setGlove(S.glove, S.own); },
-  preview() { if (this.mode !== 'menu') return; const s = this.selected(); this.R.setGun(s.w, s.o, false); this.gunKey = null; },
-  layout() { const T = this.titled, a = T ? $('title').querySelector('.t-gun') : $('page').querySelector('.show'); this.gunIn = T || (this.gunOn && innerWidth >= (this.vm.show === 'heir' || this.vm.show === 'hand' ? 900 : 1100)); if (this.gunIn && a) { const r = a.getBoundingClientRect(), w = a.querySelector('.wpn')?.getBoundingClientRect(), h = Math.max(120, (w ? w.top : r.bottom) - r.top); this.sx = ((r.left + r.width / 2) / innerWidth - .5) * 2; this.vm.lift = -((r.top + h / 2) / innerHeight - .5) * 2; this.vm.fit = Math.min(r.width, 2.2 * h) / innerHeight * .94; this.vm.tall = h / innerHeight * .94; } else this.sx = 0; },
+  // 外观页里看的是选中的那一把，不装瞄具，机瞄也看得到
+  preview() { if (this.mode !== 'menu') return; this.putOn(); const s = this.page === 'gun' && !this.titled ? { w: WBYID[this.rack], o: OPTICS[0] } : this.selected(); this.R.setGun(s.w, s.o, false); this.gunKey = null; },
+  get rack() { return this.racked ||= this.selected().w.id; }, set rack(id) { this.racked = id; },
+  skins() { return [...MYTHIC, ...this.store.skins]; },
+  // 给每把枪换上选好的皮肤，没变过就什么都不做
+  putOn() { const k = JSON.stringify(this.S.worn) + this.store.skins.map(s => s.id + s.parts.length); if (k !== this.wornKey) { this.wornKey = k; putOn(this.S.worn, this.skins()); } },
+  layout() { const T = this.titled, a = T ? $('title').querySelector('.t-gun') : $('page').querySelector('.show'); this.gunIn = T || (this.gunOn && (innerWidth >= 1100 || LOOKS.some(x => x[0] === this.vm.show))); if (this.gunIn && a) { const r = a.getBoundingClientRect(), w = a.querySelector('.wpn')?.getBoundingClientRect(), h = Math.max(120, (w ? w.top : r.bottom) - r.top); this.sx = ((r.left + r.width / 2) / innerWidth - .5) * 2; this.vm.lift = -((r.top + h / 2) / innerHeight - .5) * 2; this.vm.fit = Math.min(r.width, 2.2 * h) / innerHeight * .94; this.vm.tall = h / innerHeight * .94; } else this.sx = 0; },
   // 画布的大小在下一次画之前才真正改，免得改完到画之间闪一下黑
   get dots() { return Math.min(GFX[this.gq].dot, devicePixelRatio || 1) * this.S.scale / 100; },
   // 现在用哪一档画质。自动的先看显卡的名字猜一档，打起来帧率不够再往下降
@@ -162,7 +167,7 @@ const App = {
   unlock() { if (document.pointerLockElement) { this.input.own = true; document.exitPointerLock(); } },
   // 右键被浏览器的鼠标手势拿走了：停下来，告诉玩家怎么关掉
   stolen() { if (this.mode === 'play') this.pause($t('右键被浏览器抢走了')); if (this.mode !== 'pause' || UI.top !== $('panel')) return; this.S.told = false; Panels.gesture(() => this.resume(), true); },
-  gunChanged() { const g = this.game.gun, k = g.w.id + g.optic.id; if (k !== this.gunKey) { this.gunKey = k; this.R.setGun(g.w, g.optic, true); } },
+  gunChanged() { const g = this.game.gun, k = g.w.id + g.optic.id; this.putOn(); if (k !== this.gunKey) { this.gunKey = k; this.R.setGun(g.w, g.optic, true); } },
   pause(why) { if (this.mode !== 'play') return; this.mode = 'pause'; this.wait = false; this.input.playing = false; document.body.classList.remove('playing'); this.unlock(); this.touch.show(false); this.gyro.stop(); Panels.pause(why); this.hint(); },
   resume() { if (this.mode !== 'pause') return; UI.close($('panel')); $('panel').hidden = true; this.game.count = this.game.elapsed > 0 && (this.run.spec.time || this.run.spec.goal) ? 1 : this.game.count; this.input.clear(); this.input.was.fill(1); this.hold = true; this.mode = 'play'; this.input.playing = true; document.body.classList.add('playing'); document.activeElement?.blur(); this.hud.start(this.run); this.ready(); },
   restart() { this.run.T = this.setup(this.run); if (!this.run.key && this.run.back !== 'edit') { this.quit(); return; } if (this.run.b || this.run.id !== 'x') { const s = this.selected(); if (s.id === this.run.id) Object.assign(this.run, s); } this.launch(); },
@@ -258,8 +263,8 @@ const App = {
   },
 };
 const IDLE = { lx: 0, ly: 0, rx: 0, ry: 0, fire: false, ads: false, pad: false };
-Object.assign(App, { UI, Pages, Panels, SAMPLES, GLOVES, paintGlove, sensName, mouseName, mouseCm, mouseZoom, OPTICS, resolveSens, parseCfg, packSpec, unpackCode, cleanSpec, packSet, unpackSet, S_DEF, STAY, forge, MODELS, LOCK, gripsOf });          // 给自动测试用
+Object.assign(App, { UI, Pages, Panels, SAMPLES, GLOVES, paintGlove, sensName, mouseName, mouseCm, mouseZoom, OPTICS, resolveSens, parseCfg, packSpec, unpackCode, cleanSpec, packSet, unpackSet, S_DEF, STAY, forge, MODELS, LOCK, gripsOf, vetSkin, KILLS, hex, AMMO });          // 给自动测试用
 window.__AIM__ = App;
 // 页面更新后接着用：设置和成绩已经存好，只需要回到原来的标签页和没保存的项目
-const boot = d => { App.start(); if (!App.R) return; const t = d?.tab === 'sens' || TABS.some(q => q[0] === d?.tab); if (t) App.tab(d.tab); if (App.reopen(d?.ed || disk.get('d'))) return; if (t) App.ask(); else App.title(); }; const hot = window.claude?.hot;
+const boot = d => { App.start(); if (!App.R) return; const t = d?.tab === 'sens' || TABS.some(q => q[0] === tabOf(d?.tab)); if (t) App.tab(d.tab); if (App.reopen(d?.ed || disk.get('d'))) return; if (t) App.ask(); else App.title(); }; const hot = window.claude?.hot;
 hot?.snapshot?.(() => { App.keep(); return { tab: App.titled ? '' : App.page, ed: App.ed?.draft || null }; }); if (hot?.ready) hot.ready(boot); else boot(hot?.data);

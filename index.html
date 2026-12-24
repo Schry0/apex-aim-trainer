@@ -246,6 +246,11 @@ body[data-dev=pad] .row:focus .kc.at, body[data-dev=kb] .row:focus .kc.at { back
 .fillh { flex: 1 0 auto; }
 .skins .btn { justify-content: flex-start; padding: 6px 11px; }
 .chips { display: inline-flex; }
+.seg3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 1; background: var(--line); }
+.seg3 .btn { padding: 9px 4px; border: 0; background: var(--p1); font-size: 15px; line-height: 1.2; min-height: 44px; }
+.seg3 .btn.on { background: var(--p3); }
+.got ul { margin: 6px 0 10px; padding-left: 1.2em; display: grid; gap: 4px; max-height: 190px; overflow: auto; font-size: 14px; }
+.got .ok { color: var(--ok, #6fd08c); font-weight: 600; }
 .chips .sw { width: 15px; height: 20px; }
 .gl { display: flex; align-items: center; gap: 11px; }
 .gl .chips { flex: none; }
@@ -265,6 +270,7 @@ body[data-dev=pad] .tints:focus .sg button.on, body[data-dev=kb] .tints:focus .s
 .own.on { box-shadow: 0 0 0 2px var(--p1), 0 0 0 4px var(--ink); }
 .hk { display: grid; gap: 8px; }
 .hk p { display: flex; align-items: center; color: var(--ink); }
+.thin { display: none; padding: 4px 14px 14px; font-size: 14px; }
 
 /* ── 图表和表格 ── */
 .chart { position: relative; height: 218px; }
@@ -520,7 +526,9 @@ body[data-dev=pad] .padonly { display: inline-flex; }
   h1 { display: none; }
 }
 @media (min-width: 900px) and (max-width: 1099px) {
-  .page.train.heir { grid-template: minmax(0, 1fr) / 150px minmax(0, 1fr) minmax(290px, 34%); }
+  .page.train.heir { grid-template: minmax(0, 1fr) / 166px minmax(0, 1fr) minmax(280px, 33%); }
+  .seg3 { grid-template-columns: repeat(3, auto); }
+  .seg3 .btn { font-size: 14px; padding: 9px 2px; white-space: nowrap; }
   .page.train.heir .show { grid-column: auto; }
   .page.train.dev { grid-template: minmax(0, 1fr) / 150px minmax(0, 1fr) minmax(280px, 32%); }
 }
@@ -536,7 +544,7 @@ body[data-dev=pad] .padonly { display: inline-flex; }
   .page > * { flex: none; }
   .list, .opts, .main, .side, .work .main { overflow: visible; }
   .page.train > .list { display: grid; grid-template-columns: 1fr 1fr; }
-  .page.train > .list h3 { grid-column: 1 / -1; }
+  .page.train > .list :is(h3, .seg3) { grid-column: 1 / -1; }
   .go { bottom: -10px; }
   .page.train .show .wpn, .page.train .show .cs { padding: 12px 14px; }
   .pp, .rg2 { grid-template-columns: minmax(0, 1fr); gap: 16px; }
@@ -549,6 +557,15 @@ body[data-dev=pad] .padonly { display: inline-flex; }
   #title .btn { min-height: 56px; }
   #title .t-go { padding: 8px 34px; font-size: 26px; }
 }
+/* 外观三页在手机上：竖着拿，上面看模型，中间挑，下面是选项；横着拿，三样并排。各滚各的，换一样就能看到 */
+@media (max-width: 899px) {
+  .page.train.heir { display: grid; grid-template: minmax(130px, 25%) minmax(104px, 27%) minmax(0, 1fr) / minmax(0, 1fr); overflow: hidden; }
+  .page.train.heir > .show { order: -1; }
+  .page.train.heir > :is(.list, .opts) { overflow: auto; }
+  .page.train.heir > .list { align-content: start; grid-auto-rows: max-content; }
+  .page.train.heir > .show .wpn { display: none; }
+  .page.train.heir .thin { display: grid; }
+}
 @media (max-width: 480px) { .t-in { gap: 12px; } .t-keys p { gap: 6px 12px; } .sg button { padding: 3px 9px; } .rg .ct { flex-basis: 170px; } .h-left { display: none; } }
 @media (max-height: 640px) and (min-width: 900px) { #menu > header, #tabs button { min-height: 48px; height: 48px; } .page { padding: 10px 14px; } .row, .it { min-height: 44px; } .h-rec { top: 7em; } }
 /* 手机横着拿：左边一栏挑，右边是内容，不用先翻过一长串才看到选项 */
@@ -559,6 +576,15 @@ body[data-dev=pad] .padonly { display: inline-flex; }
   .page.train > .list { display: block; position: sticky; top: 0; grid-row: 1 / span 4; height: calc(100vh - 64px); height: calc(100dvh - 64px); overflow: auto; }
   .page.train > :not(.list) { grid-column: 2; }
   .page.train > .list .it, .page.train > .list h3 { padding-left: 12px; padding-right: 8px; }
+  .page.train.heir { grid-template: minmax(0, 1fr) / 166px minmax(0, 1fr) 33%; overflow: hidden; }
+  .seg3 { grid-template-columns: repeat(3, auto); }
+  .seg3 .btn { font-size: 14px; padding: 9px 2px; white-space: nowrap; }
+  .page.train.heir > .list { position: static; grid-row: auto; height: auto; }
+  .page.train.heir > :not(.list) { grid-column: auto; }
+  .page.train.heir > .opts { overflow: auto; }
+  .page.train.heir > .show { order: 0; }
+  .page.train.heir > .show .wpn { display: none; }
+  .page.train.heir .thin { display: grid; }
   .it, .row { min-height: 42px; }
   .go { padding: 7px 14px; }
   .go .btn { min-height: 38px; font-size: 17px; }
@@ -612,10 +638,12 @@ const WORDS = [
   ["键鼠#页面", "鍵鼠", "KB & mouse", "キーマウ"],
   ["触屏", "觸控", "Touch", "タッチ"],
   ["辅助瞄准", "輔助瞄準", "Aim assist", "エイムアシスト"],
-  ["传家宝", "傳家寶", "Heirlooms", "近接武器"],
-  ["手套", "手套", "Gloves", "グローブ"],
+  ["外观", "外觀", "Looks", "外見"],
   ["设置", "設定", "Settings", "設定"],
   ["成绩", "成績", "Results", "成績"],
+  ["枪械", "槍械", "Guns", "武器"],
+  ["传家宝", "傳家寶", "Heirlooms", "近接武器"],
+  ["手套", "手套", "Gloves", "グローブ"],
   ["传统", "傳統", "Classic", "クラシック"],
   ["小幅推动更细腻，推得越多转得越快。游戏默认，相当于滑块 10。", "小幅推動更細膩，推得越多轉得越快。遊戲預設值，相當於滑桿 10。", "Finer control on small inputs, faster the further you push. The game's default, same as 10 on the slider.", "軽く倒すほど細かく、深く倒すほど速く動きます。ゲームのデフォルトで、スライダーの10に相当します。"],
   ["稳定", "穩定", "Steady", "安定"],
@@ -1037,10 +1065,57 @@ const WORDS = [
   ["鼠标", "滑鼠", "Mouse", "マウス"],
   ["键鼠", "鍵鼠", "Mouse & keyboard", "キーボード＆マウス"],
   ["有箱子", "有箱子", "crates", "箱あり"],
+  ["左手", "左手", "left hand", "左手"],
+  ["右手", "右手", "right hand", "右手"],
+  ["食指", "食指", "index finger", "人差し指"],
+  ["中指", "中指", "middle finger", "中指"],
+  ["无名指", "無名指", "ring finger", "薬指"],
+  ["小指", "小指", "little finger", "小指"],
+  ["拇指", "拇指", "thumb", "親指"],
+  ["手掌", "手掌", "palm", "手のひら"],
+  ["袖口", "袖口", "cuff", "袖口"],
+  ["袖子", "袖子", "sleeve", "袖"],
+  ["猛禽", "猛禽", "Raptor", "ラプター"],
+  ["夜枭", "夜梟", "Night Owl", "ナイトオウル"],
+  ["赤金", "赤金", "Red Gold", "赤金"],
   ["分享码不完整，可能漏了几个字。请重新整段复制。", "分享碼不完整，可能漏了幾個字。請重新整段複製。", "The share code is incomplete, some characters may be missing. Copy the whole code again.", "共有コードが途中で欠けているようです。もう一度、全体をコピーしてください。"],
   ["这不是分享码。分享码以 APX1. 开头，要整段复制。", "這不是分享碼。分享碼以 APX1. 開頭，要整段複製。", "That's not a share code. Share codes start with APX1. and must be copied in full.", "共有コードではありません。APX1. で始まるコードを全部コピーしてください。"],
   ["这是设置的分享码。到“设置”里点“粘贴分享码”。", "這是設定分享碼。到「設定」裡點「貼上分享碼」。", "This is a settings code. Go to Settings and choose “Paste code”.", "これは設定コードです。「設定」の「コードを貼り付け」を使ってください。"],
   ["分享码读不出来，内容可能被改动过。", "分享碼讀不出來，內容可能被改動過。", "The share code can't be read. It may have been changed.", "共有コードを読み取れません。内容が書き換わっている可能性があります。"],
+  ["不是正确的 JSON：{0}", "不是正確的 JSON：{0}", "Not valid JSON: {0}", "正しい JSON ではありません：{0}"],
+  ["最外面要是一个对象，用大括号包起来", "最外層要是一個物件，用大括號包起來", "The outermost level must be one object in curly braces", "一番外側は波かっこで囲んだ 1 つのオブジェクトにしてください"],
+  ["format 要写成 \"apex-skin-1\"", "format 要寫成 \"apex-skin-1\"", "format must be \"apex-skin-1\"", "format は \"apex-skin-1\" にしてください"],
+  ["gun 写的是 {0}，只能是 {1}", "gun 寫的是 {0}，只能是 {1}", "gun is {0}, but it must be one of {1}", "gun が {0} になっています。使えるのは {1} です"],
+  ["颜色 {0} 要写成 #rrggbb，现在是 {1}", "顏色 {0} 要寫成 #rrggbb，現在是 {1}", "Color {0} must look like #rrggbb, but it is {1}", "色 {0} は #rrggbb の形で書いてください（今は {1}）"],
+  ["colors 里没有 {0}，握把和护木会用白模的颜色", "colors 裡沒有 {0}，握把和護木會用白模的顏色", "colors has no {0}, so the grip and handguard keep the base model’s color", "colors に {0} がないので、グリップとハンドガードは素のモデルの色になります"],
+  ["第 {0} 个零件（{1}）：{2}", "第 {0} 個零件（{1}）：{2}", "Part {0} ({1}): {2}", "{0} 番目のパーツ（{1}）：{2}"],
+  ["{0} 要写成 {1}", "{0} 要寫成 {1}", "{0} must be {1}", "{0} は {1} にしてください"],
+  ["一个或两个数字", "一個或兩個數字", "one or two numbers", "数字 1 つか 2 つ"],
+  ["不是对象", "不是物件", "it isn’t an object", "オブジェクトではありません"],
+  ["type 只能是 {0}", "type 只能是 {0}", "type must be one of {0}", "type に使えるのは {0} です"],
+  ["points 至少要三个点，每个点两个数", "points 至少要三個點，每個點兩個數", "points needs at least three points with two numbers each", "points には 3 点以上が必要です。1 点につき数字は 2 つです"],
+  ["[后, 前]", "[後, 前]", "[back, front]", "[後ろ, 前]"],
+  ["一个或三个数字", "一個或三個數字", "one or three numbers", "数字 1 つか 3 つ"],
+  ["三个角度", "三個角度", "three angles", "角度 3 つ"],
+  ["path 至少要两个点，每个点是 [x, y, z]", "path 至少要兩個點，每個點是 [x, y, z]", "path needs at least two points, each as [x, y, z]", "path には 2 点以上が必要です。1 点は [x, y, z] です"],
+  ["一个或一串数字", "一個或一串數字", "one number or a list of numbers", "数字 1 つか数字の並び"],
+  ["rows 要是一行一行的字符串", "rows 要是一行一行的字串", "rows must be a list of strings, one per row", "rows は 1 行ずつの文字列にしてください"],
+  ["第 {0} 个零件的 {1} 不是数字，没有用", "第 {0} 個零件的 {1} 不是數字，沒有用", "Part {0}: {1} isn’t a number, so it was ignored", "{0} 番目のパーツの {1} は数字ではないので無視しました"],
+  ["colors 里没有 {0} 这个颜色", "colors 裡沒有 {0} 這個顏色", "colors has no color named {0}", "colors に {0} という色がありません"],
+  ["parts 里没有能用的零件", "parts 裡沒有能用的零件", "parts has no usable part", "parts に使えるパーツがありません"],
+  ["零件太多：{0} 个，最多 {1} 个", "零件太多：{0} 個，最多 {1} 個", "Too many parts: {0}. The limit is {1}", "パーツが多すぎます：{0} 個（最大 {1} 個）"],
+  ["配色 {0}", "配色 {0}", "Color {0}", "カラー {0}"],
+  ["配色“{0}”的 {1} 要写成 #rrggbb", "配色「{0}」的 {1} 要寫成 #rrggbb", "{1} in color set “{0}” must look like #rrggbb", "カラー「{0}」の {1} は #rrggbb の形で書いてください"],
+  ["motion 里的 {0} 没有零件用它当 group", "motion 裡的 {0} 沒有零件用它當 group", "motion has {0}, but no part uses it as its group", "motion の {0} を group に使っているパーツがありません"],
+  ["motion 的 {0}：type 只能是 float 或者 spin", "motion 的 {0}：type 只能是 float 或 spin", "motion {0}: type must be float or spin", "motion の {0}：type に使えるのは float か spin です"],
+  ["effects.kill 只能是 {0}", "effects.kill 只能是 {0}", "effects.kill must be one of {0}", "effects.kill に使えるのは {0} です"],
+  ["没起名", "沒取名", "Unnamed", "名前なし"],
+  ["没有画出东西，检查一下点的顺序和尺寸", "沒有畫出東西，檢查一下點的順序和尺寸", "nothing was drawn. Check the order of the points and the sizes", "何も描かれませんでした。点の順番と大きさを確認してください"],
+  ["太大或者太远了。x 要在 {0} 以内，y 在 {1}，z 在 {2}", "太大或太遠了。x 要在 {0} 以內，y 在 {1}，z 在 {2}", "too big or too far away. Keep x within {0}, y within {1} and z within {2}", "大きすぎるか、離れすぎています。x は {0}、y は {1}、z は {2} に収めてください"],
+  ["高到 {0}，会挡住瞄准线。中间 1 英寸宽的地方，y 不要超过 {1}", "高到 {0}，會擋住瞄準線。中間 1 英吋寬的地方，y 不要超過 {1}", "it reaches {0} and blocks the sight line. In the middle 1 inch, keep y below {1}", "高さが {0} あり、照準線をふさいでいます。中央の幅 1 インチでは y を {1} 以下にしてください"],
+  ["伸进了{0}", "伸進了{0}", "it pokes into the {0}", "{0} に食い込んでいます"],
+  ["{0}（{1}）{2} 英寸", "{0}（{1}）{2} 英吋", "{0} ({1}) by {2} in", "{0}（{1}）{2} インチ"],
+  ["三角形太多：{0} 个，最多 {1} 个", "三角形太多：{0} 個，最多 {1} 個", "Too many triangles: {0}. The limit is {1}", "三角形が多すぎます：{0} 個（最大 {1} 個）"],
   ["换边很准", "換邊很準", "Switching on time", "切り替えは正確"],
   ["换边晚 {0} 秒", "換邊晚 {0} 秒", "Switching {0} s late", "切り替えが{0}秒遅い"],
   ["换边早 {0} 秒", "換邊早 {0} 秒", "Switching {0} s early", "切り替えが{0}秒早い"],
@@ -1446,6 +1521,35 @@ const WORDS = [
   ["侧面和指尖", "側面和指尖", "Sides & fingertips", "側面と指先"],
   ["胶条和包边", "膠條和包邊", "Strips & hem", "ラバーラインと縁"],
   ["恢复默认颜色", "恢復預設顏色", "Reset colors", "元の色に戻す"],
+  ["皮肤只换样子，伤害、后坐力和准星的位置都不变。", "造型只換外觀，傷害、後座力和準心的位置都不變。", "Skins only change how a gun looks. Damage, recoil and the crosshair stay the same.", "スキンで変わるのは見た目だけです。ダメージ、反動、照準の位置は変わりません。"],
+  ["{0} 款皮肤", "{0} 款造型", "{0} {0|skin|skins}", "スキン {0} 種"],
+  ["皮肤", "造型", "Skin", "スキン"],
+  ["原样", "原樣", "Standard", "標準"],
+  ["配色", "配色", "Color", "カラー"],
+  ["原来的颜色", "原來的顏色", "Original", "元の色"],
+  ["枪口火光、弹道和击倒特效会跟着皮肤变。", "槍口火光、彈道和擊倒特效會跟著造型變。", "The muzzle flash, tracers and kill effect change with the skin.", "マズルフラッシュ、弾道、キル演出もスキンに合わせて変わります。"],
+  ["自己做的皮肤", "自己做的造型", "Your own skins", "自作スキン"],
+  ["导入皮肤文件", "匯入造型檔案", "Import a skin file", "スキンファイルを読み込む"],
+  ["删除", "刪除", "Delete", "削除"],
+  ["删除“{0}”？", "刪除「{0}」？", "Delete “{0}”?", "「{0}」を削除しますか？"],
+  ["删除后不能恢复，要用的话得重新导入。", "刪除後無法復原，要用的話得重新匯入。", "You can’t undo this. To use it again, import it again.", "削除すると元に戻せません。また使うには、もう一度読み込んでください。"],
+  ["取消", "取消", "Cancel", "キャンセル"],
+  ["可以让 AI 来做。提示词、白模和检查工具在 GitHub 仓库的 kit 文件夹里。", "可以讓 AI 來做。提示詞、白模和檢查工具在 GitHub 儲存庫的 kit 資料夾裡。", "An AI can make them. The prompt, base models and checker are in the kit folder of the GitHub repository.", "AI に作ってもらえます。プロンプト、素のモデル、チェック用のツールは GitHub リポジトリの kit フォルダーにあります。"],
+  ["也可以把 AI 回答的内容整段粘贴到这里", "也可以把 AI 回答的內容整段貼到這裡", "You can also paste the AI’s whole answer here", "AI の返答をそのまま貼り付けることもできます"],
+  ["皮肤文件的内容", "造型檔案的內容", "Skin file contents", "スキンファイルの内容"],
+  ["{0}：“{1}”，{2} 个零件", "{0}：「{1}」，{2} 個零件", "{0}: “{1}”, {2} {2|part|parts}", "{0}：「{1}」、パーツ {2} 個"],
+  ["能装上，不过有 {0} 处要改：", "能裝上，不過有 {0} 處要改：", "It works, but {0} {0|thing needs|things need} fixing:", "使えますが、直したほうがよいところが {0} か所あります："],
+  ["装不上：", "裝不上：", "It can’t be used:", "使えません："],
+  ["检查过了，没有问题。", "檢查過了，沒有問題。", "Checked, no problems found.", "確認しました。問題ありません。"],
+  ["还有 {0} 处", "還有 {0} 處", "{0} more", "ほか {0} か所"],
+  ["复制这些问题，发给 AI 改", "複製這些問題，發給 AI 改", "Copy these problems for the AI to fix", "問題をコピーして AI に直してもらう"],
+  ["文件太大，不像是皮肤文件", "檔案太大，不像是造型檔案", "That file is too big to be a skin file", "ファイルが大きすぎます。スキンファイルではなさそうです"],
+  ["选 AI 做好的 .json 文件，或者把它的回答整段粘贴进来。", "選 AI 做好的 .json 檔案，或把它的回答整段貼進來。", "Choose the .json file the AI made, or paste its whole answer.", "AI が作った .json ファイルを選ぶか、返答をそのまま貼り付けてください。"],
+  ["选择文件", "選擇檔案", "Choose files", "ファイルを選択"],
+  ["装上", "裝上", "Use it", "使う"],
+  ["先选择文件或粘贴内容", "先選擇檔案或貼上內容", "Choose a file or paste its contents first", "先にファイルを選ぶか、内容を貼り付けてください"],
+  ["存不下了，先删掉几款", "存不下了，先刪掉幾款", "No room left. Delete a few skins first", "保存できません。先にいくつか削除してください"],
+  ["装好了：{0}", "裝好了：{0}", "Ready: {0}", "使えるようにしました：{0}"],
   ["现成配色", "現成配色", "Color sets", "カラーセット"],
   ["自己调颜色", "自己調顏色", "Custom colors", "色を自分で選ぶ"],
   ["收起枪（手柄按住不放），传家宝就拿在手里", "收起槍（手把按住不放），傳家寶就拿在手裡", "Holster your gun to hold it (hold the button on a controller)", "武器をしまうと手に持ちます（コントローラーは長押し）"],
@@ -1471,11 +1575,8 @@ const WORDS = [
   ["手柄和视野：", "手把和視野：", "Controller and field of view: ", "コントローラーと視野角："],
   ["鼠标和键位：", "滑鼠和鍵位：", "Mouse and key binds: ", "マウスとキー割り当て："],
   ["把文件夹的位置复制到资源管理器的地址栏就能找到。两个文件可以一起选，只在你的浏览器里读取。", "把資料夾的位置複製到檔案總管的位址列就能找到。兩個檔案可以一起選，只在你的瀏覽器裡讀取。", "Paste the folder path into File Explorer's address bar to find them. You can choose both files at once. They are only read inside your browser.", "フォルダーの場所をエクスプローラーのアドレスバーに貼り付けると見つかります。2つまとめて選べます。読み取りはブラウザの中だけで行います。"],
-  ["选择文件", "選擇檔案", "Choose files", "ファイルを選択"],
   ["应用", "套用", "Apply", "適用"],
-  ["先选择文件或粘贴内容", "先選擇檔案或貼上內容", "Choose a file or paste its contents first", "先にファイルを選ぶか、内容を貼り付けてください"],
   ["已套用：{0}", "已套用：{0}", "Applied: {0}", "適用しました：{0}"],
-  ["取消", "取消", "Cancel", "キャンセル"],
   ["{0}：{1}、{2} 对调", "{0}：{1}、{2} 對調", "{0}: swap {1} and {2}", "{0}：{1}と{2}を入れ替え"],
   ["对调好了，现在右边的键是确定", "對調好了，現在右邊的鍵是確定", "Swapped. The right button now selects", "入れ替えました。右のボタンが決定です"],
   ["换回来了，现在下面的键是确定", "換回來了，現在下面的鍵是確定", "Swapped back. The bottom button now selects", "元に戻しました。下のボタンが決定です"],
@@ -1838,8 +1939,6 @@ const WORDS = [
   ["发布到在线", "發佈到線上", "Publish online", "オンラインに公開"],
   ["下架", "下架", "Take down", "公開をやめる"],
   ["复制一份", "複製一份", "Duplicate", "複製"],
-  ["删除", "刪除", "Delete", "削除"],
-  ["删除“{0}”？", "刪除「{0}」？", "Delete “{0}”?", "「{0}」を削除しますか？"],
   ["删除后不能恢复。已经发出去的分享码仍然能用。", "刪除後不能復原。已經傳出去的分享碼仍然能用。", "This can't be undone. Share codes you've already sent still work.", "元に戻せません。すでに送った共有コードは引き続き使えます。"],
   ["更新到最新", "更新到最新", "Update to latest", "最新版に更新"],
   ["已在我的项目", "已在我的項目", "Already added", "追加済み"],
@@ -3445,14 +3544,14 @@ function buildGun(w, optic) {
   // 扳机护圈
   if (!X) m.prism(G.pistol ? [-.4, -.9, 2.5, -.5, 2.45, -2.1, 2.1, -2.46, -.5, -2.46, -.5, -2.3, 1.98, -2.3, 2.2, -2, 2.2, -.72, -.3, -1.08] : [-.9, -1.1, 2.4, -1.1, 2.3, -2.2, 1.95, -2.5, -1.2, -2.5, -1.2, -2.34, 1.85, -2.34, 2.1, -2.1, 2.12, -1.28, -.9, -1.28], .4, pal[0], .04);
   const sh = G.sh + (optic.id === 'iron' ? 0 : .4), blk = hex('#17191c'), red = hex('#ff4436');
-  if (own) ; else if (iron) { const f = Math.min(G.muz[1] - 1.5, 20); for (const x of [-1, 1]) { const q = new Mesh(); const r = X ? 2.3 : 0; q.prism([r - 3.2, sh - 1.4, r - 2.5, sh - 1.4, r - 2.6, sh - .06, r - 3.1, sh - .06], .2, blk, .03); for (let i = 0; i < q.v.length; i += 14) { q.v[i] += x * .43; m.v.push(...q.v.slice(i, i + 14)); } } m.prism([f - .2, sh - 1.6, f + .3, sh - 1.6, f + .15, sh - .28, f - .1, sh - .28], .17, blk, .03); m.prism([f - .1, sh - .28, f + .15, sh - .28, f + .12, sh, f - .07, sh], .15, red, .02); }
+  if (own) ; else if (iron) { const f = Math.min(G.muz[1] - 1.5, 20), foot = (a, b, wd, y) => { if (!X) return; let t = -9; for (let i = 0; i < m.v.length; i += 42) { const z = [0, 1, 2].map(k => -m.v[i + k * 14 + 2]), h = [0, 1, 2].map(k => m.v[i + k * 14 + 1]), x = [0, 1, 2].map(k => m.v[i + k * 14]); if (Math.min(...z) > b || Math.max(...z) < a || Math.min(...x) > .3 || Math.max(...x) < -.3) continue; for (let k = 0; k < 3; k++) { const j = (k + 1) % 3, c = clamp(((a + b) / 2 - z[k]) / (z[j] - z[k] || 1e-9), 0, 1), q = lerp(z[k], z[j], c); if (q > a - .3 && q < b + .3) t = Math.max(t, lerp(h[k], h[j], c)); } } if (t > -3 && t < y - .02) m.prism([a - .5, t - .15, b + .5, t - .15, b + .1, y + .1, a - .1, y + .1], wd, dark, .05); }; foot(X ? -.9 : 0, X ? -.2 : 0, 1.1, sh - 1.35); foot(f - .2, f + .3, .34, sh - 1.5); for (const x of [-1, 1]) { const q = new Mesh(); const r = X ? 2.3 : 0; q.prism([r - 3.2, sh - 1.4, r - 2.5, sh - 1.4, r - 2.6, sh - .06, r - 3.1, sh - .06], .2, blk, .03); for (let i = 0; i < q.v.length; i += 14) { q.v[i] += x * .43; m.v.push(...q.v.slice(i, i + 14)); } } m.prism([f - .2, sh - 1.6, f + .3, sh - 1.6, f + .15, sh - .28, f - .1, sh - .28], .17, blk, .03); m.prism([f - .1, sh - .28, f + .15, sh - .28, f + .12, sh, f - .07, sh], .15, red, .02); }
   else {
     const S = { x1: [1.32, 1.12, 1.1, 1.5], x2: [1.45, 1.2, 2.4, 1.5], x3: [1.7, 1.42, 4.4, 0], x4: [1.62, 1.32, 5.4, 0] }[optic.id], z = -.4, [ro, ri, len, sq] = S, y = sh;
     m.prism([z - len * .4, y - ro - .05, z + len * .9, y - ro - .05, z + len * .75, y - ro - 1.2, z - len * .25, y - ro - 1.2], 1.25, blk, .08);
     if (sq) { const t = ro - ri, b = (x0, y0, x1, y1) => m.box(x0, y0, -z - len, x1, y1, -z, blk); b(-ro, y + ri, ro, y + ro); b(-ro, y - ro, ro, y - ri); b(-ro, y - ri, -ri, y + ri); b(ri, y - ri, ro, y + ri); m.box(-ro * .4, y + ro, -z - len * .8, ro * .4, y + ro + .2, -z - len * .2, dark); if (t && optic.id === 'x2') m.box(ro, y - .5, -z - len * .8, ro + .35, y + .5, -z - len * .3, dark); }
     else { m.tube(y, z, z + len, ro, blk, 0, ri, 26); m.tube(y, z + len - .5, z + len, ro + .16, dark, 0, ri, 26); m.tube(y, z, z + .4, ro + .12, dark, 0, ri, 26); m.box(-.4, y + ro - .1, -z - len * .65, .4, y + ro + .45, -z - len * .4, dark); m.box(ro - .1, y - .4, -z - len * .65, ro + .5, y + .4, -z - len * .4, dark); }
   }
-  return { v: new Float32Array(m.v), sh, muz: G.muz, pistol: !!G.pistol, part, motion: K?.motion || X?.motion, back: X ? back : Math.min(...G.p.flatMap(p => p[0].filter((_, i) => i % 2 === 0))) };
+  return { v: new Float32Array(m.v), sh, muz: G.muz, pistol: !!G.pistol, part, motion: K?.motion || X?.motion, flash: K?.effects.flash ? hex(K.effects.flash) : null, back: X ? back : Math.min(...G.p.flatMap(p => p[0].filter((_, i) => i % 2 === 0))) };
 }
 
 // ───────────────────────── 手：带骨头、每一节都能弯的手，所有握法共用一只（造型是自己做的，不含游戏素材） ─────────────────────────
@@ -3554,11 +3653,11 @@ const UNDER = [0, 0, 1, 0, -1, 0, 0, 0, 0, -1, 0, 0], seat = g => { const m = sh
 // 每把枪怎么拿：右手握枪把、食指在护圈里；左手托着护木，护木多宽多高从枪的轮廓里量出来。手枪只用右手
 const HOLDS = {};
 function gripsOf(w) {
-  if (HOLDS[w.id]) return HOLDS[w.id]; const X = MODELS[w.id], G = X ? { p: [], pistol: X.pistol, back: X.back } : GUNS[w.id], mk = g => ({ g, G: seat(g), pose: clasp(g) });
+  if (HOLDS[w.id]) return HOLDS[w.id]; const X = MODELS[w.id], G = X ? { p: X.pistol ? [X.grip] : [], pistol: X.pistol, back: X.back } : GUNS[w.id], mk = g => ({ g, G: seat(g), pose: clasp(g) });
   const Q = G.pistol && G.p.find(q => Math.min(...q[0].filter((_, i) => i % 2)) < -4), [f, wd] = Q || [[-3.4, -1, -.8, -1.1, -2.2, -5.4, -4.6, -5], 1.25], y = -3.3, edge = (a, b) => lerp(f[a], f[b], (y - f[a + 1]) / (f[b + 1] - f[a + 1])), front = edge(2, 4), rear = edge(0, 6), lean = Math.atan2(f[0] + f[2] - f[4] - f[6], f[1] + f[3] - f[5] - f[7]) / DEG;
   const r = mk({ c: [0, y, -(front + rear) / 2], lean, hx: wd / 2 + .01, hd: (front - rear) / 2 * Math.cos(lean * DEG) + .03, rd: .24, cz: -.4, thumb: [44, 16, 150, 0, 0], tip: 10, trigger: [G.pistol ? 14 : 9, 12, 42, 24], yaw: G.back ? 18 : 0 }); if (G.pistol) return HOLDS[w.id] = { r };
   const span = f => { let a = 99, b = -99; for (let i = 0; i < f.length; i += 2) { a = Math.min(a, f[i]); b = Math.max(b, f[i]); } return [a, b]; }, F = G.p.filter(q => q[1] > 1.2 && span(q[0])[0] >= 6).map(q => span(q[0])).sort((a, b) => a[0] - b[0])[0] || [7, 14]; let z = Math.min(F[0] + 3.7, (F[0] + F[1]) / 2, 13);
-  let lo = 9, hi = -9, hw = 0; if (X) { z = X.left.z; lo = X.left.lo; hi = X.left.hi; hw = X.left.w / 2; } else for (const z0 of [z - 1.7, z, z + 1.7]) for (const [f, wd] of G.p) { const z = z0; if (wd < 1.2) continue; const [a, b] = span(f); if (z < a || z > b) continue; for (let i = 0; i < f.length; i += 2) { const j = (i + 2) % f.length, x0 = f[i], x1 = f[j]; if (x0 === x1 || (z < x0) === (z < x1)) continue; const y = lerp(f[i + 1], f[j + 1], (z - x0) / (x1 - x0)); lo = Math.min(lo, y); hi = Math.max(hi, y); } hw = Math.max(hw, wd / 2); }
+  let lo = 9, hi = -9, hw = 0; if (X) { z = X.left.z; lo = X.left.lo; hi = X.left.hi; hw = X.left.hw ?? X.left.w / 2; } else for (const z0 of [z - 1.7, z, z + 1.7]) for (const [f, wd] of G.p) { const z = z0; if (wd < 1.2) continue; const [a, b] = span(f); if (z < a || z > b) continue; for (let i = 0; i < f.length; i += 2) { const j = (i + 2) % f.length, x0 = f[i], x1 = f[j]; if (x0 === x1 || (z < x0) === (z < x1)) continue; const y = lerp(f[i + 1], f[j + 1], (z - x0) / (x1 - x0)); lo = Math.min(lo, y); hi = Math.max(hi, y); } hw = Math.max(hw, wd / 2); }
   return HOLDS[w.id] = { r, l: mk({ c: [0, (lo + hi) / 2 + .5, -z], under: true, lean: 30, hx: (hi - lo) / 2 + .5, hd: hw + .02, rd: .2, cz: -.62, thumb: [34, 30, 120, 0, 0], tip: 14 }) };
 }
 
@@ -3650,22 +3749,22 @@ const SKIN_MAX = { parts: 260, tris: 16000, z: [-17, 29], y: [-11, 7], x: 5 }, K
 // 检查一份皮肤写得对不对。返回 { skin, bad, note }：bad 是要改的，note 是提醒。写坏的零件跳过，其余照样能看
 function vetSkin(raw) {
   const bad = [], note = [], num = v => Number.isFinite(v), nums = (a, n) => Array.isArray(a) && (n == null || a.length === n) && a.every(num), HEX = /^#[0-9a-f]{6}$/i; let o = raw;
-  if (typeof raw === 'string') { const t = raw.replace(/^\uFEFF/, '').replace(/^[\s\S]*?```(?:json)?\s*\n([\s\S]*?)```[\s\S]*$/, '$1').trim(); try { o = JSON.parse(t); } catch (e) { return { skin: null, bad: ['不是正确的 JSON：' + e.message], note }; } }
-  if (!o || typeof o !== 'object' || Array.isArray(o)) return { skin: null, bad: ['最外面要是一个对象 { … }'], note }; if (o.format !== 'apex-skin-1') note.push('format 要写成 "apex-skin-1"'); if (!Object.hasOwn(MODELS, o.gun)) return { skin: null, bad: [`gun 写的是 ${JSON.stringify(o.gun)}，只能是 ${Object.keys(MODELS).join('、')}`], note };
-  const colors = {}; for (const [k, v] of Object.entries(o.colors || {})) if (HEX.test(v)) colors[k] = v.toLowerCase(); else bad.push(`颜色 ${k} 要写成 #rrggbb，现在是 ${JSON.stringify(v)}`); for (const k of ['grip', 'dark']) if (!colors[k]) note.push(`colors 里没有 ${k}，握把和护木会用白模的颜色`);
+  if (typeof raw === 'string') { const t = raw.replace(/^\uFEFF/, '').replace(/^[\s\S]*?```(?:json)?\s*\n([\s\S]*?)```[\s\S]*$/, '$1').trim(); try { o = JSON.parse(t); } catch (e) { return { skin: null, bad: [$t`不是正确的 JSON：${e.message}`], note }; } }
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return { skin: null, bad: [$t('最外面要是一个对象，用大括号包起来')], note }; if (o.format !== 'apex-skin-1') note.push($t('format 要写成 "apex-skin-1"')); if (!Object.hasOwn(MODELS, o.gun)) return { skin: null, bad: [$t`gun 写的是 ${JSON.stringify(o.gun) ?? '?'}，只能是 ${Object.keys(MODELS).join(', ')}`], note };
+  const colors = {}; for (const [k, v] of Object.entries(o.colors || {})) if (HEX.test(v)) colors[k] = v.toLowerCase(); else bad.push($t`颜色 ${k} 要写成 #rrggbb，现在是 ${JSON.stringify(v)}`); for (const k of ['grip', 'dark']) if (!colors[k]) note.push($t`colors 里没有 ${k}，握把和护木会用白模的颜色`);
   const parts = [], base = MODELS[o.gun].c; (Array.isArray(o.parts) ? o.parts : []).slice(0, SKIN_MAX.parts).forEach((p, i) => {
-    const say = t => bad.push(`第 ${i + 1} 个零件（${p?.type ?? '?'}）：${t}`); if (!p || typeof p !== 'object') return say('不是对象'); if (!SHAPES3.includes(p.type)) return say(`type 只能是 ${SHAPES3.join('、')}`); const q = { ...p, no: i + 1 }, w1 = (v, d) => (v == null ? d : num(v) || (Array.isArray(v) && v.length && v.every(num)) ? v : NaN);
-    if (p.type === 'side' || p.type === 'top' || p.type === 'front') { const L = Array.isArray(p.points) ? pairs(p.points) : []; if (L.length < 3 || !L.every(c => nums(c, 2))) return say('points 至少要三个点，每个点两个数'); q.points = L; if (p.type === 'side' && (q.width = w1(p.width, 1), Number.isNaN(q.width))) return say('width 要是数字或者两个数字'); if (p.type === 'top' && (q.height = w1(p.height, .3), Number.isNaN(q.height))) return say('height 要是数字或者两个数字'); if (p.type === 'front' && !nums(p.z, 2)) return say('z 要是 [后, 前]'); }
-    else if (p.type === 'tube') { if (!nums(p.z, 2)) return say('z 要是 [后, 前]'); if (Number.isNaN(q.r = w1(p.r, .4))) return say('r 要是数字或者两个数字'); q.sides = clamp(Math.round(num(p.sides) ? p.sides : 14), 3, 32); }
-    else if (p.type === 'ball') { if (!nums(p.at, 3)) return say('at 要是 [x, y, z]'); if (!(num(p.r) || nums(p.r, 3))) return say('r 要是一个数字或者三个数字'); }
-    else if (p.type === 'box') { if (!nums(p.from, 3) || !nums(p.to, 3)) return say('from、to 要是 [x, y, z]'); if (p.turn && !nums(p.turn, 3)) return say('turn 要是三个角度'); }
-    else if (p.type === 'blade') { if (!Array.isArray(p.path) || p.path.length < 2 || !p.path.every(c => nums(c, 3))) return say('path 至少要两个点，每个点是 [x, y, z]'); if (Number.isNaN(q.width = w1(p.width, .5)) || Number.isNaN(q.thick = w1(p.thick, .1))) return say('width、thick 要是数字或者一串数字'); q.steps = clamp(Math.round(num(p.steps) ? p.steps : p.path.length > 2 ? 5 : 1), 1, 12); }
-    else { if (!Array.isArray(p.rows) || !p.rows.length || !p.rows.every(r => typeof r === 'string')) return say('rows 要是一行一行的字符串'); if (!nums(p.at, 2)) return say('at 要是 [z, y]'); q.rows = p.rows.slice(0, 40).map(r => r.slice(0, 80)); }
-    if (['front', 'tube'].includes(p.type) && p.z[0] > p.z[1]) q.z = [p.z[1], p.z[0]]; for (const k of ['x', 'y', 'bevel', 'hole', 'size', 'rise']) if (p[k] != null && !num(p[k])) { delete q[k]; note.push(`第 ${i + 1} 个零件的 ${k} 不是数字，没有用`); } if (p.scale != null && !(num(p.scale) || nums(p.scale, 2))) delete q.scale; if (p.pivot != null && !nums(p.pivot, 2)) delete q.pivot; if (Array.isArray(p.face) && !nums(p.face, 3)) delete q.face; q.bevel = q.bevel == null ? undefined : clamp(q.bevel, 0, 2); if (p.group != null && typeof p.group !== 'string') delete q.group; if (!colors[p.color] && !base[p.color] && !HEX.test(p.color || '')) { bad.push(`第 ${i + 1} 个零件：colors 里没有 ${JSON.stringify(p.color)} 这个颜色`); q.color = 'dark'; } parts.push(q);
-  }); if (!parts.length) bad.push('parts 里没有能用的零件'); if (Array.isArray(o.parts) && o.parts.length > SKIN_MAX.parts) bad.push(`零件太多：${o.parts.length} 个，最多 ${SKIN_MAX.parts} 个`);
-  const variants = (Array.isArray(o.variants) ? o.variants : []).slice(0, 8).filter(v => v && typeof v === 'object' && v.colors && typeof v.colors === 'object').map((v, i) => ({ name: String(v.name || '配色 ' + (i + 2)).slice(0, 20), colors: Object.fromEntries(Object.entries(v.colors).filter(([k, c]) => HEX.test(c) || (bad.push(`配色“${v.name}”的 ${k} 要写成 #rrggbb`), false))) })), motion = {}; for (const [k, v] of Object.entries(o.motion || {})) if (v && ['float', 'spin'].includes(v.type)) { motion[k] = { type: v.type, axis: ['x', 'y', 'z'].includes(v.axis) ? v.axis : 'z', at: nums(v.at, 3) ? v.at : [0, 0, 0], speed: num(v.speed) ? clamp(v.speed, -1080, 1080) : undefined, amount: num(v.amount) ? clamp(v.amount, 0, 1) : undefined }; if (!parts.some(p => p.group === k)) note.push(`motion 里的 ${k} 没有零件用它当 group`); } else bad.push(`motion 的 ${k}：type 只能是 float 或者 spin`);
-  const E = o.effects || {}, effects = { flash: HEX.test(E.flash || '') ? E.flash : null, tracer: HEX.test(E.tracer || '') ? E.tracer : null, kill: KILLS.includes(E.kill) ? E.kill : 'none' }; if (E.kill && !KILLS.includes(E.kill)) note.push(`effects.kill 只能是 ${KILLS.join('、')}`);
-  return { skin: parts.length ? { format: 'apex-skin-1', gun: o.gun, name: String(o.name || '没起名').slice(0, 24), colors, variants, motion, effects, parts } : null, bad, note };
+    const say = t => bad.push($t`第 ${i + 1} 个零件（${p?.type ?? '?'}）：${t}`), need = (k, v) => say($t`${k} 要写成 ${v}`), nn = $t('一个或两个数字'), xyz = '[x, y, z]'; if (!p || typeof p !== 'object') return say($t('不是对象')); if (!SHAPES3.includes(p.type)) return say($t`type 只能是 ${SHAPES3.join(', ')}`); const q = { ...p, no: i + 1 }, w1 = (v, d) => (v == null ? d : num(v) || (Array.isArray(v) && v.length && v.every(num)) ? v : NaN);
+    if (p.type === 'side' || p.type === 'top' || p.type === 'front') { const L = Array.isArray(p.points) ? pairs(p.points) : []; if (L.length < 3 || !L.every(c => nums(c, 2))) return say($t('points 至少要三个点，每个点两个数')); q.points = L; if (p.type === 'side' && (q.width = w1(p.width, 1), Number.isNaN(q.width))) return need('width', nn); if (p.type === 'top' && (q.height = w1(p.height, .3), Number.isNaN(q.height))) return need('height', nn); if (p.type === 'front' && !nums(p.z, 2)) return need('z', $t('[后, 前]')); }
+    else if (p.type === 'tube') { if (!nums(p.z, 2)) return need('z', $t('[后, 前]')); if (Number.isNaN(q.r = w1(p.r, .4))) return need('r', nn); q.sides = clamp(Math.round(num(p.sides) ? p.sides : 14), 3, 32); }
+    else if (p.type === 'ball') { if (!nums(p.at, 3)) return need('at', xyz); if (!(num(p.r) || nums(p.r, 3))) return need('r', $t('一个或三个数字')); }
+    else if (p.type === 'box') { if (!nums(p.from, 3) || !nums(p.to, 3)) return need('from, to', xyz); if (p.turn && !nums(p.turn, 3)) return need('turn', $t('三个角度')); }
+    else if (p.type === 'blade') { if (!Array.isArray(p.path) || p.path.length < 2 || !p.path.every(c => nums(c, 3))) return say($t('path 至少要两个点，每个点是 [x, y, z]')); if (Number.isNaN(q.width = w1(p.width, .5)) || Number.isNaN(q.thick = w1(p.thick, .1))) return need('width, thick', $t('一个或一串数字')); q.steps = clamp(Math.round(num(p.steps) ? p.steps : p.path.length > 2 ? 5 : 1), 1, 12); }
+    else { if (!Array.isArray(p.rows) || !p.rows.length || !p.rows.every(r => typeof r === 'string')) return say($t('rows 要是一行一行的字符串')); if (!nums(p.at, 2)) return need('at', '[z, y]'); q.rows = p.rows.slice(0, 40).map(r => r.slice(0, 80)); }
+    if (['front', 'tube'].includes(p.type) && p.z[0] > p.z[1]) q.z = [p.z[1], p.z[0]]; for (const k of ['x', 'y', 'bevel', 'hole', 'size', 'rise']) if (p[k] != null && !num(p[k])) { delete q[k]; note.push($t`第 ${i + 1} 个零件的 ${k} 不是数字，没有用`); } if (p.scale != null && !(num(p.scale) || nums(p.scale, 2))) delete q.scale; if (p.pivot != null && !nums(p.pivot, 2)) delete q.pivot; if (Array.isArray(p.face) && !nums(p.face, 3)) delete q.face; q.bevel = q.bevel == null ? undefined : clamp(q.bevel, 0, 2); if (p.group != null && typeof p.group !== 'string') delete q.group; if (!colors[p.color] && !base[p.color] && !HEX.test(p.color || '')) { say($t`colors 里没有 ${JSON.stringify(p.color) ?? '?'} 这个颜色`); q.color = 'dark'; } parts.push(q);
+  }); if (!parts.length) bad.push($t('parts 里没有能用的零件')); if (Array.isArray(o.parts) && o.parts.length > SKIN_MAX.parts) bad.push($t`零件太多：${o.parts.length} 个，最多 ${SKIN_MAX.parts} 个`);
+  const variants = (Array.isArray(o.variants) ? o.variants : []).slice(0, 8).filter(v => v && typeof v === 'object' && v.colors && typeof v.colors === 'object').map((v, i) => ({ name: String(v.name || $t`配色 ${i + 2}`).slice(0, 20), colors: Object.fromEntries(Object.entries(v.colors).filter(([k, c]) => HEX.test(c) || (bad.push($t`配色“${v.name ?? i + 2}”的 ${k} 要写成 #rrggbb`), false))) })), motion = {}; for (const [k, v] of Object.entries(o.motion || {})) if (v && ['float', 'spin'].includes(v.type)) { motion[k] = { type: v.type, axis: ['x', 'y', 'z'].includes(v.axis) ? v.axis : 'z', at: nums(v.at, 3) ? v.at : [0, 0, 0], speed: num(v.speed) ? clamp(v.speed, -1080, 1080) : undefined, amount: num(v.amount) ? clamp(v.amount, 0, 1) : undefined }; if (!parts.some(p => p.group === k)) note.push($t`motion 里的 ${k} 没有零件用它当 group`); } else bad.push($t`motion 的 ${k}：type 只能是 float 或者 spin`);
+  const E = o.effects || {}, effects = { flash: HEX.test(E.flash || '') ? E.flash : null, tracer: HEX.test(E.tracer || '') ? E.tracer : null, kill: KILLS.includes(E.kill) ? E.kill : 'none' }; if (E.kill && !KILLS.includes(E.kill)) note.push($t`effects.kill 只能是 ${KILLS.join(', ')}`);
+  return { skin: parts.length ? { format: 'apex-skin-1', gun: o.gun, name: String(o.name || $t('没起名')).slice(0, 24), colors, variants, motion, effects, parts } : null, bad, note };
 }
 // 两只手在枪的坐标里在哪，写成一截一截的胶囊 [名字, x0, y0, z0, x1, y1, z1, 半径]。z 是开镜几成，sp 是冲刺几成
 function handCaps(w, z = 0, sp = 0) {
@@ -3677,11 +3776,11 @@ function handCaps(w, z = 0, sp = 0) {
 function fitSkin(skin) {
   const w = WBYID[skin.gun], X = MODELS[skin.gun], bad = [], H = [handCaps(w, 0), handCaps(w, 1)], B = SKIN_MAX; let tris = 0; const D = (p, c) => { const [, a, b, d, e, f, g, r] = c, u = [e - a, f - b, g - d], v = [p[0] - a, p[1] - b, p[2] - d], t = clamp((u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / (u[0] ** 2 + u[1] ** 2 + u[2] ** 2 || 1), 0, 1); return Math.hypot(v[0] - u[0] * t, v[1] - u[1] * t, v[2] - u[2] * t) - r; };
   skin.parts.forEach((p, i) => {
-    const G = forge([p], { [p.color]: '#808080' }), V = Object.values(G)[0]?.v || [], P = [], name = `第 ${p.no || i + 1} 个零件（${p.type}，${p.color}）`; tris += V.length / 42; for (let k = 0; k < V.length; k += 42) { const T = [0, 14, 28].map(o => [V[k + o], V[k + o + 1], -V[k + o + 2]]), l = Math.max(...[[0, 1], [1, 2], [2, 0]].map(([a, b]) => Math.hypot(T[a][0] - T[b][0], T[a][1] - T[b][1], T[a][2] - T[b][2]))), n = Math.min(24, Math.ceil(l / .45)); for (let a = 0; a <= n; a++) for (let b = 0; b <= n - a; b++) P.push([0, 1, 2].map(j => (T[0][j] * a + T[1][j] * b + T[2][j] * (n - a - b)) / (n || 1))); }
-    const ext = j => [Math.min(...P.map(q => q[j])), Math.max(...P.map(q => q[j]))], [x, y, z] = [ext(0), ext(1), ext(2)]; if (!P.length) return bad.push(name + '：没有画出东西，检查一下点的顺序和尺寸'); if (z[0] < B.z[0] || z[1] > B.z[1] || y[0] < B.y[0] || y[1] > B.y[1] || x[0] < -B.x || x[1] > B.x) bad.push(`${name}：太大或者太远了，x 要在 ±${B.x}，y 在 ${B.y.join(' 到 ')}，z 在 ${B.z.join(' 到 ')} 以内`);
-    const grp = groupOf(p); if (!['sight', 'stock'].includes(grp)) { const h = P.filter(q => Math.abs(q[0]) < .5 && q[1] > X.sh - .22 && q[2] > -3).reduce((m, q) => Math.max(m, q[1]), -99); if (h > -99) bad.push(`${name}：高到 ${h.toFixed(2)}，会挡住瞄准线（中间 1 英寸宽的地方，y 不要超过 ${(X.sh - .22).toFixed(2)}）`); }
-    if (grp === 'sight') return; const W = {}; for (const [zi, L] of H.entries()) for (const c of L) { if (zi && grp === 'stock') continue; for (const q of P) { const d = D(q, c); if (d < -.22 && d < (W[c[0]] ?? 0)) W[c[0]] = d; } } const s = Object.entries(W).sort((a, b) => a[1] - b[1]); if (s.length) bad.push(`${name}：伸进了${s.slice(0, 3).map(([k, d]) => `${k} ${(-d).toFixed(1)} 英寸`).join('、')}`);
-  }); if (tris > B.tris) bad.push(`三角形太多：${tris} 个，最多 ${B.tris} 个`); return { bad, tris };
+    const G = forge([p], { [p.color]: '#808080' }), V = Object.values(G)[0]?.v || [], P = [], say = t => bad.push($t`第 ${p.no || i + 1} 个零件（${p.type + ', ' + p.color}）：${t}`); tris += V.length / 42; for (let k = 0; k < V.length; k += 42) { const T = [0, 14, 28].map(o => [V[k + o], V[k + o + 1], -V[k + o + 2]]), l = Math.max(...[[0, 1], [1, 2], [2, 0]].map(([a, b]) => Math.hypot(T[a][0] - T[b][0], T[a][1] - T[b][1], T[a][2] - T[b][2]))), n = Math.min(24, Math.ceil(l / .45)); for (let a = 0; a <= n; a++) for (let b = 0; b <= n - a; b++) P.push([0, 1, 2].map(j => (T[0][j] * a + T[1][j] * b + T[2][j] * (n - a - b)) / (n || 1))); }
+    const ext = j => [Math.min(...P.map(q => q[j])), Math.max(...P.map(q => q[j]))], [x, y, z] = [ext(0), ext(1), ext(2)]; if (!P.length) return say($t('没有画出东西，检查一下点的顺序和尺寸')); if (z[0] < B.z[0] || z[1] > B.z[1] || y[0] < B.y[0] || y[1] > B.y[1] || x[0] < -B.x || x[1] > B.x) say($t`太大或者太远了。x 要在 ${'±' + B.x} 以内，y 在 ${B.y.join(' ~ ')}，z 在 ${B.z.join(' ~ ')}`);
+    const grp = groupOf(p); if (!['sight', 'stock'].includes(grp)) { const h = P.filter(q => Math.abs(q[0]) < .5 && q[1] > X.sh - .22 && q[2] > -3).reduce((m, q) => Math.max(m, q[1]), -99); if (h > -99) say($t`高到 ${h.toFixed(2)}，会挡住瞄准线。中间 1 英寸宽的地方，y 不要超过 ${(X.sh - .22).toFixed(2)}`); }
+    if (grp === 'sight') return; const W = {}; for (const [zi, L] of H.entries()) for (const c of L) { if (zi && grp === 'stock') continue; for (const q of P) { const d = D(q, c); if (d < -.22 && d < (W[c[0]] ?? 0)) W[c[0]] = d; } } const s = Object.entries(W).sort((a, b) => a[1] - b[1]); if (s.length) say($t`伸进了${s.slice(0, 3).map(([k, d]) => $t`${$t(k.slice(0, 2))}（${$t(k.slice(2))}）${(-d).toFixed(1)} 英寸`).join(' / ')}`);
+  }); if (tris > B.tris) bad.push($t`三角形太多：${tris} 个，最多 ${B.tris} 个`); return { bad, tris };
 }
 
 // ───────────────────────── 枪的模型：零件清单（照着游戏里的外形和配色自己搭的，不含游戏素材） ─────────────────────────
@@ -3693,9 +3792,11 @@ const MODELS = (() => {
   // 螺丝：两边各一个；导轨：一格一格的齿；一排东西：每隔 d 放一个
   const bolt = (color, z, y, r, x) => S(color, .16, Array.from({ length: 8 }, (_, i) => [z + r * Math.cos((i + .5) * Math.PI / 4), y + r * Math.sin((i + .5) * Math.PI / 4)]), { x: x + .04, bevel: .04, mirror: true }), row = (n, d, f) => Array.from({ length: n }, (_, i) => f(i * d)), rail = (color, z0, z1, y, w = .8) => [B(color, [-w / 2, y, z0], [w / 2, y + .16, z1]), ...row(Math.floor((z1 - z0) / .8), .8, d => B(color, [-w / 2 - .05, y + .16, z0 + d + .1], [w / 2 + .05, y + .36, z0 + d + .55]))];
   // 三格宽、五格高的字，拼成一行
-  const FONT = { A: '.#.#.####.##.#', B: '##.#.###.#.###.', C: '.###..#..#...##', D: '##.#.##.##.###.', E: '####..##.#..###', F: '####..##.#..#..', G: '.###..#.##.#.##', I: '###.#..#..#.###', K: '#.##.###.#.##.#', L: '#..#..#..#..###', M: '#.######.##.##.#'.slice(0, 15), N: '##.#.##.##.##.#', O: '.#.#.##.##.#.#.', P: '##.#.###.#..#..', R: '##.#.###.#.##.#', S: '.###...#...###.', T: '###.#..#..#..#.', U: '#.##.##.##.####', V: '#.##.##.##.#.#.', W: '#.##.##.#####.#', X: '#.##.#.#.#.##.#', Y: '#.##.#.#..#..#.', Z: '###..#.#.#..###', 0: '####.##.##.####', 1: '.#.##..#..#.###', 3: '###..#.##..####', 4: '#.##.####..#..#', 7: '###..#.#..#..#.', 9: '####.####..####', '-': '......###......', ' ': '...............' };
+  const FONT = { A: '.#.#.####.##.#', B: '##.#.###.#.###.', C: '.###..#..#...##', D: '##.#.##.##.###.', E: '####..##.#..###', F: '####..##.#..#..', G: '.###..#.##.#.##', I: '###.#..#..#.###', K: '#.##.###.#.##.#', L: '#..#..#..#..###', M: '#.########.##.#', N: '##.#.##.##.##.#', O: '.#.#.##.##.#.#.', P: '##.#.###.#..#..', R: '##.#.###.#.##.#', S: '.###...#...###.', T: '###.#..#..#..#.', U: '#.##.##.##.####', V: '#.##.##.##.#.#.', W: '#.##.########.#', X: '#.##.#.#.#.##.#', Y: '#.##.#.#..#..#.', Z: '###..#.#.#..###', 0: '####.##.##.####', 1: '.#.##..#..#.###', 3: '###..#.##..####', 4: '#.##.####..#..#', 2: '##...#.#.#..###', 5: '####..##...###.', 6: '.###..####.####', 7: '###..#.#..#..#.', 8: '####.######.###', 9: '####.####..####', '-': '......###......', ' ': '...............' };
   FONT.A = '.#.#.#####.##.#'; const word = t => Array.from({ length: 5 }, (_, r) => [...t].map(c => (FONT[c] || FONT[' ']).slice(r * 3, r * 3 + 3)).join('.'));
   const hexa = (z, y, r) => Array.from({ length: 6 }, (_, i) => [z + r * Math.cos(i * Math.PI / 3), y + r * Math.sin(i * Math.PI / 3)]);
+  // 照着参考图的格子量出来的零件，整个缩放、挪到握把对得上的地方：图上的 (z0, y0) 放到 (z1, y1)，缩放 k 倍
+  const at2 = (k, z0, z1, y0, y1, L) => { const Z = v => r2((v - z0) * k + z1), Y = v => r2((v - y0) * k + y1), R = v => (Array.isArray(v) ? v.map(q => r2(q * k)) : r2(v * k)), zy = f => f.flat().map((v, i) => (i % 2 ? Y(v) : Z(v))), r2 = v => Math.round(v * 1000) / 1000; return L.flat().map(p => { const q = { ...p }; if (p.type === 'side') q.points = zy(p.points); else if (p.type === 'top') { q.points = p.points.map((v, i) => (i % 2 ? v : Z(v))); q.y = Y(p.y); } else if (p.type === 'front') { q.points = p.points.map((v, i) => (i % 2 ? Y(v) : v)); q.z = p.z.map(Z); } else if (p.type === 'tube') { q.y = Y(p.y); q.z = p.z.map(Z); q.r = R(p.r); if (p.hole) q.hole = R(p.hole); } else if (p.type === 'box') { q.from = [p.from[0], Y(p.from[1]), Z(p.from[2])]; q.to = [p.to[0], Y(p.to[1]), Z(p.to[2])]; } else if (p.type === 'ball') q.at = [p.at[0], Y(p.at[1]), Z(p.at[2])]; else if (p.type === 'blade') q.path = p.path.map(v => [v[0], Y(v[1]), Z(v[2])]); else if (p.type === 'pixels') { q.at = [Z(p.at[0]), Y(p.at[1])]; q.size = R(p.size); } return q; }); };
   return {
     r301: { c: { main: '#bdb8b1', blue: '#4b76a8', dark: '#33363a', black: '#1b1d20', metal: '#6f757b', steel: '#a3a8ac', grip: '#2b2d30' }, sh: 3.35, muz: [.55, 27.6], left: { z: 11, lo: -1.75, hi: .9, w: 1.96, len: 4.2 }, parts: [
       C('dark', .55, 19.5, 23.4, .42), C('metal', .55, 23.2, 26.4, .68, { sides: 12 }), ...row(4, .72, d => C('steel', .55, 23.45 + d, 23.65 + d, .74, { sides: 12 })), C('black', .55, 26.4, 27.6, .5, { hole: .3 }), C('dark', 1.55, 19.6, 22.6, .16), C('black', 1.55, 22.3, 22.8, .24),
@@ -3776,10 +3877,145 @@ const MODELS = (() => {
       S('dark', 1.0, [3.8, -4, 1.7, -4, 1.6, -5.4, 3.7, -5.3], gr('mag')), S('black', 1.1, [3.9, -5.1, 1.6, -5.2, 1.55, -5.6, 3.8, -5.45], gr('mag')), S('orange', 1.04, [2, -4.1, 1.85, -4.1, 1.8, -5.1, 1.95, -5.1], gr('mag', { bevel: .01 })),
       C('black', .95, -3.6, -2.7, .5), S('main', 1.3, [-3.3, 2.2, -9.4, 2.1, -9.6, 1.2, -7.6, 1.05, -7.2, 1.6, -4.6, 1.6, -4.2, .05, -3.4, .05]), S('dark', 1.1, [-4.4, 1.7, -7.3, 1.7, -7.8, 1.1, -9.5, 1.1, -9.3, -3, -8.4, -3, -4.8, 0]), S('black', 1.16, [-6, .2, -7.7, .2, -8.1, -1.6, -7.9, -1.9], { bevel: .02 }), ...rail('black', -2, 8.6, 2.05),
     ] },
+    hemlok: { c: { main: '#6a6446', main2: '#7d7654', dark: '#3b3d40', black: '#202225', metal: '#73787d', steel: '#a2a5a6', grip: '#5b563c' }, sh: 4.3, muz: [1.25, 18.6], left: { z: 14, lo: -.85, hi: 2, w: 1.9, hw: 1.28, len: 3.8 }, parts: at2(.82, 1.9, -.5, -3.65, -1.05, [
+      C('metal', -.7, 22.3, 25, .7, { hole: .42, sides: 8 }), ...row(3, .85, d => C('black', -.7, 22.6 + d, 23 + d, .74, { sides: 8 })), C('dark', -.7, 21, 22.5, .55), C('metal', .85, 21, 22.3, .26),
+      // 前护木：上面四个斜方孔，露出一截弹簧
+      S('main', 2, [21.2, 1.6, 11.8, 1.6, 11.8, -.2, 21.2, -.2]), ...[20, 17.9, 15.8, 13.7].map(z => S('black', 2.06, [z + 1, 1.3, z - .55, 1.3, z - 1, .85, z - .6, .45, z + .6, .45, z + 1, .8], { bevel: .02 })), ...[20, 17.9, 15.8, 13.7].flatMap(z => [0, .3, .6, .9].map(d => S('metal', 2.1, [z - .5 + d, 1.05, z - .62 + d, 1.05, z - .62 + d, .6, z - .5 + d, .6], { bevel: .01 }))), S('dark', 1.94, [21.2, -.1, 11.6, -.1, 11.6, -2.6, 20.8, -2.6]), S('black', 2.4, [21, -.25, 12.9, -.25, 12.9, -1.2, 21, -1.2], { bevel: .06 }), ...row(5, .98, d => S('metal', 2.44, [14.3 + d, -.2, 13.8 + d, -.2, 13.8 + d, -1.24, 14.3 + d, -1.24], { bevel: .03 })), bolt('steel', 20.3, -.72, .22, 1.2), bolt('steel', 13.5, -.72, .22, 1.2), S('main', 1.7, [20.9, -2.1, 17.5, -2.1, 15, -2.9, 14.9, -4.5, 15.3, -4.4, 16.8, -3.3, 20.4, -3.2, 20.7, -3.35, 21, -3.25]),
+      // 机匣：上半截土黄，下半截深灰
+      S('main', 2.1, [11.9, 1.6, 0, 1.6, -2.9, .3, -2.9, -2.7, -.8, -2.7, -.8, -1.4, 11.7, -1.4]), S('main2', 2.16, [11.5, .5, 8.2, .5, 7.5, -.6, 5, -.6, 4.3, .5, -.7, .9, -.7, -1.35, 11.5, -1.35], { bevel: .05 }), S('dark', 1.9, [11.9, 1.75, 0, 1.75, .2, 1.4, 11.9, 1.4]), S('black', 2.12, [8.3, 1.2, 3, 1.2, 2.4, .8, 8.3, .7], { bevel: .03 }), S('metal', 2.5, [8.6, 1.2, 5.9, 1.2, 5.9, .65, 8.6, .65], gr('bolt', { bevel: .06 })), S('black', 2.14, [7.9, .4, 4.6, .4, 5.2, -.5, 7.4, -.5], { bevel: .02 }), C('metal', -.05, 5.2, 7.2, .3, { x: .9 }), C('metal', -.05, 5.2, 7.2, .3, { x: -.9 }), S('metal', 2.2, [-.3, .35, -.8, 0, -.7, -.5, -.1, -.5, .4, 0], { bevel: .06 }), S('black', 2.2, [3.6, -.85, 0, -.85, 0, -1.2, 3.6, -1.2], { bevel: .02 }), S('dark', 2, [8.4, -1.4, -.2, -1.4, -.3, -2.6, 2, -3.7, 6.9, -3.7, 7.3, -5, 8.4, -5]), S('metal', 2.04, [2.6, -2.1, .2, -2.1, .8, -3.2, 2.6, -3.4], { bevel: .05 }), bolt('steel', 4.1, -3, .3, 1), S('main2', 1.2, [-1, 0, -2.4, -.7, -2.4, -1.8, -1, -1.8], { bevel: .04 }),
+      // 弹匣井前面的黑握把，弹匣
+      S('black', 1.5, [12.4, -1.7, 7.4, -1.7, 7.4, -6, 8.4, -7, 8.8, -6.6, 8.8, -3, 8.3, -2.7, 12.4, -2.7]), S('main', 1.7, [7.4, -5.2, 6.4, -5.8, 4.1, -5.2, 4.1, -6, 8.4, -7.4, 9, -7.2, 9, -6.7]), S('dark', 1.2, [7.8, -5, 4.4, -4.8, 4.4, -8.4, 7.8, -8.4], gr('mag')), S('main', 1.34, [8, -8.3, 4.2, -8.4, 4.2, -9.6, 4.8, -9.9, 7.5, -9.9, 8, -9], gr('mag')), S('black', 1.3, [7.1, -6.8, 5.8, -6.8, 5.5, -7.8, 7.1, -7.8], gr('mag', { bevel: .02 })),
+      S('main', 1.5, [-2.8, .3, -9.6, .15, -9.6, -2, -3, -2.2]), S('dark', 1.3, [-9.4, .1, -10.8, .1, -10.8, -4.9, -9.6, -4.9, -9.3, -2.6]), S('dark', 1.1, [-3.9, -2.1, -9.6, -2.1, -9.9, -4.9, -9, -4.7, -7, -2.9, -4.2, -2.6]), bolt('metal', -4.6, -.2, .14, .72), ...rail('black', .4, 11.2, 1.75),
+    ]) },
+    havoc: { c: { main: '#6c625c', main2: '#7c716a', dark: '#383a3c', black: '#1e1f21', copper: '#b0722c', glow: '#ffb45a', metal: '#777b7f', red: '#9c3a2c', white: '#c8c4bc', grip: '#564e49' }, sh: 4.2, muz: [1.2, 17.6], left: { z: 7.8, lo: -.85, hi: 1.6, w: 1.9, color: 'main' }, back: 1, parts: at2(.9, -1.2, -.8, -2.4, -1.1, [
+      // 前半截：八角形的长护罩，中间三段铜线圈
+      F('dark', [2, 17.7], [-.62, -1.55, .62, -1.55, 1.05, -.9, 1.05, -.55, -1.05, -.55, -1.05, -.9]), F('dark', [2, 17.7], [-.62, 2, .62, 2, 1.05, 1.35, 1.05, 1, -1.05, 1, -1.05, 1.35]), F('main2', [17.7, 19.5], [-.6, -1.6, .6, -1.6, 1.1, -.95, 1.1, -.5, -1.1, -.5, -1.1, -.95]), F('main2', [17.7, 19.5], [-.6, 2.05, .6, 2.05, 1.1, 1.4, 1.1, .95, -1.1, .95, -1.1, 1.4]), C('black', .22, 2, 18.8, .4), C('metal', .22, 17.8, 19.2, .3), ...[13, 7.8, 2.4].flatMap(z => [C('copper', .22, z, z + 4.4, .52, { sides: 10 }), ...row(9, .5, d => S('copper', 1.9, [z + .15 + d, 1, z + .45 + d, 1, z + .45 + d, .65, z + .15 + d, .65], { bevel: .02 })), ...row(9, .5, d => S('copper', 1.9, [z + .15 + d, -.2, z + .45 + d, -.2, z + .45 + d, -.55, z + .15 + d, -.55], { bevel: .02 })), F('black', [z - .5, z], [-.8, -.6, .8, -.6, .8, 1.1, -.8, 1.1], { bevel: .05 })]),
+      S('main', 1.2, [13.5, -1.6, 12.2, -1.6, 12.4, -2.4, 12.8, -3.2, 13.5, -3.2]), S('black', 1.4, [2.2, 2.3, 1, 2.3, 1, -1.9, 2.2, -1.9]),
+      // 机匣：露在外面的能量罐
+      S('dark', 2, [2, 2, -1, 2, -1.2, -1.9, 2, -1.9]), S('main', 1.7, [-1, 1.9, -5, 1.9, -7.6, 1.2, -11.4, 1.3, -11.4, .7, -6, .7, -5.6, 1.1, -1, 1.1]), C('metal', 0, -5.9, -1.2, 1.12, { sides: 18 }), C('black', 0, -4.8, -2.4, 1.18, { sides: 18 }), C('copper', 0, -1.75, -1.35, 1.2, { sides: 18 }), C('red', 0, -4.9, -4.65, 1.21, { sides: 18 }), C('dark', 0, -10.8, -5.8, [.6, 1], { sides: 16 }), S('white', 1.32, [-8.4, .35, -10, .35, -10, -.35, -8.4, -.35], { bevel: .01 }), S('red', 2.3, [-4, 1.35, -4.8, 1.35, -4.8, .9, -4, .9], { bevel: .03 }), S('metal', 2.26, [-2.9, 1.7, -3.7, 1.7, -3.8, 1.1, -2.9, 1.1], { bevel: .08 }), S('glow', 2.38, [-3.1, .15, -4.3, .15, -4.3, -.1, -3.1, -.1], { bevel: .01, glow: true }),
+      S('main', 1.9, [1.9, -1.1, -11.4, -1.1, -11.4, -2.1, 1.9, -2.1]), S('main', 1.8, [-11.2, 1.3, -13.4, 1.1, -13.4, -4.4, -10.4, -4.4, -8.4, -3.6, -8.2, -1.9, -11.2, -1.9]), S('main2', 1.86, [-11.4, .4, -13, .4, -13, -3.8, -11.7, -3.8, -11.4, -2.6], { bevel: .05 }), S('dark', 1.6, [-13.3, 1.5, -15.4, 1.4, -15.2, -4.5, -13.3, -4.5]), S('main', 1.2, [-9.6, -4.3, -6.6, -6.8, -4.4, -6.8, -4.4, -6.1, -6, -6.1, -8.4, -4]), bolt('metal', -1.5, -1.75, .34, .98), bolt('metal', -3, -1.95, .3, .98), P('dark', [-11.9, -.5], .97, .1, ['#.#.#..#', '#.#.#..#', '#.#.#..#', '.#.#...#'], { side: 'left' }),
+      S('main', .9, [2.3, -1.9, 1.3, -1.9, 1.3, -2.8, -.4, -6.8, -3.8, -6.8, -3.8, -7.3, -.1, -7.3, 2.3, -2.9]), S('red', .5, [-.6, -2.4, -1, -2.4, -1, -3.4, -.6, -3.4], { bevel: .03 }), ...rail('black', 1.8, 7.1, 2), S('dark', 1.1, [.6, 2.3, -2.4, 2.2, -2.4, 1.8, .6, 1.8]),
+    ]) },
+    nemesis: { c: { main: '#c2bdb6', main2: '#d6d2cb', tan: '#6f624e', dark: '#4a4d50', black: '#232527', metal: '#85898d', blue: '#5a9db5', red: '#b0483c', copper: '#7a3a34', glow: '#ff8a5a', grip: '#6f624e' }, sh: 3.7, muz: [.1, 21.6], left: { z: 8.7, lo: -2.12, hi: .8, w: 1.8, len: 2.8, color: 'main' }, parts: at2(.9, .3, -.8, -1.6, -1.1, [
+      C('black', .2, 25, 25.7, .34, { hole: .2 }), S('dark', 1.4, [25.2, 1.3, 23.2, 1.3, 23.2, -1.9, 25.1, -1.9, 25.2, -1, 25, -.9]), K('black', [[-.76, -.2, 23.4], [-.82, -.9, 24], [-.78, -1.6, 24.8]], .3, .3, { round: true, mirror: true }),
+      // 白色的长机匣，下面一排六个电极
+      S('main', 1.9, [23.2, 1.6, 12.6, 1.6, 11.2, 1.3, 8.6, 1.3, 7.5, 1.9, 2.6, 2.3, 1, 1.6, -.3, 1.3, -.3, -.2, 7, -.6, 23.4, -.6, 23.4, .8]), S('main2', 1.96, [22.8, 1.4, 14, 1.4, 14.4, .6, 22, .6, 22.6, 1.1], { bevel: .04 }), S('main2', 1.98, [21.6, .5, 9.4, .5, 7.2, 1.8, 6, 1.9, 6.4, 1.6, 8.8, .2, 21.6, .2], { bevel: .02 }), ...[20.6, 17.8, 15].map(z => S('black', 2, [z + .8, 1.22, z - .75, 1.22, z - .75, 1.38, z + .8, 1.38], { bevel: .01 })), ...row(6, 1.55, d => S('metal', 1.4, [13.6 + d, -.6, 14.5 + d, -.6, 14.55 + d, -1, 14.5 + d, -2.25, 13.6 + d, -2.25, 13.55 + d, -1])), ...row(6, 1.55, d => S('copper', 1.46, [13.8 + d, -1, 14.3 + d, -1, 14.3 + d, -2.1, 13.8 + d, -2.1], { bevel: .03 })), ...row(6, 1.55, d => S('glow', 1.5, [13.98 + d, -1.2, 14.12 + d, -1.2, 14.12 + d, -1.9, 13.98 + d, -1.9], { bevel: .01, glow: true })), ...row(5, 1.75, d => S('main', 2.04, [14.1 + d, 0, 13.6 + d, 0, 13.6 + d, -.4, 14.1 + d, -.3], { bevel: .04 })), S('red', 1.98, [10.8, .7, 10.55, .6, 10.8, .5], { bevel: .01 }),
+      S('main', 1.7, [12.5, -.7, 9.8, -.7, 9.8, -2.7, 11.8, -2.7, 12.4, -2.1]), S('dark', 1.76, [11.8, -1, 10, -1, 10, -1.9, 11.8, -1.9], { bevel: .04 }), S('tan', 1.6, [9.9, -.6, 1.6, -.6, 1.6, -1.6, 6, -3, 9, -2, 9.9, -2]),
+      // 机匣侧面的大圆盘
+      S('black', 2.1, Array.from({ length: 20 }, (_, i) => [4.3 + 2.4 * Math.cos(i * TAU / 20), -1.1 + 2.15 * Math.sin(i * TAU / 20)]), { bevel: .1 }), S('dark', 2.2, Array.from({ length: 20 }, (_, i) => [4.3 + 1.95 * Math.cos(i * TAU / 20), -1.1 + 1.75 * Math.sin(i * TAU / 20)]), { bevel: .04 }), S('main2', 2.24, Array.from({ length: 20 }, (_, i) => [4.3 + 1.5 * Math.cos(i * TAU / 20), -1.1 + 1.35 * Math.sin(i * TAU / 20)]), { bevel: .02 }), S('tan', 2.32, Array.from({ length: 16 }, (_, i) => [4.3 + 1.2 * Math.cos(i * TAU / 16), -1.1 + 1.08 * Math.sin(i * TAU / 16)]), { bevel: .06 }), S('dark', 2.4, Array.from({ length: 12 }, (_, i) => [4.3 + .5 * Math.cos(i * TAU / 12), -1.1 + .45 * Math.sin(i * TAU / 12)]), { bevel: .05 }), ...[90, 210, 330].map(a => S('blue', 2.3, [[-.25, -.18], [.25, -.18], [.25, .18], [-.25, .18]].flatMap(([u, v]) => [4.3 + u + 1.8 * Math.cos(a * DEG), -1.1 + v + 1.6 * Math.sin(a * DEG)]), { bevel: .03 })),
+      S('black', 1.2, [9.5, -2, 8.6, -2, 6.4, -4.4, 2, -3.5, 1.7, -4, 1.8, -4.8, 7.2, -5, 8.4, -4], gr('mag')), S('tan', 1.26, [7, -3, 5.6, -3.4, 5.6, -4.4, 6.8, -4.7, 7.6, -4], gr('mag', { bevel: .05 })),
+      // 土黄色的尾部
+      S('tan', 1.8, [.4, 1.7, -1.8, 1.7, -6.3, 1.5, -6.3, -.3, -.4, -.3, .4, .3]), S('dark', 1.7, [1.8, -.2, -.6, -.2, -.6, -1.3, 1.8, -1.3]), S('blue', 1.76, [1.5, -.6, .8, -.6, .8, -.85, 1.5, -.85], { bevel: .02 }), S('main2', 1.86, [.4, 1.1, -1.4, 1.1, -1.4, .7, .4, .7], { bevel: .04 }), S('blue', 1.9, [-.1, 1.62, -.6, 1.62, -.6, 1.4, -.1, 1.4], { bevel: .02 }), ...[0, .35, .7].map(d => S('black', 1.86, [-3.2 - d, 1, -3.35 - d, 1, -3.8 - d, .3, -3.65 - d, .3], { bevel: .01 })), K('dark', [[-.92, 2, 3.9], [-.96, 1.8, 2.8], [-.94, 1.1, 1.6], [-.93, .95, .6]], .3, .3, { round: true, mirror: true }), S('tan', 1.4, [-5, -.3, -6.3, -.3, -6.3, -3, -5.2, -3, -4.8, -2.4]), S('black', 1.5, [-6.3, 1.7, -7.4, 1.6, -7.4, -3, -6.3, -3]), ...rail('black', 3.6, 15.8, 1.95), S('tan', 1.1, [5, 2.55, 3, 2.55, 3.2, 2.2, 5.2, 2.2]),
+    ]) },
+    prowler: { c: { main: '#46484b', main2: '#5a5d60', dark: '#35373a', black: '#1d1e20', metal: '#8d857c', steel: '#b9b0a4', tan: '#a39777', grip: '#5a5552' }, sh: 3.95, muz: [.35, 12.2], left: { z: 6.6, lo: -1.35, hi: .9, w: 1.8, len: 4.6, color: 'grip' }, back: 1, parts: [
+      C('black', .35, 10.4, 12.2, .42, { hole: .26 }), ...row(4, .34, d => C('metal', .35, 10.7 + d, 10.84 + d, .46)),
+      // 上面的大框架：斜切的六边形，中间一个长孔
+      S('main', 1.9, [11, 2.05, 9.8, 3.05, -1, 3.05, -2.3, 2.6, -3.4, 1.6, -3.2, 1.1, 1, .95, 8.6, .95, 10.4, 1.2]), S('black', 1.94, [9.7, 2.1, 8.8, 2.65, 3.4, 2.65, 2.8, 2.35, 4.2, 1.45, 8.9, 1.4], { bevel: .06 }), S('tan', 1.4, [8.6, 1.75, 6, 1.75, 6, 1.5, 8.6, 1.5], gr('bolt', { bevel: .04 })), S('main2', 1.98, [3, 1.2, 1.4, 2.4, -.6, 3, -2.2, 2.4, -.4, 1.1], { bevel: .06 }), ...[[10, 2.1], [8.9, 2.82], [9.3, 1.25], [1.6, 2.7], [1, 1.35], [-.6, 1.9]].map(([z, y]) => bolt('metal', z, y, .17, .97)), S('dark', 1.7, [-2, 3, -2.8, 2.9, -3.8, 1.5, -3.2, 1.3]),
+      // 枪管那一层
+      S('dark', 1.6, [10.4, .95, -1.6, .95, -1.6, -.55, 10.4, -.55]), S('black', 1.96, [10.2, .8, 5.4, .8, 5.4, -.45, 10.2, -.45], { bevel: .06 }), ...[9, 7.6].map(z => S('dark', 2, [z + .3, .84, z - .3, .84, z - .3, -.48, z + .3, -.48], { bevel: .03 })), bolt('steel', 9.8, .18, .24, .98), bolt('steel', 5.7, .05, .18, .92), ...row(3, 1.5, d => S('black', 1.66, [4.5 - d, .65, 3.4 - d, .65, 3.4 - d, .35, 4.5 - d, .35], { bevel: .02 })), ...row(3, 1.5, d => S('black', 1.66, [4.1 - d, .1, 3 - d, .1, 3 - d, -.2, 4.1 - d, -.2], { bevel: .02 })),
+      // 前面包着皮的圈
+      S('grip', 1.5, [10.2, -.5, 4.2, -.5, 4.2, -1.3, 9, -1.3, 9.4, -1.9, 9.2, -3.2, 8.4, -3.8, 8.8, -4.6, 9.8, -4.2, 10.8, -2.6, 10.8, -1.2]),
+      // 机匣：金属的，两块三角桁架
+      S('main', 1.9, [-1.6, 1.3, -11, 1.3, -11.2, -2.9, -6.6, -2.9, -5.4, -1.6, -4.2, -.9, -1.6, -.8]), S('metal', 1.96, [-3.4, .85, -10.6, .85, -10.8, -2.6, -6.9, -2.6, -5.8, -1.3, -4.4, -.5], { bevel: .06 }), S('black', 2.0, [-4.6, .55, -9.6, .55, -9.6, .05, -4.9, .05], { bevel: .04 }), P('steel', [-5.1, .44], 1.02, .1, word('PROWLER'), { side: 'left' }), ...[[-6.5, -8.4], [-8.7, -10.4]].map(([a, b]) => S('black', 2, [a, -.3, b, -.3, b, -2.3, a - .2, -2.3], { bevel: .03 })), ...[[-6.6, -8.4], [-8.8, -10.4]].flatMap(([a, b]) => [S('steel', 2.06, [a, -.3, a - .3, -.3, b, -2.3, b + .3, -2.3], { bevel: .02 }), S('steel', 2.06, [b, -.3, b + .3, -.3, a - .2, -2.3, a - .5, -2.3], { bevel: .02 })]), S('dark', 1.6, [-2.2, 1.75, -11, 1.75, -11, 1.25, -2.2, 1.25]), S('main2', 2, [-11, 1.7, -13.4, 1.6, -13.8, 1, -13.6, -3.4, -12.4, -3.4, -11.2, -2.4], { bevel: .16 }), S('black', 1.8, [-13.5, 1.6, -14.4, 1.3, -14.3, -3.2, -13.5, -3.4]),
+      S('dark', 1.2, [-7.2, -2.8, -9.9, -2.8, -9.8, -5.8, -7.3, -5.8], gr('mag')), S('black', 1.34, [-7, -5.6, -10.1, -5.6, -10.1, -6.2, -6.9, -6.2], gr('mag')), ...rail('black', -.6, 8.4, 3.02), 
+    ] },
+    wingman: { pistol: 1, grip: [[-2.6, -.6, .2, -1, -1.4, -5.4, -4.4, -4.8], 1.25], c: { main: '#a39c92', main2: '#c2bcb2', dark: '#3b3e43', black: '#212327', metal: '#7b7f83', brass: '#a77f34', red: '#a5342f', yellow: '#c79b25', grip: '#5f3526' }, sh: 2.75, muz: [.6, 10.1], parts: at2(1, .7, .1, 0, .05, [
+      C('black', .55, 9.6, 10.65, .5, { hole: .34 }),
+      // 又宽又方的枪管，前面一个铜色的开口
+      F('main', [5.4, 10.55], [-.5, -.5, .5, -.5, .82, -.1, .82, 1.15, .5, 1.55, -.5, 1.55, -.82, 1.15, -.82, -.1]), F('main2', [6.2, 9.1], [-.52, -.42, .52, -.42, .86, .02, .86, 1.05, .52, 1.45, -.52, 1.45, -.86, 1.05, -.86, .02], { bevel: .03 }), S('brass', 1.72, [10.1, 1.3, 9.45, 1.35, 9.45, -.1, 10.1, -.05], { bevel: .04 }), S('black', 1.78, [9.8, .85, 9.6, .85, 9.6, .35, 9.8, .35], { bevel: .03 }), S('black', 1.76, [6.5, 1, 5.5, 1.5, 5.5, -.45, 6.5, .15], { bevel: .05 }), P('main2', [6.1, .85], .89, .075, ['#...#', '##.##', '#####', '.###.', '..#..'], { side: 'both' }),
+      // 转轮
+      C('main2', .55, 2.6, 5.4, .92, { sides: 12, group: 'cyl' }), ...Array.from({ length: 6 }, (_, i) => C('black', .55 + .72 * Math.sin((i + .5) * TAU / 6), 4.75, 5.45, .24, { x: .72 * Math.cos((i + .5) * TAU / 6), group: 'cyl' })), ...Array.from({ length: 6 }, (_, i) => B('dark', [.86 * Math.cos((i + .5) * TAU / 6) - .12, .55 + .86 * Math.sin((i + .5) * TAU / 6) - .12, 3], [.86 * Math.cos((i + .5) * TAU / 6) + .12, .55 + .86 * Math.sin((i + .5) * TAU / 6) + .12, 4.8], gr('cyl', { turn: [0, 0, (i + .5) * 60] }))), P('dark', [4.05, .7], .93, .05, word('WINGMAN'), { side: 'left' }),
+      // 上面的导轨和机架
+      S('dark', 1, [10.3, 1.65, 2.7, 1.65, 2.7, 2.15, 9.9, 2.2]), ...row(8, .68, d => B('black', [-.42, 2.1, 2.9 + d], [.42, 2.34, 3.25 + d])), P('main', [8.9, 1.96], .5, .045, word('WINGMAN'), { side: 'left' }), S('dark', 1.24, [2.8, 2.2, .6, 2.2, .5, 1.6, -.3, .6, -1.5, .5, -1.5, .2, -.6, .1, -.6, -.6, 3.2, -.6, 3.2, -.35, 2.5, -.3, 2.4, 1.6, 2.8, 1.7]), S('main2', 1.3, [2.45, 1.45, 1.4, 1.05, 1.4, .35, 2.45, -.2], { bevel: .05 }), S('black', 1.3, [1.6, .3, .8, .3, .8, .02, 1.6, .02], { bevel: .03 }), S('brass', .4, [-.5, 1.3, -1.2, 1.5, -.8, .7, -.1, .8], gr('bolt', { bevel: .05 })), S('metal', .9, [-1.3, .55, -1.9, .6, -1.9, .3, -1.3, .25]),
+      // 下面的铁块
+      S('main2', 1.36, [9, -.5, 3.5, -.5, 3.4, -.9, 3.6, -1.85, 5.6, -1.9, 5.9, -1.3, 8.4, -1.25]), S('dark', 1.3, [10.3, -.5, 9, -.5, 8.4, -1.25, 5.9, -1.3, 5.7, -1.8, 9.6, -1.85, 10.4, -.95]), ...row(5, .55, d => B('black', [-.4, -2, 6.6 + d], [.4, -1.8, 6.95 + d])), S('metal', 1.42, Array.from({ length: 10 }, (_, i) => [4 + .32 * Math.cos(i * TAU / 10), -1.05 + .32 * Math.sin(i * TAU / 10)]), { bevel: .03 }), S('brass', 1.46, Array.from({ length: 10 }, (_, i) => [4 + .2 * Math.cos(i * TAU / 10), -1.05 + .2 * Math.sin(i * TAU / 10)]), { bevel: .02 }), S('yellow', 1.4, [8.25, -1.15, 7.85, -1.15, 8.05, -.85], { bevel: .01 }), S('red', 1.3, [3.35, -.78, 3.05, -.78, 3.05, -1, 3.35, -1], { bevel: .02 }), bolt('metal', 9.1, -1.25, .17, .66), S('main2', 1.32, [-.4, -1.3, -.8, -1.1, -1.5, -2.7, -1.1, -2.9], { bevel: .05 }), S('black', 1.3, [-1.6, -5.1, -1.7, -5.6, -4.2, -5.1, -4.1, -4.6]),
+    ]) },
+    re45: { pistol: 1, grip: [[-2.6, -.6, .2, -.8, -1.4, -5.2, -4.2, -4.7], 1.2], c: { main: '#d3d0ca', dark: '#4b4e51', black: '#25272a', metal: '#7c8084', orange: '#c4702a', red: '#a5302c', grip: '#2c2e31' }, sh: 2.4, muz: [1.05, 9.2], parts: at2(1.2, .9, .2, -.1, -.7, [
+      // 前面的大方头
+      C('black', 1.35, 7, 8.4, .2, { hole: .13 }), S('dark', 1.3, [7.6, 1.55, 6.2, 1.55, 6.2, .1, 6.2, -.85, 7.5, -.85, 7.6, -.4]), S('black', 1.34, [7.55, 1.5, 6.25, 1.5, 6.25, 1.22, 7.55, 1.22], { bevel: .03 }), ...[7.35, 7.05, 6.75].map(z => bolt('metal', z, 1.05, .1, .63)), P('black', [7.3, .85], .67, .05, ['..#####....#', '.########.##', '############', '.########.##', '...###.....#'], { side: 'left' }), S('orange', 1.36, [5.9, 1.12, 5.6, 1.12, 5.6, .55, 5.9, .55], { bevel: .04 }),
+      // 滑套
+      S('dark', 1.2, [6.2, 1.42, -1.7, 1.42, -1.7, .7, 2.5, .7, 3.2, 1.2, 6.2, 1.2], gr('bolt')), S('metal', 1.24, [2.3, 1.4, 1.2, 1.4, 1.2, 1.05, 2.3, 1.05], gr('bolt', { bevel: .03 })), ...row(5, .23, d => S('black', 1.24, hexa(-.45 - d, 1.28, .09), gr('bolt', { bevel: .01 }))), ...row(5, .23, d => S('black', 1.24, hexa(-.45 - d, .92, .09), gr('bolt', { bevel: .01 }))),
+      // 白色的镂空骨架
+      S('main', 1.16, [6.1, .5, 5.5, 1.18, 3.3, 1.18, 2.5, .64, -1.75, .64, -1.75, .32, 2, .2, 6.1, .2]), ...[[5.4, 4.7], [4.5, 3.9], [3.7, 3]].map(([a, b], i) => S('black', 1.2, i === 1 ? [a, 1, b, 1, (a + b) / 2, .52] : [a, .55, b, .55, (a + b) / 2, 1], { bevel: .03 })), S('metal', 1.24, Array.from({ length: 10 }, (_, i) => [1.75 + .24 * Math.cos(i * TAU / 10), .3 + .24 * Math.sin(i * TAU / 10)]), { bevel: .04 }), S('orange', 1.24, [.75, .1, .5, .1, .5, -.05, .75, -.05], { bevel: .02 }),
+      S('dark', 1.16, [6, .25, 3, .25, 3, -.88, 4.9, -.88, 4.9, -.75, 6, -.75]), ...row(6, .25, d => S('black', 1.2, hexa(3.25 + d, -.15, .1), { bevel: .01 })), ...row(6, .25, d => S('black', 1.2, hexa(3.25 + d, -.6, .1), { bevel: .01 })), P('main', [5.6, .16], .6, .05, word('AUTO'), { side: 'left' }), S('black', 1.1, [2.9, .25, -2, .3, -2.1, .05, -1.2, -.1, 1, -.1, 2.9, -.05]),
+      S('main', 1.28, [-.5, -1.2, -1.1, -1.1, -1.8, -2.9, -1.2, -3.1], { bevel: .05 }), S('dark', 1.3, [.2, -3.6, -2.4, -3.1, -2.4, -3.4, .1, -4]),
+      S('main', .9, [-.45, -3.8, -2, -3.4, -2.3, -4.6, -.8, -5], gr('mag')), S('black', 1.1, [-.5, -5, -.9, -4.8, -2.4, -4.3, -2.8, -5.1, -2.2, -5.9, -1.2, -6.2, -.8, -5.8], gr('mag')), S('orange', .96, [-1.5, -4.6, -1.9, -4.45, -1.95, -4.6, -1.55, -4.75], gr('mag', { bevel: .02 })), ...rail('black', .4, 2.8, 1.42, .6),
+    ]) },
+    mastiff: { c: { main: '#5c8a46', main2: '#6fa054', dark: '#383a3c', black: '#1f2022', metal: '#7d8184', white: '#d5dcc8', yellow: '#cf9a2a', grip: '#333538' }, sh: 3.35, muz: [.5, 21.2], left: { z: 11.6, lo: -1.98, hi: .4, w: 2.2, len: 4.4 }, back: 1, parts: at2(.85, -.3, -.8, -2.4, -1.1, [
+      F('black', [22.4, 25.2], [-.95, -1.1, .95, -1.1, .95, -.1, -.95, -.1]), ...row(4, .7, d => F('metal', [22.5 + d, 22.8 + d], [-1.02, -1.18, 1.02, -1.18, 1.02, -.02, -1.02, -.02], { bevel: .05 })), S('dark', 1.6, [22.4, -.1, 13, -.1, 13, -1.1, 22.4, -1.1]), S('main', 1.9, [20.6, .15, 16.4, .25, 16.6, -.9, 17, -1.15, 20.6, -1.15]), S('white', 1.94, [20, -.05, 18.9, -.05, 18.4, -.4, 16.7, -.4, 16.7, -.55, 18.5, -.55, 19, -.2, 20, -.2], { bevel: .01 }), S('yellow', 1.94, [20.4, -1, 20.1, -1, 20.25, -.75], { bevel: .01 }), C('black', -2, 24.2, 25.2, .42), S('black', 1.6, [24.4, -1.4, 20, -1.4, 20, -2.7, 24.4, -2.7]), S('metal', .8, [22.6, -2.6, 20.9, -2.6, 20.6, -3.2, 20.6, -4.2, 22.9, -4.2, 22.9, -3.2], { bevel: .06 }),
+      // 深灰的大护木，侧面绿色导轨
+      S('dark', 2.2, [20.3, -1.2, 13.4, -.8, 8.6, -.7, 8.5, -3.2, 9.4, -3.4, 13.4, -3.4, 14.2, -3.3, 20.2, -3.3]), S('black', 2.26, [13.6, -2.6, 12.8, -1.8, 9.2, -1.8, 8.8, -2.6, 9, -2.9, 13.2, -2.9], { bevel: .05 }), S('main', 2.3, [19.8, -1.7, 15, -1.7, 15, -2.5, 19.8, -2.5], { bevel: .06 }), ...[18, 17.2, 16.4].map(z => S('dark', 2.34, [z + .15, -1.68, z - .15, -1.68, z - .15, -2.52, z + .15, -2.52], { bevel: .02 })), bolt('black', 19.2, -2.1, .24, 1.15), bolt('black', 15.6, -2.1, .24, 1.15), S('main', 1.84, [13.2, .15, 8.4, .15, 8.4, -.7, 13.2, -.7]), S('white', 1.88, [13, -.3, 8.7, -.3, 8.7, -.45, 13, -.45], { bevel: .01 }), P('white', [11.7, -.2], .95, .07, word('1904'), { side: 'left' }),
+      // 绿机匣
+      S('main', 2.1, [8.5, .1, 7.2, .2, 6.6, .55, 1.5, .4, -.4, .1, -2, -.5, -4.8, -1.2, -4.8, -1.4, 1.2, -1.4, 2, -3.5, 3.4, -3.5, 6.4, -2.9, 8.5, -2.9]), S('main2', 2.16, [7.8, -.05, 3, .1, 2.6, -.3, 2.6, -2.8, 6.4, -2.6, 7.9, -2.6], { bevel: .05 }), S('black', 2.2, [7, -.25, 3.6, -.25, 3.2, -.6, 3.6, -1, 5.4, -1, 5.4, -1.4, 7, -1.4], { bevel: .04 }), S('metal', 2.4, [6.9, -.45, 6.2, -.45, 6.2, -.95, 6.9, -.95], gr('bolt', { bevel: .06 })), ...row(4, .3, d => S('white', 2.18, [7.4 - d, -2.1, 7.25 - d, -2.1, 6.95 - d, -2.5, 7.1 - d, -2.5], { bevel: .01 })), ...row(4, .26, d => S('white', 2.18, [3.5 - d, -2.15, 3.38 - d, -2.15, 3.2 - d, -2.35, 3.32 - d, -2.35], { bevel: .01 })), S('white', 2.18, [3.1, -.5, 2.85, -.75, 3.1, -1, 3, -1, 2.72, -.75, 3, -.5], { bevel: .01 }), ...[[1.8, .6], [.3, -1], [-1.3, -2.6]].map(([a, b], i) => S('black', 2.14, i % 2 ? [a, -.6, b, -.6, b - .3, -1.5, a + .5, -1.5] : [a, -.6, b, -.6, b + .5, -1.5, a - .2, -1.5], { bevel: .04 })), S('white', 2.14, [2.6, -.1, -.2, -.1, -.2, -.25, 2.6, -.25], { bevel: .01 }),
+      S('black', 1.7, [-.2, .4, -1.4, .3, -6.8, -.5, -7.2, -1, -4.8, -1.1, -3, -1.7, -1.8, -.7]), S('main', 1.9, [-5.4, -1.1, -7, -1.1, -7.2, -2, -7.2, -3.8, -5.6, -3.9]), S('white', 1.94, [-6.7, -1.9, -6.4, -2.2, -6.7, -2.5, -6.85, -2.5, -6.55, -2.2, -6.85, -1.9], { bevel: .01 }), S('black', 1.6, [-7.3, -.3, -8.4, -.2, -8.7, -.8, -8.5, -4.1, -7.6, -4]), S('dark', .9, [2.8, -3.4, 2, -3.4, .4, -7, -1.8, -7.4, -1.8, -7.9, .7, -7.5]),
+      ...rail('main', .8, 6.9, .5), ...rail('main', 8.6, 23.2, .5),
+    ]) },
+    eva: { c: { main: '#77797b', main2: '#8a8c8e', dark: '#434547', black: '#26282a', metal: '#5e6164', red: '#a33a30', white: '#c9c9c6', grip: '#3b3d3f' }, sh: 3.3, muz: [1.05, 18.6], left: { z: 11.4, lo: -1.5, hi: .6, w: 1.9, len: 4.4 }, parts: at2(.95, .2, -.8, -1, -1.1, [
+      C('black', 1.15, 16.8, 19.8, .5, { hole: .34 }), C('metal', 1.15, 18.4, 19.7, .62), C('black', -.3, 16.8, 20.9, .5), C('metal', -.3, 18.4, 19.7, .62), S('metal', .7, [19.6, 1.4, 18.6, 1.4, 18.6, -.6, 19.6, -.6]), C('dark', -.3, 20, 21, .42, { sides: 10 }),
+      S('main', 1.9, [16.4, 1.85, 8.8, 1.85, 8.8, .8, 16.6, .8, 16, 1.5]), S('main2', 1.96, [15.6, 1.75, 13.6, 1.75, 13.2, 1.2, 15.2, 1.2], { bevel: .03 }), ...row(4, .4, d => S('black', 2, [15.2 - d, 1.65, 15 - d, 1.65, 14.7 - d, 1.3, 14.9 - d, 1.3], { bevel: .01 })), P('black', [13.5, 1.5], .97, .095, word('EVA-8'), { side: 'left' }), ...[0, .7].map(d => S('black', 1.98, [11.1 - d, 1.8, 10.6 - d, 1.8, 10.2 - d, .85, 10.7 - d, .85], { bevel: .01 })), S('dark', 1.8, [17.2, .75, 7.6, .75, 7.6, -.6, 16.9, -.7]), S('black', 2.1, [17, .65, 12.8, .65, 12.8, .05, 17, .05], { bevel: .05 }), ...row(4, .65, d => S('metal', 2.14, [13.6 + d, .68, 13.9 + d, .68, 13.9 + d, .02, 13.6 + d, .02], { bevel: .02 })), S('metal', 2.0, [10.9, .4, 9.6, .4, 8.6, .55, 7.9, .5, 7.9, .2, 9.4, .1, 9.4, -.2, 10.2, -.2, 10.2, .1], gr('bolt', { bevel: .04 })),
+      S('black', 1.9, [16.2, -.1, 11.8, -.1, 11.2, -.7, 9.3, -.7, 9.3, -1.5, 10.8, -1.5, 11.6, -1.3, 14.4, -1.3, 14.8, -1.55, 15.8, -1.5, 16.2, -1]),
+      S('dark', 1.94, [8.8, 2, 3.9, 2, 3.9, .6, 8.8, .6]), S('black', 1.98, [8.6, 1.6, 4.1, 1.6, 4.1, .8, 8.6, .8], { bevel: .03 }), ...row(2, .18, d => S('white', 2, [8.4, 1.4 - d, 6.9, 1.4 - d, 6.9, 1.32 - d, 8.4, 1.32 - d], { bevel: .01 })), S('main', 1.9, [4, 2.05, -.6, 2.05, -1.7, 1.7, -1.7, .4, -.4, -.2, -.9, -.9, 1, -.9, 4, -1.2, 7.6, -.8, 7.6, .6, 4, .6]), S('main2', 1.96, [1.6, 1.6, -.6, 1.6, -.8, .9, 1.4, .8], { bevel: .05 }), P('black', [1.1, 1.4], 1, .09, ['#...#..#', '#.#.#.#.', '#.#.#.#.', '.#.#.#..'], { side: 'left' }), S('red', 2, [.5, 1.42, .38, 1.42, .18, 1.02, .3, 1.02], { bevel: .01 }), bolt('metal', 3.6, -.15, .24, .95), bolt('metal', 3.5, 1.4, .13, .95), bolt('metal', 2.9, 1.4, .13, .95), S('white', 1.94, [1.1, -.3, -.2, -.3, -.2, -.45, 1.1, -.45], { bevel: .01 }),
+      // 圆鼓弹匣：从侧面看是一片一片的
+      S('dark', 1.6, [7.3, -.8, 4.7, -1.1, 4.7, -1.6, 5, -4.8, 6, -6.6, 6.5, -6.6, 8.3, -6, 7.5, -3], gr('mag', { bevel: .2 })), ...[[-1.2, 0], [-2.2, .1], [-3.5, .35], [-5, .75]].map(([y, d]) => S('metal', 1.68, [7.1 + d * .6, y, 5.1 + d * .4, y - .3, 5.3 + d * .5, y - 1, 7 + d * .8, y - .7], gr('mag', { bevel: .05 }))), S('red', 1.62, [4.72, -1.4, 4.6, -1.4, 4.9, -4.9, 5.95, -6.6, 6.05, -6.5, 5.02, -4.8], gr('mag', { bevel: .02 })),
+      C('metal', 1.05, -2.9, -1.7, .4), S('metal', .8, [-2.6, 1, -8.6, 1, -8.6, .5, -2.6, .5]), S('main', 1.4, [-2.6, 2, -7, 1.8, -7.2, 1, -2.8, 1.1]), S('main2', 1.46, [-3.2, 1.7, -6.6, 1.55, -6.4, 1.2, -5, 1.1, -3.4, 1.3], { bevel: .04 }), S('main', 1.5, [-8.5, 1.8, -9.5, 1.7, -9.7, 1, -9.6, -2, -8.4, -2.1, -8.6, -1], { bevel: .14 }), S('dark', 1, [-2.8, .5, -7, .2, -8.4, -2, -7.8, -2, -6.4, 0, -2.8, .1]), ...rail('black', -.4, 9, 2.1),
+    ]) },
+    mozam: { pistol: 1, grip: [[-2.4, -.6, .4, -.8, -1.2, -5.2, -4, -4.7], 1.3], c: { main: '#a8955a', main2: '#bdaa6c', dark: '#3a3b3d', black: '#212224', metal: '#8a8c8c', white: '#d2cec4', red: '#a5322f', pad: '#5b5846', grip: '#38393b' }, sh: 2.95, muz: [1.05, 9.8], parts: at2(.9, -.3, .3, -.5, -.65, [
+      // 三根枪管藏在卡其色的护罩里
+      ...[[0, 1.45], [-.42, .65], [.42, .65]].map(([x, y]) => C('black', y, 9.6, 10.5, .34, { x, hole: .22 })), F('main', [4.4, 10.8], [-.6, -.35, .6, -.35, .98, .3, .98, 1.3, .8, 1.6, -.8, 1.6, -.98, 1.3, -.98, .3]), ...[9.1, 7.4].flatMap(z => [S('main2', 2.04, [z + .9, 1.3, z - .5, 1.35, z - 1, .2, z - .8, 0, z + .4, .05], { bevel: .1 }), S('black', 2.1, [z + .5, 1.05, z - .3, 1.1, z - .5, .35, z + .2, .25], { bevel: .03 })]), S('dark', 2.02, [5.9, 1.2, 5.6, 1.25, 5.4, .15, 5.7, .1], { bevel: .02 }), bolt('metal', 10.5, 1.35, .13, .94), bolt('metal', 6.5, 1.35, .13, .94),
+      S('black', 1.4, [10.9, 1.55, 3, 1.55, 3, 2.3, 10.6, 2.45, 10.9, 2]), S('main', 1.9, [7.2, 2.55, 1.2, 2.55, 1.9, 1.6, 7, 1.6]), ...row(4, .4, d => S('white', 1.94, [6.85 - d, 2.4, 6.7 - d, 2.4, 6.5 - d, 1.8, 6.65 - d, 1.8], { bevel: .02 })), P('black', [4, 2.2], .96, .09, ['.##..#..###', '#...#.#.#..', '.#..###.##.', '..#.#.#.#..', '##..#.#.###'], { side: 'left' }),
+      // 黑白警示条
+      S('white', 1.96, [5, 1.55, 4.3, 1.55, 4.1, 1.35, 1.9, 1.35, 1.3, 2.5, 1.05, 2.5, 1.7, 1.15, 4, 1.15, 4.4, .8, 4.1, -.35, 4.5, -.35], { bevel: .02 }), ...row(4, .55, d => S('black', 2, [3.7 - d, 1.33, 3.4 - d, 1.33, 3.4 - d, 1.17, 3.7 - d, 1.17], { bevel: .01 })), S('black', 2, [4.75, 1.4, 4.5, 1.1, 4.8, .8, 4.9, 1.1], { bevel: .01 }),
+      S('dark', 1.5, [3.9, 1.2, 1.4, 2.4, -.8, 2.4, -2, 1.6, -2.1, 1.1, -.2, .1, .6, .1, .8, .8, 2.6, .8, 2.6, -.3, 4, -.2]), S('metal', 1.54, [0, 1.8, -.6, 1.6, -.9, 1.1, -.5, 1, 0, 1.4], { bevel: .04 }), S('red', 1.9, [4, .75, 2.6, .75, 2.6, .3, 4, .3], gr('bolt', { bevel: .06 })), S('red', 1.56, [-1.6, 1.45, -2.3, 1.3, -2.3, 1.18, -1.6, 1.2], { bevel: .03 }), S('dark', 1.3, [.6, .2, -2.8, 1.4, -3.2, 1.3, -3, 1, -1.9, .1, -1.6, -.4, .4, -.5]), S('dark', 1.3, [.7, -.1, -2.6, .2, -2.9, -.6, .5, -.8]), S('white', 1.2, [-.2, 2.6, -1.6, 2.6, -1.8, 1.8, -.2, 2.3], { bevel: .06 }), S('pad', 1.42, [-1.1, -1, -1.9, -.8, -3.4, -3.4, -2.5, -3.8], { bevel: .06 }), S('dark', 1.44, [-1.6, -5.2, -4.2, -4.7, -4.4, -5.45, -1.7, -5.75], { bevel: .08 }), ...rail('black', 1.9, 7, 2.55, .7),
+    ]) },
+    g7: { c: { main: '#8a8278', main2: '#9a9187', dark: '#3f4143', black: '#26282a', metal: '#75797c', red: '#843438', white: '#dcd8d0', grip: '#4a4744' }, sh: 3.5, muz: [1.35, 23.6], left: { z: 11, lo: -.55, hi: 1, w: 1.9, len: 5, color: 'main' }, back: 1, parts: at2(.88, -1.6, -1, -1.2, -1.1, [
+      C('black', 1.55, 23.4, 26.9, .5, { hole: .3 }), ...row(3, .7, d => C('metal', 1.55, 24.6 + d, 24.85 + d, .54)), C('metal', -.1, 20.6, 24, .5), C('dark', -.1, 22, 24.9, .62, { sides: 12 }), ...row(4, .55, d => C('metal', -.1, 22.4 + d, 22.6 + d, .67, { sides: 12 })),
+      // 深灰的上护木，左右导轨
+      S('dark', 1.5, [23.4, 2.45, 8.5, 2.3, 8.2, 1.2, 23.4, 1.2]), ...row(4, .4, d => S('black', 1.54, [22.6 - d, 2.35, 22.4 - d, 2.35, 21.9 - d, 1.8, 22.1 - d, 1.8], { bevel: .01 })), S('black', 2, [20.2, 2, 15.2, 2, 15.2, 1.2, 20.2, 1.2], { bevel: .05 }), ...row(4, .55, d => S('metal', 2.04, [16.4 + d, 2.03, 16.7 + d, 2.03, 16.7 + d, 1.17, 16.4 + d, 1.17], { bevel: .02 })), bolt('metal', 19.7, 1.6, .2, 1), bolt('metal', 15.6, 1.6, .2, 1), S('metal', 1.56, [14.6, 1.8, 11, 1.8, 11, 1.7, 14.6, 1.7], { bevel: .01 }), C('metal', 1.65, 4, 8.4, .34), C('dark', 1.65, 6.8, 7.8, .5),
+      // 灰褐色的枪身，一道红条
+      S('main', 1.9, [24.6, .7, 21, 1.15, 6.6, 1.15, 5, 1.3, 1, .9, -.8, .95, -2.2, -.2, -1.6, -1.2, 3, -1.4, 6.8, -1.5, 8.4, -.9, 10, -.6, 18.6, -.65, 19.4, -.1, 24.6, .3]), S('red', 1.94, [22.6, .95, 13, .95, 13, .7, 22, .7], { bevel: .02 }), P('white', [12.6, 1.02], .97, .085, word('G7'), { side: 'left' }), ...[[18.4, 15.9], [14.4, 9]].map(([a, b]) => S('dark', 1.94, [a, .45, b, .45, b, .15, a, .15], { bevel: .03 })), bolt('metal', 15.1, .32, .2, .96), bolt('metal', 8.4, .32, .2, .96), bolt('metal', -.4, .35, .16, .96), S('black', 1.98, [7.4, .9, 5.2, 1.05, 4, .85, .2, .55, .1, .1, 2.6, .05, 3.2, -1.3, 6.8, -1.3, 7.4, -.6], { bevel: .05 }),
+      S('dark', 1.5, [4, 2.2, 1.2, 2.2, .1, 1.5, 0, .9, 4.2, 1]), S('metal', 1.9, [2, 1.6, 1.2, 1.6, 1.2, 1, 2, 1], gr('bolt', { bevel: .05 })), S('dark', 1.05, [6.8, -1.4, 3.1, -1.4, 3.1, -5.7, 6.8, -5.7], gr('mag')), ...[-1.8, -2.7, -3.8, -4.7].map(y => S('black', 1.1, [6, y, 5.2, y, 4.8, y - .4, 4.8, y - .7, 6, y - .7], gr('mag', { bevel: .02 }))), S('metal', 1.12, [6.9, -5.6, 3, -5.6, 3.2, -6.4, 6.6, -6.4], gr('mag')),
+      S('main', 1.5, [-1.6, 0, -3, -.25, -12, -.3, -12, -4.9, -11.4, -4.8, -7.6, -3, -6.4, -1.4, -3.6, -1.1, -2.2, -1.1]), S('black', 1.7, [-4.4, .6, -10, .6, -11.6, -.4, -11.4, -1.3, -6.2, -1.3, -5.2, -.2], { bevel: .08 }), bolt('metal', -6.2, -.8, .2, .86), bolt('metal', -10.8, -.8, .2, .86), S('dark', 1.56, [-7.6, -2.3, -10.4, -2.6, -10.2, -3.8, -8.4, -3.2], { bevel: .05 }), S('black', 1.6, [-11.7, -.2, -13.1, -.3, -13.1, -4.8, -12.2, -5, -11.7, -4.6]), ...rail('black', 8.6, 19, 2.35), ...rail('black', .9, 3.7, 2.2),
+    ]) },
+    r3030: { c: { main: '#5a5d60', main2: '#8b8e90', dark: '#36383a', black: '#1f2022', metal: '#777b7e', wood: '#7a4a26', wood2: '#8d5a30', brass: '#b8892c', red: '#a33630', white: '#cfcfcb', leather: '#5a3a28', grip: '#36383a' }, sh: 2.75, muz: [1.05, 23], left: { z: 9.8, lo: -1.05, hi: .95, w: 1.7, len: 4.4, color: 'wood' }, back: 1, parts: at2(.88, .8, 1, -1.2, -1.05, [
+      C('dark', .7, 11.6, 26.8, .36), C('black', .7, 22, 26.8, .44, { hole: .24 }), C('metal', .7, 22.4, 23.1, .56), S('main', .8, [23, 1.6, 22.5, 1.6, 22.3, .9, 23.1, .9]), S('dark', 1.2, [18.6, 1.15, 17, 1.15, 16.4, .2, 16.3, -.3, 16.8, -.3, 17.2, .1, 18.6, .3]), S('black', 1.1, [16.6, 1, 12, 1, 12, .4, 16.6, .4]), C('main', -.75, 11.6, 19.2, .4, { sides: 8 }), S('black', .9, [17.4, -.4, 15.4, -.4, 15.4, -1.2, 16.1, -1.2, 16.1, -1.9, 16.8, -1.9, 16.8, -1.2, 17.4, -1.2]),
+      // 木头护木
+      S('main', 1.8, [11.9, 1.15, 7.2, 1.15, 7.2, .3, 10.8, .3, 11.4, -1.2, 11.9, -1.3]), S('wood', 1.7, [11.5, -1.15, 10.6, .55, 6.3, .5, 7.8, -1.2]), S('black', 1.74, [10, .1, 9.2, .1, 9, -.7, 9.6, -.7], { bevel: .03 }), S('wood2', 1.76, [8.8, 0, 7.2, 0, 7.8, -.7, 8.8, -.7], { bevel: .03 }),
+      // 机匣
+      S('main', 1.8, [6.6, .95, 1.2, 1.05, .8, 1, .8, -1.3, 3, -1.4, 7.6, -1.3]), S('brass', 1.86, [5.6, .85, 2.8, .85, 2.8, .4, 5.6, .4], { bevel: .05 }), S('main2', 1.86, [6.3, .3, 6, .3, 7.1, -1.2, 7.4, -1.2], { bevel: .02 }), S('white', 1.88, [5.4, -.25, 3.4, -.25, 3.2, -.55, 3.4, -.85, 5.4, -.85], { bevel: .05 }), S('dark', 1.92, [5.1, -.4, 3.7, -.4, 3.7, -.68, 5.1, -.68], { bevel: .03 }), S('red', 1.86, [1.8, -.7, 1.4, -.7, 1.4, -.9, 1.8, -.9], { bevel: .02 }), bolt('dark', 6.9, -.95, .13, .9), S('black', .9, [7, -1.4, 2.2, -1.4, 2.2, -2, 7, -2]), S('brass', 1, [4.9, -2.3, 2.4, -2.2, 2.4, -3, 4.9, -3.1], { bevel: .06 }), S('dark', 1, [7.2, -2.7, 6, -2.2, 4.9, -2.2, 4.9, -3.1, 6.2, -3, 6.9, -3.5]), S('brass', .4, [.4, 1.1, -.6, 1.3, -.6, 1.15, .3, .85], gr('bolt', { bevel: .04 })),
+      S('main', 1.5, [1, .95, -.6, .55, -3.4, -1.1, -4.2, -1.9, -3.2, -2, -1.2, -1.45, .9, -1.25], gr('stock')), S('main2', 1.56, [.6, .55, -.6, .2, -3.4, -1.4, -3, -1.6, -.6, -.3, .6, .05], gr('stock', { bevel: .05 })), S('black', 1.6, [-5.4, -1.3, -6, -1, -7.8, -2.5, -7.6, -3.4], gr('stock', { bevel: .12 })), S('dark', 1.1, [-2.4, -.5, -6, -.9, -6, -1.45, -3.4, -1.3], gr('stock')),
+      // 杠杆，枪托
+      S('brass', .5, [2.6, -1.2, 2.1, -1.2, 2, -3.2, .9, -5.2, -1.4, -6.4, -5.4, -7.4, -7, -6.8, -7.2, -5, -7.7, -4.9, -7.6, -7.1, -5.6, -8, -1.6, -7, 1.3, -5.6, 2.5, -3.4], gr('lever', { bevel: .1 })), S('leather', .7, [.6, -5.6, -3.6, -7, -3.8, -7.7, .4, -6.2], gr('lever')),
+      S('wood', 1.2, [-4.6, -1.3, -11, -.4, -13, -.2, -12.9, -3.5, -11.2, -3.5, -11.2, -1.2, -8.4, -1.2, -8, -1.9, -5.2, -1.6]), S('dark', 1.24, [-12.4, -.2, -13.6, 0, -13, -3.8, -12.2, -3.6]), S('dark', 1.1, [-6.6, -1.8, -8.2, -2, -8.4, -2.4, -11.2, -2.4, -11.2, -3.5, -8.2, -3.3, -6.8, -2.8]), ...row(4, .58, d => S('white', 1.5, [-8.9 - d, -2.4, -9.3 - d, -2.4, -9.3 - d, -3.5, -8.9 - d, -3.5], { bevel: .06 })), ...rail('black', .9, 7.4, .95, .6),
+    ]) },
+    spitfire: { c: { main: '#58673c', main2: '#6b7a4a', dark: '#3f4144', black: '#242629', metal: '#787c80', steel: '#b3b4b2', brass: '#a9744a', camo: '#8a7f68', camo2: '#4a4d3a', red: '#a5302c', grip: '#33353a' }, sh: 3.95, muz: [1.35, 22.6], left: { z: 10.6, lo: -1.15, hi: 1, w: 2.2, len: 5 }, parts: at2(.8, -.6, -.8, -3, -1.05, [
+      C('metal', -.1, 26, 28.6, .62, { hole: .4, sides: 8 }), ...row(3, .7, d => C('black', -.1, 26.4 + d, 26.7 + d, .66, { sides: 8 })), C('dark', -.1, 17.6, 26, .5), C('dark', -1.6, 17.6, 25, .42), C('black', -1.7, 25.3, 26, .8, { sides: 16 }), S('metal', 1.1, [24.9, 1.6, 24.1, 1.6, 24.1, -2.5, 24.9, -2.5]), S('main', 1.4, [23.9, 1.4, 20.6, 1.4, 21.7, .5, 21.6, -.8, 22.8, -.8, 22.8, .5]), S('steel', 1.7, [18.8, 1, 17.2, 1, 17.2, -2.4, 18.6, -2.4]), S('dark', 1.76, [18.5, .8, 17.4, .8, 17.4, -2.2, 18.3, -2.2], { bevel: .05 }),
+      // 绿色护木，导轨
+      S('main', 2.1, [17, 1.3, 8.8, 1.3, 8.6, .4, 8.6, -.4, 12.6, -1, 17, -1.1]), ...[[16.5, 15.8], [15.5, 14.8], [14.3, 10.4]].map(([a, b]) => S('black', 2.16, [a, .55, b, .55, b - .12, .72, b, .9, a, .9, a + .12, .72], { bevel: .02 })), S('dark', 2.4, [17, .4, 8.6, .4, 8.6, -.55, 17, -.55], { bevel: .06 }), ...row(5, 1.75, d => bolt('metal', 9.2 + d, -.08, .22, 1.18)), S('dark', 2.3, [17, -1.4, 8.2, -1.4, 7.4, -1.6, 7.8, -3, 16.6, -3]), ...row(6, 1.35, d => S('black', 2.34, [9 + d, -1.35, 8.88 + d, -1.35, 8.88 + d, -3.02, 9 + d, -3.02], { bevel: .01 })),
+      // 机匣
+      S('main', 2.2, [8.8, 1.8, -2.4, 1.8, -3, 1.3, -3, -.3, 4, -.3, 5.4, .3, 8.8, .5]), S('main2', 2.26, [8.4, 1.5, 6.4, 1.6, 6.2, 1.1, 8.4, 1.1], { bevel: .04 }), S('dark', 2.1, [8.8, .5, 5.4, .3, 4, -.3, -3, -.3, -3, -2.4, 1.2, -3, 6, -1.7, 8.8, -1.4]), S('metal', 2.28, [3.4, 1.8, -.3, 1.8, -.3, 1.6, 3.4, 1.6], { bevel: .02 }), S('brass', 2.7, Array.from({ length: 12 }, (_, i) => [4.7 + .5 * Math.cos(i * TAU / 12), 1.35 + .5 * Math.sin(i * TAU / 12)]), gr('bolt', { bevel: .08 })), S('black', 2.24, [4.1, .75, 3, .75, 3, .1, 4.1, .1], { bevel: .03 }), P('main2', [2, .75], 1.12, .08, word('K-128'), { side: 'left' }), S('black', 2.16, [2, -1.1, -.9, -1.1, -1.4, -1.8, 1.8, -1.7], { bevel: .03 }), P('steel', [-.7, -1.35], 1.09, .07, word('11-28'), { side: 'left' }), bolt('steel', .1, -2.1, .26, 1.02), bolt('black', 6.4, -2, .5, 1.02), bolt('metal', 6.4, -2, .26, 1.08),
+      // 迷彩的弹药箱
+      S('main', 1.8, [5.8, -1.7, 1.6, -1.7, 1.5, -3.1, 1.5, -5.4, 2, -5.7, 5.4, -5.6, 5.9, -4.8], gr('mag', { bevel: .16 })), S('camo', 1.88, [5, -3.5, 1.9, -3.5, 1.9, -5.4, 5, -5.4], gr('mag', { bevel: .03 })), S('camo', 1.88, [5, -2.3, 1.9, -2.3, 1.9, -3, 5, -3], gr('mag', { bevel: .03 })), P('camo2', [4.9, -3.6], .95, .15, ['##...##..####.', '.###..##...##.', '..##.####.....', '##..###...##..', '#....##.####..', '..##....##...#', '.####..#...##.', '###...###..##.', '..#.####..#...'], gr('mag', { side: 'both' })), P('camo2', [4.9, -2.4], .95, .15, ['##..###..##...', '.####...####..', '..##..##...##.', '##...###..##..'], gr('mag', { side: 'both' })),
+      S('dark', 1.6, [-2.8, 1.5, -4.6, 1, -4.6, -.2, -3, -.3]), S('steel', 1.66, [-3, 1.1, -3.4, 1.1, -4.6, .3, -4.6, 0, -4.2, 0, -3, .7], { bevel: .02 }), S('main', 1.9, [-3, -.3, -4.7, -.3, -4.7, -1.9, -4.2, -2.4, -3.2, -2.3]), S('black', 1.5, [-4.8, .9, -7, .9, -9.4, 0, -9.6, -1.3, -6.2, -1.3, -4.8, -.4]), S('steel', 1.56, [-4.7, -.4, -6.2, -1.35, -9.6, -1.35, -9.6, -1.6, -6.1, -1.6, -4.7, -.8], { bevel: .02 }), S('dark', 1.4, [-4.8, -1.2, -9.7, -1.5, -9.8, -4.4, -7.2, -4.4, -7.4, -2.6, -6.6, -2.2, -4.8, -2.1]), S('main2', 1.46, [-8.4, -1.9, -9.4, -1.9, -9.4, -4, -8.5, -4], { bevel: .04 }), S('steel', 1.46, [-9.6, -.3, -10, -.4, -10, -4.4, -9.6, -4.4], { bevel: .03 }), ...rail('black', -2, 7.8, 1.8), ...rail('black', 12.2, 24.8, 1.4, .7),
+    ]) },
   };
 })();
 // 握把和扳机护圈：所有长枪一样。左手托着的那一段：按 left 的尺寸
-const LOCK = m => [{ type: 'side', color: 'grip', width: 1.25, points: [-3.4, -1, -.8, -1.1, -2.2, -5.4, -4.6, -5], bevel: .16 }, { type: 'side', color: 'grip', width: .4, points: [-.9, -1.1, 2.4, -1.1, 2.3, -2.2, 1.95, -2.5, -1.2, -2.5, -1.2, -2.34, 1.85, -2.34, 2.1, -2.1, 2.12, -1.28, -.9, -1.28], bevel: .04 }, ...(m.left ? [{ type: 'side', color: m.left.color || 'dark', width: m.left.w, points: (({ z, lo, hi, len = 4.8 }) => { const a = z - len / 2, b = z + len / 2, t = Math.min(hi, lo + 1.2); return [a, lo, b, lo, b, t, a, t]; })(m.left) }] : [])];
+const LOCK = m => m.pistol ? [{ type: 'side', color: 'grip', width: m.grip[1], points: m.grip[0], bevel: .16 }, { type: 'side', color: 'dark', width: .4, points: [-.4, -.9, 2.5, -.5, 2.45, -2.1, 2.1, -2.46, -.5, -2.46, -.5, -2.3, 1.98, -2.3, 2.2, -2, 2.2, -.72, -.3, -1.08], bevel: .04 }] : [{ type: 'side', color: 'grip', width: 1.25, points: [-3.4, -1, -.8, -1.1, -2.2, -5.4, -4.6, -5], bevel: .16 }, { type: 'side', color: 'grip', width: 1.1, points: [-3.7, -.3, -.5, -.3, -.6, -1.15, -3.5, -1.05], bevel: .06 }, { type: 'side', color: 'grip', width: .4, points: [-.9, -1.1, 2.4, -1.1, 2.3, -2.2, 1.95, -2.5, -1.2, -2.5, -1.2, -2.34, 1.85, -2.34, 2.1, -2.1, 2.12, -1.28, -.9, -1.28], bevel: .04 }, ...(m.left ? [{ type: 'side', color: m.left.color || 'dark', width: m.left.w, points: (({ z, lo, hi, len = 4.8 }) => { const a = z - len / 2, b = z + len / 2, t = Math.min(hi, lo + 1.2); return [a, lo, b, lo, b, t, a, t]; })(m.left) }] : [])];
+
+// ───────────────────────── 枪的皮肤：自带的、自己导入的、现在穿着哪个 ─────────────────────────
+// 自带的皮肤在仓库的 skins 文件夹里，一个文件一款，拼网页的时候放进来
+const MYTHIC = ([["r99-raptor",{"format":"apex-skin-1","gun":"r99","name":"猛禽","colors":{"steel":"#8d949b","white":"#d3d7da","red":"#b4281e","crimson":"#6d1720","dark":"#2c2f34","black":"#141518","gold":"#c88a2c","glow":"#ff4526","jet":"#b48cff","grip":"#26282c"},"variants":[{"name":"夜枭","colors":{"steel":"#3a3f49","white":"#8a93a6","red":"#27304a","crimson":"#1a2238","gold":"#6f7ea6","glow":"#4db8ff","jet":"#4df0ff"}},{"name":"赤金","colors":{"steel":"#c9a24a","white":"#f0dfb0","red":"#7a1118","gold":"#f2c14e","glow":"#ffb02e","jet":"#ff6a3a"}}],"effects":{"flash":"#ff7a3a","tracer":"#ff5a36","kill":"feather"},"parts":[{"type":"side","color":"steel","width":[1.9,1.3],"points":[6.6,2.3,9.5,2.75,12,2.7,14,2.05,15.4,1.35,15,0.55,13,0.15,6.6,0.1],"bevel":0.16},{"type":"side","color":"red","width":[1.44,0.3],"points":[13.9,2.12,15.4,1.62,17.9,0.62,17.2,0.42,14.6,0.25,13.3,0.5,14,1.2],"bevel":0.1},{"type":"side","color":"red","width":[1.36,0.5],"points":[13.2,0.16,16.2,0.2,15.6,-0.3,13.4,-0.75],"bevel":0.08},{"type":"tube","color":"black","x":0,"y":0.28,"z":[12,17.6],"r":0.3,"hole":0.16},{"type":"side","color":"glow","width":1.42,"points":[13.3,1.95,12.5,2.08,12.3,1.86,12.9,1.72],"glow":true,"bevel":0.02},{"type":"side","color":"black","width":1.66,"points":[13.6,1.98,12.3,2.24,11.8,1.86,12.9,1.55],"bevel":0.03},{"type":"blade","color":"white","path":[[0,2.55,13],[0,2.95,12.2],[0,3.28,10.6]],"width":[0.8,0.7,0.05],"thick":[0.26,0.2,0.04],"steps":4},{"type":"blade","color":"white","path":[[0.42,2.45,12.2],[0.5,2.75,10.6],[0.56,2.98,8.8]],"width":[0.6,0.5,0.05],"thick":[0.2,0.16,0.04],"mirror":true,"steps":4},{"type":"side","color":"white","width":2,"points":[12,2.2,4.4,2.1,0.6,1.55,3.4,1.02,11,1.12,12.4,1.6],"bevel":0.06},{"type":"side","color":"red","width":2.08,"points":[9.9,1.96,6.3,1.92,5.8,1.52,6.3,1.2,9.7,1.24,10.3,1.58],"bevel":0.03},{"type":"side","color":"steel","width":2.12,"points":[9.7,1.84,6.45,1.8,6.1,1.52,6.45,1.32,9.55,1.35,9.95,1.58],"bevel":0.02},{"type":"side","color":"black","width":2.05,"points":[4.6,1.86,4.3,1.84,3.9,1.36,4.2,1.38],"bevel":0.01},{"type":"side","color":"black","width":2.05,"points":[3.8499999999999996,1.79,3.55,1.77,3.15,1.33,3.45,1.3499999999999999],"bevel":0.01},{"type":"side","color":"black","width":2.05,"points":[3.0999999999999996,1.7200000000000002,2.8,1.7000000000000002,2.4,1.3,2.7,1.3199999999999998],"bevel":0.01},{"type":"side","color":"black","width":2.05,"points":[2.3499999999999996,1.6500000000000001,2.05,1.6300000000000001,1.65,1.27,1.9500000000000002,1.2899999999999998],"bevel":0.01},{"type":"blade","color":"white","path":[[1.02,1.95,3.4],[1.3,2.05,0],[1.62,2.42,-3.7]],"width":[0.5,0.56,0.04],"thick":[0.12,0.1,0.03],"mirror":true,"steps":5},{"type":"blade","color":"white","path":[[1.02,1.53,2.9],[1.36,1.5899999999999999,-0.3],[1.7200000000000002,1.8199999999999998,-3.2]],"width":[0.5,0.56,0.04],"thick":[0.12,0.1,0.03],"mirror":true,"steps":5},{"type":"blade","color":"white","path":[[1.02,1.1099999999999999,2.4],[1.42,1.13,-0.6],[1.82,1.22,-2.7]],"width":[0.5,0.56,0.04],"thick":[0.12,0.1,0.03],"mirror":true,"steps":5},{"type":"blade","color":"glow","path":[[1.06,1.74,3],[1.35,1.8,0],[1.64,2.3,-3.3]],"width":[0.05,0.06,0.02],"thick":0.05,"mirror":true,"steps":5,"glow":true},{"type":"blade","color":"glow","path":[[1.06,1.32,2.5],[1.4100000000000001,1.34,-0.3],[1.74,1.6999999999999997,-2.8]],"width":[0.05,0.06,0.02],"thick":0.05,"mirror":true,"steps":5,"glow":true},{"type":"blade","color":"glow","path":[[1.06,0.9,2],[1.4700000000000002,0.88,-0.6],[1.8399999999999999,1.0999999999999999,-2.3]],"width":[0.05,0.06,0.02],"thick":0.05,"mirror":true,"steps":5,"glow":true},{"type":"side","color":"dark","width":1.1,"points":[9,2.5,-2.4,2.5,-2.4,2.1,9,2.1]},{"type":"box","color":"black","from":[-0.52,2.48,-0.6],"to":[0.52,2.62,-0.1]},{"type":"box","color":"black","from":[-0.52,2.48,0.30000000000000004],"to":[0.52,2.62,0.8]},{"type":"box","color":"black","from":[-0.52,2.48,1.2000000000000002],"to":[0.52,2.62,1.7]},{"type":"box","color":"black","from":[-0.52,2.48,2.1],"to":[0.52,2.62,2.6]},{"type":"box","color":"black","from":[-0.52,2.48,3],"to":[0.52,2.62,3.5]},{"type":"box","color":"black","from":[-0.52,2.48,3.9],"to":[0.52,2.62,4.4]},{"type":"box","color":"black","from":[-0.52,2.48,4.800000000000001],"to":[0.52,2.62,5.300000000000001]},{"type":"box","color":"black","from":[-0.52,2.48,5.7],"to":[0.52,2.62,6.2]},{"type":"box","color":"black","from":[-0.52,2.48,6.6000000000000005],"to":[0.52,2.62,7.1000000000000005]},{"type":"side","color":"steel","width":1.86,"points":[6.8,2.2,-2.8,2.2,-3.6,1.6,1.4,1.2,6.8,1.2]},{"type":"side","color":"red","width":1.9,"points":[6.9,1.1,1.4,1.2,-3.6,1.7,-4.8,1.3,-4.5,0.4,-0.6,0.15,2.4,0.05,3,-2.3,5.2,-2.3,6.9,0.1]},{"type":"side","color":"dark","width":1.94,"points":[5.6,0.5,2.9,0.5,3.3,-1.6,4.9,-1.6],"bevel":0.04},{"type":"side","color":"red","width":1.98,"points":[5.1,0.3,3.3,0.3,3.6,-1.2,4.6,-1.2],"bevel":0.04},{"type":"side","color":"gold","width":1.96,"points":[2.2,0.75,-1.4,0.85,-1.4,0.7,2.2,0.6],"bevel":0.02},{"type":"side","color":"steel","width":0.16,"points":[6.37,0.77,6.27,0.87,6.13,0.87,6.03,0.77,6.03,0.63,6.13,0.53,6.27,0.53,6.37,0.63],"x":1,"bevel":0.04,"mirror":true},{"type":"side","color":"steel","width":0.16,"points":[-3.73,1.12,-3.83,1.22,-3.97,1.22,-4.07,1.12,-4.07,0.98,-3.97,0.88,-3.83,0.88,-3.73,0.98],"x":1,"bevel":0.04,"mirror":true},{"type":"ball","color":"crimson","at":[0,2.12,-2.3],"r":[0.98,0.8,1.15]},{"type":"ball","color":"dark","at":[0,2.5,-2.1],"r":[0.62,0.56,0.8]},{"type":"front","color":"glow","z":[-3.36,-3.1],"points":[0.2,2.3,0.66,2.52,0.62,2.18,0.3,2.12],"mirror":true,"glow":true,"bevel":0.02,"group":"body"},{"type":"front","color":"white","z":[-3.3,-3],"points":[0.8,2.62,0.96,2.2,0.72,1.62,0.62,1.7,0.78,2.18,0.68,2.5],"mirror":true,"bevel":0.03,"group":"body"},{"type":"front","color":"black","z":[-3.62,-3.2],"points":[-0.5,1.2,0.5,1.2,0.4,1.66,-0.4,1.66],"bevel":0.05,"group":"body"},{"type":"pixels","color":"glow","at":[-3.64,1.58],"x":0,"size":0.055,"rows":["#...........#","##...#.#...##",".###.###.###.","..#########..","....#####....","......#......"],"side":"back","glow":true,"group":"body"},{"type":"tube","color":"steel","x":1.24,"y":1.05,"z":[-3.9,-1.9],"r":[0.46,0.32],"hole":0.3,"mirror":true,"sides":12},{"type":"tube","color":"black","x":1.24,"y":1.05,"z":[-2.2,-1],"r":[0.34,0.24],"mirror":true,"sides":12},{"type":"ball","color":"jet","at":[1.24,1.05,-3.6],"r":[0.28,0.28,0.3],"glow":true,"mirror":true,"group":"body"},{"type":"box","color":"gold","from":[0.7,1.5,-2.6],"to":[1.3,1.66,-1.6],"mirror":true,"turn":[0,0,-18]},{"type":"side","color":"dark","width":0.7,"points":[13.4,-0.5,10.6,-0.5,11.4,-1.2,13.2,-1.3]},{"type":"blade","color":"white","path":[[0,-0.85,12.4],[0,-1.35,15],[0,-1.3,17.6],[0,-0.55,20.4]],"width":[0.95,1.15,0.9,0.04],"thick":[0.24,0.22,0.16,0.03],"steps":6},{"type":"blade","color":"glow","path":[[0,-1.4,13],[0,-1.86,15.2],[0,-1.7,17.8],[0,-0.62,20.5]],"width":[0.1,0.1,0.09,0.03],"thick":0.08,"steps":6,"glow":true},{"type":"blade","color":"black","path":[[0,-0.86,13.2],[0,-1.2,15.2],[0,-1.12,17]],"width":[0.2,0.2,0.04],"thick":0.28,"steps":5},{"type":"side","color":"red","width":1,"points":[5,-2.3,2.4,-2.3,0.5,-5.6,0.4,-7,1.6,-7.7,2.3,-7.6],"group":"mag"},{"type":"side","color":"dark","width":1.08,"points":[4,-2.7,3.2,-2.7,1.3,-6.1,1.7,-6.6],"group":"mag","bevel":0.03},{"type":"side","color":"steel","width":1.2,"points":[4.06,-2.56,3.79,-2.29,3.41,-2.29,3.14,-2.56,3.14,-2.94,3.41,-3.21,3.79,-3.21,4.06,-2.94],"group":"mag","bevel":0.06},{"type":"side","color":"glow","width":1.12,"points":[2.9,-4.1,2.6,-4.1,1.7,-5.8,1.9,-5.9],"group":"mag","bevel":0.02,"glow":true},{"type":"side","color":"gold","width":1.14,"points":[1.9,-7.1,0.7,-6.5,0.75,-6.9,1.7,-7.4],"group":"mag","bevel":0.03},{"type":"side","color":"red","width":1.1,"points":[-4.4,1.5,-11.6,1.35,-11.8,0.6,-4.4,0.5],"group":"stock"},{"type":"side","color":"red","width":1.3,"points":[-11,1.6,-12.6,1.5,-13,-2.6,-11.8,-2.9],"group":"stock"},{"type":"side","color":"dark","width":0.8,"points":[-4.9,0.6,-6,0.6,-12,-2.1,-11.9,-2.9],"group":"stock"},{"type":"side","color":"steel","width":1.34,"points":[-11.5,1,-12.2,1,-12.5,-2.2,-12,-2.3],"group":"stock","bevel":0.04},{"type":"pixels","color":"white","at":[-6.6,1.28],"x":0.57,"size":0.1,"rows":["##...#..##..###..#..##.","#.#.#.#.#.#..#..#.#.#.#","##..###.##...#..#.#.##.","#.#.#.#.#....#..#.#.#.#","#.#.#.#.#....#...#..#.#"],"group":"stock","side":"left"},{"type":"blade","color":"dark","path":[[0.72,2.4,-1.1],[0.84,3.05,-1.05],[0.74,3.62,-1.1],[0.34,4.02,-1.2]],"width":[0.6,0.5,0.34,0.04],"thick":[0.2,0.18,0.12,0.03],"mirror":true,"steps":5,"group":"sight"},{"type":"blade","color":"glow","path":[[0.66,3.5,-1.36],[0.5,3.86,-1.4],[0.34,4.02,-1.4]],"width":[0.08,0.07,0.03],"thick":0.05,"mirror":true,"steps":4,"group":"sight","glow":true},{"type":"blade","color":"dark","path":[[0,2.7,11.2],[0,3.3,11.3],[0,3.62,11.6]],"width":[0.7,0.4,0.12],"thick":[0.16,0.12,0.07],"steps":4,"group":"sight"},{"type":"blade","color":"glow","path":[[0,3.56,11.55],[0,3.75,11.75]],"width":[0.12,0.03],"thick":[0.08,0.03],"group":"sight","glow":true}]}]]).map(([id, raw]) => ({ id, ...vetSkin(raw).skin }));
+// 设置里记的是 枪 → “皮肤:第几套配色”，0 是原来的颜色
+const WORNRE = /^([\w-]{1,40}):([0-8])$/, wornOf = v => { const m = WORNRE.exec(typeof v === 'string' ? v : ''); return m ? [m[1], +m[2]] : null; };
+function putOn(worn, all) {
+  for (const k in WORN) delete WORN[k];
+  for (const [g, v] of Object.entries(worn)) { const q = wornOf(v), s = q && all.find(x => x.id === q[0] && x.gun === g); if (!s) continue; const c = s.variants[q[1] - 1]; WORN[g] = { ...s, colors: c ? { ...s.colors, ...c.colors } : s.colors, key: v }; }
+}
+// 自己导入的，最多存多少款。编号由枪和名字算出来
+const shortHash = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = (Math.imul(h, 33) ^ t.charCodeAt(i)) >>> 0; return h.toString(36); };
+const OWNMAX = 24, cleanSkins = raw => { const L = []; for (const x of Array.isArray(raw) ? raw.slice(0, OWNMAX) : []) { if (!x || typeof x !== 'object' || !/^my[\w-]{1,20}$/.test(x.id) || L.some(q => q.id === x.id)) continue; const { skin } = vetSkin(x); if (skin) L.push({ id: x.id, ...skin }); } return L; };
+// 按钮上的三个色块：挑用得最多的几种颜色
+const skinChips = (s, v = 0) => { const n = {}, C = { ...s.colors, ...(s.variants[v - 1]?.colors || {}) }; for (const p of s.parts) if (C[p.color] && !['black', 'dark', 'grip'].includes(p.color)) n[p.color] = (n[p.color] || 0) + 1; const L = Object.entries(n).sort((a, b) => b[1] - a[1]).map(([k]) => C[k]); return [...new Set([...L, ...Object.values(C)])].slice(0, 3); };
 
 // ───────────────────────── 手套：花纹全部用代码画（款式和配色参考 CS 的运动手套，不含游戏素材） ─────────────────────────
 // 画在展开的平面上，左半张手背、右半张手心，1 英寸 GP 个像素。两张画布：一张颜色，一张高低（红，越亮越高）和光泽（绿）
@@ -4845,8 +5081,8 @@ class Renderer {
     const P = this.F; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, S.w, S.h); gl.useProgram(P.p); gl.uniform1i(P.u.uT, 0); gl.uniform1i(P.u.uB, 1); gl.bindTexture(gl.TEXTURE_2D, S.one.t); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, L[0].t); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   }
 
-  // ── 四边形批：颜色为 [r,g,b]，a 不透明度，add=1 时叠加发光 ──
-  vtx(i, x, y, z, u, v, c, a, add) { const q = this.qv, k = i * 9; q[k] = x; q[k + 1] = y; q[k + 2] = z; q[k + 3] = u; q[k + 4] = v; q[k + 5] = c[0] * a; q[k + 6] = c[1] * a; q[k + 7] = c[2] * a; q[k + 8] = add ? 0 : a; }
+  // ── 四边形批：颜色为 [r,g,b]，a 不透明度，add=1 时叠加发光，0 到 1 之间是两种掺着来 ──
+  vtx(i, x, y, z, u, v, c, a, add) { const q = this.qv, k = i * 9; q[k] = x; q[k + 1] = y; q[k + 2] = z; q[k + 3] = u; q[k + 4] = v; q[k + 5] = c[0] * a; q[k + 6] = c[1] * a; q[k + 7] = c[2] * a; q[k + 8] = a * (1 - (add || 0)); }
   quad(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, c, a, add, uv) {
     if (this.qn >= 2399) return; const i = this.qn++ * 6, t = uv || WHITE; this.vtx(i, ax, ay, az, t[0], t[3], c, a, add); this.vtx(i + 1, bx, by, bz, t[2], t[3], c, a, add); this.vtx(i + 2, cx, cy, cz, t[2], t[1], c, a, add); this.vtx(i + 3, ax, ay, az, t[0], t[3], c, a, add); this.vtx(i + 4, cx, cy, cz, t[2], t[1], c, a, add); this.vtx(i + 5, dx, dy, dz, t[0], t[1], c, a, add);
   }
@@ -4931,7 +5167,7 @@ class Renderer {
 const WHITE = [2 / 1024, 2 / 128, 6 / 1024, 6 / 128], WHITE3 = [1, 1, 1], BLACK = [0, 0, 0], OUTLINE = [[-1, 0], [1, 0], [0, -1], [0, 1]];
 
 // ── 手里的枪：位置、后坐动画、摆动 ──
-const HIDE = 'hide';
+const HIDE = 'hide', CYL = [.6, -.5];          // CYL 是转轮的中心和甩出来时绕着转的轴，离握把的高度
 class Viewmodel {
   constructor() { this.p = { z: 0, r: 0, u: 0, s: 0 }; this.v = { z: 0, r: 0, u: 0, s: 0 }; this.L = { p: { z: 0, r: 0, u: 0, s: 0 }, v: { z: 0, r: 0, u: 0, s: 0 } }; this.side = 1; this.m = new Float32Array(16); this.sx = this.sy = 0; this.sp = this.rl = this.dr = this.cr = 0; this.z = 0; this.fl = 9; this.show = null; this.bob = 0; this.t = 0; this.spin = 0; this.mv = this.land = this.slide = 0; this.mel = new Blade(); this.off = new Float64Array(6); this.was = new Float64Array(6); this.cyc = new Float64Array(6); this.mode = ''; this.mixT = 9; this.lh = 1; this.wasU = -1; this.fresh = null; this.say = () => {}; this.reset(); }
   reset() { this.dip = this.wide = this.roll = this.lean = this.tilt = this.runT = this.over = this.jolt = this.joltV = 0; }
@@ -4983,6 +5219,7 @@ class Viewmodel {
     if (k === 'mag') { if (!on) return null; const d = rt < .42 ? smooth(.16, .34, rt) : 1 - smooth(.54, .72, rt); return d >= .999 ? HIDE : d <= 0 ? null : set(0, -9 * d * d - 1.2 * d, 0, -18 * d, -3, -3); }
     if (k === 'bolt') { const d = Math.max(this.fl < .07 ? 1 - this.fl / .07 : 0, on ? smooth(.8, .86, rt) * (1 - smooth(.9, .93, rt)) : 0); return d > .01 ? set(0, 0, -1.7 * d) : null; }
     if (k === 'lever') { const d = clamp(this.cyc[4] / 13, 0, 1); return d > .01 ? set(0, 0, 0, 46 * d, -1, -2.4) : null; }
+    if (k === 'cyl') { const a = -60 * (1 - smooth(0, .16, this.fl)) + (on ? 720 * smooth(.45, .75, rt) : 0), b = on ? 74 * smooth(.1, .24, rt) * (1 - smooth(.74, .86, rt)) : 0; if (Math.abs(a) < .01 && b < .01) return null; const c = Math.cos(a * DEG), s = Math.sin(a * DEG), C = Math.cos(b * DEG), S = Math.sin(b * DEG), y = CYL[0], q = CYL[1]; L.fill(0); L[10] = L[15] = 1; L[0] = C * c - S * s; L[1] = S * c + C * s; L[4] = -L[1]; L[5] = L[0]; L[12] = -S * (y - q) - L[4] * y; L[13] = q + C * (y - q) - L[5] * y; return L; }
     if (k === 'stock') { const d = this.show ? 0 : smooth(.1, .9, this.z); return d > .01 ? set(0, -1.6 * d, -5.5 * d) : null; }
     const m = G.motion?.[k]; if (!m) return null; const t = this.t, [x, y, z] = m.at || [0, 0, 0]; if (m.type === 'float') return set(0, Math.sin(t * TAU * (m.speed ?? .5)) * (m.amount ?? .2), 0); if (m.type !== 'spin') return null;
     const a = t * (m.speed ?? 90) * DEG, c = Math.cos(a), s = Math.sin(a), Z = -z; L.fill(0); L[15] = 1; if (m.axis === 'x') { L[0] = 1; L[5] = L[10] = c; L[6] = s; L[9] = -s; } else if (m.axis === 'y') { L[5] = 1; L[0] = L[10] = c; L[2] = -s; L[8] = s; } else { L[10] = 1; L[0] = L[5] = c; L[1] = s; L[4] = -s; } L[12] = x - L[0] * x - L[4] * y - L[8] * Z; L[13] = y - L[1] * x - L[5] * y - L[9] * Z; L[14] = Z - L[2] * x - L[6] * y - L[10] * Z; return L;
@@ -4994,8 +5231,8 @@ class Viewmodel {
       if (h.l) { const e = ELBOW_FORE, k = this.rl, u = 1 - this.lh; let l = h.l; if (u > 0) { const G = [...l.G]; for (let i = 0; i < 3; i++) G[i * 4 + 3] += REACH[i] * u; l = { G, pose: mixPose(l.pose, OPEN, Math.min(1, u * 2.5)) }; } go(1, F, l, [e[0] - 9 * k, e[1] + 9 * k, e[2] - 4 * k]); } } const gl = R.gl, a = R.blade?.arm; if (a) { gl.bindVertexArray(a.a); for (const q of L) { gl.uniformMatrix4fv(R.W.u.uM, false, q.S); gl.drawArrays(gl.TRIANGLES, 0, a.n); } } R.hands(L); gl.bindVertexArray(R.gunMesh.a);
   }
   flashes(R, fr) {
-    if (this.show || this.fl > .045 || !fr.S.flash) return; const m = this.m, G = this.info, y = G.muz[0], z = -G.muz[1] - 1, X = m[4] * y + m[8] * z + m[12], Y = m[5] * y + m[9] * z + m[13], Z = m[6] * y + m[10] * z + m[14], a = (1 - this.fl / .045) * fr.S.flash * lerp(1, .5, this.z), c = [1, .82, .5], s = 5.2;
-    R.quad(X - s, Y - s, Z, X + s, Y - s, Z, X + s, Y + s, Z, X - s, Y + s, Z, c, a * .55, 1, R.dot); for (let i = 0; i < 3; i++) { const t = this.spin + i * 2.09, l = 4.6, w = .55, dx = Math.cos(t), dy = Math.sin(t); R.quad(X - dy * w, Y + dx * w, Z, X + dx * l, Y + dy * l, Z, X + dx * l, Y + dy * l, Z, X + dy * w, Y - dx * w, Z, [1, .9, .66], a * .8, 1); }
+    if (this.show || this.fl > .045 || !fr.S.flash) return; const m = this.m, G = this.info, y = G.muz[0], z = -G.muz[1] - 1, X = m[4] * y + m[8] * z + m[12], Y = m[5] * y + m[9] * z + m[13], Z = m[6] * y + m[10] * z + m[14], a = (1 - this.fl / .045) * fr.S.flash * lerp(1, .5, this.z), E = G.flash, c = E || [1, .82, .5], s = 5.2, w3 = E ? E.map(v => lerp(v, 1, .45)) : [1, .9, .66];
+    R.quad(X - s, Y - s, Z, X + s, Y - s, Z, X + s, Y + s, Z, X - s, Y + s, Z, c, a * .55, 1, R.dot); for (let i = 0; i < 3; i++) { const t = this.spin + i * 2.09, l = 4.6, w = .55, dx = Math.cos(t), dy = Math.sin(t); R.quad(X - dy * w, Y + dx * w, Z, X + dx * l, Y + dy * l, Z, X + dx * l, Y + dy * l, Z, X + dy * w, Y - dx * w, Z, w3, a * .8, 1); }
   }
 }
 
@@ -5003,14 +5240,24 @@ class Viewmodel {
 const JET = hex('#ffb066'), ROPE = hex('#23262a');
 class Fx {
   constructor() { this.parts = Array.from({ length: 260 }, () => ({ l: 0 })); this.pi = 0; this.decals = []; this.reset(); this.rng = Math.random; }
-  reset() { for (const p of this.parts) p.l = 0; this.decals.length = 0; this.nums = []; this.stack = new Map(); this.hit = { t: 9, c: WHITE3, k: 0 }; this.hurts = []; this.recPath = null; this.mb = null; this.rush = this.eS = this.eR = this.crack = this.beatT = 0; this.side = [0, 0, 0, 0]; this.hex = []; this.shard = []; }
-  burst(x, y, z, n, sp, c, size, life, add, g = 500, dir) { for (let i = 0; i < n; i++) { const p = this.parts[this.pi = (this.pi + 1) % this.parts.length], a = this.rng() * TAU, u = this.rng() * 2 - 1, s = Math.sqrt(1 - u * u), v = sp * (.35 + this.rng()); p.x = x; p.y = y; p.z = z; p.vx = Math.cos(a) * s * v + (dir ? dir[0] * sp : 0); p.vy = Math.abs(u) * v * .8 + (dir ? dir[1] * sp : 0); p.vz = Math.sin(a) * s * v + (dir ? dir[2] * sp : 0); p.l = p.m = life * (.6 + this.rng() * .6); p.s = size * (.6 + this.rng() * .8); p.c = c; p.add = add; p.g = g; } }
+  reset() { for (const p of this.parts) p.l = 0; this.decals.length = 0; this.nums = []; this.stack = new Map(); this.hit = { t: 9, c: WHITE3, k: 0 }; this.hurts = []; this.recPath = null; this.mb = null; this.rush = this.eS = this.eR = this.crack = this.beatT = 0; this.side = [0, 0, 0, 0]; this.hex = []; this.shard = []; this.rings = []; }
+  burst(x, y, z, n, sp, c, size, life, add, g = 500, dir) { for (let i = 0; i < n; i++) { const p = this.parts[this.pi = (this.pi + 1) % this.parts.length], a = this.rng() * TAU, u = this.rng() * 2 - 1, s = Math.sqrt(1 - u * u), v = sp * (.35 + this.rng()); p.x = x; p.y = y; p.z = z; p.vx = Math.cos(a) * s * v + (dir ? dir[0] * sp : 0); p.vy = Math.abs(u) * v * .8 + (dir ? dir[1] * sp : 0); p.vz = Math.sin(a) * s * v + (dir ? dir[2] * sp : 0); p.l = p.m = life * (.6 + this.rng() * .6); p.s = size * (.6 + this.rng() * .8); p.c = c; p.add = add; p.g = g; p.kind = 0; } }
+  // 神话皮肤的击倒特效。粒子的 kind：1 是方块，2 是羽毛，飘着往下落；rings 是一圈光，半径从 a 变到 b，flat 是贴着地
+  finish(k, x, y, z) {
+    const add = (n, f) => { for (let i = 0; i < n; i++) { const p = this.parts[this.pi = (this.pi + 1) % this.parts.length]; Object.assign(p, { x, y, z, vx: 0, vy: 0, vz: 0, g: 0, add: 1, s: 3, kind: 0, spin: this.rng() * TAU }, f(this.rng() * TAU, this.rng(), i)); p.m = p.l; } }, ring = (a, b, t, c, w, flat) => this.rings.push({ x, y: flat ? .8 : y, z, a, b, t: 0, m: t, c: rgb(c), w, flat }), some = L => rgb(L[Math.floor(this.rng() * L.length)]);
+    if (k === 'feather') { add(22, (a, r) => ({ vx: Math.cos(a) * (40 + 90 * r), vy: 60 + 90 * r, vz: Math.sin(a) * (40 + 90 * r), g: 150, l: 1.1 + r * .6, s: 5 + r * 3, c: some(['#d3d7da', '#8d949b', '#b4281e', '#f4f1ec']), add: 0, kind: 2 })); this.burst(x, y, z, 14, 190, rgb('#ff5a36'), 2.4, .4, 1, 200); }
+    else if (k === 'void') { add(34, (a, r, i) => { const e = Math.acos(2 * this.rng() - 1), R = 58 + r * 30, u = [Math.cos(a) * Math.sin(e), Math.cos(e), Math.sin(a) * Math.sin(e)], T = .34; return { x: x + u[0] * R, y: Math.max(2, y + u[1] * R), z: z + u[2] * R, vx: -u[0] * R / T, vy: -u[1] * R / T, vz: -u[2] * R / T, l: T, s: 2.8 + r * 2.4, c: rgb(i % 3 ? '#7a3cff' : '#38b6ff'), add: .25 }; }); ring(80, 6, .34, '#8a4dff', 3.4); ring(8, 62, .5, '#38b6ff', 1.8); }
+    else if (k === 'bomb') { ring(6, 70, .32, '#ffa22e', 5); ring(10, 110, .5, '#ff6a1c', 2.6, true); this.burst(x, y, z, 34, 380, rgb('#ffb347'), 3, .5, 1, 420); add(12, (a, r) => ({ vx: Math.cos(a) * 40 * r, vy: 34 + 40 * r, vz: Math.sin(a) * 40 * r, g: -10, l: .9 + r * .5, s: 11 + r * 8, c: rgb('#4a453f'), add: 0 })); }
+    else if (k === 'water') { add(40, (a, r) => ({ vx: Math.cos(a) * (30 + 120 * r), vy: 190 + 190 * this.rng(), vz: Math.sin(a) * (30 + 120 * r), g: 780, l: .75, s: 2.4 + r * 2.6, c: some(['#5fcfff', '#1f8dff', '#e2fbff']), add: .3 })); ring(6, 78, .7, '#4fc4ff', 2.8, true); ring(2, 46, .9, '#c8f4ff', 1.8, true); }
+    else if (k === 'pixel') add(34, (a, r) => { const e = this.rng() * 2 - 1, q = Math.sqrt(1 - e * e), v = 70 + 190 * r; return { vx: Math.cos(a) * q * v, vy: e * v + 60, vz: Math.sin(a) * q * v, g: 130, l: .6 + r * .4, s: 2 + Math.floor(r * 3), c: some(['#3fe0d0', '#ff6f61', '#ffffff', '#1d2c3a']), add: 0, kind: 1 }; });
+    else { add(26, (a, r) => ({ vx: Math.cos(a) * 46 * r, vy: 60 + 130 * r, vz: Math.sin(a) * 46 * r, g: -40, l: .8 + r * .6, s: 1.8 + r * 1.8, c: some(['#ffd772', '#fff2c4', '#ffb938']) })); add(9, (a, r) => ({ vx: Math.cos(a) * 70, vy: 70 + 40 * r, vz: Math.sin(a) * 70, g: 130, l: 1.3, s: 6 + r * 2, c: rgb('#ffd772'), kind: 2 })); this.rings.push({ x, y: 0, z, t: 0, m: .7, beam: y + 110, c: rgb('#ffc93c') }); }
+  }
   event(e, g, S) {
     if (e.k === 'hit') {
       const col = rgb(e.head ? HEAD : tierHex(e.tier)); this.hit.t = 0; this.hit.c = e.kill ? rgb('#ff4b3a') : col; this.hit.k = e.kill ? 1 : 0; this.hit.h = e.head;
       if (e.d > 0) { const last = this.nums.at(-1); if (last && last.id === e.id && last.o === e.t) { last.v += e.d; last.h ||= e.head; if (e.tier < 0) last.r = -1; } else this.nums.push({ id: e.id, o: e.t, v: e.d, h: e.head, r: e.tier, t: 0, x: e.x, y: e.y, z: e.z, sx: 14 + this.rng() * 26, sy: -8 - this.rng() * 22 }); if (this.nums.length > 60) this.nums.shift();
         const s = this.stack.get(e.t); if (s && s.t < 1.1 && !s.k) { s.v += e.d; s.t = 0; s.h = e.head; s.r = e.tier; s.k = e.kill; s.b = 0; } else this.stack.set(e.t, { v: e.d, t: 0, h: e.head, r: e.tier, k: e.kill, b: 0 }); }
-      if (S.particles) { this.burst(e.x, e.y, e.z, 4, 120, col, 1.5, .22, 1, 300); if (e.broke) this.burst(e.x, e.y, e.z, 22, 260, rgb(tierHex(e.tier)), 2.4, .45, 1, 420); if (e.kill) this.burst(e.t.x, e.t.kind === 'man' ? e.t.y + 44 * e.t.size : e.t.y, e.t.z, 26, 210, rgb(S.tint), 3, .5, 0, 380); }
+      if (S.particles) { this.burst(e.x, e.y, e.z, 4, 120, col, 1.5, .22, 1, 300); if (e.broke) this.burst(e.x, e.y, e.z, 22, 260, rgb(tierHex(e.tier)), 2.4, .45, 1, 420); if (e.kill) { const y = e.t.kind === 'man' ? e.t.y + 44 * e.t.size : e.t.y, k = !e.mel && WORN[g.gun.w.id]?.effects.kill; if (k && k !== 'none') this.finish(k, e.t.x, y, e.t.z); else this.burst(e.t.x, y, e.t.z, 26, 210, rgb(S.tint), 3, .5, 0, 380); } }
     } else if (e.k === 'wall') { const b = e.b, n = !b ? 1 : 0; if (this.decals.length > 90) this.decals.shift(); let nx = 0, ny = 1, nz = 0; if (b) { ny = 0; const d = [Math.abs(e.x - b[0]), Math.abs(e.x - b[3]), Math.abs(e.z - b[2]), Math.abs(e.z - b[5]), Math.abs(e.y - b[4])], i = d.indexOf(Math.min(...d)); nx = i === 0 ? -1 : i === 1 ? 1 : 0; nz = i === 2 ? -1 : i === 3 ? 1 : 0; ny = i === 4 ? 1 : 0; } this.decals.push({ x: e.x, y: e.y, z: e.z, nx, ny, nz, t: 0 }); if (S.particles) this.burst(e.x + nx * 2, e.y + ny * 2, e.z + nz * 2, 4, 70, rgb(n ? LOOK[S.scene].dust : '#cfc8ba'), 3, .35, 0, 220, [nx * .6, ny * .6, nz * .6]); }
     else if (e.k === 'hurt') {
       // 同一个人连着打中，只留一条，越打越亮
@@ -5028,19 +5275,31 @@ class Fx {
     if (g && g.S.particles) for (const t of g.targets) if (t.alive && t.fly && t.g.ai !== 'tower' && t.stage === 1) { t.puff = (t.puff || 0) + dt; for (; t.puff > .03; t.puff -= .03) this.burst(t.x, t.y + 30 * t.size, t.z, 1, 55, JET, 5.5, .4, 1, 0, [0, -3.4, 0]); }
     // 护甲没了、血不多时的心跳
     if (g?.S.hurtFx && g.pl.sh <= 0 && g.pl.hp <= 45 && g.pl.got > 0) { const b = Math.floor(this.beatT); this.beatT += dt * 1.15; if (Math.floor(this.beatT) !== b) App.sfx.fx('heart', 'hit', .8, 0, false); } else this.beatT = .8;
-    for (const p of this.parts) if (p.l > 0) { p.l -= dt; p.vy -= p.g * dt; p.x += p.vx * dt; p.y = Math.max(.5, p.y + p.vy * dt); p.z += p.vz * dt; }
+    this.rings = this.rings.filter(r => (r.t += dt) < r.m); for (const p of this.parts) if (p.l > 0) { p.l -= dt; p.vy -= p.g * dt; if (p.kind === 2) { const k = Math.exp(-dt * 3.2); p.vx *= k; p.vz *= k; p.vy = Math.max(p.vy * Math.exp(-dt * 1.6), -34); p.spin += dt * (2 + p.s * .3); p.x += Math.sin(p.spin * 1.7) * 16 * dt; } p.x += p.vx * dt; p.y = Math.max(.5, p.y + p.vy * dt); p.z += p.vz * dt; }
     this.nums = this.nums.filter(n => (n.t += dt) < .75); for (const [k, s] of this.stack) { s.t += dt; s.b += dt; if (s.t > 1.5) this.stack.delete(k); } this.hit.t += dt; this.hurts = this.hurts.filter(h => (h.t += dt) < 1.1); this.hex = this.hex.filter(h => (h.t += dt) < .4); this.rush = Math.max(0, this.rush - dt); this.crack = Math.max(0, this.crack - dt); this.eS *= Math.exp(-dt / .16); this.eR *= Math.exp(-dt / .3); if (this.mb && this.mb.t >= 0 && (this.mb.t += dt) > 1) this.mb = null; this.decals = this.decals.filter(d => (d.t += dt) < 12);
   }
   world(R, fr) {
     const { r, u, e } = R;
     for (const d of this.decals) { const s = 2.1, a = .75 * clamp((12 - d.t) / 2, 0, 1), o = .3; if (d.ny > .5) R.quad(d.x - s, d.y + o, d.z + s, d.x + s, d.y + o, d.z + s, d.x + s, d.y + o, d.z - s, d.x - s, d.y + o, d.z - s, DARK, a, 0, R.dot); else { const tx = d.nz, tz = -d.nx, x = d.x + d.nx * o, z = d.z + d.nz * o; R.quad(x - tx * s, d.y - s, z - tz * s, x + tx * s, d.y - s, z + tz * s, x + tx * s, d.y + s, z + tz * s, x - tx * s, d.y + s, z - tz * s, DARK, a, 0, R.dot); } }
-    for (const p of this.parts) if (p.l > 0) { const s = p.s * (p.add ? 1 : 1.6 - p.l / p.m * .6), a = clamp(p.l / p.m * 1.6, 0, 1) * (p.add ? .95 : .7); R.quad(p.x - (r[0] + u[0]) * s, p.y - (r[1] + u[1]) * s, p.z - (r[2] + u[2]) * s, p.x + (r[0] - u[0]) * s, p.y + (r[1] - u[1]) * s, p.z + (r[2] - u[2]) * s, p.x + (r[0] + u[0]) * s, p.y + (r[1] + u[1]) * s, p.z + (r[2] + u[2]) * s, p.x - (r[0] - u[0]) * s, p.y - (r[1] - u[1]) * s, p.z - (r[2] - u[2]) * s, p.c, a, p.add, R.dot); }
+    for (const q of this.rings) this.halo(R, q);
+    for (const p of this.parts) if (p.l > 0) { const a = clamp(p.l / p.m * 1.6, 0, 1) * (p.add ? .95 : .7); if (p.kind) { this.flake(R, p, a / (p.add ? 1 : .7)); continue; } const s = p.s * (p.add ? 1 : 1.6 - p.l / p.m * .6); R.quad(p.x - (r[0] + u[0]) * s, p.y - (r[1] + u[1]) * s, p.z - (r[2] + u[2]) * s, p.x + (r[0] - u[0]) * s, p.y + (r[1] - u[1]) * s, p.z + (r[2] - u[2]) * s, p.x + (r[0] + u[0]) * s, p.y + (r[1] + u[1]) * s, p.z + (r[2] + u[2]) * s, p.x - (r[0] - u[0]) * s, p.y - (r[1] - u[1]) * s, p.z - (r[2] - u[2]) * s, p.c, a, p.add, R.dot); }
     if (fr.S.particles && R.q > 0 && R.look.amb && !calm.matches) this.drift(R); const g = fr.game; if (!g) return;
     // 跳伞塔的绳子；大招升空拖出来的两条尾迹，越往下越淡
     for (const [x, z] of g.ropes) this.beam(R, x, z, 2, LIFT.top + 40, 1.1, ROPE, .85, .85, 1, 0);
     for (const t of g.targets) if (t.alive && t.fly && t.g.ai === 'valk') { const y = t.y + 34 * t.size, L = Math.min(y - t.ay, 40 + t.vy * .7), q = 5.5 * t.size; for (const s of [-1, 1]) this.beam(R, t.x + r[0] * s * q, t.z + r[2] * s * q, y - L, y, 2.6, JET, 0, .8, 6, 1); }
     const z = g.gun.z, f = R.f, mx = 4.4 * (1 - z), my = -4.2 * (1 - .55 * z);
-    for (const s of g.shots) this.tracer(R, s, r[0] * mx + u[0] * my, r[1] * mx + u[1] * my, r[2] * mx + u[2] * my, rgb(AMMO[s.w.am].c), 30, z); for (const s of g.eshots) this.tracer(R, s, 0, 0, 0, ENEMY, 0, 0);
+    for (const s of g.shots) this.tracer(R, s, r[0] * mx + u[0] * my, r[1] * mx + u[1] * my, r[2] * mx + u[2] * my, rgb(WORN[s.w.id]?.effects.tracer || AMMO[s.w.am].c), 30, z); for (const s of g.eshots) this.tracer(R, s, 0, 0, 0, ENEMY, 0, 0);
+  }
+  // 方块和羽毛：不是圆点，有自己的朝向。羽毛是一头尖的长片，翻着落
+  flake(R, p, a) {
+    const { r, u } = R, c = Math.cos(p.spin), s = Math.sin(p.spin), L = p.s * (p.kind === 2 ? 1.5 : 1), W = p.kind === 2 ? p.s * .42 * (.35 + .65 * Math.abs(Math.cos(p.spin * 1.3))) : L, X = [0, 1, 2].map(i => (r[i] * c + u[i] * s) * L), Y = [0, 1, 2].map(i => (u[i] * c - r[i] * s) * W), at = (m, n) => [p.x + X[0] * m + Y[0] * n, p.y + X[1] * m + Y[1] * n, p.z + X[2] * m + Y[2] * n];
+    if (p.kind === 1) return R.quad(...at(-1, -1), ...at(1, -1), ...at(1, 1), ...at(-1, 1), p.c, a, p.add); R.quad(...at(-1, -.1), ...at(.1, -1), ...at(.1, 1), ...at(-1, .1), p.c, a, p.add); R.quad(...at(.1, -1), ...at(1, -.15), ...at(1, .15), ...at(.1, 1), p.c, a, p.add);
+  }
+  // 一圈光：正对镜头，或者贴着地。beam 是一根往上的光柱
+  halo(R, q) {
+    const k = q.t / q.m, a = (1 - k) ** 1.4; if (q.beam) { const y = q.beam * (.4 + .6 * k); this.beam(R, q.x, q.z, 0, y, 17 * (1 - k * .7), q.c, a * .75, a * .14, 6, .25); this.beam(R, q.x, q.z, 0, y, 5, WHITE3, a * .8, 0, 6, .4); return; }
+    const e = 1 - (1 - k) ** 2, m = lerp(q.a, q.b, e), w = q.w * (1 - k * .5), U = q.flat ? [1, 0, 0] : R.r, V = q.flat ? [0, 0, 1] : R.u, N = 30, at = (i, r) => { const t = i / N * TAU, c = Math.cos(t) * r, s = Math.sin(t) * r; return [q.x + U[0] * c + V[0] * s, Math.max(.6, q.y + U[1] * c + V[1] * s), q.z + U[2] * c + V[2] * s]; };
+    for (let i = 0; i < N; i++) R.quad(...at(i, m - w), ...at(i + 1, m - w), ...at(i + 1, m + w), ...at(i, m + w), q.c, a * .95, .25);
   }
   // 空中飘的雪、花瓣和灰尘：每一片在一个跟着人走的方盒子里循环，走到哪都有。离得太近和太远的都淡掉，不挡准星
   drift(R) {
@@ -5675,7 +5934,8 @@ const S_DEF = {
   // 被打中时：hurtFx 屏幕边缘的效果，hurtMove 画面侧倾，都是 0 关、1 弱、2 正常
   hurtFx: 2, hurtMove: 1,
   // 传家宝：拿哪一把，每一把各自的三种颜色
-  heir: 'claw', lunge: true, glove: 'tac', own: [...OWN], skin: Object.fromEntries(HEIRS.filter(h => h.c).map(h => [h.id, [...h.c]])),
+  heir: 'claw', lunge: true, glove: 'tac', own: [...OWN], skin: Object.fromEntries(HEIRS.filter(h => h.c).map(h => [h.id, [...h.c]])), worn: {},          // worn 每把枪穿着哪款皮肤：{ r99: 'r99-raptor:1' }
+ 
   // 画面。asp 是对局画面的比例，bars 为真时比例不同就留黑边，否则拉伸铺满
   // gfx：auto 是自动选，0 到 3 是 GFX 里的第几档；auto0 是自动选出来的结果；scene 是哪个场景
   gfx: 'auto', auto0: -1, scene: 'canyon', fov: 110, asp: 'win', bars: false, scale: 100, particles: true, flash: 1, dmgNum: 0, tint: '#ff4a36', cross: '#ffffff', reticle: '#ff4a36', showAA: false, showStick: true, showFps: true,
@@ -5706,6 +5966,7 @@ function cleanS(raw) {
   s.smoothMul = r3(s.smoothMul); s.mouse = r3(s.mouse); s.mouseAds = r3(s.mouseAds); s.mouseMul = s.mouseMul.map(v => r3(clamp(v, ...S_RANGE.mouseAds))); if (s.last !== 'kb' && s.last !== 'touch') s.last = 'pad';
   s.tMul = s.tMul.map(v => clamp(Math.round(v), ...S_RANGE.tAds)); if (!['swipe', 'stick'].includes(s.tMode)) s.tMode = 'swipe'; if (!['tap', 'hold', 'mix'].includes(s.tZoom)) s.tZoom = 'mix'; if (!['off', 'ads', 'on'].includes(s.gyro)) s.gyro = 'off'; const spot = raw?.tPos; s.tPos = Object.fromEntries(TBTN.filter(b => Array.isArray(spot?.[b.id]) && spot[b.id].length === 3 && spot[b.id].every(Number.isFinite)).map(b => { const [x, y, k] = spot[b.id]; return [b.id, [clamp(x, -2000, 2000), clamp(y, 0, 2000), clamp(k, .6, 1.8)]]; }));
   if (!Object.hasOwn(HID, s.heir)) s.heir = S_DEF.heir; if (!Object.hasOwn(GID, s.glove)) s.glove = S_DEF.glove; s.own = OWN.map((c, i) => (i ? (/^#[0-9a-f]{6}$/i.test(s.own?.[i]) ? s.own[i].toLowerCase() : c) : CLOTHS.some(q => q[0] === s.own?.[0]) ? s.own[0] : c)); for (const k in s.skin) s.skin[k] = s.skin[k].map((c, i) => (/^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : S_DEF.skin[k][i]));
+  s.worn = Object.fromEntries(Object.entries(isObj(raw?.worn) ? raw.worn : {}).filter(([k, v]) => Object.hasOwn(WBYID, k) && wornOf(v)));
   // 有语言包以前的存档：之前看到的一直是简体，就接着用简体
   if (raw && typeof raw === 'object' && Object.keys(raw).length && !Object.hasOwn(raw, 'lang')) s.lang = 'zh'; else if (!LANGS.some(l => l.v === s.lang)) s.lang = 'auto';
   for (const k of ['tint', 'cross', 'reticle']) if (!/^#[0-9a-f]{6}$/i.test(s[k])) s[k] = S_DEF[k]; s.nick = s.nick.slice(0, 16);
@@ -5756,7 +6017,7 @@ const newId = () => Array.from({ length: 8 }, () => B64[Math.floor(Math.random()
 class Store {
   constructor() {
     this.S = cleanS(disk.get('s')); this.T = cleanT(disk.get('t')); this.hist = []; this.maps = {}; this.join(disk.get('h'), disk.get('m'));
-    this.stamp = disk.get('at') || 0; this.timers = {};
+    this.stamp = disk.get('at') || 0; this.timers = {}; this.skins = cleanSkins(disk.get('k'));
   }
   putRaw(k, v) { if (!/^[\w-]{1,24}$/.test(k) || !v || typeof v !== 'object') return; const t = Number.isFinite(v.t) ? v.t : 0; this.maps[k] = v.del ? { del: 1, t } : { t, rev: Number.isFinite(v.rev) ? v.rev : 1, spec: cleanSpec(v.spec), from: v.from && typeof v.from === 'object' && typeof v.from.k === 'string' ? { k: v.from.k.slice(0, 80), t: +v.from.t || 0 } : null }; }
   // 可能同时开着两个标签页：写之前先把硬盘上的内容并进来，不会用旧数据盖掉另一个标签页刚存的东西
@@ -5772,6 +6033,9 @@ class Store {
   get mine() { return Object.entries(this.maps).filter(([, v]) => !v.del).map(([id, v]) => ({ id, ...v })).sort((a, b) => b.t - a.t); }
   putMap(id, spec, from) { this.join(null, disk.get('m')); const o = this.maps[id]; this.maps[id] = { t: Date.now(), rev: (o?.rev || 0) + 1, spec: cleanSpec(spec), from: from === undefined ? o?.from || null : from }; disk.set('m', this.maps); this.onSave?.('map', id); return id; }
   delMap(id) { this.join(null, disk.get('m')); this.maps[id] = { del: 1, t: Date.now() }; disk.set('m', this.maps); this.onSave?.('map', id); }
+  // 自己导入的皮肤。同一个文件再导入一次就盖掉原来的；存不下返回空
+  addSkin(s) { const id = 'my-' + shortHash(s.gun + s.name), L = [...this.skins.filter(x => x.id !== id), { id, ...s }]; if (L.length > OWNMAX || !disk.set('k', L)) { disk.set('k', this.skins); return ''; } this.skins = L; return id; }
+  delSkin(id) { this.skins = this.skins.filter(x => x.id !== id); disk.set('k', this.skins); }
   // 成绩
   add(r) { this.join(disk.get('h')); const old = this.bestOf(r.k); this.hist.push(r); this.trim(); disk.set('h', this.hist); this.onSave?.('save'); return old; }
   trim() { if (this.hist.length <= 800) return; const keep = new Set(); const best = {}; for (const r of this.hist) { const b = best[r.k]; if (!b || this.better(r, b)) best[r.k] = r; } for (const k in best) keep.add(best[k]); for (const r of this.hist.slice(-600)) keep.add(r); this.hist = this.hist.filter(r => keep.has(r)); }
@@ -6103,7 +6367,7 @@ class Hud {
 }
 
 // ───────────────────────── 页面：训练、灵敏度、手柄、设置、成绩、暂停、结算 ─────────────────────────
-const TABS = [['train', '训练'], ['work', '创意工坊'], ['pad', '手柄'], ['kb', '键鼠#页面'], ['tp', '触屏'], ['aim', '辅助瞄准'], ['heir', '传家宝'], ['hand', '手套'], ['set', '设置'], ['rec', '成绩']];
+const TABS = [['train', '训练'], ['work', '创意工坊'], ['pad', '手柄'], ['kb', '键鼠#页面'], ['tp', '触屏'], ['aim', '辅助瞄准'], ['look', '外观'], ['set', '设置'], ['rec', '成绩']];
 const bug = (o, k) => ({ get: () => o()[k], set: v => { o()[k] = v; App.changed(); } });
 const MIXED = '中途改过';                                                    // 一局里换过灵敏度，不参与对比
 const deg = v => $t`${Math.round(v * 10) / 10}°/秒`;
@@ -6118,6 +6382,8 @@ const unitOf = m => (m.pct ? '%' : m.low ? ' ' + $t('秒') : ''), recName = r =>
 const fsBtn = cls => { const b = UI.btn('', () => App.toggleFull(), cls, { k: 'full' }); return UI.bind(b, () => { b.textContent = App.full ? $t('退出全屏') : $t('全屏'); b.hidden = App.noFs; }); };
 const byKey = i => OPTICS.find(o => o.key === i && o.id !== 'iron');
 // 嵌在别的网页里不让全屏时，请玩家改开这个网址
+// “外观”里分三页，上面一排按钮切换；tabOf 是某一页算在哪一栏
+const LOOKS = [['gun', '枪械'], ['heir', '传家宝'], ['hand', '手套']], tabOf = k => (LOOKS.some(x => x[0] === k) ? 'look' : k);
 const SITE = 'https://schry0.github.io/apex-aim-trainer/';
 const Pages = {
   // ── 训练 ──
@@ -6330,20 +6596,48 @@ const Pages = {
   },
   // ── 手套：左边选哪一副，中间是说明和自己配的选项，右边戴在手上看 ──
   hand(p) {
-    const S = App.S, list = el('div', 'list'), opts = el('div', 'opts'), show = el('aside', 'show', el('div', 'wpn hk', el('p', '', $t('拿枪、拿传家宝都会戴着。只有机器人的拳击手套不戴，那是机械手。')))), chips = c => el('span', 'chips', c.map(v => Object.assign(el('i', 'sw'), { style: 'background:' + v }))); p.className = 'page train heir'; p.append(list, opts, show);
+    const S = App.S, list = el('div', 'list'), opts = el('div', 'opts'), show = el('aside', 'show', el('div', 'wpn hk', el('p', '', $t('拿枪、拿传家宝都会戴着。只有机器人的拳击手套不戴，那是机械手。')))), chips = c => el('span', 'chips', c.map(v => Object.assign(el('i', 'sw'), { style: 'background:' + v }))); p.className = 'page train heir'; p.append(list, opts, show); this.looks(list);
     // 画一副要一点时间，停下来再换，连着往下翻的时候不卡
     let wait = 0; const fresh = () => { App.changed(); UI.sync(); clearTimeout(wait); wait = setTimeout(() => App.arm(), 80); }, three = g => (g.c ? [g.c[0], g.tip || g.c[6], g.c[5]] : S.own.slice(1));
     const fill = () => {
       const g = GID[S.glove], put = i => v => { S.own[i] = v; fresh(); const n = list.querySelector('.on .chips'); if (n) n.replaceWith(chips(S.own.slice(1))); }, R = g.c ? [el('div', 'pre', UI.btn($t('照这副改颜色'), () => { S.own = ownOf(g); UI.focus(list.querySelector('[data-k="g:own"]')); }, 'sm', { k: 'mine' }))]
         : [el('div', 'rows', UI.pick($t('花纹'), { k: 'cloth', cycle: true, opts: CLOTHS.map(([v, n]) => ({ v, n: $t(n) })), get: () => S.own[0], set: put(0) }), [$t('中间和手心'), $t('侧面和指尖'), $t('胶条和包边')].map((n, i) => Pages.tint(n, 'part' + i, () => S.own[i + 1], put(i + 1)))), el('div', 'pre', UI.btn($t('恢复默认颜色'), () => { S.own = [...OWN]; put(0)(OWN[0]); }, 'sm', { k: 'own0' }))];
-      const go = UI.btn($t('去靶场试试'), () => { App.T.id = 'range'; App.T.map = ''; App.changed(); App.play('hand'); }, 'pri', { id: 'go', k: 'go' }); opts.replaceChildren(el('div', 'hd', el('h2', '', $t(g.n)), el('p', '', $t(g.d))), el('div', 'fillh', R), el('div', 'go', go)); fresh(); App.layout();
+      const go = UI.btn($t('去靶场试试'), () => { App.T.id = 'range'; App.T.map = ''; App.changed(); App.play('hand'); }, 'pri', { id: 'go', k: 'go' }); opts.replaceChildren(el('div', 'hd', el('h2', '', $t(g.n)), el('p', '', $t(g.d))), el('div', 'fillh', R, this.thin(show)), el('div', 'go', go)); fresh(); App.layout();
     };
-    for (const g of GLOVES) { const b = el('button', 'f it gl' + (S.glove === g.id ? ' on' : ''), chips(three(g)), el('b', '', $t(g.n))); b.type = 'button'; b.dataset.k = 'g:' + g.id; if (S.glove === g.id) b.dataset.first = ''; b.addEventListener('focus', () => { if (S.glove === g.id) return; for (const x of list.querySelectorAll('.on')) { x.classList.remove('on'); delete x.dataset.first; } b.classList.add('on'); b.dataset.first = ''; S.glove = g.id; if (!g.c) b.querySelector('.chips').replaceWith(chips(three(g))); fill(); }); list.append(b); }
+    for (const g of GLOVES) { const b = el('button', 'f it gl' + (S.glove === g.id ? ' on' : ''), chips(three(g)), el('b', '', $t(g.n))); b.type = 'button'; b.dataset.k = 'g:' + g.id; if (S.glove === g.id) b.dataset.first = ''; b.addEventListener('focus', () => { if (S.glove === g.id) return; for (const x of list.querySelectorAll('.it.on')) { x.classList.remove('on'); delete x.dataset.first; } b.classList.add('on'); b.dataset.first = ''; S.glove = g.id; if (!g.c) b.querySelector('.chips').replaceWith(chips(three(g))); fill(); }); list.append(b); }
     fill(); App.showGun('hand');
+  },
+  // 手机上展示的那一块只放得下模型，说明挪到选项下面
+  thin(show) { return el('div', 'hk thin', [...show.querySelectorAll('.hk > p')].map(p => p.cloneNode(true))); },
+  // 外观三页最上面的切换按钮
+  looks(list) { list.append(el('div', 'seg3', LOOKS.map(([k, n]) => { const on = App.page === k, b = UI.btn($t(n), () => App.tab(k), 'sm' + (on ? ' on' : ''), { k: 'look:' + k }); b.setAttribute('aria-pressed', on); return b; }))); },
+  // ── 枪的皮肤：左边选哪一把，中间选皮肤和配色，右边看样子 ──
+  gun(p) {
+    const S = App.S, list = el('div', 'list'), opts = el('div', 'opts'), show = el('aside', 'show', el('div', 'wpn hk', el('p', '', $t('皮肤只换样子，伤害、后坐力和准星的位置都不变。')))), chips = c => el('span', 'chips', c.map(v => Object.assign(el('i', 'sw'), { style: 'background:' + v }))); p.className = 'page train heir'; p.append(list, opts, show); this.looks(list);
+    const own = s => s.id.startsWith('my-'), word = (s, t) => (own(s) ? t : $t(t)), of = id => App.skins().filter(s => s.gun === id), now = id => { const q = wornOf(S.worn[id]), s = q && of(id).find(x => x.id === q[0]); return s ? [s, q[1]] : null; }, say = id => { const q = now(id); return q ? word(q[0], q[0].name) : of(id).length ? $t`${of(id).length} 款皮肤` : ''; }, put = v => { if (v) S.worn[App.rack] = v; else delete S.worn[App.rack]; App.changed(); App.preview(); fill(true); };
+    const fill = keep => {
+      const w = WBYID[App.rack], L = of(w.id), q = now(w.id), k = keep && UI.cur()?.dataset.k, R = [], pick = (k, on, label, f) => { const b = UI.btn(label, f, 'sm' + (on ? ' on' : ''), { k }); b.setAttribute('aria-pressed', on); return b; };
+      R.push(el('h3', '', $t('皮肤')), el('div', 'pre skins', pick('sk:0', !q, $t('原样'), () => put('')), L.map(s => pick('sk:' + s.id, q?.[0] === s, [chips(skinChips(s)), word(s, s.name)], () => put(s.id + ':0')))));
+      if (q?.[0].variants.length) R.push(el('h3', '', $t('配色')), el('div', 'pre skins', [null, ...q[0].variants].map((v, i) => pick('tone:' + i, q[1] === i, [chips(skinChips(q[0], i)), v ? word(q[0], v.name) : $t('原来的颜色')], () => put(q[0].id + ':' + i)))));
+      const E = q?.[0].effects; if (E && (E.flash || E.tracer || E.kill !== 'none')) R.push(el('p', 'in', $t('枪口火光、弹道和击倒特效会跟着皮肤变。')));
+      R.push(el('h3', '', $t('自己做的皮肤')), el('div', 'pre', UI.btn($t('导入皮肤文件'), () => Pages.importSkin(), 'sm', { k: 'skin-in' }), q && own(q[0]) && UI.btn($t('删除'), () => UI.dialog($t`删除“${q[0].name}”？`, el('p', '', $t('删除后不能恢复，要用的话得重新导入。')), [{ n: $t('取消'), first: true }, { n: $t('删除'), k: 'pri', f: () => { App.store.delSkin(q[0].id); put(''); } }]), 'sm', { k: 'skin-del' })), el('p', 'in', $t('可以让 AI 来做。提示词、白模和检查工具在 GitHub 仓库的 kit 文件夹里。')), this.thin(show));
+      const go = UI.btn($t('去靶场试试'), () => { App.T.id = 'range'; App.T.map = ''; App.T.weapon = App.rack; App.changed(); App.play('gun'); }, 'pri', { id: 'go', k: 'go' }); opts.replaceChildren(el('div', 'hd', el('h2', '', $t(w.n)), el('p', '', $t(CLS[w.c].n))), el('div', 'fillh', R), el('div', 'go', go)); UI.sync(); App.layout(); if (k) UI.focus([...opts.querySelectorAll('.f')].find(e => e.dataset.k === k) || opts.querySelector('.f'));
+    };
+    for (const c in CLS) { const L = WEAPONS.filter(w => w.c === c); if (!L.length) continue; list.append(el('h3', '', $t(CLS[c].n))); for (const w of L) { const on = App.rack === w.id, t = el('small'), b = el('button', 'f it' + (on ? ' on' : ''), el('b', '', $t(w.n)), t); b.type = 'button'; b.dataset.k = 'w:' + w.id; if (on) b.dataset.first = ''; UI.bind(b, () => { t.textContent = say(w.id); t.hidden = !t.textContent; }); b.addEventListener('focus', () => { if (App.rack === w.id) return; for (const x of list.querySelectorAll('.it.on')) { x.classList.remove('on'); delete x.dataset.first; } b.classList.add('on'); b.dataset.first = ''; App.rack = w.id; App.preview(); fill(); }); list.append(b); } }
+    fill(); App.showGun('gun');
+  },
+  // 导入皮肤：贴文字或者选文件，马上说清楚有哪些地方不对，能用的照样能装上
+  importSkin() {
+    const ta = el('textarea', 'f'), out = el('div', 'got'), f = el('input'); ta.id = 'skin-text'; ta.rows = 6; ta.placeholder = $t('也可以把 AI 回答的内容整段粘贴到这里'); ta.setAttribute('aria-label', $t('皮肤文件的内容')); f.type = 'file'; f.accept = '.json,.txt'; f.id = 'skin-file'; f.hidden = true; let res = null, tips = [];
+    const read = () => {
+      res = null; tips = []; if (!ta.value.trim()) return out.replaceChildren(); const { skin, bad, note } = vetSkin(ta.value); tips = [...bad, ...note]; if (skin) { res = skin; tips.push(...fitSkin(skin).bad); }
+      out.replaceChildren(...[skin && el('p', 'ok', $t`${$t(WBYID[skin.gun].n)}：“${skin.name}”，${skin.parts.length} 个零件`), tips.length ? el('p', 'bad', skin ? $t`能装上，不过有 ${tips.length} 处要改：` : $t('装不上：')) : skin && el('p', '', $t('检查过了，没有问题。')), tips.length && el('ul', '', tips.slice(0, 12).map(t => el('li', '', t))), tips.length > 12 && el('p', 'sm', $t`还有 ${tips.length - 12} 处`), tips.length && UI.btn($t('复制这些问题，发给 AI 改'), () => UI.copy(tips.join('\n'), ta), 'sm', { k: 'tips' })].filter(Boolean));
+    }; ta.addEventListener('input', read); f.onchange = async () => { const x = f.files[0]; if (!x) return; if (x.size > 2e6) return UI.toast($t('文件太大，不像是皮肤文件')); ta.value = await x.text(); read(); };
+    UI.dialog($t('导入皮肤文件'), el('div', '', el('p', '', $t('选 AI 做好的 .json 文件，或者把它的回答整段粘贴进来。')), ta, f, out), [{ n: $t('选择文件'), keep: true, f: () => { App.fsKeep = performance.now(); f.click(); } }, { n: $t('装上'), k: 'pri', keep: true, f: shut => { if (!res) return UI.toast($t('先选择文件或粘贴内容')); const id = App.store.addSkin(res); if (!id) return UI.toast($t('存不下了，先删掉几款')); App.S.worn[res.gun] = id + ':0'; App.rack = res.gun; App.wornKey = ''; App.changed(); shut(); App.tab('gun'); UI.toast($t`装好了：${res.name}`); } }, { n: $t('取消') }]);
   },
   // ── 传家宝：左边选哪一把，中间换颜色，右边是实物 ──
   heir(p) {
-    const S = App.S, I = App.input, list = el('div', 'list'), opts = el('div', 'opts'), show = el('aside', 'show'), chip = c => Object.assign(el('i', 'sw'), { style: 'background:' + c }), keys = el('div', 'wpn hk'); p.className = 'page train heir'; show.append(keys); p.append(list, opts, show);
+    const S = App.S, I = App.input, list = el('div', 'list'), opts = el('div', 'opts'), show = el('aside', 'show'), chip = c => Object.assign(el('i', 'sw'), { style: 'background:' + c }), keys = el('div', 'wpn hk'); p.className = 'page train heir'; show.append(keys); p.append(list, opts, show); this.looks(list);
     const w = id => I.cap(id), fresh = () => { App.changed(); App.arm(); UI.sync(); };
     const fill = () => {
       const h = HID[S.heir], c = () => S.skin[h.id], R = [];
@@ -6353,9 +6647,9 @@ const Pages = {
         R.push(el('div', 'pre', UI.btn($t('恢复默认颜色'), () => { S.skin[h.id] = [...h.c]; fresh(); }, 'sm', { k: 'skin0' })));
       }
       const go = UI.btn($t('去靶场试试'), () => { App.T.id = 'range'; App.T.map = ''; App.changed(); App.play('heir'); }, 'pri', { id: 'go', k: 'go' }), g = id => UI.glyph(I.btnOf(id));
-      opts.replaceChildren(el('div', 'hd', el('h2', '', $t(h.n)), el('p', '', $t(h.d))), el('div', 'fillh', R), el('div', 'go', go)); keys.replaceChildren(...[el('p', '', w('stow'), g('swap'), $t('收起枪（手柄按住不放），传家宝就拿在手里')), el('p', '', w('fire'), g('fire'), $t('收起枪以后，按开火就是挥拳')), el('p', '', w('melee'), g('melee'), $t('近战，拿着枪也能打')), h.c && el('p', '', w('look'), g('reload'), $t('检视，要先收起枪'))].filter(Boolean)); UI.sync(); App.arm(); App.layout();
+      keys.replaceChildren(...[el('p', '', w('stow'), g('swap'), $t('收起枪（手柄按住不放），传家宝就拿在手里')), el('p', '', w('fire'), g('fire'), $t('收起枪以后，按开火就是挥拳')), el('p', '', w('melee'), g('melee'), $t('近战，拿着枪也能打')), h.c && el('p', '', w('look'), g('reload'), $t('检视，要先收起枪'))].filter(Boolean)); opts.replaceChildren(el('div', 'hd', el('h2', '', $t(h.n)), el('p', '', $t(h.d))), el('div', 'fillh', R, this.thin(show)), el('div', 'go', go)); UI.sync(); App.arm(); App.layout();
     };
-    for (const h of HEIRS) { const b = el('button', 'f it' + (S.heir === h.id ? ' on' : ''), el('b', '', $t(h.n))); b.type = 'button'; b.dataset.k = 'h:' + h.id; if (S.heir === h.id) b.dataset.first = ''; b.addEventListener('focus', () => { if (S.heir === h.id) return; for (const x of list.querySelectorAll('.on')) { x.classList.remove('on'); delete x.dataset.first; } b.classList.add('on'); b.dataset.first = ''; S.heir = h.id; App.changed(); fill(); }); list.append(b); }
+    for (const h of HEIRS) { const b = el('button', 'f it' + (S.heir === h.id ? ' on' : ''), el('b', '', $t(h.n))); b.type = 'button'; b.dataset.k = 'h:' + h.id; if (S.heir === h.id) b.dataset.first = ''; b.addEventListener('focus', () => { if (S.heir === h.id) return; for (const x of list.querySelectorAll('.it.on')) { x.classList.remove('on'); delete x.dataset.first; } b.classList.add('on'); b.dataset.first = ''; S.heir = h.id; App.changed(); fill(); }); list.append(b); }
     fill(); App.showGun('heir');
   },
   howWall() { return el('details', '', el('summary', 'f', $t('蹬墙跳怎么做')), el('ol', '', [$t('朝着墙冲刺，离墙 7 米左右按下蹲滑铲，滑到 3.5 米左右按跳跃。训练里地上画了线：橙线滑铲，绿线起跳。'), $t('起跳以后松开前推，人会自己飞到墙上。'), $t('碰到墙的那一下再按一次跳跃，就往后上方弹出去。')].map(t => el('li', '', t))), el('p', 'sm', $t('不滑铲也行，离墙 5 米左右起跳，等过了最高点、往下落一点再碰墙。一直推着前，就只往上、不往外弹。'))); },
@@ -6786,7 +7080,7 @@ const App = {
 
   // ── 菜单 ──
   // 灵敏度分在“手柄”和“键鼠”两页里：tab('sens') 去现在用的那一边。sub 是那一页里的哪一类
-  tab(k, sub) { if (k === 'sens') { k = sub || (this.kb ? 'kb' : this.tp ? 'tp' : 'pad'); sub = 'sens'; } if (this.cat[k] && sub) this.cat[k] = sub; if (this.cat[k] || k === 'aim') { this.sensDev = k === 'aim' ? sub || (this.kb ? 'kb' : this.tp ? 'tp' : 'pad') : k; if (!this.S.welcomed) { this.S.welcomed = true; this.store.saveS(); } } if (k === 'set') this.pace.measure(performance.now() + 200); this.page = k; $('tabs').querySelectorAll('button').forEach(b => { const on = b.dataset.t === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); if (on) b.scrollIntoView({ block: 'nearest', inline: 'center' }); }); this.render(); },
+  tab(k, sub) { if (k === 'look') k = this.lookAt || 'gun'; if (LOOKS.some(x => x[0] === k)) this.lookAt = k; if (k === 'sens') { k = sub || (this.kb ? 'kb' : this.tp ? 'tp' : 'pad'); sub = 'sens'; } if (this.cat[k] && sub) this.cat[k] = sub; if (this.cat[k] || k === 'aim') { this.sensDev = k === 'aim' ? sub || (this.kb ? 'kb' : this.tp ? 'tp' : 'pad') : k; if (!this.S.welcomed) { this.S.welcomed = true; this.store.saveS(); } } if (k === 'set') this.pace.measure(performance.now() + 200); this.page = k; $('tabs').querySelectorAll('button').forEach(b => { const on = b.dataset.t === tabOf(k); b.classList.toggle('on', on); b.setAttribute('aria-selected', on); if (on) b.scrollIntoView({ block: 'nearest', inline: 'center' }); }); this.render(); },
   render(keep) {
     if (this.ed) return; if (this.said !== this.S.lang) { this.words(); if (this.titled) { Panels.title(); UI.first(); } } const p = $('page'), k = keep && UI.cur()?.dataset.k, y = keep ? [...p.children].map(c => c.scrollTop) : [], top = keep ? p.scrollTop : 0; this.live = this.tick = this.onPadChange = this.onCloud = this.onPace = null; this.gyro.stop(); p.replaceChildren(); Pages[this.page](p); const h = el('div', 'help'), dock = p.querySelector('.side, .show, .dock'); h.hidden = true; h.dock = dock; (dock || p).append(h);
     if (keep) { [...p.children].forEach((c, i) => { c.scrollTop = y[i] || 0; }); p.scrollTop = top; } else p.scrollTop = 0; UI.sync(); if (UI.top === $('menu')) { const n = k && [...p.querySelectorAll('.f')].find(e => e.dataset.k === k); UI.focus(n || p.querySelector('[data-now] [data-first]') || p.querySelector('[data-first]') || p.querySelector('.f')); } this.hint(); this.layout();
@@ -6801,13 +7095,18 @@ const App = {
     if (this.mode === 'play') { const t = performance.now(), again = t - (this.slipAt ?? -1e9) < 1500; this.slipAt = again ? -1e9 : t; if (again) this.pause(); else this.hud.message($t('返回手势拦住了，再滑一次就暂停'), 1500); return true; }
     const t = UI.top; if (t && t !== $('menu') && t._back) { t._back(); return true; } if (t !== $('menu') || this.page === 'train') return false; this.sfx.fx('back'); this.tab('train'); return true;
   },
-  turn(s) { if (this.ed && UI.top === this.ed.root) { const L = ['rule', 'tgt', 'map']; this.ed.tab = L[(L.indexOf(this.ed.tab) + s + 3) % 3]; this.ed.build(true); return; } if (UI.top !== $('menu')) return; const L = TABS.map(t => t[0]).filter(k => k !== 'tp' || TOUCH || k === this.page); this.sfx.fx('move'); this.tab(L[(L.indexOf(this.page) + s + L.length) % L.length]); },
+  turn(s) { if (this.ed && UI.top === this.ed.root) { const L = ['rule', 'tgt', 'map']; this.ed.tab = L[(L.indexOf(this.ed.tab) + s + 3) % 3]; this.ed.build(true); return; } if (UI.top !== $('menu')) return; const L = TABS.map(t => t[0]).filter(k => k !== 'tp' || TOUCH || k === this.page); this.sfx.fx('move'); this.tab(L[(L.indexOf(tabOf(this.page)) + s + L.length) % L.length]); },
   // 枪的展示位置跟着版面走
   showGun(on) { this.gunOn = !!on; this.vm.show = on; if (on === 'heir' || on === 'hand') this.arm(); else if (on) this.preview(); this.layout(); },
   // 传家宝、手套换了哪一样、什么颜色，把模型换上
   arm() { const S = this.S; this.vm.mel.id = S.heir; this.R.setBlade(S.heir, S.skin[S.heir]); this.vm.mel.fit = this.R.blade.fit; this.R.setGlove(S.glove, S.own); },
-  preview() { if (this.mode !== 'menu') return; const s = this.selected(); this.R.setGun(s.w, s.o, false); this.gunKey = null; },
-  layout() { const T = this.titled, a = T ? $('title').querySelector('.t-gun') : $('page').querySelector('.show'); this.gunIn = T || (this.gunOn && innerWidth >= (this.vm.show === 'heir' || this.vm.show === 'hand' ? 900 : 1100)); if (this.gunIn && a) { const r = a.getBoundingClientRect(), w = a.querySelector('.wpn')?.getBoundingClientRect(), h = Math.max(120, (w ? w.top : r.bottom) - r.top); this.sx = ((r.left + r.width / 2) / innerWidth - .5) * 2; this.vm.lift = -((r.top + h / 2) / innerHeight - .5) * 2; this.vm.fit = Math.min(r.width, 2.2 * h) / innerHeight * .94; this.vm.tall = h / innerHeight * .94; } else this.sx = 0; },
+  // 外观页里看的是选中的那一把，不装瞄具，机瞄也看得到
+  preview() { if (this.mode !== 'menu') return; this.putOn(); const s = this.page === 'gun' && !this.titled ? { w: WBYID[this.rack], o: OPTICS[0] } : this.selected(); this.R.setGun(s.w, s.o, false); this.gunKey = null; },
+  get rack() { return this.racked ||= this.selected().w.id; }, set rack(id) { this.racked = id; },
+  skins() { return [...MYTHIC, ...this.store.skins]; },
+  // 给每把枪换上选好的皮肤，没变过就什么都不做
+  putOn() { const k = JSON.stringify(this.S.worn) + this.store.skins.map(s => s.id + s.parts.length); if (k !== this.wornKey) { this.wornKey = k; putOn(this.S.worn, this.skins()); } },
+  layout() { const T = this.titled, a = T ? $('title').querySelector('.t-gun') : $('page').querySelector('.show'); this.gunIn = T || (this.gunOn && (innerWidth >= 1100 || LOOKS.some(x => x[0] === this.vm.show))); if (this.gunIn && a) { const r = a.getBoundingClientRect(), w = a.querySelector('.wpn')?.getBoundingClientRect(), h = Math.max(120, (w ? w.top : r.bottom) - r.top); this.sx = ((r.left + r.width / 2) / innerWidth - .5) * 2; this.vm.lift = -((r.top + h / 2) / innerHeight - .5) * 2; this.vm.fit = Math.min(r.width, 2.2 * h) / innerHeight * .94; this.vm.tall = h / innerHeight * .94; } else this.sx = 0; },
   // 画布的大小在下一次画之前才真正改，免得改完到画之间闪一下黑
   get dots() { return Math.min(GFX[this.gq].dot, devicePixelRatio || 1) * this.S.scale / 100; },
   // 现在用哪一档画质。自动的先看显卡的名字猜一档，打起来帧率不够再往下降
@@ -6896,7 +7195,7 @@ const App = {
   unlock() { if (document.pointerLockElement) { this.input.own = true; document.exitPointerLock(); } },
   // 右键被浏览器的鼠标手势拿走了：停下来，告诉玩家怎么关掉
   stolen() { if (this.mode === 'play') this.pause($t('右键被浏览器抢走了')); if (this.mode !== 'pause' || UI.top !== $('panel')) return; this.S.told = false; Panels.gesture(() => this.resume(), true); },
-  gunChanged() { const g = this.game.gun, k = g.w.id + g.optic.id; if (k !== this.gunKey) { this.gunKey = k; this.R.setGun(g.w, g.optic, true); } },
+  gunChanged() { const g = this.game.gun, k = g.w.id + g.optic.id; this.putOn(); if (k !== this.gunKey) { this.gunKey = k; this.R.setGun(g.w, g.optic, true); } },
   pause(why) { if (this.mode !== 'play') return; this.mode = 'pause'; this.wait = false; this.input.playing = false; document.body.classList.remove('playing'); this.unlock(); this.touch.show(false); this.gyro.stop(); Panels.pause(why); this.hint(); },
   resume() { if (this.mode !== 'pause') return; UI.close($('panel')); $('panel').hidden = true; this.game.count = this.game.elapsed > 0 && (this.run.spec.time || this.run.spec.goal) ? 1 : this.game.count; this.input.clear(); this.input.was.fill(1); this.hold = true; this.mode = 'play'; this.input.playing = true; document.body.classList.add('playing'); document.activeElement?.blur(); this.hud.start(this.run); this.ready(); },
   restart() { this.run.T = this.setup(this.run); if (!this.run.key && this.run.back !== 'edit') { this.quit(); return; } if (this.run.b || this.run.id !== 'x') { const s = this.selected(); if (s.id === this.run.id) Object.assign(this.run, s); } this.launch(); },
@@ -6992,10 +7291,10 @@ const App = {
   },
 };
 const IDLE = { lx: 0, ly: 0, rx: 0, ry: 0, fire: false, ads: false, pad: false };
-Object.assign(App, { UI, Pages, Panels, SAMPLES, GLOVES, paintGlove, sensName, mouseName, mouseCm, mouseZoom, OPTICS, resolveSens, parseCfg, packSpec, unpackCode, cleanSpec, packSet, unpackSet, S_DEF, STAY, forge, MODELS, LOCK, gripsOf });          // 给自动测试用
+Object.assign(App, { UI, Pages, Panels, SAMPLES, GLOVES, paintGlove, sensName, mouseName, mouseCm, mouseZoom, OPTICS, resolveSens, parseCfg, packSpec, unpackCode, cleanSpec, packSet, unpackSet, S_DEF, STAY, forge, MODELS, LOCK, gripsOf, vetSkin, KILLS, hex, AMMO });          // 给自动测试用
 window.__AIM__ = App;
 // 页面更新后接着用：设置和成绩已经存好，只需要回到原来的标签页和没保存的项目
-const boot = d => { App.start(); if (!App.R) return; const t = d?.tab === 'sens' || TABS.some(q => q[0] === d?.tab); if (t) App.tab(d.tab); if (App.reopen(d?.ed || disk.get('d'))) return; if (t) App.ask(); else App.title(); }; const hot = window.claude?.hot;
+const boot = d => { App.start(); if (!App.R) return; const t = d?.tab === 'sens' || TABS.some(q => q[0] === tabOf(d?.tab)); if (t) App.tab(d.tab); if (App.reopen(d?.ed || disk.get('d'))) return; if (t) App.ask(); else App.title(); }; const hot = window.claude?.hot;
 hot?.snapshot?.(() => { App.keep(); return { tab: App.titled ? '' : App.page, ed: App.ed?.draft || null }; }); if (hot?.ready) hot.ready(boot); else boot(hot?.data);
 
 }

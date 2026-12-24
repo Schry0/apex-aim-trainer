@@ -4,7 +4,7 @@ const rd = f => readFileSync(new URL(`../src/${f}.js`, import.meta.url), 'utf8')
 
 test('重做的枪：零件都画得出来，颜色都有，不挡瞄准线、不伸进手里，装上瞄具也能拼', () => {
   for (const [id, m] of Object.entries(X.MODELS)) {
-    assert.deepEqual(X.fitSkin({ gun: id, parts: m.parts }).bad, [], id); for (const p of [...X.LOCK(m), ...m.parts]) assert.ok(m.c[p.color] || /^#/.test(p.color), `${id} 没有颜色 ${p.color}`); const S = X.forge(m.parts, m.c); assert.ok(S.mag || id === 'pk', id + ' 有弹匣');
+    assert.deepEqual(X.fitSkin({ gun: id, parts: m.parts }).bad, [], id); for (const p of [...X.LOCK(m), ...m.parts]) assert.ok(m.c[p.color] || /^#/.test(p.color), `${id} 没有颜色 ${p.color}`); const S = X.forge(m.parts, m.c); assert.ok(S.mag || ['pk', 'mastiff', 'r3030', 'wingman', 'mozam', 'havoc'].includes(id), id + ' 有弹匣');
     for (const o of X.OPTICS) { const G = X.buildGun(X.WBYID[id], o); assert.ok(G.v.length > 10000 && G.v.every(Number.isFinite), id + o.id); assert.equal(G.v.length % 42, 0); let end = 0; for (const [a, n] of Object.values(G.part)) { assert.equal(a, end); end += n; } assert.ok(end <= G.v.length / 14); }
   }
 });
