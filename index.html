@@ -61,6 +61,7 @@ body[data-dev=pad] .nav kbd { visibility: visible; }
 #fs { flex: none; min-height: 36px; margin-left: -4px; }
 #padst.on { color: var(--ink); }
 #padst.on::before { background: #7ad19a; border-color: #7ad19a; }
+.den { position: fixed; left: 0; top: 0; width: 1px; height: 1px; border: 0; opacity: 0; pointer-events: none; }
 claude-share:not(:defined) { display: none; }
 claude-share { --claude-color: #f3efe8; --claude-background: #33373c; --claude-radius: 0; --claude-height: 36px; }
 #hints { position: absolute; inset: auto 0 0; height: 44px; display: flex; align-items: center; gap: 22px; padding: 0 20px; background: rgba(19, 20, 23, .92); font-size: 15px; color: var(--ink); white-space: nowrap; overflow: hidden; }
@@ -1104,6 +1105,9 @@ const WORDS = [
   ["这不是分享码。分享码以 APX1. 开头，要整段复制。", "這不是分享碼。分享碼以 APX1. 開頭，要整段複製。", "That's not a share code. Share codes start with APX1. and must be copied in full.", "共有コードではありません。APX1. で始まるコードを全部コピーしてください。"],
   ["这是设置的分享码。到“设置”里点“粘贴分享码”。", "這是設定分享碼。到「設定」裡點「貼上分享碼」。", "This is a settings code. Go to Settings and choose “Paste code”.", "これは設定コードです。「設定」の「コードを貼り付け」を使ってください。"],
   ["分享码读不出来，内容可能被改动过。", "分享碼讀不出來，內容可能被改動過。", "The share code can't be read. It may have been changed.", "共有コードを読み取れません。内容が書き換わっている可能性があります。"],
+  ["换边很准", "換邊很準", "Switching on time", "切り替えは正確"],
+  ["换边晚 {0} 秒", "換邊晚 {0} 秒", "Switching {0} s late", "切り替えが{0}秒遅い"],
+  ["换边早 {0} 秒", "換邊早 {0} 秒", "Switching {0} s early", "切り替えが{0}秒早い"],
   ["不是正确的 JSON：{0}", "不是正確的 JSON：{0}", "Not valid JSON: {0}", "正しい JSON ではありません：{0}"],
   ["最外面要是一个对象，用大括号包起来", "最外層要是一個物件，用大括號包起來", "The outermost level must be one object in curly braces", "一番外側は波かっこで囲んだ 1 つのオブジェクトにしてください"],
   ["format 要写成 \"apex-skin-1\"", "format 要寫成 \"apex-skin-1\"", "format must be \"apex-skin-1\"", "format は \"apex-skin-1\" にしてください"],
@@ -1138,9 +1142,6 @@ const WORDS = [
   ["伸进了{0}", "伸進了{0}", "it pokes into the {0}", "{0} に食い込んでいます"],
   ["{0}（{1}）{2} 英寸", "{0}（{1}）{2} 英吋", "{0} ({1}) by {2} in", "{0}（{1}）{2} インチ"],
   ["三角形太多：{0} 个，最多 {1} 个", "三角形太多：{0} 個，最多 {1} 個", "Too many triangles: {0}. The limit is {1}", "三角形が多すぎます：{0} 個（最大 {1} 個）"],
-  ["换边很准", "換邊很準", "Switching on time", "切り替えは正確"],
-  ["换边晚 {0} 秒", "換邊晚 {0} 秒", "Switching {0} s late", "切り替えが{0}秒遅い"],
-  ["换边早 {0} 秒", "換邊早 {0} 秒", "Switching {0} s early", "切り替えが{0}秒早い"],
   ["小键盘 {0}", "數字鍵盤 {0}", "Num {0}", "テンキー{0}"],
   ["鼠标键 {0}", "滑鼠鍵 {0}", "Mouse {0}", "マウス{0}"],
   ["没设置", "沒設定", "Not set", "未設定"],
@@ -1874,17 +1875,22 @@ const WORDS = [
   ["点下面的“复制地址”，新开一个标签页，粘贴到地址栏，按回车。", "點下面的「複製網址」，開一個新分頁，貼到網址列，按 Enter。", "Choose “Copy address” below, open a new tab, paste it into the address bar, and press Enter.", "下の「アドレスをコピー」を押し、新しいタブのアドレスバーに貼り付けてEnterを押します。"],
   ["把第一个开关“启用鼠标手势”关掉。", "把第一個開關「啟用滑鼠手勢」關掉。", "Turn off the first switch, “Enable mouse gesture”.", "一番上の「マウス ジェスチャを有効にする」をオフにします。"],
   ["回到这里，点“关好了”。", "回到這裡，點「關好了」。", "Come back here and choose “Done, it's off”.", "ここに戻って「オフにしました」を押します。"],
-  ["有的浏览器会把“按住右键移动鼠标”当成“鼠标手势”，网页拦不住。", "有的瀏覽器會把「按住右鍵移動滑鼠」當成「滑鼠手勢」，網頁攔不住。", "Some browsers treat holding the right button and moving as a mouse gesture, and a page can't stop that.", "「右ボタンを押しながらの移動」をマウスジェスチャとして扱うブラウザがあり、ページ側では止められません。"],
-  ["在浏览器的设置里搜“鼠标手势”，把它关掉。不想关的话，就换一个开镜键。", "在瀏覽器的設定裡搜尋「滑鼠手勢」，把它關掉。不想關的話，就換一個開鏡鍵。", "Search for “mouse gestures” in your browser's settings and turn them off, or aim with another button.", "ブラウザの設定で「マウスジェスチャ」を検索してオフにするか、エイムのボタンを変えてください。"],
+  ["按住右键一拖就弹出东西，是有程序把它当成了“鼠标手势”。找到它关掉，只用关一次：", "按住右鍵一拖就彈出東西，是有程式把它當成了「滑鼠手勢」。找到它關掉，只用關一次：", "If something opens when you hold the right button and move, a program is treating it as a “mouse gesture”. Find it and turn it off once:", "右ボタンを押したまま動かすと何か開くのは、どれかのプログラムが「マウスジェスチャー」として扱っているためです。見つけて一度だけオフにしてください："],
+  ["浏览器的扩展：名字里带“手势”或者 Gesture 的，关掉。", "瀏覽器的擴充功能：名字裡帶「手勢」或者 Gesture 的，關掉。", "Browser extensions: turn off any with “gesture” in the name.", "ブラウザの拡張機能：名前に「ジェスチャー」やGestureと付くものをオフにします。"],
+  ["浏览器自带的：360、QQ、搜狗这些浏览器有，在浏览器的设置里搜“鼠标手势”，关掉。", "瀏覽器自帶的：360、QQ、搜狗這些瀏覽器有，在瀏覽器的設定裡搜尋「滑鼠手勢」，關掉。", "Built into the browser: 360, QQ, Sogou and some others have it. Search the browser settings for “mouse gesture” and turn it off.", "ブラウザ内蔵の機能：360、QQ、Sogouなどのブラウザにあります。設定で「マウスジェスチャー」を検索してオフにします。"],
+  ["电脑上的软件：MouseInc、WGestures、Quicker 这一类，还有鼠标的驱动。关掉右键手势，或者把浏览器加进它的排除名单。", "電腦上的軟體：MouseInc、WGestures、Quicker 這一類，還有滑鼠的驅動程式。關掉右鍵手勢，或者把瀏覽器加進它的排除名單。", "Programs on your PC: tools like MouseInc, WGestures and Quicker, or your mouse driver. Turn off right-button gestures, or add the browser to the tool's exclude list.", "PCのソフト：MouseInc、WGestures、Quickerなどのツールや、マウスのドライバー。右ボタンのジェスチャーをオフにするか、ブラウザを除外リストに追加します。"],
+  ["不知道是哪个，就换一个开镜键，马上能玩。", "不知道是哪個，就換一個開鏡鍵，馬上能玩。", "Not sure which one it is? Pick another aim button and keep playing.", "どれか分からないときは、ADSのボタンを変えればすぐ遊べます。"],
   ["先关掉 Edge 的鼠标手势", "先關掉 Edge 的滑鼠手勢", "Turn off Edge's mouse gestures first", "先にEdgeのマウスジェスチャをオフにしてください"],
-  ["右键被浏览器抢走了", "右鍵被瀏覽器搶走了", "Your browser took over the right button", "右ボタンをブラウザに横取りされました"],
+  ["右键被别的程序抢走了", "右鍵被別的程式搶走了", "Another program took the right button", "右ボタンを別のプログラムに取られました"],
   ["复制地址", "複製網址", "Copy address", "アドレスをコピー"],
+  ["复制扩展页的地址", "複製擴充功能頁的網址", "Copy extensions address", "拡張機能のURLをコピー"],
   ["关好了", "關好了", "Done, it's off", "オフにしました"],
   ["换个开镜键", "換個開鏡鍵", "Use another button", "別のボタンにする"],
   ["用哪个键开镜？", "用哪個鍵開鏡？", "Which button should aim?", "どのボタンでエイムしますか？"],
   ["开镜键改成了 {0}", "開鏡鍵改成了 {0}", "ADS button: {0}", "エイムのボタン：{0}"],
   ["继续", "繼續", "Resume", "再開"],
   ["重新开始", "重新開始", "Restart", "最初から"],
+  ["右键弹出了别的东西？", "右鍵彈出了別的東西？", "Right button opened something?", "右クリックで何か開いた？"],
   ["换武器", "換武器", "Switch weapon", "武器切り替え"],
   ["结束并看成绩", "結束並看成績", "Finish and see results", "終了して成績を見る"],
   ["回到编辑器", "回到編輯器", "Back to the editor", "エディターに戻る"],
@@ -5601,7 +5607,7 @@ function cleanKeys(raw) {
 const ADS_ALT = ['Mouse4', 'Mouse3', 'Mouse1', 'KeyE', 'KeyF'];
 // MB（攀爬加速）用哪个键触发，和游戏里的“攀爬加速激活”一样。单独的键只有键鼠有，手柄选了它就按跳跃键算
 const MB_BY = [{ v: 'jump', n: '跳跃键' }, { v: 'crouch', n: '下蹲键' }, { v: 'key', n: '单独的键' }, { v: 'off', n: '关闭' }];
-const EDGE = /\bEdg\//.test(navigator.userAgent), FS_KEY = MAC ? ['Option', 'Enter'] : ['Alt', 'Enter'];          // 切换全屏的按键
+const EDGE = /\bEdg\//.test(navigator.userAgent), CHROME = /Chrome\//.test(navigator.userAgent), FS_KEY = MAC ? ['Option', 'Enter'] : ['Alt', 'Enter'];          // 切换全屏的按键
 const PADNAME = { xbox: 'Xbox 手柄', ps: 'PlayStation 手柄', ns: 'Switch 手柄' };
 // 索尼手柄的名字就叫 Wireless Controller，微软的叫 Xbox Wireless Controller，所以先认 Xbox
 const padKind = id => (/xbox|xinput|045e/i.test(id) ? 'xbox' : /054c|playstation|dualshock|dualsense|wireless controller/i.test(id) ? 'ps' : /057e|switch|joy-?con|pro controller/i.test(id) ? 'ns' : 'xbox');
@@ -5628,13 +5634,34 @@ class Input {
     addEventListener('gamepadconnected', e => { this.fresh = e.gamepad.index; }); addEventListener('gamepaddisconnected', e => { if (this.pad && e.gamepad.index === this.pad.index) this.lost = true; });
     addEventListener('keydown', e => { if (this.typing(e)) return; if (!e.repeat) { this.keys.add(e.code); this.khit.add(e.code); } if (this.locked || this.playing) { this.dev = 'kb'; if (e.code !== 'F11' && e.code !== 'F12' && !e.metaKey && (!e.ctrlKey || this.ctrl)) e.preventDefault(); } });
     addEventListener('keyup', e => this.keys.delete(e.code)); addEventListener('blur', () => { this.keys.clear(); });
-    addEventListener('mousedown', e => { if (this.locked) { if (e.button === 2) { this.rb = !!(e.buttons & 2); this.rd = this.rm = 0; } if (e.button > 2) this.side++; this.keys.add('Mouse' + e.button); this.khit.add('Mouse' + e.button); this.dev = 'kb'; e.preventDefault(); } }); addEventListener('mouseup', e => { this.keys.delete('Mouse' + e.button); if (e.button === 2 && this.rd > 60) this.clean = true; if (e.button > 2 && (this.side || this.locked || this.playing)) { this.side = 0; e.preventDefault(); } }); addEventListener('auxclick', e => { if (this.locked || this.playing) e.preventDefault(); });          // 侧键松开时，浏览器会前进或后退，得拦住
-    // 移动鼠标。最后一段：右键没收到松开，再动鼠标时却已经没按着了，就是被浏览器的鼠标手势拿走了。
-    // 浏览器自己会补发没有移动量、也不带按键的假事件，所以要连着三次真的移动才算
-    addEventListener('mousemove', e => { if (this.locked) { this.mdx += e.movementX || 0; this.mdy += e.movementY || 0; if (e.movementX || e.movementY) this.dev = 'kb'; const d = Math.abs(e.movementX) + Math.abs(e.movementY); if (d && this.keys.has('Mouse2')) { if (e.buttons & 2) { this.rd += d; this.rm = 0; } else if (this.rb && ++this.rm > 2) { this.keys.delete('Mouse2'); this.clean = false; this.onSteal?.(); } } } }); addEventListener('contextmenu', e => { if (this.locked || this.playing) e.preventDefault(); });
-    addEventListener('wheel', e => { if (!this.locked && !this.playing) { const s = Math.sign(e.deltaY); if (s && s !== this.ws) { this.ws = s; this.onWheel?.(); } return; } e.preventDefault(); if (!this.locked && this.dev !== 'kb') return; const n = this.notch(e); if (n) { this.dev = 'kb'; this.wn[n < 0 ? 'WheelUp' : 'WheelDown'] += Math.abs(n); } }, { passive: false });
-    document.addEventListener('pointerlockchange', () => { const was = this.locked; this.locked = document.pointerLockElement === cv; this.mdx = this.mdy = 0; if (this.locked || !was) return; if (!this.own) this.escAt = performance.now(); this.own = false; this.onUnlock?.(); });          // own 是页面自己放开的，不是玩家按了 Esc
+    this.mt = -1; this.ptr = CHROME; this.mouse(window); const lock = () => { const was = this.locked; this.locked = !!this.holder; this.mdx = this.mdy = 0; if (this.locked || !was) return; if (!this.own) this.escAt = performance.now(); this.own = false; this.onUnlock?.(); };          // own 是页面自己放开的，不是玩家按了 Esc
+    document.addEventListener('pointerlockchange', lock); this.den = CHROME ? this.dig(lock) : null;
   }
+  // ── 对局里的鼠标：装在窗口 W 上 ──
+  mouse(W) {
+    // 用指针事件来读，而且当场取消掉：浏览器就不再往外发 mousedown、mousemove、mouseup。“鼠标手势”一类的扩展靠这几个事件工作，看不到右键被按住，也就弹不出东西来。
+    // 按着一个键再按另一个，来的是带按键号的 pointermove。ptr 是指针事件里有移动量，Chrome 和 Edge 一定有，别的浏览器收到过才算；没有的话，还走 mousedown 那一套。两套都来的时候，同一时刻的只算一次
+    const eat = e => { e.preventDefault(); e.stopImmediatePropagation(); }, own = e => this.locked && e.pointerType === 'mouse', side = e => { if (e.button > 2 && (this.side || this.locked || this.playing)) { this.side = 0; e.preventDefault(); } };          // 侧键松开时，浏览器会前进或后退，得拦住
+    const press = e => { const k = 'Mouse' + e.button; if (e.button === 2) { this.rb = !!(e.buttons & 2); this.rd = this.rm = 0; } if (e.button > 2) this.side++; this.keys.add(k); this.khit.add(k); this.dev = 'kb'; };
+    const lift = e => { this.keys.delete('Mouse' + e.button); if (e.button === 2 && this.rd > 60) this.clean = true; };
+    // 最后一段：右键没收到松开，再动鼠标时却已经没按着了，就是被别的程序拿走了。浏览器自己会补发没有移动量、也不带按键的假事件，所以要连着三次真的移动才算
+    const move = e => {
+      const x = e.movementX || 0, y = e.movementY || 0, d = Math.abs(x) + Math.abs(y); if (!d || (e.type === 'mousemove' && e.timeStamp === this.mt)) return; if (e.type === 'pointermove') { this.mt = e.timeStamp; this.ptr = true; } this.mdx += x; this.mdy += y; this.dev = 'kb';
+      if (this.keys.has('Mouse2')) { if (e.buttons & 2) { this.rd += d; this.rm = 0; } else if (this.rb && ++this.rm > 2) { this.keys.delete('Mouse2'); this.clean = false; this.onSteal?.(); } }
+    };
+    W.addEventListener('pointerdown', e => { if (!own(e)) return; press(e); if (this.ptr) eat(e); }, true); W.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') return; lift(e); side(e); if (this.locked && this.ptr) eat(e); }, true);
+    W.addEventListener('pointermove', e => { if (!own(e)) return; if (e.button >= 0) { (e.buttons & [1, 4, 2, 8, 16][e.button] ? press : lift)(e); if (this.ptr) eat(e); } move(e); }, true);
+    W.addEventListener('mousedown', e => { if (this.locked) { press(e); eat(e); } }, true); W.addEventListener('mouseup', e => { lift(e); side(e); if (this.locked) eat(e); }, true); W.addEventListener('mousemove', e => { if (this.locked) move(e); }, true);
+    for (const k of ['auxclick', 'contextmenu']) W.addEventListener(k, e => { if (this.locked) eat(e); else if (this.playing) e.preventDefault(); }, true);
+    W.addEventListener('wheel', e => { if (!this.locked && !this.playing) { const s = Math.sign(e.deltaY); if (s && s !== this.ws) { this.ws = s; this.onWheel?.(); } return; } e.preventDefault(); if (!this.locked && this.dev !== 'kb') return; const n = this.notch(e); if (n) { this.dev = 'kb'; this.wn[n < 0 ? 'WheelUp' : 'WheelDown'] += Math.abs(n); } }, { passive: false });
+  }
+  // 锁鼠标的地方：页面里一个看不见的小框架。锁住以后，鼠标的消息只送给被锁的元素，外面网页上的“鼠标手势”扩展一点都收不到。
+  // 有的扩展连小框架里也装监听：先 open 把它们清空，再装我们自己的，排在前面的说了算。只在 Chrome 和 Edge 里用，别的浏览器没有试过
+  dig(lock) {
+    try { const f = document.createElement('iframe'); f.className = 'den'; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true'); document.body.append(f); const d = f.contentDocument; d.open(); this.mouse(f.contentWindow); d.write('<!doctype html><body></body>'); d.close(); d.addEventListener('pointerlockchange', lock); return d.body; } catch { return null; }
+  }
+  // 现在是哪个文档锁着鼠标
+  get holder() { return document.pointerLockElement ? document : this.den?.ownerDocument.pointerLockElement ? this.den.ownerDocument : null; }
   // 一个滚轮事件算几格，往上是负数。按着 Shift 时，浏览器把数值放在横向那一栏；网页缩放以后一格不是正好 120；
   // Mac 上的 Safari 和 Firefox，慢慢滚一格的数值特别小，所以一个事件算一格。触控板松手以后的惯性不算
   wheel(e) {
@@ -7008,12 +7035,12 @@ const Panels = {
     if (window === window.top) return UI.toast($t`这个浏览器不让网页全屏。按 ${/Mac/.test(navigator.platform) ? 'Control+Command+F' : 'F11'}，让整个浏览器全屏`, 5000);
     UI.dialog($t('这个窗口不能全屏'), el('p', '', $t('在浏览器里打开下面的网址，就能全屏玩：'), el('code', '', SITE)), [{ n: $t('打开网址'), k: 'pri', f: () => window.open(SITE, '_blank', 'noopener') }, { n: $t('返回') }]);
   },
-  // 浏览器的“鼠标手势”会抢走右键。网页拦不住，只能请玩家关掉，或者换个开镜键。go 是关好以后接着做的事
+  // 有程序把“按住右键移动鼠标”当成鼠标手势。Edge 自带的、电脑上的软件和鼠标驱动，网页拦不住，只能请玩家关掉，或者换个开镜键；扩展大多能拦（见 input.js）。go 是关好以后接着做的事
   gesture(go, caught) {
-    const S = App.S, url = 'edge://settings/appearance/browserBehavior/mouseGestures', code = el('code', 'f', url), done = () => { S.told = true; App.changed(); go?.(); }; code.tabIndex = -1;
+    const S = App.S, url = EDGE ? 'edge://settings/appearance/browserBehavior/mouseGestures' : /Firefox\//.test(navigator.userAgent) ? 'about:addons' : /Chrome\//.test(navigator.userAgent) ? 'chrome://extensions' : '', code = el('code', 'f', url), done = () => { S.told = true; App.changed(); go?.(); }; code.tabIndex = -1;
     const copy = async () => { try { await navigator.clipboard.writeText(url); UI.toast($t('地址已复制')); } catch { const r = document.createRange(); r.selectNodeContents(code); const s = getSelection(); s.removeAllRanges(); s.addRange(r); UI.toast($t('自动复制不了，地址已选中，按 Ctrl+C 复制')); } };
-    const body = EDGE ? el('div', '', el('p', '', caught ? $t('Edge 把“按住右键移动鼠标”当成了它的“鼠标手势”。关掉这个功能就好，只用关一次：') : $t('Edge 自带的“鼠标手势”会抢走右键：一开镜就弹出盖住屏幕的窗口，还可能把网页关掉。先把它关掉，只用关一次：')), el('ol', '', el('li', '', $t('点下面的“复制地址”，新开一个标签页，粘贴到地址栏，按回车。'), code), el('li', '', $t('把第一个开关“启用鼠标手势”关掉。')), el('li', '', $t('回到这里，点“关好了”。')))) : el('div', '', el('p', '', $t('有的浏览器会把“按住右键移动鼠标”当成“鼠标手势”，网页拦不住。')), el('p', '', $t('在浏览器的设置里搜“鼠标手势”，把它关掉。不想关的话，就换一个开镜键。')));
-    const D = UI.dialog(EDGE ? $t('先关掉 Edge 的鼠标手势') : $t('右键被浏览器抢走了'), body, [EDGE && { n: $t('复制地址'), k: 'pri', keep: true, f: copy }, { n: EDGE ? $t('关好了') : $t('知道了'), f: done }, { n: $t('换个开镜键'), f: () => { const T = UI.dialog($t('用哪个键开镜？'), el('div', 'acts', ADS_ALT.filter(c => !App.input.uses(c)).map((c, i) => { const b = UI.btn(keyText(c), () => { const a = S.keys.zoom.includes('Mouse2') ? 'zoom' : 'ads'; putKey(S, a, Math.max(0, S.keys[a].indexOf('Mouse2')), c); for (const L of Object.values(S.keys)) if (L.includes('Mouse2')) L.splice(L.indexOf('Mouse2'), 1); App.changed(); T.shut(); UI.sync(); UI.toast($t`开镜键改成了 ${keyText(c)}`); go?.(); }, '', { k: 'ak:' + c }); if (!i) b.dataset.first = ''; return b; })), null, { back: () => Panels.gesture(go, caught) }); } }].filter(Boolean)); return D;
+    const body = EDGE ? el('div', '', el('p', '', caught ? $t('Edge 把“按住右键移动鼠标”当成了它的“鼠标手势”。关掉这个功能就好，只用关一次：') : $t('Edge 自带的“鼠标手势”会抢走右键：一开镜就弹出盖住屏幕的窗口，还可能把网页关掉。先把它关掉，只用关一次：')), el('ol', '', el('li', '', $t('点下面的“复制地址”，新开一个标签页，粘贴到地址栏，按回车。'), code), el('li', '', $t('把第一个开关“启用鼠标手势”关掉。')), el('li', '', $t('回到这里，点“关好了”。')))) : el('div', '', el('p', '', $t('按住右键一拖就弹出东西，是有程序把它当成了“鼠标手势”。找到它关掉，只用关一次：')), el('ol', '', el('li', '', $t('浏览器的扩展：名字里带“手势”或者 Gesture 的，关掉。'), url && code), el('li', '', $t('浏览器自带的：360、QQ、搜狗这些浏览器有，在浏览器的设置里搜“鼠标手势”，关掉。')), el('li', '', $t('电脑上的软件：MouseInc、WGestures、Quicker 这一类，还有鼠标的驱动。关掉右键手势，或者把浏览器加进它的排除名单。'))), el('p', '', $t('不知道是哪个，就换一个开镜键，马上能玩。')));
+    const D = UI.dialog(EDGE ? $t('先关掉 Edge 的鼠标手势') : $t('右键被别的程序抢走了'), body, [url && { n: EDGE ? $t('复制地址') : $t('复制扩展页的地址'), k: EDGE ? 'pri' : '', keep: true, f: copy }, { n: EDGE ? $t('关好了') : $t('知道了'), f: done }, { n: $t('换个开镜键'), f: () => { const T = UI.dialog($t('用哪个键开镜？'), el('div', 'acts', ADS_ALT.filter(c => !App.input.uses(c)).map((c, i) => { const b = UI.btn(keyText(c), () => { const a = S.keys.zoom.includes('Mouse2') ? 'zoom' : 'ads'; putKey(S, a, Math.max(0, S.keys[a].indexOf('Mouse2')), c); for (const L of Object.values(S.keys)) if (L.includes('Mouse2')) L.splice(L.indexOf('Mouse2'), 1); App.changed(); T.shut(); UI.sync(); UI.toast($t`开镜键改成了 ${keyText(c)}`); go?.(); }, '', { k: 'ak:' + c }); if (!i) b.dataset.first = ''; return b; })), null, { back: () => Panels.gesture(go, caught) }); } }].filter(Boolean)); return D;
   },
   quick() {
     const S = App.S, R = [], { optic: o, fov } = App.game.gun, k = o.key; if (App.tp && S.tMode === 'swipe') { const num = { step: 5, type: true, fine: true, log: true, fmt: v => v + '%' }; return [UI.range($t('滑动灵敏度'), { min: 10, max: 500, ...num, ...bug(() => S, 'tSens'), note: () => Math.round(swipeDeg(S)) + '°' }), UI.range(S.tPer ? $t`${$t(ZOOM_KEYS[k])} 开镜倍率` : $t('开镜倍率'), { min: 10, max: 300, ...num, get: () => (S.tPer ? S.tMul[k] : S.tAds), set: v => { if (S.tPer) S.tMul[k] = v; else S.tAds = v; App.changed(); }, note: () => Math.round(swipeDeg(S, o)) + '°' }), UI.pick($t('辅助瞄准'), { k: 'taaq', cycle: true, opts: aaOpts(), ...bug(() => S, 'taaPreset') }), Pages.smooth(true), ...Pages.tilt(true)]; } if (App.kb) { const num = { step: .1, type: true, log: true, fine: true, fmt: decText }; return [UI.range($t('鼠标灵敏度'), { min: .1, max: 20, ...num, ...bug(() => S, 'mouse'), note: () => cm(mouseCm(S)) }), UI.range(S.mousePer ? $t`${$t(ZOOM_KEYS[k])} 开镜倍率` : $t('开镜倍率'), { min: .1, max: 3, ...num, get: () => mouseMul(S, o), set: v => { if (S.mousePer) S.mouseMul[k] = v; else S.mouseAds = v; App.changed(); }, note: () => cm(mouseCm(S, mouseZoom(S, o, fov))) }), UI.pick($t('辅助瞄准'), { k: 'kaaq', cycle: true, opts: aaOpts(), get: () => (S.kaa ? S.kaaPreset : 5), set: v => { S.kaa = v !== 5; if (S.kaa) S.kaaPreset = v; App.changed(); } }), Pages.smooth(true)]; }
@@ -7021,8 +7048,8 @@ const Panels = {
     else if (S.sensMode === 'num') R.push(UI.range($t('视角灵敏度'), { min: 1, max: 8, step: 1, ...bug(() => S, 'look') }), UI.range($t('瞄准镜灵敏度'), { min: 1, max: 8, step: 1, get: () => (S.perOptic ? S.adsLv[k] : S.ads), set: v => { S.perOptic ? (S.adsLv[k] = v) : (S.ads = v); App.changed(); }, note: () => deg(resolveSens(S, o).ads[0]) })); else R.push(UI.range($t('ADS 左右移动速度'), { min: 0, max: 500, step: 1, get: () => S.alc.aYaw, set: v => { S.alc.aYaw = v; App.changed(); } }), UI.range($t('ADS 上下移动速度'), { min: 0, max: 500, step: 1, get: () => S.alc.aPitch, set: v => { S.alc.aPitch = v; App.changed(); } }));
     if (S.sensMode !== 'alc') R.push(UI.pick($t('响应曲线'), { opts: CURVES.map((c, i) => ({ v: i, n: $t(c.n) })), ...bug(() => S, 'curve') }), UI.pick($t('死角'), { opts: DZ_LOOK.map((c, i) => ({ v: i, n: $t(c.n) })), ...bug(() => S, 'dzLook') })); R.push(UI.pick($t('目标补偿'), { cycle: true, opts: aaOpts(), ...bug(() => S, 'aaPreset') }), Pages.smooth(true)); if (App.tp) R.push(...Pages.tilt(true)); return R;
   },
-  pause(why) {
-    const g = App.game, r = App.run, free = !r.spec.time && !r.spec.goal, n = $('panel'), acts = el('div', 'acts v', UI.btn($t('继续'), () => App.resume(), 'pri'), UI.btn($t('重新开始'), () => App.restart()), !r.spec.weapon && free && UI.btn($t('换武器'), () => { const s = g.cur; Pages.weaponGrid(s ? 'weapon2' : 'weapon', id => { const T = App.T; T[s ? 'weapon2' : 'weapon'] = id; App.changed(); g.setWeapon(id, s ? T.optic2 : T.optic); App.gunChanged(); App.resume(); }, s ? null : r.b?.guns); }), g.st.shots > 0 && UI.btn($t('结束并看成绩'), () => App.finish()), fsBtn(), UI.btn(r.back === 'edit' ? $t('回到编辑器') : $t('退出训练'), () => App.quit())); acts.querySelector('button').dataset.first = '';
+  pause(why, lost) {
+    const g = App.game, r = App.run, free = !r.spec.time && !r.spec.goal, n = $('panel'), acts = el('div', 'acts v', UI.btn($t('继续'), () => App.resume(), 'pri'), UI.btn($t('重新开始'), () => App.restart()), lost && UI.btn($t('右键弹出了别的东西？'), () => Panels.gesture(null)), !r.spec.weapon && free && UI.btn($t('换武器'), () => { const s = g.cur; Pages.weaponGrid(s ? 'weapon2' : 'weapon', id => { const T = App.T; T[s ? 'weapon2' : 'weapon'] = id; App.changed(); g.setWeapon(id, s ? T.optic2 : T.optic); App.gunChanged(); App.resume(); }, s ? null : r.b?.guns); }), g.st.shots > 0 && UI.btn($t('结束并看成绩'), () => App.finish()), fsBtn(), UI.btn(r.back === 'edit' ? $t('回到编辑器') : $t('退出训练'), () => App.quit())); acts.querySelector('button').dataset.first = '';
     n.className = 'panel pause'; n.replaceChildren(el('div', 'box wide', el('h2', '', why || $t('已暂停')), el('p', 'sm', r.title), el('div', 'pp', acts, el('div', 'rows', this.quick(), Pages.autoFire(App.kb ? 'afKb' : App.tp ? 'afTp' : 'afPad'), Pages.cue(r.id === 'sway'), Pages.view(), Pages.gfx(), Pages.scene())))); UI.open(n, () => App.resume());
   },
   result(q) {
@@ -7351,25 +7378,26 @@ const App = {
       if (this.entering || navigator.userActivation?.isActive === false) this.pause($t('点“继续”，用鼠标控制视角')); else this.hud.message($t('这个窗口锁不住鼠标，点一下画面再试'), 4500);
     })();
   },
-  // 锁住鼠标，成功返回 true。玩家按 Esc 放开以后，浏览器要过 1.25 秒才让再锁
+  // 锁住鼠标，成功返回 true。先锁在小框架里（见 input.js），两次都不行再锁画面。玩家按 Esc 放开以后，浏览器要过 1.25 秒才让再锁
   async lock(live = () => this.mode === 'play') {
-    const c = this.cv, left = this.input.escAt + 1300 - performance.now(); if (!c.requestPointerLock) return false; if (left > 0) await nap(left);
-    for (let i = 0; i < 3 && live(); i++) { if (i) await nap(350); if (!this.input.locked && !await this.grabMouse(c)) continue; this.input.px = this.raw || /Mac|iPhone|iPad/.test(navigator.platform) ? 1 : devicePixelRatio || 1; return true; } return false;
+    const cv = this.cv, den = this.input.den, left = this.input.escAt + 1300 - performance.now(); if (!cv.requestPointerLock) return false; if (left > 0) await nap(left);
+    for (let i = 0; i < 3 && live(); i++) { if (i) await nap(350); if (!this.input.locked && !await this.grabMouse(den && i < 2 ? den : cv)) continue; this.input.px = this.raw || /Mac|iPhone|iPad/.test(navigator.platform) ? 1 : devicePixelRatio || 1; return true; } return false;
   },
   // 先要鼠标的原始数据，不经过系统的鼠标加速。浏览器认不认识这个选项，看它读没读就知道。
   // 原始数据不受显示缩放影响；拿不到时，Windows 上的移动量被除以了缩放比例（125% 就是 1.25），上面的 px 把它乘回来
   async grabMouse(c) {
     let read = false; const want = { get unadjustedMovement() { read = true; return true; } };
     for (const raw of this.raw === false ? [false] : [true, false]) try {
-      const p = raw ? c.requestPointerLock(want) : c.requestPointerLock(); if (p?.then) { await p; this.raw = raw && read; return true; } await new Promise(r => { const f = () => { for (const k of ['pointerlockchange', 'pointerlockerror']) document.removeEventListener(k, f); r(); }; for (const k of ['pointerlockchange', 'pointerlockerror']) document.addEventListener(k, f); setTimeout(f, 600); });
-      this.raw = false; return document.pointerLockElement === c;          // 老一点的浏览器不返回结果，只发事件
+      const p = raw ? c.requestPointerLock(want) : c.requestPointerLock(); if (p?.then) { await p; this.raw = raw && read; return true; } await new Promise(r => { const D = c.ownerDocument, f = () => { for (const k of ['pointerlockchange', 'pointerlockerror']) D.removeEventListener(k, f); r(); }; for (const k of ['pointerlockchange', 'pointerlockerror']) D.addEventListener(k, f); setTimeout(f, 600); });
+      this.raw = false; return c.ownerDocument.pointerLockElement === c;          // 老一点的浏览器不返回结果，只发事件
     } catch (e) { if (!raw || e?.name !== 'NotSupportedError') return false; } return false;
   },
-  unlock() { if (document.pointerLockElement) { this.input.own = true; document.exitPointerLock(); } },
-  // 右键被浏览器的鼠标手势拿走了：停下来，告诉玩家怎么关掉
-  stolen() { if (this.mode === 'play') this.pause($t('右键被浏览器抢走了')); if (this.mode !== 'pause' || UI.top !== $('panel')) return; this.S.told = false; Panels.gesture(() => this.resume(), true); },
+  unlock() { const d = this.input.holder; if (d) { this.input.own = true; d.exitPointerLock(); } },
+  // 右键被鼠标手势拿走了：停下来，告诉玩家怎么关掉
+  stolen() { if (this.mode === 'play') this.pause($t('右键被别的程序抢走了')); if (this.mode !== 'pause' || UI.top !== $('panel')) return; this.S.told = false; Panels.gesture(() => this.resume(), true); },
   gunChanged() { const g = this.game.gun, k = g.w.id + g.optic.id; this.putOn(); if (k !== this.gunKey) { this.gunKey = k; this.R.setGun(g.w, g.optic, true); } },
-  pause(why) { if (this.mode !== 'play') return; this.mode = 'pause'; this.wait = false; this.input.playing = false; document.body.classList.remove('playing'); this.unlock(); this.touch.show(false); this.gyro.stop(); Panels.pause(why); this.hint(); },
+  // lost：别的窗口抢走了焦点。用右键开镜的话，多半是一按右键弹出了东西
+  pause(why, lost) { if (this.mode !== 'play') return; this.mode = 'pause'; this.wait = false; this.input.playing = false; document.body.classList.remove('playing'); this.unlock(); this.touch.show(false); this.gyro.stop(); Panels.pause(why, lost && this.kb && this.input.uses('Mouse2')); this.hint(); },
   resume() { if (this.mode !== 'pause') return; UI.close($('panel')); $('panel').hidden = true; this.game.count = this.game.elapsed > 0 && (this.run.spec.time || this.run.spec.goal) ? 1 : this.game.count; this.input.clear(); this.input.was.fill(1); this.hold = true; this.mode = 'play'; this.input.playing = true; document.body.classList.add('playing'); document.activeElement?.blur(); this.hud.start(this.run); this.ready(); },
   restart() { this.run.T = this.setup(this.run); if (!this.run.key && this.run.back !== 'edit') { this.quit(); return; } if (this.run.b || this.run.id !== 'x') { const s = this.selected(); if (s.id === this.run.id) Object.assign(this.run, s); } this.launch(); },
   // 离开一局：记下这次开枪用的设备
@@ -7447,7 +7475,7 @@ const App = {
     // 另一个标签页存了东西，这边跟着更新
     addEventListener('storage', e => { const h = e.key === 'aim.h'; if (!h && e.key !== 'aim.m') return; let v = null; try { v = JSON.parse(e.newValue); } catch { return; } this.store.join(h ? v : null, h ? null : v); if (this.mode === 'menu' && !this.ed && UI.top === $('menu')) this.render(true); });
     // beforeunload：Edge 的手势会直接关掉网页或者后退；绑了 Ctrl 的，Ctrl+W 也会关掉。让浏览器先问一句。触屏对局中也问，免得一滑就没了
-    addEventListener('keydown', e => this.key(e)); document.addEventListener('visibilitychange', () => { if (document.hidden) { this.pause(); this.keep(); } else this.pace.measure(performance.now() + 500); }); addEventListener('blur', () => { if (this.mode !== 'play' || !this.kb) return; if (this.entering) setTimeout(() => { if (!document.hasFocus()) this.pause(); }, 900); else this.pause(); }); addEventListener('pagehide', () => this.keep()); addEventListener('beforeunload', e => { if (this.mode !== 'play') return; if (this.tp) { e.preventDefault(); e.returnValue = ''; return; } if (!this.kb) return; const I = this.input, w = I.ctrl; if (!w && !(EDGE && I.uses('Mouse2') && !I.clean)) return; e.preventDefault(); e.returnValue = ''; setTimeout(() => (w ? this.pause() : this.stolen()), 250); }); document.addEventListener('focusin', e => { UI.soon(e.target); this.hint(); }); document.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') UI.help(e.target.closest?.('.row') || UI.cur(), true); });
+    addEventListener('keydown', e => this.key(e)); document.addEventListener('visibilitychange', () => { if (document.hidden) { this.pause(); this.keep(); } else this.pace.measure(performance.now() + 500); }); addEventListener('blur', () => { if (this.mode !== 'play' || !this.kb) return; if (this.entering) setTimeout(() => { if (!document.hasFocus()) this.pause(null, true); }, 900); else this.pause(null, true); }); addEventListener('pagehide', () => this.keep()); addEventListener('beforeunload', e => { if (this.mode !== 'play') return; if (this.tp) { e.preventDefault(); e.returnValue = ''; return; } if (!this.kb) return; const I = this.input, w = I.ctrl; if (!w && !(EDGE && I.uses('Mouse2') && !I.clean)) return; e.preventDefault(); e.returnValue = ''; setTimeout(() => (w ? this.pause() : this.stolen()), 250); }); document.addEventListener('focusin', e => { UI.soon(e.target); this.hint(); }); document.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') UI.help(e.target.closest?.('.row') || UI.cur(), true); });
     this.words(); this.resize(); UI.stack.push($('menu')); $('menu')._back = null; this.tab('train'); $('boot').hidden = true; if (document.fonts?.load) document.fonts.load('700 84px "Barlow Condensed"', '0123456789').then(() => this.R.atlas()).catch(() => {}); this.pace.measure(performance.now() + 250); requestAnimationFrame(x => this.loop(x)); this.cloud.start(); Stay.start();
     // 手的网格和手套的贴图趁开始画面空着的时候先算好，第一次开打就不用等
     const warm = () => { if (this.mode === 'menu') { this.arm(); this.R.skin(); } }; setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(warm, { timeout: 1500 }) : warm()), 1200);

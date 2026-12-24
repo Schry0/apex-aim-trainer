@@ -150,25 +150,26 @@ const App = {
       if (this.entering || navigator.userActivation?.isActive === false) this.pause($t('点“继续”，用鼠标控制视角')); else this.hud.message($t('这个窗口锁不住鼠标，点一下画面再试'), 4500);
     })();
   },
-  // 锁住鼠标，成功返回 true。玩家按 Esc 放开以后，浏览器要过 1.25 秒才让再锁
+  // 锁住鼠标，成功返回 true。先锁在小框架里（见 input.js），两次都不行再锁画面。玩家按 Esc 放开以后，浏览器要过 1.25 秒才让再锁
   async lock(live = () => this.mode === 'play') {
-    const c = this.cv, left = this.input.escAt + 1300 - performance.now(); if (!c.requestPointerLock) return false; if (left > 0) await nap(left);
-    for (let i = 0; i < 3 && live(); i++) { if (i) await nap(350); if (!this.input.locked && !await this.grabMouse(c)) continue; this.input.px = this.raw || /Mac|iPhone|iPad/.test(navigator.platform) ? 1 : devicePixelRatio || 1; return true; } return false;
+    const cv = this.cv, den = this.input.den, left = this.input.escAt + 1300 - performance.now(); if (!cv.requestPointerLock) return false; if (left > 0) await nap(left);
+    for (let i = 0; i < 3 && live(); i++) { if (i) await nap(350); if (!this.input.locked && !await this.grabMouse(den && i < 2 ? den : cv)) continue; this.input.px = this.raw || /Mac|iPhone|iPad/.test(navigator.platform) ? 1 : devicePixelRatio || 1; return true; } return false;
   },
   // 先要鼠标的原始数据，不经过系统的鼠标加速。浏览器认不认识这个选项，看它读没读就知道。
   // 原始数据不受显示缩放影响；拿不到时，Windows 上的移动量被除以了缩放比例（125% 就是 1.25），上面的 px 把它乘回来
   async grabMouse(c) {
     let read = false; const want = { get unadjustedMovement() { read = true; return true; } };
     for (const raw of this.raw === false ? [false] : [true, false]) try {
-      const p = raw ? c.requestPointerLock(want) : c.requestPointerLock(); if (p?.then) { await p; this.raw = raw && read; return true; } await new Promise(r => { const f = () => { for (const k of ['pointerlockchange', 'pointerlockerror']) document.removeEventListener(k, f); r(); }; for (const k of ['pointerlockchange', 'pointerlockerror']) document.addEventListener(k, f); setTimeout(f, 600); });
-      this.raw = false; return document.pointerLockElement === c;          // 老一点的浏览器不返回结果，只发事件
+      const p = raw ? c.requestPointerLock(want) : c.requestPointerLock(); if (p?.then) { await p; this.raw = raw && read; return true; } await new Promise(r => { const D = c.ownerDocument, f = () => { for (const k of ['pointerlockchange', 'pointerlockerror']) D.removeEventListener(k, f); r(); }; for (const k of ['pointerlockchange', 'pointerlockerror']) D.addEventListener(k, f); setTimeout(f, 600); });
+      this.raw = false; return c.ownerDocument.pointerLockElement === c;          // 老一点的浏览器不返回结果，只发事件
     } catch (e) { if (!raw || e?.name !== 'NotSupportedError') return false; } return false;
   },
-  unlock() { if (document.pointerLockElement) { this.input.own = true; document.exitPointerLock(); } },
-  // 右键被浏览器的鼠标手势拿走了：停下来，告诉玩家怎么关掉
-  stolen() { if (this.mode === 'play') this.pause($t('右键被浏览器抢走了')); if (this.mode !== 'pause' || UI.top !== $('panel')) return; this.S.told = false; Panels.gesture(() => this.resume(), true); },
+  unlock() { const d = this.input.holder; if (d) { this.input.own = true; d.exitPointerLock(); } },
+  // 右键被鼠标手势拿走了：停下来，告诉玩家怎么关掉
+  stolen() { if (this.mode === 'play') this.pause($t('右键被别的程序抢走了')); if (this.mode !== 'pause' || UI.top !== $('panel')) return; this.S.told = false; Panels.gesture(() => this.resume(), true); },
   gunChanged() { const g = this.game.gun, k = g.w.id + g.optic.id; this.putOn(); if (k !== this.gunKey) { this.gunKey = k; this.R.setGun(g.w, g.optic, true); } },
-  pause(why) { if (this.mode !== 'play') return; this.mode = 'pause'; this.wait = false; this.input.playing = false; document.body.classList.remove('playing'); this.unlock(); this.touch.show(false); this.gyro.stop(); Panels.pause(why); this.hint(); },
+  // lost：别的窗口抢走了焦点。用右键开镜的话，多半是一按右键弹出了东西
+  pause(why, lost) { if (this.mode !== 'play') return; this.mode = 'pause'; this.wait = false; this.input.playing = false; document.body.classList.remove('playing'); this.unlock(); this.touch.show(false); this.gyro.stop(); Panels.pause(why, lost && this.kb && this.input.uses('Mouse2')); this.hint(); },
   resume() { if (this.mode !== 'pause') return; UI.close($('panel')); $('panel').hidden = true; this.game.count = this.game.elapsed > 0 && (this.run.spec.time || this.run.spec.goal) ? 1 : this.game.count; this.input.clear(); this.input.was.fill(1); this.hold = true; this.mode = 'play'; this.input.playing = true; document.body.classList.add('playing'); document.activeElement?.blur(); this.hud.start(this.run); this.ready(); },
   restart() { this.run.T = this.setup(this.run); if (!this.run.key && this.run.back !== 'edit') { this.quit(); return; } if (this.run.b || this.run.id !== 'x') { const s = this.selected(); if (s.id === this.run.id) Object.assign(this.run, s); } this.launch(); },
   // 离开一局：记下这次开枪用的设备
@@ -246,7 +247,7 @@ const App = {
     // 另一个标签页存了东西，这边跟着更新
     addEventListener('storage', e => { const h = e.key === 'aim.h'; if (!h && e.key !== 'aim.m') return; let v = null; try { v = JSON.parse(e.newValue); } catch { return; } this.store.join(h ? v : null, h ? null : v); if (this.mode === 'menu' && !this.ed && UI.top === $('menu')) this.render(true); });
     // beforeunload：Edge 的手势会直接关掉网页或者后退；绑了 Ctrl 的，Ctrl+W 也会关掉。让浏览器先问一句。触屏对局中也问，免得一滑就没了
-    addEventListener('keydown', e => this.key(e)); document.addEventListener('visibilitychange', () => { if (document.hidden) { this.pause(); this.keep(); } else this.pace.measure(performance.now() + 500); }); addEventListener('blur', () => { if (this.mode !== 'play' || !this.kb) return; if (this.entering) setTimeout(() => { if (!document.hasFocus()) this.pause(); }, 900); else this.pause(); }); addEventListener('pagehide', () => this.keep()); addEventListener('beforeunload', e => { if (this.mode !== 'play') return; if (this.tp) { e.preventDefault(); e.returnValue = ''; return; } if (!this.kb) return; const I = this.input, w = I.ctrl; if (!w && !(EDGE && I.uses('Mouse2') && !I.clean)) return; e.preventDefault(); e.returnValue = ''; setTimeout(() => (w ? this.pause() : this.stolen()), 250); }); document.addEventListener('focusin', e => { UI.soon(e.target); this.hint(); }); document.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') UI.help(e.target.closest?.('.row') || UI.cur(), true); });
+    addEventListener('keydown', e => this.key(e)); document.addEventListener('visibilitychange', () => { if (document.hidden) { this.pause(); this.keep(); } else this.pace.measure(performance.now() + 500); }); addEventListener('blur', () => { if (this.mode !== 'play' || !this.kb) return; if (this.entering) setTimeout(() => { if (!document.hasFocus()) this.pause(null, true); }, 900); else this.pause(null, true); }); addEventListener('pagehide', () => this.keep()); addEventListener('beforeunload', e => { if (this.mode !== 'play') return; if (this.tp) { e.preventDefault(); e.returnValue = ''; return; } if (!this.kb) return; const I = this.input, w = I.ctrl; if (!w && !(EDGE && I.uses('Mouse2') && !I.clean)) return; e.preventDefault(); e.returnValue = ''; setTimeout(() => (w ? this.pause() : this.stolen()), 250); }); document.addEventListener('focusin', e => { UI.soon(e.target); this.hint(); }); document.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') UI.help(e.target.closest?.('.row') || UI.cur(), true); });
     this.words(); this.resize(); UI.stack.push($('menu')); $('menu')._back = null; this.tab('train'); $('boot').hidden = true; if (document.fonts?.load) document.fonts.load('700 84px "Barlow Condensed"', '0123456789').then(() => this.R.atlas()).catch(() => {}); this.pace.measure(performance.now() + 250); requestAnimationFrame(x => this.loop(x)); this.cloud.start(); Stay.start();
     // 手的网格和手套的贴图趁开始画面空着的时候先算好，第一次开打就不用等
     const warm = () => { if (this.mode === 'menu') { this.arm(); this.R.skin(); } }; setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(warm, { timeout: 1500 }) : warm()), 1200);

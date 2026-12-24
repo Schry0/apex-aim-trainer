@@ -46,7 +46,7 @@ function cleanKeys(raw) {
 const ADS_ALT = ['Mouse4', 'Mouse3', 'Mouse1', 'KeyE', 'KeyF'];
 // MB（攀爬加速）用哪个键触发，和游戏里的“攀爬加速激活”一样。单独的键只有键鼠有，手柄选了它就按跳跃键算
 const MB_BY = [{ v: 'jump', n: '跳跃键' }, { v: 'crouch', n: '下蹲键' }, { v: 'key', n: '单独的键' }, { v: 'off', n: '关闭' }];
-const EDGE = /\bEdg\//.test(navigator.userAgent), FS_KEY = MAC ? ['Option', 'Enter'] : ['Alt', 'Enter'];          // 切换全屏的按键
+const EDGE = /\bEdg\//.test(navigator.userAgent), CHROME = /Chrome\//.test(navigator.userAgent), FS_KEY = MAC ? ['Option', 'Enter'] : ['Alt', 'Enter'];          // 切换全屏的按键
 const PADNAME = { xbox: 'Xbox 手柄', ps: 'PlayStation 手柄', ns: 'Switch 手柄' };
 // 索尼手柄的名字就叫 Wireless Controller，微软的叫 Xbox Wireless Controller，所以先认 Xbox
 const padKind = id => (/xbox|xinput|045e/i.test(id) ? 'xbox' : /054c|playstation|dualshock|dualsense|wireless controller/i.test(id) ? 'ps' : /057e|switch|joy-?con|pro controller/i.test(id) ? 'ns' : 'xbox');
@@ -73,13 +73,34 @@ class Input {
     addEventListener('gamepadconnected', e => { this.fresh = e.gamepad.index; }); addEventListener('gamepaddisconnected', e => { if (this.pad && e.gamepad.index === this.pad.index) this.lost = true; });
     addEventListener('keydown', e => { if (this.typing(e)) return; if (!e.repeat) { this.keys.add(e.code); this.khit.add(e.code); } if (this.locked || this.playing) { this.dev = 'kb'; if (e.code !== 'F11' && e.code !== 'F12' && !e.metaKey && (!e.ctrlKey || this.ctrl)) e.preventDefault(); } });
     addEventListener('keyup', e => this.keys.delete(e.code)); addEventListener('blur', () => { this.keys.clear(); });
-    addEventListener('mousedown', e => { if (this.locked) { if (e.button === 2) { this.rb = !!(e.buttons & 2); this.rd = this.rm = 0; } if (e.button > 2) this.side++; this.keys.add('Mouse' + e.button); this.khit.add('Mouse' + e.button); this.dev = 'kb'; e.preventDefault(); } }); addEventListener('mouseup', e => { this.keys.delete('Mouse' + e.button); if (e.button === 2 && this.rd > 60) this.clean = true; if (e.button > 2 && (this.side || this.locked || this.playing)) { this.side = 0; e.preventDefault(); } }); addEventListener('auxclick', e => { if (this.locked || this.playing) e.preventDefault(); });          // 侧键松开时，浏览器会前进或后退，得拦住
-    // 移动鼠标。最后一段：右键没收到松开，再动鼠标时却已经没按着了，就是被浏览器的鼠标手势拿走了。
-    // 浏览器自己会补发没有移动量、也不带按键的假事件，所以要连着三次真的移动才算
-    addEventListener('mousemove', e => { if (this.locked) { this.mdx += e.movementX || 0; this.mdy += e.movementY || 0; if (e.movementX || e.movementY) this.dev = 'kb'; const d = Math.abs(e.movementX) + Math.abs(e.movementY); if (d && this.keys.has('Mouse2')) { if (e.buttons & 2) { this.rd += d; this.rm = 0; } else if (this.rb && ++this.rm > 2) { this.keys.delete('Mouse2'); this.clean = false; this.onSteal?.(); } } } }); addEventListener('contextmenu', e => { if (this.locked || this.playing) e.preventDefault(); });
-    addEventListener('wheel', e => { if (!this.locked && !this.playing) { const s = Math.sign(e.deltaY); if (s && s !== this.ws) { this.ws = s; this.onWheel?.(); } return; } e.preventDefault(); if (!this.locked && this.dev !== 'kb') return; const n = this.notch(e); if (n) { this.dev = 'kb'; this.wn[n < 0 ? 'WheelUp' : 'WheelDown'] += Math.abs(n); } }, { passive: false });
-    document.addEventListener('pointerlockchange', () => { const was = this.locked; this.locked = document.pointerLockElement === cv; this.mdx = this.mdy = 0; if (this.locked || !was) return; if (!this.own) this.escAt = performance.now(); this.own = false; this.onUnlock?.(); });          // own 是页面自己放开的，不是玩家按了 Esc
+    this.mt = -1; this.ptr = CHROME; this.mouse(window); const lock = () => { const was = this.locked; this.locked = !!this.holder; this.mdx = this.mdy = 0; if (this.locked || !was) return; if (!this.own) this.escAt = performance.now(); this.own = false; this.onUnlock?.(); };          // own 是页面自己放开的，不是玩家按了 Esc
+    document.addEventListener('pointerlockchange', lock); this.den = CHROME ? this.dig(lock) : null;
   }
+  // ── 对局里的鼠标：装在窗口 W 上 ──
+  mouse(W) {
+    // 用指针事件来读，而且当场取消掉：浏览器就不再往外发 mousedown、mousemove、mouseup。“鼠标手势”一类的扩展靠这几个事件工作，看不到右键被按住，也就弹不出东西来。
+    // 按着一个键再按另一个，来的是带按键号的 pointermove。ptr 是指针事件里有移动量，Chrome 和 Edge 一定有，别的浏览器收到过才算；没有的话，还走 mousedown 那一套。两套都来的时候，同一时刻的只算一次
+    const eat = e => { e.preventDefault(); e.stopImmediatePropagation(); }, own = e => this.locked && e.pointerType === 'mouse', side = e => { if (e.button > 2 && (this.side || this.locked || this.playing)) { this.side = 0; e.preventDefault(); } };          // 侧键松开时，浏览器会前进或后退，得拦住
+    const press = e => { const k = 'Mouse' + e.button; if (e.button === 2) { this.rb = !!(e.buttons & 2); this.rd = this.rm = 0; } if (e.button > 2) this.side++; this.keys.add(k); this.khit.add(k); this.dev = 'kb'; };
+    const lift = e => { this.keys.delete('Mouse' + e.button); if (e.button === 2 && this.rd > 60) this.clean = true; };
+    // 最后一段：右键没收到松开，再动鼠标时却已经没按着了，就是被别的程序拿走了。浏览器自己会补发没有移动量、也不带按键的假事件，所以要连着三次真的移动才算
+    const move = e => {
+      const x = e.movementX || 0, y = e.movementY || 0, d = Math.abs(x) + Math.abs(y); if (!d || (e.type === 'mousemove' && e.timeStamp === this.mt)) return; if (e.type === 'pointermove') { this.mt = e.timeStamp; this.ptr = true; } this.mdx += x; this.mdy += y; this.dev = 'kb';
+      if (this.keys.has('Mouse2')) { if (e.buttons & 2) { this.rd += d; this.rm = 0; } else if (this.rb && ++this.rm > 2) { this.keys.delete('Mouse2'); this.clean = false; this.onSteal?.(); } }
+    };
+    W.addEventListener('pointerdown', e => { if (!own(e)) return; press(e); if (this.ptr) eat(e); }, true); W.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') return; lift(e); side(e); if (this.locked && this.ptr) eat(e); }, true);
+    W.addEventListener('pointermove', e => { if (!own(e)) return; if (e.button >= 0) { (e.buttons & [1, 4, 2, 8, 16][e.button] ? press : lift)(e); if (this.ptr) eat(e); } move(e); }, true);
+    W.addEventListener('mousedown', e => { if (this.locked) { press(e); eat(e); } }, true); W.addEventListener('mouseup', e => { lift(e); side(e); if (this.locked) eat(e); }, true); W.addEventListener('mousemove', e => { if (this.locked) move(e); }, true);
+    for (const k of ['auxclick', 'contextmenu']) W.addEventListener(k, e => { if (this.locked) eat(e); else if (this.playing) e.preventDefault(); }, true);
+    W.addEventListener('wheel', e => { if (!this.locked && !this.playing) { const s = Math.sign(e.deltaY); if (s && s !== this.ws) { this.ws = s; this.onWheel?.(); } return; } e.preventDefault(); if (!this.locked && this.dev !== 'kb') return; const n = this.notch(e); if (n) { this.dev = 'kb'; this.wn[n < 0 ? 'WheelUp' : 'WheelDown'] += Math.abs(n); } }, { passive: false });
+  }
+  // 锁鼠标的地方：页面里一个看不见的小框架。锁住以后，鼠标的消息只送给被锁的元素，外面网页上的“鼠标手势”扩展一点都收不到。
+  // 有的扩展连小框架里也装监听：先 open 把它们清空，再装我们自己的，排在前面的说了算。只在 Chrome 和 Edge 里用，别的浏览器没有试过
+  dig(lock) {
+    try { const f = document.createElement('iframe'); f.className = 'den'; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true'); document.body.append(f); const d = f.contentDocument; d.open(); this.mouse(f.contentWindow); d.write('<!doctype html><body></body>'); d.close(); d.addEventListener('pointerlockchange', lock); return d.body; } catch { return null; }
+  }
+  // 现在是哪个文档锁着鼠标
+  get holder() { return document.pointerLockElement ? document : this.den?.ownerDocument.pointerLockElement ? this.den.ownerDocument : null; }
   // 一个滚轮事件算几格，往上是负数。按着 Shift 时，浏览器把数值放在横向那一栏；网页缩放以后一格不是正好 120；
   // Mac 上的 Safari 和 Firefox，慢慢滚一格的数值特别小，所以一个事件算一格。触控板松手以后的惯性不算
   wheel(e) {

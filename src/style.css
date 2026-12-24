@@ -46,6 +46,7 @@ body[data-dev=pad] .nav kbd { visibility: visible; }
 #fs { flex: none; min-height: 36px; margin-left: -4px; }
 #padst.on { color: var(--ink); }
 #padst.on::before { background: #7ad19a; border-color: #7ad19a; }
+.den { position: fixed; left: 0; top: 0; width: 1px; height: 1px; border: 0; opacity: 0; pointer-events: none; }
 claude-share:not(:defined) { display: none; }
 claude-share { --claude-color: #f3efe8; --claude-background: #33373c; --claude-radius: 0; --claude-height: 36px; }
 #hints { position: absolute; inset: auto 0 0; height: 44px; display: flex; align-items: center; gap: 22px; padding: 0 20px; background: rgba(19, 20, 23, .92); font-size: 15px; color: var(--ink); white-space: nowrap; overflow: hidden; }
