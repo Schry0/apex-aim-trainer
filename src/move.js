@@ -37,7 +37,7 @@ class Mover {
       if (live && inp.boostHit && !p.mt && p.topT < .25) { const q = this.st.mb; q.miss--; q.late++; this.ev.push({ k: 'mb', ok: false, by: -Math.max(.001, p.topT) }); p.topT = 9; }
     }
     // 冲刺：按一下记 3 秒，往前推就跑（最多斜 45°）；开镜、开火或者停下来就作废
-    if (inp.ads || inp.fire || (p.moved && !m)) p.run = 0; p.moved = m > 0 && fy > -.5;
+    if (inp.ads || (inp.fire && !this.away) || (p.moved && !m)) p.run = 0; p.moved = m > 0 && fy > -.5;
     const on = fwd && p.run > 0; p.run = on ? 3 : Math.max(0, p.run - dt);
     p.slideCd -= dt; p.slowCd -= dt; p.hurtT += dt; p.jumpT += dt; p.landT += dt; p.airT += dt; p.topT += dt; p.bump += dt; p.kickT += dt; p.mtT += dt; p.mbT += dt;
     p.land = Math.max(0, p.land - dt * 5); if (p.mt) return this.mantle(dt, inp, m, wx, wz, first && live);

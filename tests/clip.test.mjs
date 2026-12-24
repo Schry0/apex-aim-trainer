@@ -25,6 +25,13 @@ test('19 把枪：站着、开镜、跑、换弹，手和袖子都不陷进枪�
     } if (Object.keys(worst).length) bad.push(w.n + '：' + said(worst)); for (const k of FINGER.slice(1, 4)) if (near[k] > MAX) bad.push(`${w.n}：${k}悬空 ${near[k].toFixed(2)}`);
   } assert.deepEqual(bad, []);
 });
+test('19 把枪：掏出来的时候，左手搭上护木不从枪里穿过去；打完一枪上膛时手也不陷进去', () => {
+  const bad = []; for (const w of X.WEAPONS) {
+    const G = X.buildGun(w, X.OPTICS[1]), skip = Object.entries(G.part).filter(([k]) => k === 'lever' || k === 'mag').map(([, [a, n]]) => [a * 14, (a + n) * 14]), V = skip.length ? G.v.filter((_, i) => !skip.some(([a, b]) => i >= a && i < b)) : G.v, P = points(V), R = stage({ blade: { arm: {} } }), vm = new X.Viewmodel(), g = new X.Game(X.S_DEF, { ...X.T_DEF, weapon: w.id, weapon2: w.id === 'r301' ? 'r99' : 'r301' }, X.cleanSpec({ ...X.SPEC0, time: 0, goal: 0, groups: [{ ai: 'still', pts: [[30, 100]] }] }), 7), worst = {}; G.dual = !!w.dual; G.hold = X.gripsOf(w); vm.show = null; vm.dr = 1; let up = 0;
+    for (let i = 0; i < 150; i++) { g.update(1 / 60, { lx: 0, ly: 0, rx: 0, ry: 0, fire: i >= 75 && i < 78, ads: false, pad: true }); vm.update(1 / 60, g, 0, 0); up = Math.max(up, vm.off[4]); if (i % 3 || Math.abs(vm.off[4]) + Math.abs(vm.off[1]) + Math.abs(vm.cyc[4]) < .3 || vm.off[1] < -9) continue; for (const s of w.dual ? [1, -1] : [1]) { const M = vm.matrix(new Float32Array(16), G, s); assert.ok(M.every(Number.isFinite)); vm.arms(R, M, s); R.L.forEach((h, j) => probe(P, M, h, (k, d) => { const n = (j || s < 0 ? '左' : '右') + k; if (d < -MAX - .06 && d < (worst[n] ?? 0)) worst[n] = d; })); } }
+    if (Object.keys(worst).length) bad.push(w.n + '：' + said(worst)); if (!(up > 5)) bad.push(w.n + ' 没有往上带一下'); if (Math.max(...vm.off.map(Math.abs)) > .01) bad.push(w.n + ' 掏完没有回到原位 ' + [...vm.off]);
+  } assert.deepEqual(bad, []);
+});
 for (const { id, n, c } of X.HEIRS.filter(h => X.HOLD[h.id])) test(n + '：待机、三下连击、检视、小动作、掏出、冲刺、停下，两只手都不陷进去', () => {
   const m = new X.Mesh(), info = X.BUILD[id](m, ...c.map(X.hex)), P = points(m.v), B = { item: {}, arm: {}, parts: {}, info, fit: X.holdOf(id), glow: [1, 1, 1] }, R = stage({ blade: B }), vm = new X.Viewmodel(), b = vm.mel, g = new X.Game(X.S_DEF, X.T_DEF, X.cleanSpec({ ...X.SPEC0, time: 0, goal: 0, groups: [{ ai: 'still', pts: [[30, 100]] }] }), 7), bad = [], near = {}; for (const p in X.PIECES[id]) B.parts[p] = {}; b.id = id; b.fit = B.fit; g.away = true;
   const step = f => { g.update(1 / 30, { lx: 0, ly: 0, rx: 0, ry: 0, fire: false, ads: false, pad: true, ...f }); g.away = true; vm.update(1 / 30, g, 0, 0); }, run = (name, sec, f, start) => {

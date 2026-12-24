@@ -87,8 +87,9 @@ const UI = {
   // 换说明会挤动别的行，也会让滚到底的右栏跳一下。用鼠标或手指点的时候先不动，停手半秒再换，不然松手时就点到别处了
   soon(n) { clearTimeout(this.ht); if (!this.held && performance.now() - this.hitAt > 500) return this.help(n); this.ht = setTimeout(() => this.soon(document.activeElement), 250); },
   help(n, hover) {
-    const h = this.top?.querySelector('.help'); if (!h) return; const side = this.side; if (hover && !side) return; const r = n?.closest?.('.row'); if (!r?._d) { h.hidden = true; return; }
-    if (side) { const d = r.closest('.dock') || h.dock; if (h.parentNode !== d) d.append(h); } else if (r.nextSibling !== h) r.after(h); h.hidden = false; h.replaceChildren(side ? el('b', '', r._t) : '', el('p', '', r._d));
+    const h = this.top?.querySelector('.help'); if (!h) return; const side = this.side; if (hover && !side) return; const r = n?.closest?.('.row'), d = side && (r?.closest('.dock') || h.dock), low = side && h.parentNode === d && d.scrollTop > 0 && h.offsetHeight;
+    h.style.minHeight = low ? low + 'px' : ''; if (!r?._d) { if (low) h.replaceChildren(); else h.hidden = true; return; }          // 右栏往下滚过以后，说明一变短整栏就会弹回去，鼠标底下的那一行跟着挪走，所以先占住原来的高度
+    if (side) { if (h.parentNode !== d) d.append(h); } else if (r.nextSibling !== h) r.after(h); h.hidden = false; h.replaceChildren(side ? el('b', '', r._t) : '', el('p', '', r._d));
   },
   glyph(i) { return el('kbd', 'g g' + i, App.input.glyph(i)); },
   hints(list) { const n = $('hints'); n.replaceChildren(...list.map(([k, t]) => el('span', '', [k].flat().map(x => (typeof x === 'number' ? this.glyph(x) : el('kbd', '', x))), t))); },

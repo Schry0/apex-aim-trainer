@@ -1,0 +1,7 @@
+// 打包给别的 AI 的文件：node kit/pack.mjs <输出的文件夹>。要有 Python 3、numpy、Pillow
+import { execFileSync } from 'node:child_process'; import { cpSync, mkdirSync, readdirSync, rmSync } from 'node:fs'; import { fileURLToPath } from 'node:url';
+const here = fileURLToPath(new URL('.', import.meta.url)), out = process.argv[2], D = out + '/skin-kit', py = (...a) => execFileSync('python3', a, { stdio: ['ignore', 'pipe', 'inherit'] }).toString(); rmSync(D, { recursive: true, force: true }); mkdirSync(D + '/example', { recursive: true });
+execFileSync('node', [here + 'white.mjs', D + '/white']); for (const f of ['PROMPT.txt', 'skin_tool.py']) cpSync(here + f, D + '/' + f); cpSync(here + '../skins/r99-raptor.json', D + '/example/r99-raptor.json');
+for (const f of readdirSync(D + '/white')) if (f.endsWith('.json')) console.log(py(D + '/skin_tool.py', 'draw', D + '/white/' + f, D + '/white/' + f.replace('.json', '.png')).trim()); console.log(py(D + '/skin_tool.py', 'draw', D + '/example/r99-raptor.json', D + '/example/r99-raptor.png').trim());
+rmSync(D + '/__pycache__', { recursive: true, force: true }); py('-c', `import os, zipfile\nz = zipfile.ZipFile(${JSON.stringify(out + '/skin-kit.zip')}, 'w', zipfile.ZIP_DEFLATED)\nfor r, _, F in os.walk(${JSON.stringify(D)}):\n  for f in sorted(F): p = os.path.join(r, f); z.write(p, os.path.relpath(p, ${JSON.stringify(D)}))\nz.close()`);
+execFileSync('node', [here + 'build.mjs', out + '/skin-preview.html']); console.log('好了');

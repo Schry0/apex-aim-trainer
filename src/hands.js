@@ -97,11 +97,11 @@ const UNDER = [0, 0, 1, 0, -1, 0, 0, 0, 0, -1, 0, 0], seat = g => { const m = sh
 // 每把枪怎么拿：右手握枪把、食指在护圈里；左手托着护木，护木多宽多高从枪的轮廓里量出来。手枪只用右手
 const HOLDS = {};
 function gripsOf(w) {
-  if (HOLDS[w.id]) return HOLDS[w.id]; const G = GUNS[w.id], mk = g => ({ g, G: seat(g), pose: clasp(g) });
+  if (HOLDS[w.id]) return HOLDS[w.id]; const X = MODELS[w.id], G = X ? { p: [], pistol: X.pistol, back: X.back } : GUNS[w.id], mk = g => ({ g, G: seat(g), pose: clasp(g) });
   const Q = G.pistol && G.p.find(q => Math.min(...q[0].filter((_, i) => i % 2)) < -4), [f, wd] = Q || [[-3.4, -1, -.8, -1.1, -2.2, -5.4, -4.6, -5], 1.25], y = -3.3, edge = (a, b) => lerp(f[a], f[b], (y - f[a + 1]) / (f[b + 1] - f[a + 1])), front = edge(2, 4), rear = edge(0, 6), lean = Math.atan2(f[0] + f[2] - f[4] - f[6], f[1] + f[3] - f[5] - f[7]) / DEG;
   const r = mk({ c: [0, y, -(front + rear) / 2], lean, hx: wd / 2 + .01, hd: (front - rear) / 2 * Math.cos(lean * DEG) + .03, rd: .24, cz: -.4, thumb: [44, 16, 150, 0, 0], tip: 10, trigger: [G.pistol ? 14 : 9, 12, 42, 24], yaw: G.back ? 18 : 0 }); if (G.pistol) return HOLDS[w.id] = { r };
-  const span = f => { let a = 99, b = -99; for (let i = 0; i < f.length; i += 2) { a = Math.min(a, f[i]); b = Math.max(b, f[i]); } return [a, b]; }, F = G.p.filter(q => q[1] > 1.2 && span(q[0])[0] >= 6).map(q => span(q[0])).sort((a, b) => a[0] - b[0])[0] || [7, 14], z = Math.min(F[0] + 3.7, (F[0] + F[1]) / 2, 13);
-  let lo = 9, hi = -9, hw = 0; for (const z0 of [z - 1.7, z, z + 1.7]) for (const [f, wd] of G.p) { const z = z0; if (wd < 1.2) continue; const [a, b] = span(f); if (z < a || z > b) continue; for (let i = 0; i < f.length; i += 2) { const j = (i + 2) % f.length, x0 = f[i], x1 = f[j]; if (x0 === x1 || (z < x0) === (z < x1)) continue; const y = lerp(f[i + 1], f[j + 1], (z - x0) / (x1 - x0)); lo = Math.min(lo, y); hi = Math.max(hi, y); } hw = Math.max(hw, wd / 2); }
+  const span = f => { let a = 99, b = -99; for (let i = 0; i < f.length; i += 2) { a = Math.min(a, f[i]); b = Math.max(b, f[i]); } return [a, b]; }, F = G.p.filter(q => q[1] > 1.2 && span(q[0])[0] >= 6).map(q => span(q[0])).sort((a, b) => a[0] - b[0])[0] || [7, 14]; let z = Math.min(F[0] + 3.7, (F[0] + F[1]) / 2, 13);
+  let lo = 9, hi = -9, hw = 0; if (X) { z = X.left.z; lo = X.left.lo; hi = X.left.hi; hw = X.left.w / 2; } else for (const z0 of [z - 1.7, z, z + 1.7]) for (const [f, wd] of G.p) { const z = z0; if (wd < 1.2) continue; const [a, b] = span(f); if (z < a || z > b) continue; for (let i = 0; i < f.length; i += 2) { const j = (i + 2) % f.length, x0 = f[i], x1 = f[j]; if (x0 === x1 || (z < x0) === (z < x1)) continue; const y = lerp(f[i + 1], f[j + 1], (z - x0) / (x1 - x0)); lo = Math.min(lo, y); hi = Math.max(hi, y); } hw = Math.max(hw, wd / 2); }
   return HOLDS[w.id] = { r, l: mk({ c: [0, (lo + hi) / 2 + .5, -z], under: true, lean: 30, hx: (hi - lo) / 2 + .5, hd: hw + .02, rd: .2, cz: -.62, thumb: [34, 30, 120, 0, 0], tip: 14 }) };
 }
 

@@ -264,7 +264,12 @@ class Renderer {
     const w = 90, k = .40; q([-1500, 700], [-1500, -4500], [-1500 + w, -4500], [-1500 + w, 700], k); q([1500, -4500], [1500, 700], [1500 - w, 700], [1500 - w, -4500], k); q([1500, 700], [-1500, 700], [-1500, 700 - w], [1500, 700 - w], k); q([-1500, -4500], [1500, -4500], [1500, -4500 + w], [-1500, -4500 + w], k);
     const gl = this.gl, a = gl.createVertexArray(), b = gl.createBuffer(); gl.bindVertexArray(a); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW); this.quadPtr(); gl.bindVertexArray(null); this.shadeM = { a, b, n: v.length / 9 };
   }
-  setGun(w, optic) { const k = w.id + optic.id; if (k === this.gunKey) return; this.gunKey = k; const g = buildGun(w, optic); this.drop(this.gunMesh); this.gunMesh = this.vbo(g.v); this.gunInfo = g; g.dual = !!w.dual; g.hold = gripsOf(w); }
+  // 枪的每一组零件：会动的单独挪，其余一次画完
+  limbs(vm) {
+    const gl = this.gl, G = this.gunInfo, L = Object.entries(G.part || {}), u = this.W.u.uM, T = this.LM ||= new Float32Array(16); let a = 0; const flush = b => { if (b > a) { gl.uniformMatrix4fv(u, false, this.M); gl.drawArrays(gl.TRIANGLES, a, b - a); } };
+    for (const [k, [s, n]] of L) { const m = k === 'body' ? null : vm.limb(k, G); if (!m) continue; flush(s); a = s + n; if (m !== HIDE) { gl.uniformMatrix4fv(u, false, mul4(T, this.M, m)); gl.drawArrays(gl.TRIANGLES, s, n); } } flush(this.gunMesh.n);
+  }
+  setGun(w, optic) { const k = w.id + optic.id + (WORN[w.id]?.key || ''); if (k === this.gunKey) return; this.gunKey = k; const g = buildGun(w, optic); this.drop(this.gunMesh); this.gunMesh = this.vbo(g.v); this.gunInfo = g; g.dual = !!w.dual; g.hold = gripsOf(w); }
   // 传家宝：拿的是哪把、什么颜色，变了才重新拼
   setBlade(id, c) {
     const k = id + (c || ''); if (k === this.bladeKey) return; this.bladeKey = k; const mk = f => { const m = new Mesh(), info = f(m); return [this.vbo(new Float32Array(m.v)), info]; }; if (!this.blade) this.blade = { arm: mk(buildArm)[0], parts: {} };
@@ -366,9 +371,10 @@ class Renderer {
     if (melee || (fr.vm && this.gunMesh && !show && !(fr.game?.away && fr.vm.dr >= 1))) {
       gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT); gl.disable(gl.BLEND); persp4(this.G, 50, this.asp, .5, 400, fr.shift || 0, fr.vm.show ? fr.vm.lift || 0 : 0); const k = this.V, q = this.gl3, N = K.L, T = this.IV; q[0] = k[0] * N[0] + k[4] * N[1] + k[8] * N[2]; q[1] = Math.abs(k[1] * N[0] + k[5] * N[1] + k[9] * N[2]) + .3; q[2] = k[2] * N[0] + k[6] * N[1] + k[10] * N[2] + .25; const ql = Math.hypot(...q); for (let i = 0; i < 3; i++) { q[i] /= ql; T[i] = r[i]; T[3 + i] = u[i]; T[6 + i] = -f[i]; }
       this.light(this.W, q); gl.uniformMatrix4fv(this.W.u.uVP, false, this.G); gl.uniformMatrix3fv(this.W.u.uIV, false, T);
-      if (wear) mel.pair(this); else if (melee) { mel.draw(this, show); gl.enable(gl.BLEND); gl.depthMask(false); mel.after(this, 0, show); this.flush(this.G); gl.depthMask(true); }
-      else { gl.bindVertexArray(this.gunMesh.a); for (const s of this.gunInfo.dual ? [1, -1] : [1]) { gl.uniformMatrix4fv(this.W.u.uM, false, fr.vm.matrix(this.M, this.gunInfo, s)); gl.drawArrays(gl.TRIANGLES, 0, this.gunMesh.n); if (!fr.vm.show) fr.vm.arms(this, this.M, s); } gl.enable(gl.BLEND);
-      fr.vm.flashes(this, fr); this.flush(this.G); }
+      // 从手里拿着传家宝换成枪的那一眨眼，两样都画：一个往下收，一个往上来
+      if (!melee || (mel.quit > 0 && !show)) { gl.bindVertexArray(this.gunMesh.a); for (const s of this.gunInfo.dual ? [1, -1] : [1]) { gl.uniformMatrix4fv(this.W.u.uM, false, fr.vm.matrix(this.M, this.gunInfo, s)); this.limbs(fr.vm); if (!fr.vm.show) fr.vm.arms(this, this.M, s); } gl.enable(gl.BLEND);
+      fr.vm.flashes(this, fr); this.flush(this.G); gl.disable(gl.BLEND); }
+      if (wear) mel.pair(this); else if (melee) { mel.draw(this, show); gl.enable(gl.BLEND); gl.depthMask(false); mel.after(this, 0, show); this.flush(this.G); gl.depthMask(true); } gl.enable(gl.BLEND);
     }
     // 屏幕层：准星和数字直接画在屏幕上，不受泛光影响
     if (hd) this.bloom(st); this.qp = this.Q; gl.useProgram(this.Q.p); gl.uniform1i(this.Q.u.uT, 0);
@@ -378,8 +384,9 @@ class Renderer {
 const WHITE = [2 / 1024, 2 / 128, 6 / 1024, 6 / 128], WHITE3 = [1, 1, 1], BLACK = [0, 0, 0], OUTLINE = [[-1, 0], [1, 0], [0, -1], [0, 1]];
 
 // ── 手里的枪：位置、后坐动画、摆动 ──
+const HIDE = 'hide';
 class Viewmodel {
-  constructor() { this.p = { z: 0, r: 0, u: 0, s: 0 }; this.v = { z: 0, r: 0, u: 0, s: 0 }; this.L = { p: { z: 0, r: 0, u: 0, s: 0 }, v: { z: 0, r: 0, u: 0, s: 0 } }; this.side = 1; this.m = new Float32Array(16); this.sx = this.sy = 0; this.sp = this.rl = this.dr = this.cr = 0; this.z = 0; this.fl = 9; this.show = null; this.bob = 0; this.t = 0; this.spin = 0; this.mv = this.land = this.slide = 0; this.mel = new Blade(); this.reset(); }
+  constructor() { this.p = { z: 0, r: 0, u: 0, s: 0 }; this.v = { z: 0, r: 0, u: 0, s: 0 }; this.L = { p: { z: 0, r: 0, u: 0, s: 0 }, v: { z: 0, r: 0, u: 0, s: 0 } }; this.side = 1; this.m = new Float32Array(16); this.sx = this.sy = 0; this.sp = this.rl = this.dr = this.cr = 0; this.z = 0; this.fl = 9; this.show = null; this.bob = 0; this.t = 0; this.spin = 0; this.mv = this.land = this.slide = 0; this.mel = new Blade(); this.off = new Float64Array(6); this.was = new Float64Array(6); this.cyc = new Float64Array(6); this.mode = ''; this.mixT = 9; this.lh = 1; this.wasU = -1; this.fresh = null; this.say = () => {}; this.reset(); }
   reset() { this.dip = this.wide = this.roll = this.lean = this.tilt = this.runT = this.over = this.jolt = this.joltV = 0; }
   // 被打中时画面往旁边歪一下再弹回来。只是侧倾，准星的位置不动
   hit(side, k) { this.joltV += side * k; }
@@ -393,18 +400,28 @@ class Viewmodel {
     for (const o of [this, this.L]) for (const [k, s, c] of [['z', 420, 26], ['u', 320, 22], ['r', 300, 20], ['s', 300, 22]]) { let n = Math.max(1, Math.ceil(dt / .004)); const h = dt / n; while (n--) { o.v[k] = (o.v[k] - s * o.p[k] * h) / (1 + c * h); o.p[k] += o.v[k] * h; } }
     this.t += dt; this.fl += dt; if (!g) return this.mel.update(dt, null, this); const q = g.gun, e = 1 - Math.exp(-dt * 14); this.z = q.z; const lim = v => clamp(v, -5, 5); this.sx += (lim(-dyaw * .35) - this.sx) * e; this.sy += (lim(dpitch * .3) - this.sy) * e;
     this.sp += ((g.pl.sprinting ? 1 : 0) - this.sp) * (1 - Math.exp(-dt * 11)); const rt = q.reloading ? clamp(q.t / q.dur, 0, 1) : 0; this.rl += ((q.reloading ? Math.sin(Math.min(1, rt * 1.12) * Math.PI) ** .55 : 0) - this.rl) * (1 - Math.exp(-dt * 16)); this.rt = rt;
-    this.camera(dt, g, dyaw); this.over += ((g.pl.mt && !g.pl.hands ? 1 : 0) - this.over) * (1 - Math.exp(-dt * 13)); this.dr = g.mel.t < (g.away ? MEL.dur : MEL.back) ? 1 : g.swapTo >= 0 || g.away || g.pl.hands ? Math.min(1, this.dr + dt / .16) : q.state === 'draw' ? 1 - smooth(0, 1, q.t / q.dur) : Math.max(0, this.dr - dt * 6); this.bob = g.pl.bob; this.mv = clamp(Math.hypot(g.pl.vx, g.pl.vz) / 173, 0, 1.5) * (g.pl.ground && !g.pl.sliding ? 1 : .15); this.land = g.pl.land; this.slide = g.pl.sliding ? 1 : 0; this.op = q.optic.id; this.mel.update(dt, g, this);
+    this.camera(dt, g, dyaw); this.over += ((g.pl.mt && !g.pl.hands ? 1 : 0) - this.over) * (1 - Math.exp(-dt * 13)); this.dr = g.mel.t < (g.away ? MEL.dur : MEL.back) ? 1 : g.swapTo >= 0 || g.away || g.pl.hands ? Math.min(1, this.dr + dt / (g.swapTo >= 0 ? clamp((q.w.hol ?? q.cls.hol) * q.stock * .75, .16, .32) : .16)) : q.state === 'draw' ? 1 - smooth(0, 1, q.t / q.dur) : Math.max(0, this.dr - dt * 6); this.hold(dt, g, q); this.bob = g.pl.bob; this.mv = clamp(Math.hypot(g.pl.vx, g.pl.vz) / 173, 0, 1.5) * (g.pl.ground && !g.pl.sliding ? 1 : .15); this.land = g.pl.land; this.slide = g.pl.sliding ? 1 : 0; this.op = q.optic.id; this.mel.update(dt, g, this);
+  }
+  // 收枪、掏枪、两枪之间上膛：算出枪比端着的时候偏了多少、左手搭上来几成。中途改主意时，从当时的样子接着走
+  hold(dt, g, q) {
+    const kind = q.w.dual ? 'dual' : q.w.c, S = STOW[kind], K = DRAW[kind], u = q.t / q.dur, up = q.state === 'draw' && g.swapTo < 0 && !g.away && g.mel.t >= MEL.back && !g.pl.hands, O = this.off, W = this.was;
+    if (up) this.fresh = q; else if (q !== this.fresh || q.state !== 'ready' || q.fireT < .05 || this.dr > 0) this.fresh = null; const mode = this.fresh ? 'up' : 'dn'; if (mode !== this.mode) { this.mode = mode; W.set(O); this.mixT = 0; }
+    if (this.fresh) { along6(K, u, O, S); const k = u > 1 ? 1 - q.z : 1; for (let i = 0; i < 6; i++) O[i] *= k; for (const [at, s, v] of DRAW_CUE[kind]) if (this.wasU < at && u >= at) this.say(s, v); this.wasU = u; } else { const k = smooth(0, 1, this.dr); for (let i = 0; i < 6; i++) O[i] = S[i] * k; this.wasU = -1; }
+    this.lh += clamp((this.fresh ? gripAt(K, u) : 1) - this.lh, -30 * dt, 14 * dt);
+    this.mixT += dt; if (this.mixT < .08) { const k = smooth(0, .08, this.mixT); for (let i = 0; i < 6; i++) O[i] = lerp(W[i], O[i], k); }
+    const C = PUMP[q.w.id], iv = C && 1 / rofOf(q.w, q.lvl), on = C && q.state === 'ready' && q.ammo > 0 && q.fireT < iv; if (on) along6(C, q.fireT / iv, this.cyc); else if (this.cyc[4]) this.cyc.fill(0);
   }
   matrix(o, G, side = 1) {
     let x, y, z, a, b, c; const p = side < 0 ? this.L.p : this.p;                                  // a 左右转、b 抬头、c 侧倾（度）；side = −1 是左手那把
     if (this.show) {
       // 展示：侧身慢慢转，绕枪的中点旋转，长短枪都完整入画
-      const t = this.t, mid = (G.muz[1] + G.back) / 2, len = G.muz[1] - G.back; a = 74 + Math.sin(t * .35) * 16; b = 4 + Math.sin(t * .6) * 1.6; c = 0; const A = a * DEG, D = Math.max(24, len * 1.16 / (.9326 * (this.fit || 1))); x = -mid * Math.sin(A); y = .6 + Math.sin(t * .9) * .15 - mid * Math.sin(b * DEG); z = -D + mid * Math.cos(A); if (G.dual) { x += side * 1.2; y -= side * 2.6; z += side * 1.5 - 5; }
+      const t = this.t, mid = (G.muz[1] + G.back) / 2, len = G.muz[1] - G.back; a = 74 + Math.sin(t * .35) * 16; b = 4 + Math.sin(t * .6) * 1.6; c = 0; let D = Math.max(24, len * 1.16 / (.9326 * (this.fit || 1))); if (this.orbit) { a = this.orbit[0]; b = this.orbit[1]; D *= this.orbit[2]; } const A = a * DEG; x = -mid * Math.sin(A); y = .6 + Math.sin(t * .9) * .15 - mid * Math.sin(b * DEG); z = -D + mid * Math.cos(A); if (G.dual) { x += side * 1.2; y -= side * 2.6; z += side * 1.5 - 5; }
     }
     else {
       const k = G.dual ? 0 : smooth(0, 1, this.z), h = 1 - k, aim = G.dual ? smooth(0, 1, this.z) : 0, bob = this.mv * lerp(1, .12, k), s = this.sp * h, dz = { iron: 13, x1: 11.2, x2: 10.4, x3: 8.8, x4: 7.6 }[this.op] || 11;
-      x = lerp(G.pistol ? 4.4 : 5.2, 0, k) + Math.sin(this.bob * Math.PI) * .32 * bob + this.sx * .055 * lerp(1, .35, k) + p.s * .02 - s * 3; y = lerp(G.pistol ? -5.2 : -6.5, -G.sh, k) - Math.abs(Math.cos(this.bob * Math.PI)) * .26 * bob + this.sy * .05 * lerp(1, .3, k) - this.land * 1.1 * lerp(1, .25, k) - this.rl * 2.2 - this.dr * 9 - s * 1.2 - this.over * 2.6;
-      z = -lerp(G.pistol ? 20 : 17.5, dz, k) + p.z * lerp(1, .8, k) + this.rl * 1.2; a = lerp(-3, 0, k) + this.sx * .5 * h - s * 34 + this.rl * 10; b = lerp(1.2, this.op === 'iron' ? 0 : -3, k) + p.u * .055 + this.sy * .4 * h - this.dr * 48 - s * 9 + this.rl * (12 + 4 * Math.sin((this.rt || 0) * 9)); c = lerp(-1.5, 0, k) + p.r * .02 + this.rl * 24 + s * 8 + this.slide * 9 * h + this.over * 16;
+      x = lerp(G.pistol ? 4.4 : 5.2, 0, k) + Math.sin(this.bob * Math.PI) * .32 * bob + this.sx * .055 * lerp(1, .35, k) + p.s * .02 - s * 3; y = lerp(G.pistol ? -5.2 : -6.5, -G.sh, k) - Math.abs(Math.cos(this.bob * Math.PI)) * .26 * bob + this.sy * .05 * lerp(1, .3, k) - this.land * 1.1 * lerp(1, .25, k) - this.rl * 2.2 - s * 1.2 - this.over * 2.6;
+      z = -lerp(G.pistol ? 20 : 17.5, dz, k) + p.z * lerp(1, .8, k) + this.rl * 1.2; a = lerp(-3, 0, k) + this.sx * .5 * h - s * 34 + this.rl * 10; b = lerp(1.2, this.op === 'iron' ? 0 : -3, k) + p.u * .055 + this.sy * .4 * h - s * 9 + this.rl * (12 + 4 * Math.sin((this.rt || 0) * 9)); c = lerp(-1.5, 0, k) + p.r * .02 + this.rl * 24 + s * 8 + this.slide * 9 * h + this.over * 16;
+      { const D = this.off, C = this.cyc, w = 1 - .72 * k; x += D[0] + C[0] * w; y += D[1] + C[1] * w; z += D[2] + C[2] * w; a += D[3] + C[3] * w; b += D[4] + C[4] * w; c += D[5] + C[5] * w; }
       // 双持：按住瞄准键两把枪往中间收一点；左手那把是右手的镜像，只有惯性晃动两边同向
       if (G.dual) { x -= aim * 1.1; y += aim * .5; if (side < 0) { const w = this.sx * .055, q = this.sx * .5; x = -(x - w) + w; a = -(a - q) + q; c = -c; } }
       // 绕瞄准线抬头，开镜时准星不会跑偏
@@ -413,10 +430,21 @@ class Viewmodel {
     const A = -a * DEG, B = b * DEG, C = -c * DEG, ca = Math.cos(A), sa = Math.sin(A), cb = Math.cos(B), sb = Math.sin(B), cc = Math.cos(C), sc = Math.sin(C);
     o[0] = ca * cc + sa * sb * sc; o[1] = cb * sc; o[2] = -sa * cc + ca * sb * sc; o[3] = 0; o[4] = -ca * sc + sa * sb * cc; o[5] = cb * cc; o[6] = sa * sc + ca * sb * cc; o[7] = 0; o[8] = sa * cb; o[9] = -sb; o[10] = ca * cb; o[11] = 0; o[12] = x; o[13] = y; o[14] = z; o[15] = 1; if (side === this.side) this.m.set(o); this.info = G; return o;
   }
+  // 会动的零件这一刻挪到哪：null 是不动，HIDE 是不画。弹匣换弹时掉下去、换一个新的上来；枪栓开一枪往后一下；杠杆上膛时往下扳；枪托开镜时往后收，不挡视线
+  limb(k, G) {
+    const L = this.Lm ||= new Float32Array(16), rt = this.rt || 0, on = this.rl > .02 && rt > 0, set = (x, y, z, deg = 0, py = 0, pz = 0) => { const c = Math.cos(deg * DEG), s = Math.sin(deg * DEG); L.fill(0); L[0] = L[15] = 1; L[5] = c; L[6] = s; L[9] = -s; L[10] = c; L[12] = x; L[13] = y + py - c * py + s * pz; L[14] = -z + pz - s * py - c * pz; return L; };
+    if (k === 'mag') { if (!on) return null; const d = rt < .42 ? smooth(.16, .34, rt) : 1 - smooth(.54, .72, rt); return d >= .999 ? HIDE : d <= 0 ? null : set(0, -9 * d * d - 1.2 * d, 0, -18 * d, -3, -3); }
+    if (k === 'bolt') { const d = Math.max(this.fl < .07 ? 1 - this.fl / .07 : 0, on ? smooth(.8, .86, rt) * (1 - smooth(.9, .93, rt)) : 0); return d > .01 ? set(0, 0, -1.7 * d) : null; }
+    if (k === 'lever') { const d = clamp(this.cyc[4] / 13, 0, 1); return d > .01 ? set(0, 0, 0, 46 * d, -1, -2.4) : null; }
+    if (k === 'stock') { const d = this.show ? 0 : smooth(.1, .9, this.z); return d > .01 ? set(0, -1.6 * d, -5.5 * d) : null; }
+    const m = G.motion?.[k]; if (!m) return null; const t = this.t, [x, y, z] = m.at || [0, 0, 0]; if (m.type === 'float') return set(0, Math.sin(t * TAU * (m.speed ?? .5)) * (m.amount ?? .2), 0); if (m.type !== 'spin') return null;
+    const a = t * (m.speed ?? 90) * DEG, c = Math.cos(a), s = Math.sin(a), Z = -z; L.fill(0); L[15] = 1; if (m.axis === 'x') { L[0] = 1; L[5] = L[10] = c; L[6] = s; L[9] = -s; } else if (m.axis === 'y') { L[5] = 1; L[0] = L[10] = c; L[2] = -s; L[8] = s; } else { L[10] = 1; L[0] = L[5] = c; L[1] = s; L[4] = -s; } L[12] = x - L[0] * x - L[4] * y - L[8] * Z; L[13] = y - L[1] * x - L[5] * y - L[9] * Z; L[14] = Z - L[2] * x - L[6] * y - L[10] * Z; return L;
+  }
   // 拿枪的手：跟着枪走，手肘在屏幕外面。双持时左手就是右手的镜像；M 已经是那把枪的位置
   arms(R, M, side) {
     const H = this.hands ||= [new Hand(), new Hand()], h = this.info.hold, L = [], F = this.Mf ||= new Float32Array(16), go = (i, m, q, e) => { L.push(H[i].set(m, q.G, q.pose, e)); }; F.set(M); F[0] = -F[0]; F[1] = -F[1]; F[2] = -F[2];
-    if (side < 0) go(1, F, h.r, flipX(ELBOW_LOW)); else { go(0, M, h.r, h.r.g.yaw ? ELBOW_WIDE : ELBOW_LOW); if (h.l) { const e = ELBOW_FORE, k = this.rl; go(1, F, h.l, [e[0] - 9 * k, e[1] + 9 * k, e[2] - 4 * k]); } } const gl = R.gl, a = R.blade?.arm; if (a) { gl.bindVertexArray(a.a); for (const q of L) { gl.uniformMatrix4fv(R.W.u.uM, false, q.S); gl.drawArrays(gl.TRIANGLES, 0, a.n); } } R.hands(L); gl.bindVertexArray(R.gunMesh.a);
+    if (side < 0) go(1, F, h.r, flipX(ELBOW_LOW)); else { { const u = h.r.g.yaw ? 1 : clamp(Math.max(this.off[4] + this.cyc[4], -this.off[5] * .6) / 8, 0, 1); go(0, M, h.r, ELBOW_LOW.map((v, i) => lerp(v, ELBOW_WIDE[i], u))); }          // 枪口抬起来、枪往左倒的时候，枪托会压过来，手肘要往外让
+      if (h.l) { const e = ELBOW_FORE, k = this.rl, u = 1 - this.lh; let l = h.l; if (u > 0) { const G = [...l.G]; for (let i = 0; i < 3; i++) G[i * 4 + 3] += REACH[i] * u; l = { G, pose: mixPose(l.pose, OPEN, Math.min(1, u * 2.5)) }; } go(1, F, l, [e[0] - 9 * k, e[1] + 9 * k, e[2] - 4 * k]); } } const gl = R.gl, a = R.blade?.arm; if (a) { gl.bindVertexArray(a.a); for (const q of L) { gl.uniformMatrix4fv(R.W.u.uM, false, q.S); gl.drawArrays(gl.TRIANGLES, 0, a.n); } } R.hands(L); gl.bindVertexArray(R.gunMesh.a);
   }
   flashes(R, fr) {
     if (this.show || this.fl > .045 || !fr.S.flash) return; const m = this.m, G = this.info, y = G.muz[0], z = -G.muz[1] - 1, X = m[4] * y + m[8] * z + m[12], Y = m[5] * y + m[9] * z + m[13], Z = m[6] * y + m[10] * z + m[14], a = (1 - this.fl / .045) * fr.S.flash * lerp(1, .5, this.z), c = [1, .82, .5], s = 5.2;

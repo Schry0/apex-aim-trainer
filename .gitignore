@@ -1,3 +1,4 @@
 node_modules/
 tests/shots/
 tests/cfg/
+__pycache__/

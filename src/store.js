@@ -23,7 +23,7 @@ const S_DEF = {
   // 被打中时：hurtFx 屏幕边缘的效果，hurtMove 画面侧倾，都是 0 关、1 弱、2 正常
   hurtFx: 2, hurtMove: 1,
   // 传家宝：拿哪一把，每一把各自的三种颜色
-  heir: 'claw', glove: 'tac', own: [...OWN], skin: Object.fromEntries(HEIRS.filter(h => h.c).map(h => [h.id, [...h.c]])),
+  heir: 'claw', lunge: true, glove: 'tac', own: [...OWN], skin: Object.fromEntries(HEIRS.filter(h => h.c).map(h => [h.id, [...h.c]])),
   // 画面。asp 是对局画面的比例，bars 为真时比例不同就留黑边，否则拉伸铺满
   // gfx：auto 是自动选，0 到 3 是 GFX 里的第几档；auto0 是自动选出来的结果；scene 是哪个场景
   gfx: 'auto', auto0: -1, scene: 'canyon', fov: 110, asp: 'win', bars: false, scale: 100, particles: true, flash: 1, dmgNum: 0, tint: '#ff4a36', cross: '#ffffff', reticle: '#ff4a36', showAA: false, showStick: true, showFps: true,

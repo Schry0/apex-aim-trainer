@@ -9,7 +9,7 @@ const FLIP = { bat: { spin: 0, hop: [-.6, 1.4, -.8, -10, -16, -8] }, claw: { spi
 // 怎么拿：two 是两只手都有；spin 是在手里转的时候刀在食指的哪里，绕着指头转（圆环套在食指上，双刀在指尖外侧），不从拳头里穿过去；mech 是机器人，不戴手套，小臂是机械的
 const KIND = { bat: { roll: true }, claw: { spin: -2.85 }, twin: { two: true, spin: -4.05 }, glove: { two: true, mech: true }, kunai: { spin: -2.85 }, reader: { gun: true }, none: { two: true } };
 // 手肘在屏幕外面。转刀的时候往外让（刀会扫到后面），拿枪和阅读器的时候放低（不蹭到枪托）。空着的那只手：平时垂在左下角，跑起来跟着步子露一下
-const ELBOW = [11, -9.5, 1.5], ELBOW_OUT = [17, -6, -9], ELBOW_LOW = [9.5, -18, 1], ELBOW_FORE = [-12, -18, 0], ELBOW_WIDE = [22, -13, -9], flipX = v => [-v[0], v[1], v[2]], AS_IS = unit34(), FREE_AT = [5.2, -7.3, -13.2, -14, 18, -74, 0, 0], LOW = [8, -18, -11, 10, -30, 10, 0, 0], HOME = [[0, null], [.24, null]];
+const ELBOW = [11, -9.5, 1.5], ELBOW_OUT = [17, -6, -9], ELBOW_LOW = [9.5, -18, 1], ELBOW_FORE = [-12, -18, 0], ELBOW_WIDE = [22, -13, -9], flipX = v => [-v[0], v[1], v[2]], AS_IS = unit34(), FREE_AT = [5.2, -7.3, -13.2, -14, 18, -74, 0, 0], LOW = [8, -18, -11, 10, -30, 10, 0, 0], HOME = [[0, null], [.24, null]], AWAY = [[0, null], [.13, null]];
 const ACT = {
   bat: {
     draw: [[0, [8, -20, -11, 24, -60, 20, -120, 0]], [.2, [7, -7, -16.6, -12, 62, 4, -30, 0]], [.36, [6.9, -5.6, -17, -20, 58, 7, 4, 0]], [.52, [.2, -.5, 0, 1, -4, 0, 0, 0, 1]], [.66, null]],
@@ -111,11 +111,11 @@ class Blade {
   constructor() {
     const m = () => [new Float32Array(16), new Float32Array(16)], q = () => [new Float64Array(8), new Float64Array(8)]; this.id = 'claw'; this.on = this.out = this.grip = false; this.clock = 0; this.M = m(); this.I = m(); this.A = m(); this.L = new Float32Array(16); this.n = 0; this.info = null; this.glow = [1, 1, 1];
     // cur 是现在的姿势，vel 是它变得多快，from 是动作开始时的姿势；X 是惯性、脚步加起来的偏移，P、V 是惯性那六根弹簧
-    this.cur = q(); this.vel = q(); this.from = [...q(), ...q()]; this.K = [0, 1, 2, 3].map(() => new Float64Array(8)); this.X = new Float64Array(6); this.P = new Float64Array(6); this.V = new Float64Array(6); this.Q = new Float64Array(8); this.side = new Float64Array(8); this.u = this.run = this.idle = this.stop = this.lift = this.far = this.down = 0; this.calm = 1; this.bump = null; this.flash = 9; this.T = new Float32Array(16); this.N = new Float32Array(16); this.S = new Float64Array(8); this.tips = [0, 1, 2, 3].map(() => [0, 0, 0]); this.gone = false; this.help = 0; this.tool = RELAX; this.H = [new Hand(), new Hand()]; this.F = [[...FIST], [...FIST]]; this.say = () => {}; this.play('draw'); this.t = 9;
+    this.cur = q(); this.vel = q(); this.from = [...q(), ...q()]; this.K = [0, 1, 2, 3].map(() => new Float64Array(8)); this.X = new Float64Array(6); this.P = new Float64Array(6); this.V = new Float64Array(6); this.Q = new Float64Array(8); this.side = new Float64Array(8); this.u = this.run = this.idle = this.stop = this.lift = this.far = this.down = 0; this.calm = 1; this.bump = null; this.flash = 9; this.T = new Float32Array(16); this.N = new Float32Array(16); this.S = new Float64Array(8); this.tips = [0, 1, 2, 3].map(() => [0, 0, 0]); this.gone = false; this.help = this.quit = 0; this.tool = RELAX; this.H = [new Hand(), new Hand()]; this.F = [[...FIST], [...FIST]]; this.say = () => {}; this.play('draw'); this.t = 9;
   }
   get two() { return !!KIND[this.id].two; }
   play(k, i = 0) { for (const s of [0, 1]) { const c = this.cur[s], f = this.from[s], v = this.from[s + 2]; for (let j = 0; j < 8; j++) { f[j] = c[j]; v[j] = clamp(this.vel[s][j], j < 3 ? -60 : -900, j < 3 ? 60 : 900); } f[6] -= 360 * Math.round(f[6] / 360); } this.act = k; this.i = i; this.t = 0; this.idle = 0; }
-  get keys() { if (this.act === 'back') return HOME; const a = ACT[this.id][this.act]; return this.act === 'hit' ? a[this.i % a.length] : a; }
+  get keys() { if (this.act === 'back') return HOME; if (this.act === 'off') return AWAY; const a = ACT[this.id][this.act]; return this.act === 'hit' ? a[this.i % a.length] : a; }
   // 不做动作时手放在哪：站着和跑着两种姿势，中间在手里转一下。拿着枪近战的时候，待机就是收到屏幕外面
   rest(s, i) { if (!this.out) return LOW[i]; const u = this.run, f = FLIP[this.id], q = Math.sin(Math.PI * u); return i < 6 ? lerp(IDLE_AT[this.id][i], RUN_AT[this.id][i], u) + f.hop[i] * q : i === 6 ? f.spin * smooth(.24, .76, u) : (f.mid || 0) * smooth(0, .26, u) * (1 - smooth(.74, 1, u)); }
   // 动作做到第 t 秒，这只手在哪（不算惯性）
@@ -127,7 +127,7 @@ class Blade {
   }
   // g 是正在打的一局。枪收好了就拿出来；拿着枪按近战，也用它打一下
   update(dt, g, vm) {
-    this.clock += dt; this.vm = vm; if (!g) { this.on = this.grip = this.out = false; return; } const p = this.pl = g.pl, hit = g.mel.t < (g.away ? MEL.dur : MEL.back), out = (g.away && vm.dr >= 1) || hit; this.out = g.away;
+    this.clock += dt; this.vm = vm; if (!g) { this.on = this.grip = this.out = false; this.quit = 0; return; } const p = this.pl = g.pl, hit = g.mel.t < (g.away ? MEL.dur : MEL.back); if (this.out && !g.away && this.on && !hit) { this.play('off'); this.quit = .13; } else this.quit = g.away || hit ? 0 : Math.max(0, this.quit - dt); const out = (g.away && vm.dr >= 1) || hit || this.quit > 0; this.out = g.away;
     this.grip = p.hands && vm.dr > .6 && !g.away; const was0 = !this.on; if (out && !this.on) { this.run = this.u = p.sprinting ? 1 : 0; for (const s of [0, 1]) { this.cur[s].set(LOW); this.vel[s].fill(0); } this.play('draw'); this.P.fill(0); this.V.fill(0); this.help = 0; } this.on = out; if (!out) return;
     if (g.mel.n !== this.n) { this.n = g.mel.n; if (hit) this.play('hit', this.n); }
     // 打中的一瞬间顿一下，再接着挥

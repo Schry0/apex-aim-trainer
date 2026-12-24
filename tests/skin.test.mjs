@@ -1,0 +1,29 @@
+// 枪的模型和皮肤：零件都画得出来，尺寸和手的位置对得上；别人写坏的皮肤文件不会把页面弄崩，还说得清楚哪里要改。node --test tests/skin.test.mjs
+import { test } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync, readdirSync } from 'node:fs'; import { ORDER } from '../build.mjs';
+const rd = f => readFileSync(new URL(`../src/${f}.js`, import.meta.url), 'utf8'), X = new Function('window', 'document', 'matchMedia', 'localStorage', ORDER.filter(f => f !== 'main').map(rd).join('\n') + ';return{MODELS,LOCK,forge,groupOf,vetSkin,fitSkin,handCaps,WBYID,OPTICS,buildGun,WORN,Viewmodel,SKIN_MAX,KILLS}')({}, {}, () => ({}), {}), dir = new URL('../skins/', import.meta.url), files = readdirSync(dir).filter(f => f.endsWith('.json')), text = f => readFileSync(new URL(f, dir), 'utf8');
+
+test('重做的枪：零件都画得出来，颜色都有，不挡瞄准线、不伸进手里，装上瞄具也能拼', () => {
+  for (const [id, m] of Object.entries(X.MODELS)) {
+    assert.deepEqual(X.fitSkin({ gun: id, parts: m.parts }).bad, [], id); for (const p of [...X.LOCK(m), ...m.parts]) assert.ok(m.c[p.color] || /^#/.test(p.color), `${id} 没有颜色 ${p.color}`); const S = X.forge(m.parts, m.c); assert.ok(S.mag || id === 'pk', id + ' 有弹匣');
+    for (const o of X.OPTICS) { const G = X.buildGun(X.WBYID[id], o); assert.ok(G.v.length > 10000 && G.v.every(Number.isFinite), id + o.id); assert.equal(G.v.length % 42, 0); let end = 0; for (const [a, n] of Object.values(G.part)) { assert.equal(a, end); end += n; } assert.ok(end <= G.v.length / 14); }
+  }
+});
+test('现成的皮肤都通过检查；穿上以后换掉零件和颜色，机瞄用自己的', () => {
+  assert.ok(files.length > 0); for (const f of files) {
+    const { skin, bad, note } = X.vetSkin(text(f)); assert.deepEqual([bad, note], [[], []], f); assert.deepEqual(X.fitSkin(skin).bad, [], f); const w = X.WBYID[skin.gun], iron = X.buildGun(w, X.OPTICS[0]), base = iron.v.length; X.WORN[skin.gun] = skin; const a = X.buildGun(w, X.OPTICS[0]), b = X.buildGun(w, X.OPTICS[1]); delete X.WORN[skin.gun]; assert.notEqual(a.v.length, base); assert.equal(!!a.part.sight, skin.parts.some(p => p.group === 'sight')); assert.ok(!b.part.sight, '装了瞄具就不要自己的机瞄'); for (const v of skin.variants) assert.ok(Object.keys(v.colors).every(k => skin.colors[k]), f + ' ' + v.name);
+  }
+});
+test('会动的零件：换弹时弹匣掉下去再上来，开枪时枪栓往后，开镜时枪托收到后面，悬浮和旋转的一直动', () => {
+  const vm = new X.Viewmodel(), G = { motion: { a: { type: 'float' }, b: { type: 'spin', axis: 'y', at: [1, 2, 3], speed: 90 } } }, at = (m, p) => [0, 1, 2].map(i => m[i] * p[0] + m[4 + i] * p[1] + m[8 + i] * p[2] + m[12 + i]); vm.show = null; assert.equal(vm.limb('mag', G), null); vm.rl = 1; let low = 0, gone = false; for (vm.rt = 0; vm.rt < 1; vm.rt += .02) { const m = vm.limb('mag', G); if (m === 'hide') gone = true; else if (m) low = Math.min(low, at(m, [0, -3, -3])[1] + 3); } assert.ok(gone && low < -4, `最低 ${low}`); vm.rt = .95; assert.equal(vm.limb('mag', G), null);
+  vm.rl = vm.rt = 0; vm.fl = 0; assert.ok(at(vm.limb('bolt', G), [0, 0, 0])[2] > 1.5, '往后'); vm.fl = 1; assert.equal(vm.limb('bolt', G), null); assert.equal(vm.limb('stock', G), null); vm.z = 1; assert.ok(at(vm.limb('stock', G), [0, 0, 0])[2] > 5); vm.show = true; assert.equal(vm.limb('stock', G), null, '展示的时候不收'); vm.t = 1; assert.ok(Math.abs(vm.limb('a', G)[13]) <= .2 && vm.limb('b', G)); const c = at(vm.limb('b', G), [1, 2, -3]); c.forEach((v, i) => assert.ok(Math.abs(v - [1, 2, -3][i]) < 1e-5, '绕着自己的中心转')); assert.equal(vm.limb('没有', G), null);
+});
+test('别人写的文件：写坏了不会崩，说得出第几个零件哪里不对，好的零件照样能看', () => {
+  for (const t of ['', '{', 'null', '[]', '3', '"x"', '{"gun":"constructor"}', '{"gun":"r99"}', '{"gun":"r99","parts":[null,1,"a",{},{"type":"__proto__"}]}', '{"gun":"r99","parts":{"length":9}}', '{"gun":"r99","colors":{"a":1},"parts":[{"type":"side","points":[]}],"variants":[null,{"colors":{"a":"red"}}],"motion":{"a":null,"b":{"type":"x"}}}']) { const r = X.vetSkin(t); assert.equal(r.skin, null, t); assert.ok(r.bad.length, t); }
+  const raw = JSON.parse(text('r99-raptor.json')), o = structuredClone(raw); o.parts[0].points = [[1, 2], [3, 4]]; o.parts[2].width = 'big'; o.parts[3].type = 'cylinder'; o.parts[5].color = 'pink'; o.parts[6].path[0][1] = null; o.colors.red = 'red'; o.motion = { q: { type: 'spin' } }; o.effects.kill = 'boom'; const r = X.vetSkin(o); assert.ok(r.skin); assert.equal(r.skin.parts.length, raw.parts.length - 4); for (const t of [/颜色 red/, /第 1 个零件.*points/, /第 3 个零件.*width/, /第 4 个零件.*type/, /第 6 个零件.*pink/, /第 7 个零件.*path/]) assert.ok(r.bad.some(b => t.test(b)), t + ' ' + r.bad); assert.equal(r.note.length, 2); assert.doesNotThrow(() => X.fitSkin(r.skin));
+  // 从聊天里整段复制过来的：前后有话，夹在代码框里
+  assert.equal(X.vetSkin('做好了：\n```json\n' + text('r99-raptor.json') + '```\n希望你喜欢').bad.length, 0);
+  // 尺寸和位置不对的，指出来
+  const f = X.fitSkin({ gun: 'r301', parts: [{ type: 'box', color: 'dark', from: [-1, -4, -4], to: [1, -2, 0] }, { type: 'ball', color: 'dark', at: [0, 1, 40], r: 2 }, { type: 'side', color: 'dark', points: [[4, 2], [8, 2], [8, 4], [4, 4]], width: .4 }, { type: 'side', color: 'dark', points: [[4, 2], [8, 2], [8, 4], [4, 4]], width: .4, group: 'sight' }] }).bad; assert.equal(f.length, 3); assert.match(f[0], /伸进了右手/); assert.match(f[1], /太大或者太远/); assert.match(f[2], /瞄准线/);
+  // 随便乱改数字，都不会算出坏的坐标
+  let seed = 5; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, junk = [0, -1, 1e9, NaN, null, 'a', [], {}, true]; for (let i = 0; i < 150; i++) { const q = structuredClone(raw); for (let k = 0; k < 12; k++) { const p = q.parts[Math.floor(rnd() * q.parts.length)], key = Object.keys(p)[Math.floor(rnd() * Object.keys(p).length)]; p[key] = junk[Math.floor(rnd() * junk.length)]; } const v = X.vetSkin(q); if (!v.skin) continue; for (const G of Object.values(X.forge(v.skin.parts, { ...X.MODELS.r99.c, ...v.skin.colors }))) assert.ok(G.v.every(Number.isFinite), JSON.stringify(v.skin.parts.find(p => Object.values(X.forge([p], v.skin.colors)).some(g => !g.v.every(Number.isFinite))))); }
+});

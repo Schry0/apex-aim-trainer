@@ -226,7 +226,7 @@ const App = {
 
   // ── 启动 ──
   start() {
-    const cv = this.cv = $('cv'); document.body.dataset.dev = matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse'; this.input = new Input(this.S, cv); loadCaps(() => { if (UI.top === $('menu')) this.render(true); }); this.touch = new Touch(this.input); this.gyro = new Gyro(this.input); this.touch.mount($('touch')); this.sfx = new Sfx(this.S); this.cam = {}; this.fx = new Fx(); this.vm = new Viewmodel(); this.vm.mel.say = k => this.sfx.fx(k, 'shot', .6); if (calm.matches) this.vm.calm = true; this.fr = { v: this.cam, fx: this.fx };
+    const cv = this.cv = $('cv'); document.body.dataset.dev = matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse'; this.input = new Input(this.S, cv); loadCaps(() => { if (UI.top === $('menu')) this.render(true); }); this.touch = new Touch(this.input); this.gyro = new Gyro(this.input); this.touch.mount($('touch')); this.sfx = new Sfx(this.S); this.cam = {}; this.fx = new Fx(); this.vm = new Viewmodel(); this.vm.mel.say = k => this.sfx.fx(k, 'shot', .6); this.vm.say = (k, v) => this.sfx.fx(k, 'shot', v); if (calm.matches) this.vm.calm = true; this.fr = { v: this.cam, fx: this.fx };
     setLang(this.S.lang); try { this.R = new Renderer(cv, !this.flat, this.S.scene, gl => { this.guess = guessGfx(gl); return this.gq; }); } catch (e) { $('boot').textContent = $t('浏览器没有开启 WebGL2，画面出不来。请换新版 Chrome 或 Edge，或者在浏览器设置里打开硬件加速。'); $('boot').hidden = false; console.warn(e); return; }
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); this.pause($t('画面中断了')); }); cv.addEventListener('webglcontextrestored', () => { this.R = new Renderer(cv, !this.flat, this.S.scene, this.gq); this.resize(); this.arm(); if (this.game && this.mode !== 'menu') { this.R.setCover(this.game.cover, this.game.sc.score === 'wb'); this.gunKey = null; this.gunChanged(); } else { this.R.setCover(this.demo.cover); this.preview(); } });
     this.hud = new Hud(); this.demo = new Game(this.S, { ...T_DEF, d: 0 }, cleanSpec({ ...SPEC0, time: 0, groups: [{ ...GROUP0, n: 3, ai: 'patrol', span: 9, wait: 1, pts: [[5, 13], [-7, 22], [13, 30]] }], boxes: [[13, 17, 2.4, 1.6, 1.2], [-4, 26, 2, 2, 1.2], [20, 24, 3, 1.4, 1.7]] }), 11); this.R.setCover(this.demo.cover);
@@ -258,7 +258,7 @@ const App = {
   },
 };
 const IDLE = { lx: 0, ly: 0, rx: 0, ry: 0, fire: false, ads: false, pad: false };
-Object.assign(App, { UI, Pages, Panels, SAMPLES, GLOVES, paintGlove, sensName, mouseName, mouseCm, mouseZoom, OPTICS, resolveSens, parseCfg, packSpec, unpackCode, cleanSpec, packSet, unpackSet, S_DEF, STAY });          // 给自动测试用
+Object.assign(App, { UI, Pages, Panels, SAMPLES, GLOVES, paintGlove, sensName, mouseName, mouseCm, mouseZoom, OPTICS, resolveSens, parseCfg, packSpec, unpackCode, cleanSpec, packSet, unpackSet, S_DEF, STAY, forge, MODELS, LOCK, gripsOf });          // 给自动测试用
 window.__AIM__ = App;
 // 页面更新后接着用：设置和成绩已经存好，只需要回到原来的标签页和没保存的项目
 const boot = d => { App.start(); if (!App.R) return; const t = d?.tab === 'sens' || TABS.some(q => q[0] === d?.tab); if (t) App.tab(d.tab); if (App.reopen(d?.ed || disk.get('d'))) return; if (t) App.ask(); else App.title(); }; const hot = window.claude?.hot;

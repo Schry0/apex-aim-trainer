@@ -1414,6 +1414,8 @@ const WORDS = [
   ["显示作用范围", "顯示作用範圍", "Show assist area", "効果範囲を表示"],
   ["在目标周围画出辅瞄生效的框。范围大小是近似值。", "在目標周圍畫出輔助瞄準生效的框。範圍大小是近似值。", "Draws a box around targets where aim assist works. The size is approximate.", "エイムアシストが効く範囲を、ターゲットの周りに枠で表示します。大きさは近似値です。"],
   ["后坐力", "後坐力", "Recoil", "リコイル"],
+  ["近战吸附", "近戰吸附", "Melee lunge", "近接攻撃の吸い付き"],
+  ["近战时，前面三米左右有人就扑上去，视角也会转过去，和游戏里一样。", "近戰時，前面三公尺左右有人就撲上去，視角也會轉過去，和遊戲裡一樣。", "When you melee, you leap at a target up to about 3 m ahead and your view turns to it, as in the game.", "近接攻撃のとき、前方約3m以内に相手がいると飛びかかり、視点もその方向に向きます。ゲームと同じ動きです。"],
   ["强度", "強度", "Strength", "強さ"],
   ["自定义强度", "自訂強度", "Custom strength", "カスタムの強さ"],
   ["旋转跟随", "旋轉跟隨", "Rotational assist", "回転アシスト"],
@@ -1447,6 +1449,7 @@ const WORDS = [
   ["现成配色", "現成配色", "Color sets", "カラーセット"],
   ["自己调颜色", "自己調顏色", "Custom colors", "色を自分で選ぶ"],
   ["收起枪（手柄按住不放），传家宝就拿在手里", "收起槍（手把按住不放），傳家寶就拿在手裡", "Holster your gun to hold it (hold the button on a controller)", "武器をしまうと手に持ちます（コントローラーは長押し）"],
+  ["收起枪以后，按开火就是挥拳", "收起槍以後，按開火就是揮拳", "With your gun holstered, fire throws a punch", "銃をしまっているときは、射撃ボタンで殴ります"],
   ["近战，拿着枪也能打", "近戰，拿著槍也能打", "Melee, also with a gun out", "近接攻撃。銃を持っていても使えます"],
   ["检视，要先收起枪", "檢視，要先收起槍", "Inspect, with your gun holstered", "眺める。先に武器をしまいます"],
   ["蹬墙跳怎么做", "蹬牆跳怎麼做", "How to wall bounce", "壁ジャンプのやり方"],
@@ -1478,7 +1481,7 @@ const WORDS = [
   ["换回来了，现在下面的键是确定", "換回來了，現在下面的鍵是確定", "Swapped back. The bottom button now selects", "元に戻しました。下のボタンが決定です"],
   ["打开以后，这两个键的作用互换。只对现在连着的这种手柄有效。", "打開以後，這兩個鍵的作用互換。只對現在連著的這種手把有效。", "Swaps what these two buttons do. Only applies to this type of controller.", "2つのボタンの役割を入れ替えます。今つないでいる種類のコントローラーだけに働きます。"],
   ["按键布局", "按鍵配置", "Button Layout", "ボタン配置"],
-  ["按住切换武器键不松，会把枪收起来，跑得更快。按开火或者瞄准，枪就拿出来。", "按住切換武器鍵不放，會把槍收起來，跑得更快。按開火或者瞄準，槍就拿出來。", "Hold the switch weapon button to put your weapon away and move faster. Fire or aim to take it out again.", "武器切り替えボタンを長押しすると武器をしまい、移動が速くなります。撃つかエイムすると、また取り出します。"],
+  ["按住切换武器键不松，会把枪收起来，跑得更快。收着枪时，按开火是挥拳，按瞄准会把枪拿出来。", "按住切換武器鍵不放，會把槍收起來，跑得更快。收著槍時，按開火是揮拳，按瞄準會把槍拿出來。", "Hold the switch weapon button to put your weapon away and move faster. While it's away, fire throws a punch and aim brings the gun back.", "武器切り替えボタンを長押しすると銃をしまい、速く走れます。しまっている間は、射撃で殴り、エイムで銃を構え直します。"],
   ["Switch 手柄的 A 在右边、B 在下面，和 Xbox 相反。打开以后，按印着 A 的键就是 A，按印着 B 的键就是 B。", "Switch 手把的 A 在右邊、B 在下面，和 Xbox 相反。打開以後，按印著 A 的鍵就是 A，按印著 B 的鍵就是 B。", "On a Switch controller A is on the right and B at the bottom, the reverse of Xbox. Turn this on so the button marked A acts as A, and B as B.", "SwitchのコントローラーはAが右、Bが下で、Xboxとは逆です。オンにすると、Aと書かれたボタンがA、Bと書かれたボタンがBになります。"],
   ["Switch 手柄的 X 在上面、Y 在左边，和 Xbox 相反。打开以后，按印着 X 的键就是 X，按印着 Y 的键就是 Y。", "Switch 手把的 X 在上面、Y 在左邊，和 Xbox 相反。打開以後，按印著 X 的鍵就是 X，按印著 Y 的鍵就是 Y。", "On a Switch controller X is at the top and Y on the left, the reverse of Xbox. Turn this on so the button marked X acts as X, and Y as Y.", "SwitchのコントローラーはXが上、Yが左で、Xboxとは逆です。オンにすると、Xと書かれたボタンがX、Yと書かれたボタンがYになります。"],
   ["扳机与肩键互换", "扳機與肩鍵互換", "Swap triggers and bumpers", "トリガーとバンパーを入れ替え"],
@@ -1647,7 +1650,7 @@ const WORDS = [
   ["视野数值换算成实际视角的公式，以及 4:3、16:10、16:9 能看到的范围。", "視野數值換算成實際視角的公式，以及 4:3、16:10、16:9 能看到的範圍。", "The formula that turns the FOV number into a real angle, and what 4:3, 16:10 and 16:9 show.", "視野角の数値を実際の角度に変える計算式と、4:3、16:10、16:9で見える範囲。"],
   ["鼠标每个计数转 0.022° × 灵敏度，开镜按视野折算。", "滑鼠每個計數轉 0.022° × 靈敏度，開鏡按視野折算。", "Each mouse count turns 0.022° × sensitivity. ADS is scaled by field of view.", "マウスの1カウントで0.022°×感度だけ回り、ADSは視野角に応じて換算します。"],
   ["瓦尔基里大招升到 150 米的时间，喷气背包和跳伞塔绳子的速度，来自玩家整理的资料。", "瓦爾基里大絕升到 150 公尺的時間，噴射背包和跳傘塔繩子的速度，來自玩家整理的資料。", "How long Valkyrie's ultimate takes to climb 150 m, and the speed of her jetpack and Jump Tower ziplines, from player-made references.", "ヴァルキリーのアルティメットが150メートル上昇する時間、ジェットパックとジャンプタワーのジップラインの速さ。プレイヤーがまとめた資料によるものです。"],
-  ["近战每下 30 点伤害。", "近戰每下 30 點傷害。", "30 damage per melee hit.", "近接攻撃は1回30ダメージ。"],
+  ["近战每下 30 点伤害。够得着多远、扑过去的距离和时间、把人推开的速度，用的是早期版本游戏脚本里的数值。", "近戰每下 30 點傷害。搆得著多遠、撲過去的距離和時間、把人推開的速度，用的是早期版本遊戲腳本裡的數值。", "30 damage per melee hit. Reach, lunge distance and time, and knockback speed come from the scripts of an early version of the game.", "近接攻撃は1回30ダメージ。届く距離、飛びかかる距離と時間、ノックバックの速さは、初期バージョンのゲームスクリプトの値です。"],
   ["爬墙、翻越、MB 和蹬墙跳的时机、速度、轨迹，照带坐标读数的 120 帧游戏录像一帧一帧量的。", "爬牆、翻越、MB 和蹬牆跳的時機、速度、軌跡，照帶座標讀數的 120 幀遊戲錄影一幀一幀量的。", "Timing, speed and path of climbing, mantling, Mantle Boost and wall bounces, measured frame by frame from 120 fps game footage with a position readout.", "壁登り、マントル、マントルブースト、壁ジャンプのタイミング、速度、軌道。座標が表示された120fpsのゲーム映像から1フレームずつ測りました。"],
   ["被枪打中时准星不会抖，这是第 22 赛季以后的规则。", "被槍打中時準心不會抖，這是第 22 賽季以後的規則。", "Being shot does not move your aim. This has been the rule since Season 22.", "撃たれても照準はぶれません。シーズン22からの仕様です。"],
   ["近似或推测的", "近似或推測的", "Approximate or estimated", "近似または推定のもの"],
@@ -1669,7 +1672,7 @@ const WORDS = [
   ["鼠标开镜时，游戏会先把视野取整再折算，和这里相差不到 1%。", "滑鼠開鏡時，遊戲會先把視野取整再折算，和這裡相差不到 1%。", "When aiming with a mouse, the game rounds the field of view before scaling. The difference from this page is under 1%.", "マウスでエイムするとき、ゲームは視野角を整数に丸めてから換算します。ここでの差は1%未満です。"],
   ["键鼠的辅助瞄准。游戏里没有，这里照搬手柄的算法。", "鍵鼠的輔助瞄準。遊戲裡沒有，這裡照搬手把的算法。", "Aim assist for mouse and keyboard. The game has none, so this uses the controller's.", "キーボード＆マウスのエイムアシスト。ゲームにはないため、コントローラーと同じ計算を使っています。"],
   ["大招起飞中间怎么加速，坐跳伞塔时跳下来再挂上的时间。", "大絕起飛中間怎麼加速，坐跳傘塔時跳下來再掛上的時間。", "How the ultimate speeds up on the way, and how long hopping off a zipline takes.", "アルティメットで上昇するときの加速のしかたと、ジップラインから飛び降りてつかみ直す時間。"],
-  ["近战出手的快慢和距离。传家宝是自己做的模型，和游戏里的不一样。", "近戰出手的快慢和距離。傳家寶是自己做的模型，和遊戲裡的不一樣。", "Melee speed and reach. The heirlooms are original models, not the ones in the game.", "近接攻撃の速さと届く距離。近接武器は独自に作ったモデルで、ゲームのものとは異なります。"],
+  ["近战出手的快慢。枪和传家宝都是自己做的模型，和游戏里的不完全一样。", "近戰出手的快慢。槍和傳家寶都是自己做的模型，和遊戲裡的不完全一樣。", "Melee attack speed. The guns and heirlooms are my own models and don't match the game exactly.", "近接攻撃の速さ。銃と近接武器は自作のモデルで、ゲームとまったく同じではありません。"],
   ["非官方练习工具，与 EA、Respawn 无关。枪械模型、场景和声音都是自己做的。", "非官方練習工具，與 EA、Respawn 無關。槍械模型、場景和聲音都是自己做的。", "Unofficial practice tool, not affiliated with EA or Respawn. The weapon models, scenery and sounds are all our own.", "非公式の練習ツールで、EAおよびRespawnとは関係ありません。武器モデル、背景、サウンドはすべて自作です。"],
   ["还没有成绩", "還沒有成績", "No results yet", "成績はまだありません"],
   ["打完一局计时训练，这里会出现成绩走势，还能比较不同灵敏度的平均分，比如 41bug 3.2 和 3.3 哪个更适合你。", "打完一局計時訓練，這裡會出現成績走勢，還能比較不同靈敏度的平均分，例如 41bug 3.2 和 3.3 哪個更適合你。", "Finish a timed run and your progress shows up here. You can also compare average scores between sensitivities, for example whether 41bug 3.2 or 3.3 suits you better.", "時間制の訓練を終えると、ここに成績の推移が表示されます。41bug 3.2と3.3のどちらが合うかなど、感度ごとの平均も比べられます。"],
@@ -2148,8 +2151,9 @@ const SKINS = [
 ];
 // 单独换一个颜色时可以选的
 const TINTS = ['#f4f2ee', '#c9ced4', '#7d848c', '#33363c', '#17181b', '#8d1f1f', '#ff3b30', '#ff7a2e', '#e0b548', '#ffe14d', '#4dff8a', '#1f7a4a', '#45c8ff', '#2b4f9e', '#8a4dff', '#e87fb4', '#b98650', '#5a3a22', '#2f6fa8', '#45e0c8', '#e07b39'];
-// 近战一下的时间（秒）、伤害、够得着的距离。伤害 30 是公开数据，时间和距离是估计的。back：拿着枪近战时，从这里开始把枪举回来
-const MEL = { dur: .62, back: .44, hit: .17, dmg: 30, reach: 105, cone: 34 };
+// 近战。伤害 30 是公开数据；够得着 60、吸附再加 60、左右 30 度、扑过去 0.35 秒、没人时往前一步 60、打中以后视角停 0.25 秒、把人推开每秒 350，都是游戏早期脚本里的数值；dur（多久能打下一下）和 hit（多久打到）是估计的
+// 距离是到对方身体表面（英寸）。stop 扑到多近停；back：拿着枪近战时，从这里开始把枪举回来；soon：快打完时按的，算下一下
+const MEL = { dur: .62, back: .44, hit: .17, dmg: 30, reach: 60, cone: 34, pull: 120, turn: 30, time: .35, step: 60, stop: 26, stun: .25, push: 350, pushT: .25, soon: .15 };
 // 换弹速度的倍数，玩家给每把枪单独调的，没调过就是 1
 const REL = { min: .2, max: 5, step: .05 }, relOf = (T, id) => T.rel?.[id] ?? 1;
 
@@ -2227,6 +2231,8 @@ const WEAPONS = [
   { id: 'spitfire', n: 'M600 喷火轻机枪', s: '喷火', c: 'lmg', am: 'light', b: 21, h: 26, l: 18, rof: 9, mode: 'auto', mag: [35, 40, 45, 50], rt: [3.4, 3.29, 3.17, 3.06], re: [4.2, 4.06, 3.92, 3.78], v: 27500, hip: [5, 6.2, 4, 8, 8], bar: 'stab', d: '大弹匣，练长时间稳定压枪。' },
 ];
 const WBYID = Object.fromEntries(WEAPONS.map(w => [w.id, w]));
+// 打完一枪到能打下一枪之间，上膛的声音：[什么时候, 声音, 音量]。时间大于 0 是间隔的几成，小于等于 0 是离下一枪还差几秒，所以枪栓等级高、打得快的时候，声音也跟着快
+const CYCLE = { pk: [[.4, 'rack', .9], [-.04, 'lock', 1]], mastiff: [[.42, 'rack', .8], [-.04, 'lock', .9]], eva: [[.44, 'bolt', .75], [0, 'tick', .8]], mozam: [[.5, 'bolt', .6], [0, 'tick', .7]], r3030: [[.4, 'rack', .8], [-.04, 'lock', .85]] };
 // 能装的瞄具；枪托让开镜、掏枪、收枪、举枪变快多少（手枪没有枪托，空投武器的数值已经是满配件的）
 const optsOf = w => w.opt || CLS[w.c].opt, stockOf = (w, lvl) => (w.c === 'pi' || w.cp ? 1 : STOCK[lvl]);
 const STOCK = [1, .85, .8, .75], STAB = { base: [1, .95, .9, .85], ry: [1, .8, .75, .7], rx: [1, .9, .85, .8] }, LASER = [1, .9, .8, .7];
@@ -2467,7 +2473,7 @@ class Mover {
       if (live && inp.boostHit && !p.mt && p.topT < .25) { const q = this.st.mb; q.miss--; q.late++; this.ev.push({ k: 'mb', ok: false, by: -Math.max(.001, p.topT) }); p.topT = 9; }
     }
     // 冲刺：按一下记 3 秒，往前推就跑（最多斜 45°）；开镜、开火或者停下来就作废
-    if (inp.ads || inp.fire || (p.moved && !m)) p.run = 0; p.moved = m > 0 && fy > -.5;
+    if (inp.ads || (inp.fire && !this.away) || (p.moved && !m)) p.run = 0; p.moved = m > 0 && fy > -.5;
     const on = fwd && p.run > 0; p.run = on ? 3 : Math.max(0, p.run - dt);
     p.slideCd -= dt; p.slowCd -= dt; p.hurtT += dt; p.jumpT += dt; p.landT += dt; p.airT += dt; p.topT += dt; p.bump += dt; p.kickT += dt; p.mtT += dt; p.mbT += dt;
     p.land = Math.max(0, p.land - dt * 5); if (p.mt) return this.mantle(dt, inp, m, wx, wz, first && live);
@@ -2791,6 +2797,8 @@ class Gun {
     const w = this.w, edge = trig && !this.wasTrig; this.wasTrig = trig;
     if (edge) this.edge = now;
     this.t += dt; this.fireT += dt;
+    // 霰弹枪上膛的声音。最后一发打完不上膛；一直按着连发的，下一枪的声音就在那一刻，不用再响
+    const C = CYCLE[w.id]; if (C && this.fireT < 2 && this.state === 'ready' && this.ammo > 0) { const iv = 1 / rofOf(w, this.lvl); for (const [at, s, v] of C) { const T = at > 0 ? at * iv : iv + at; if (this.fireT >= T && this.fireT - dt < T && !(at === 0 && trig && w.mode === 'auto')) ev.push({ k: 'cycle', s, v, pan: w.dual ? (this.ammo % 2 ? .3 : -.3) : 0 }); } }
     // 状态
     if (this.state === 'draw' && this.t >= this.dur) this.state = 'ready';
     if (this.state === 'reload') {
@@ -2842,6 +2850,8 @@ class Gun {
   shoot(fire) { this.ammo--; fire(); this.sk = Math.min(this.kick[1], this.sk + this.kick[0] * this.laser); this.skT = 0; this.fireT = 0; }
 }
 
+// 从身体中间到表面多远
+const girth = t => (t.kind === 'ball' ? t.r : 16 * t.size);
 // ── 人形靶的骨架：渲染和命中判定用同一套胶囊体，看到哪就是打到哪 ──
 // 每个胶囊 8 个数：ax ay az bx by bz r 组（0 头 1 身体 2 腿）
 const PARTS = 11;
@@ -2929,7 +2939,7 @@ class Game extends Mover {
     this.cover = spec.boxes.map(boxOf); this.boxes = WALLS.concat(this.cover); this.pl.y = this.pl.base = this.floorAt(this.pl.x, this.pl.z, 1e6);
     this.shots = []; this.eshots = []; this.aa = { t: null, w: 0, on: false, e: 9, f: 0, dy: 0, dp: 0, R: 0, d: 0 }; this.over = false; this.on = false; this.elapsed = 0;
     this.st = { shots: 0, hits: 0, heads: 0, dmg: 0, kills: 0, deaths: 0, reach: 0, missed: 0, ttk: [], react: [], onT: 0, aimT: 0, mags: [], errN: 0, err: 0, lagN: 0, lag: 0, errY: 0, mb: { n: 0, ok: 0, early: 0, late: 0, miss: 0, at: 0 }, wb: { n: 0, ok: 0, early: 0, low: 0, high: 0, held: 0, up: 0, top: 0 }, got: 0 };
-    this.clip = { shots: 0, hits: 0, marks: [] }; this.view = { yaw: sy, pitch: 0 }; this.recIdx = 0; this.jumpTry = this.taps = this.fdt = this.holdT = 0; this.away = this.stow = false; this.still = 9; this.mel = { t: 9, n: 0, hit: true, next: 0 };
+    this.clip = { shots: 0, hits: 0, marks: [] }; this.view = { yaw: sy, pitch: 0 }; this.recIdx = 0; this.jumpTry = this.taps = this.fdt = this.holdT = 0; this.away = this.stow = this.trig = false; this.still = 9; this.mel = { t: 9, n: 0, hit: true, next: 0, want: 0, go: false, to: null, stun: 0, push: null };
     const lvl = spec.lvl >= 0 ? spec.lvl : T.lvl, w1 = WBYID[spec.weapon || T.weapon], w2 = WBYID[T.weapon2], op = (w, i) => this.opticFor(w, spec.optic >= 0 ? spec.optic : i);
     this.slots = [this.arm(w1, lvl, op(w1, T.optic))]; if (!spec.weapon && w2) this.slots.push(this.arm(w2, lvl, op(w2, T.optic2)));
     this.cur = 0; this.swapTo = -1; this.swapT = 0; this.dur = spec.time; this.left = spec.time; this.count = spec.time || spec.goal ? 3 : 0;
@@ -2968,7 +2978,7 @@ class Game extends Mover {
       t.x = clamp(t.x, -1440, 1440); t.z = clamp(t.z, -4440, 640);
     }
     t.y = man ? this.floorAt(t.x, t.z, 1e6) : Math.max(t.r + 1, (g.h + this.R(-g.hv, g.hv)) * M);
-    Object.assign(t, { vx: 0, vy: 0, vz: 0, crouch: 0, wantC: 0, slide: 0, ground: true, dirT: g.ai === 'peek' ? this.R(g.a, g.b) * .6 : 0, dir: 0, fwd: 0, age: 0, alive: true, stage: 0, ax: t.x, ay: t.y, az: t.z, born: this.now, gunT: null, waitUp: 0, deadT: 0, slotY: t.y, fly: false, up: 0, grip: 0, jx: 0, jz: 0, fall: null });
+    Object.assign(t, { vx: 0, vy: 0, vz: 0, crouch: 0, wantC: 0, slide: 0, ground: true, dirT: g.ai === 'peek' ? this.R(g.a, g.b) * .6 : 0, dir: 0, fwd: 0, age: 0, alive: true, stage: 0, ax: t.x, ay: t.y, az: t.z, born: this.now, gunT: null, waitUp: 0, deadT: 0, slotY: t.y, fly: false, up: 0, grip: 0, jx: 0, jz: 0, fall: null, kT: 0, off: false });
     t.home = Math.atan2(t.x - p.x, -(t.z - p.z)) / DEG; t.D = Math.hypot(t.x - p.x, t.z - p.z); t.rx = Math.cos(t.home * DEG); t.rz = Math.sin(t.home * DEG);
     if (g.ai === 'orbit') t.dir = this.rng() < .5 ? 1 : -1;
     if (g.ai === 'patrol') t.dir = this.rng() < .5 ? 1 : -1;
@@ -3018,6 +3028,8 @@ class Game extends Mover {
     // 1 位移
     this.movePlayer(dt, inp, first);
     for (const t of this.targets) { t.still(); if (live) this.moveTarget(t, dt); }
+    if (this.mel.go || this.mel.push) this.lunge(dt, inp);
+    if (this.sc.walk && !pl.mt) for (const t of this.targets) if (t.alive && t.kind === 'man') this.shove(t);
     const nx = pl.x, ny = pl.y + pl.eye, nz = pl.z;
     // 2 视角：摇杆 → 减速辅助 → 抵消后坐力 → 旋转辅助
     const s = this.sens, A = aidOf(S, inp.touch ? 'tp' : !inp.pad); this.look.update(inp.rx, inp.ry, dt, s, gun.z, this.aa.on && A.slow > 0);
@@ -3026,6 +3038,7 @@ class Game extends Mover {
     const mz = mdx || mdy ? lerp(1, (inp.touch ? touchZoom : mouseZoom)(S, gun.optic, gun.fov), gun.z) : 1;
     const gz = gk && gk * gyroMul(S, gun.fov, gun.z), gx = gz && inp.gx * gz, gy = gz && inp.gy * gz;
     let ry = this.look.yaw * (S.invX ? -1 : 1) * dt + mdx * mz + gx, rp = this.look.pitch * (S.invY ? -1 : 1) * dt + mdy * mz + gy, aY = 0, aP = 0;
+    if (this.mel.stun > 0) { this.mel.stun -= dt; const k = 1 - clamp(this.mel.stun / .08, 0, 1); ry *= k; rp *= k; }          // 近战打中的一瞬间，视角停一下
     // 键鼠、触屏的辅助瞄准和手柄完全一样。鼠标停下 0.15 秒就算松手；触屏上，右手的手指还按着就不算松手（inp.hold）
     this.still = mdx || mdy || Math.hypot(gx, gy) > 3 * dt ? 0 : this.still + dt;
     const able = (A.rot > 0 || A.slow > 0) && !this.away && (!A.when || (A.when === 1) === gun.z > .5);
@@ -3163,6 +3176,12 @@ class Game extends Mover {
       t.x += t.vx * dt; t.z += t.vz * dt;
       if (this.collide(t, man ? 16 : t.r, this.feet(t))) { if (g.ai !== 'peek') t.dir = -t.dir; }
     }
+    // 挨了一拳往后退一米左右。本来有固定位置和路线的，退完自己走回去
+    if (t.kT > 0) { const k = t.kT / MEL.pushT * dt; t.kT -= dt; t.x += t.kx * k; t.z += t.kz * k; t.off = ['still', 'patrol', 'peek'].includes(g.ai); this.collide(t, 16, this.feet(t)); }
+    else if (t.off) {
+      const still = g.ai === 'still'; let ex = t.x - t.ax, ez = t.z - t.az; if (!still) { const s = ex * t.rx + ez * t.rz; ex -= s * t.rx; ez -= s * t.rz; }
+      const l = Math.hypot(ex, ez), k = Math.min(1, MOVE.walk * dt / (l || 1)); t.x -= ex * k; t.z -= ez * k; t.off = k < 1; if (still) { t.vx = t.off ? -ex / l * MOVE.walk : 0; t.vz = t.off ? -ez / l * MOVE.walk : 0; }
+    }
     // 竖直方向：人形始终受重力；球只有弹跳和弹起时才受重力
     if (!t.fly && (man || g.ai === 'bounce' || g.ai === 'air')) {
       const rest = man ? 0 : t.r, fl = this.floorAt(t.x, t.z, t.y - rest) + rest;
@@ -3208,19 +3227,20 @@ class Game extends Mover {
   }
 
   // ── 开火 ──
-  // 收起武器：键盘有单独的键；手柄按住换枪键不松，枪收好以后就不再拿出来。之后开火、瞄准、换弹、按换枪键都会把刚才那把拿出来。
+  // 收起武器：键盘有单独的键；手柄按住换枪键不松，枪收好以后就不再拿出来。收着的时候开火就是挥拳，瞄准、换弹、按换枪键会把刚才那把拿出来。
   // slotHit 是直接拿第几把：已经拿着的不动，正在收枪的改成拿它
   updateGun(dt, inp, live, first) {
     const g = this.gun, p = this.pl, put = (to, stow) => { this.swapTo = to; this.stow = stow; this.swapT = (g.w.hol ?? g.cls.hol) * g.stock; if (g.state === 'reload') g.state = 'ready'; g.burst = 0; this.ev.push({ k: 'holster' }); }, draw = () => { const n = this.gun; this.away = false; this.holdT = -1e9; n.state = 'draw'; n.t = 0; n.z = 0; n.cont = false; this.ev.push({ k: 'draw' }); };
-    this.holdT = inp.swap ? this.holdT + dt : 0; const mel = this.mel; mel.t += dt; if (live && !mel.hit && mel.t >= MEL.hit) this.punch();
-    if (first && inp.meleeHit && live && !p.hands && this.swapTo < 0 && mel.t >= MEL.dur) { mel.t = 0; mel.n++; mel.hit = false; if (!this.away) { if (g.state === 'reload') g.state = 'ready'; g.burst = 0; this.endClip(g); } this.ev.push({ k: 'melee', n: mel.n, id: this.S.heir }); }
+    this.holdT = inp.swap ? this.holdT + dt : 0; const mel = this.mel, tap = first && inp.fire && !this.trig; this.trig = !!inp.fire; mel.t += dt; mel.want -= dt; if (live && !mel.hit && mel.t >= MEL.hit) this.punch();
+    if (live && first && (inp.meleeHit || (tap && this.away))) mel.want = MEL.soon;
+    if (mel.want > 0 && live && !p.hands && this.swapTo < 0 && mel.t >= MEL.dur) { mel.want = mel.t = 0; mel.n++; mel.hit = false; mel.go = this.S.lunge; mel.to = mel.go ? this.near(MEL.pull, MEL.turn) : null; if (!this.away) { if (g.state === 'reload') g.state = 'ready'; g.burst = 0; this.endClip(g); } this.ev.push({ k: 'melee', n: mel.n, id: this.S.heir }); }
     // 这一下还没打完就按了换枪或收枪，记着，打完马上做
     if (mel.t < MEL.dur) { if (first && (inp.stowHit || inp.swapHit || inp.slotHit)) mel.next = inp.stowHit ? 2 : inp.swapHit ? 1 : 2 + inp.slotHit; g.t += dt; g.cont = false; g.z = Math.max(0, g.z - dt / .12); return; }
     const slot = first ? (inp.slotHit || Math.max(0, mel.next - 2)) - 1 : -1, pick = slot >= 0 && !!this.slots[slot];
     if (this.swapTo >= 0) { if (pick) { this.swapTo = slot; this.stow = false; } this.swapT -= dt; g.z = Math.max(0, g.z - dt / .15); if (this.swapT <= 0) { const to = this.swapTo; this.endClip(g); this.swapTo = -1; if (this.stow || inp.swap) this.away = true; else { this.cur = to; draw(); } } return; }
     const stow = first && (inp.stowHit || mel.next === 2), swap = first && (inp.swapHit || mel.next === 1); if (first) mel.next = 0;
     if (this.away && first && (inp.lookHit || (inp.reloadHit && this.S.heir !== 'none'))) { this.ev.push({ k: 'look' }); return; }
-    if (this.away) { if (p.hands) return; if (pick) this.cur = slot; if (inp.fire || inp.ads || (first && inp.reloadHit) || swap || stow || pick) draw(); return; }
+    if (this.away) { if (p.hands) return; if (pick) this.cur = slot; if (inp.ads || (first && inp.reloadHit) || swap || stow || pick) draw(); return; }
     if (stow) return put(this.cur, true); if (pick && slot !== this.cur) return put(slot, false); if (swap && this.slots[1]) return put(1 - this.cur, false); if (!this.slots[1] && this.holdT > .25) return put(0, true);
     const reload = () => { if (g.startReload()) { this.endClip(g); this.ev.push({ k: 'reload', dur: g.dur }); } };
     if (first && inp.reloadHit) reload();
@@ -3228,11 +3248,33 @@ class Game extends Mover {
     g.update(dt, this.now, live && (this.auto ? !semi || this.tick : inp.fire), inp.ads && !p.mt && !p.wall, p, () => this.shoot(g), this.ev);          // 爬墙和翻越时不能开镜
     if (g.ammo <= 0 && g.state === 'ready' && g.fireT > .06 && !g.burst) { if (this.T.infinite || this.sc.inf) { this.endClip(g); g.ammo = g.magMax; this.ev.push({ k: 'magin' }); } else if (this.S.autoReload || inp.fire || this.auto) reload(); }
   }
-  // 近战打到的：够得着的人里最靠近准星的那个
+  // 离身体表面 reach 以内、左右 cone 度以内的人里，最靠近准星的那个
+  near(reach, cone) {
+    const p = this.pl, ey = p.y + p.eye; let best = null, bo = cone;
+    for (const t of this.targets) if (t.alive) { const dx = t.x - p.x, dz = t.z - p.z, d = Math.hypot(dx, dz), lo = this.feet(t), hi = lo + this.tall(t), o = Math.abs(wrap180(Math.atan2(dx, -dz) / DEG - this.view.yaw)); if (d - girth(t) > reach || lo > ey + 40 || hi < p.y || (d > 24 && o > bo) || this.blocked(p.x, ey, p.z, t)) continue; bo = d > 24 ? o : 0; best = t; }
+    return best;
+  }
+  // 人和人不能穿过去：贴上了就把玩家挡在外面
+  shove(t) {
+    const p = this.pl, dx = p.x - t.x, dz = p.z - t.z, r = MOVE.hull + girth(t) - 2, d2 = dx * dx + dz * dz; if (d2 >= r * r || p.y >= t.y + this.tall(t) - 4 || p.y + MOVE.h <= t.y) return;
+    const d = Math.sqrt(d2), ux = d > .01 ? dx / d : -Math.sin(p.yaw * DEG), uz = d > .01 ? dz / d : Math.cos(p.yaw * DEG), v = p.vx * ux + p.vz * uz; p.x += ux * (r - d); p.z += uz * (r - d); if (v < 0) { p.vx -= ux * v; p.vz -= uz * v; } this.collide(p, MOVE.hull, p.y);
+  }
+  // 近战吸附：出手的时候挑好人，人扑过去，视角也转过去。只挪位置，不改速度，和游戏一样；先快后慢，0.35 秒到位。站在地上时不管上下。
+  // 前面没有人的时候，推着前就往前冲一小步：走着、蹲着会快一点，冲刺时没有用
+  lunge(dt, inp) {
+    const m = this.mel, p = this.pl, walk = this.sc.walk, q = m.push; if (q) { const k = q.t / MEL.pushT * dt; q.t -= dt; if (walk && !p.mt && !p.wall) { p.x += q.x * k; p.z += q.z * k; this.collide(p, MOVE.hull, p.y); } if (q.t <= 0) m.push = null; }
+    if (!m.go) return; const t = m.to, left = MEL.time - m.t; if (left <= 0 || p.hands || p.mt || (t && !t.alive)) { m.go = false; return; } let ux = Math.sin(p.yaw * DEG), uz = -Math.cos(p.yaw * DEG), s = 0;
+    if (t) {
+      const dx = t.x - p.x, dz = t.z - p.z, d = Math.hypot(dx, dz) || 1, gap = d - girth(t) - MEL.stop, k = 1 - Math.exp(-dt / .055), own = (p.vx * dx + p.vz * dz) / d; ux = dx / d; uz = dz / d; s = gap > 0 ? 2 * gap / left - own : -Math.max(0, own);
+      if (d > 24) p.yaw = wrap180(p.yaw + wrap180(Math.atan2(dx, -dz) / DEG - this.view.yaw) * k); if (!p.ground) p.pitch = clamp(p.pitch + (Math.atan2(this.feet(t) + this.tall(t) * .7 - p.y - p.eye, d) / DEG - this.view.pitch) * k, -89, 89);
+    } else s = Math.max(0, 2 * MEL.step * clamp(inp.ly, 0, 1) * left / MEL.time ** 2 - Math.max(0, p.vx * ux + p.vz * uz));
+    if (walk && s) { p.x += ux * s * dt; p.z += uz * s * dt; this.collide(p, MOVE.hull, p.y); }
+  }
   punch() {
-    const p = this.pl, m = this.mel, ey = p.y + p.eye; let best = null, bo = MEL.cone; m.hit = true;
-    for (const t of this.targets) if (t.alive) { const dx = t.x - p.x, dz = t.z - p.z, d = Math.hypot(dx, dz), lo = this.feet(t), hi = lo + this.tall(t), o = Math.abs(wrap180(Math.atan2(dx, -dz) / DEG - this.view.yaw)); if (d > MEL.reach || lo > ey + 40 || hi < p.y || (d > 24 && o > bo) || this.blocked(p.x, ey, p.z, t)) continue; bo = d > 24 ? o : 0; best = t; }
-    if (!best) return; const t = best, y = clamp(ey + Math.tan(this.view.pitch * DEG) * 40, this.feet(t) + 8, this.feet(t) + this.tall(t) - 6); this.damage(t, 1, { dm: { b: MEL.dmg, h: MEL.dmg, l: MEL.dmg }, id: ++this.shotId, t: 0, x: t.x + (p.x - t.x) * .15, y, z: t.z + (p.z - t.z) * .15, mel: true });
+    const p = this.pl, m = this.mel, ey = p.y + p.eye, t = this.near(MEL.reach, MEL.cone); m.hit = true; if (!t) return;
+    // 打中：两个人都往后弹开，视角停一下，扑的动作到这里结束
+    const dx = t.x - p.x, dz = t.z - p.z, l = Math.hypot(dx, dz) || 1; if (m.go) { m.go = false; m.stun = MEL.stun; m.push = { x: -dx / l * MEL.push / 2, z: -dz / l * MEL.push / 2, t: MEL.pushT }; } if (t.kind === 'man' && !['smooth', 'air', 'valk', 'jets', 'tower'].includes(t.g.ai)) { t.kx = dx / l * MEL.push; t.kz = dz / l * MEL.push; t.kT = MEL.pushT; }
+    const y = clamp(ey + Math.tan(this.view.pitch * DEG) * 40, this.feet(t) + 8, this.feet(t) + this.tall(t) - 6); this.damage(t, 1, { dm: { b: MEL.dmg, h: MEL.dmg, l: MEL.dmg }, id: ++this.shotId, t: 0, x: t.x + (p.x - t.x) * .15, y, z: t.z + (p.z - t.z) * .15, mel: true });
   }
   endClip(g) {
     const c = this.clip; if (c.shots >= 3) { const r = { w: g.w.id, shots: c.shots, hits: c.hits, marks: c.marks, acc: c.hits / c.shots, beat: Beat.sums(this.beat.clip) }; if (this.st.mags.length < 500) this.st.mags.push({ w: r.w, shots: r.shots, hits: r.hits }); this.last = r; this.ev.push({ k: 'clip', r }); }
@@ -3273,7 +3315,7 @@ class Game extends Mover {
     let d = part === 0 ? w.h : part === 2 ? w.l : w.b; if (sc.only && part !== 0) d = 0; else if (sc.one) d = t.hp + t.sh;
     if (t.firstHit < 0 && d) t.firstHit = this.now - s.t;
     const a = Math.min(t.sh, d), tier = t.sh > 0 ? t.shIdx : -1, broke = t.sh > 0 && a >= t.sh, real = Math.min(d, t.sh + t.hp); t.sh -= a; t.hp -= d - a; t.hitT = 0; t.reveal = 4; if (broke) t.crackT = 0; st.dmg += sc.one ? 0 : real;
-    const foe = t.g.fire > 0 && t.kind === 'man', kill = t.hp <= 0; if (foe && d) { const x = s.vx ?? t.x - this.pl.x, z = s.vz ?? t.z - this.pl.z, l = Math.hypot(x, z) || 1, j = part === 0 ? 3 : part === 2 ? .8 : 2; t.jx += x / l * j; t.jz += z / l * j; const q = Math.hypot(t.jx, t.jz); if (q > 4) { t.jx *= 4 / q; t.jz *= 4 / q; } if (kill) t.fall = [x / l, z / l]; }
+    const foe = t.g.fire > 0 && t.kind === 'man', kill = t.hp <= 0; if ((foe || (s.mel && t.kind === 'man')) && d) { const x = s.vx ?? t.x - this.pl.x, z = s.vz ?? t.z - this.pl.z, l = Math.hypot(x, z) || 1, j = part === 0 ? 3 : part === 2 ? .8 : 2; t.jx += x / l * j; t.jz += z / l * j; const q = Math.hypot(t.jx, t.jz); if (q > 4) { t.jx *= 4 / q; t.jz *= 4 / q; } if (kill && foe) t.fall = [x / l, z / l]; }
     this.ev.push({ k: 'hit', t, d, head: part === 0, leg: part === 2, tier, broke, kill, mel: !!s.mel, x: s.x, y: s.y, z: s.z, id: s.id });
     if (kill) {
       if (t.g.fire) { this.ev.push({ k: 'won', got: this.pl.got }); this.pl.got = 0; }
@@ -3391,22 +3433,26 @@ class Mesh {
     }
   }
 }
+// 每把枪现在穿着哪个皮肤：{ r99: 皮肤 }，没有就是原样
+const WORN = {};
 // 拼出一把带瞄具的枪；返回网格、瞄准线高度、枪口位置
 function buildGun(w, optic) {
-  const G = GUNS[w.id], m = new Mesh(), dark = hex('#24272b'), pal = [hex(G.wood && G.wood !== '#2c2f33' && !G.p.some(p => p[2] === 5) ? '#2a2d31' : '#26292d'), hex('#53585e'), hex(G.c), hex(AMMO[w.am].c), hex('#a9adb0'), hex(G.wood)];
+  const X = MODELS[w.id], G = X ? { ...X, p: [], t: [], pistol: X.pistol, wood: '#2c2f33', c: '#808080' } : GUNS[w.id], m = new Mesh(), dark = hex('#24272b'), pal = [hex(G.wood && G.wood !== '#2c2f33' && !G.p.some(p => p[2] === 5) ? '#2a2d31' : '#26292d'), hex('#53585e'), hex(G.c), hex(AMMO[w.am].c), hex('#a9adb0'), hex(G.wood)];
   for (const [f, wd, c] of G.p) m.prism(f, wd, pal[c]); for (const [y, a, b, r, c, x] of G.t) m.tube(y, a, b, r, pal[c], x || 0);
-  if (!G.pistol) m.prism([-3.4, -1, -.8, -1.1, -2.2, -5.4, -4.6, -5], 1.25, pal[0]);
+  // 新做的模型：按零件清单搭，会动的那几组各占一段，画的时候可以单独挪
+  const part = {}, K = X && WORN[w.id], iron = optic.id === 'iron', P = X && [...LOCK(X), ...(K ? K.parts : X.parts)].filter(p => p.group !== 'sight' || iron), own = X && P.some(p => p.group === 'sight'); let back = 0; if (X) { const S = forge(P, K ? { ...X.c, ...K.colors } : X.c); for (const k of Object.keys(S).sort((a, b) => (a === 'body' ? -1 : b === 'body' ? 1 : 0))) { part[k] = [m.v.length / 14, S[k].v.length / 14]; for (const v of S[k].v) m.v.push(v); } for (let i = 2; i < m.v.length; i += 14) back = Math.min(back, -m.v[i]); }
+  if (!G.pistol && !X) m.prism([-3.4, -1, -.8, -1.1, -2.2, -5.4, -4.6, -5], 1.25, pal[0]);
   // 扳机护圈
-  m.prism(G.pistol ? [-.4, -.9, 2.5, -.5, 2.45, -2.1, 2.1, -2.46, -.5, -2.46, -.5, -2.3, 1.98, -2.3, 2.2, -2, 2.2, -.72, -.3, -1.08] : [-.9, -1.1, 2.4, -1.1, 2.3, -2.2, 1.95, -2.5, -1.2, -2.5, -1.2, -2.34, 1.85, -2.34, 2.1, -2.1, 2.12, -1.28, -.9, -1.28], .4, pal[0], .04);
+  if (!X) m.prism(G.pistol ? [-.4, -.9, 2.5, -.5, 2.45, -2.1, 2.1, -2.46, -.5, -2.46, -.5, -2.3, 1.98, -2.3, 2.2, -2, 2.2, -.72, -.3, -1.08] : [-.9, -1.1, 2.4, -1.1, 2.3, -2.2, 1.95, -2.5, -1.2, -2.5, -1.2, -2.34, 1.85, -2.34, 2.1, -2.1, 2.12, -1.28, -.9, -1.28], .4, pal[0], .04);
   const sh = G.sh + (optic.id === 'iron' ? 0 : .4), blk = hex('#17191c'), red = hex('#ff4436');
-  if (optic.id === 'iron') { const f = Math.min(G.muz[1] - 1.5, 20); for (const x of [-1, 1]) { const q = new Mesh(); q.prism([-3.2, sh - 1.3, -2.5, sh - 1.3, -2.6, sh - .06, -3.1, sh - .06], .2, blk, .03); for (let i = 0; i < q.v.length; i += 14) { q.v[i] += x * .43; m.v.push(...q.v.slice(i, i + 14)); } } m.prism([f - .2, sh - 1.6, f + .3, sh - 1.6, f + .15, sh - .28, f - .1, sh - .28], .17, blk, .03); m.prism([f - .1, sh - .28, f + .15, sh - .28, f + .12, sh, f - .07, sh], .15, red, .02); }
+  if (own) ; else if (iron) { const f = Math.min(G.muz[1] - 1.5, 20); for (const x of [-1, 1]) { const q = new Mesh(); const r = X ? 2.3 : 0; q.prism([r - 3.2, sh - 1.4, r - 2.5, sh - 1.4, r - 2.6, sh - .06, r - 3.1, sh - .06], .2, blk, .03); for (let i = 0; i < q.v.length; i += 14) { q.v[i] += x * .43; m.v.push(...q.v.slice(i, i + 14)); } } m.prism([f - .2, sh - 1.6, f + .3, sh - 1.6, f + .15, sh - .28, f - .1, sh - .28], .17, blk, .03); m.prism([f - .1, sh - .28, f + .15, sh - .28, f + .12, sh, f - .07, sh], .15, red, .02); }
   else {
     const S = { x1: [1.32, 1.12, 1.1, 1.5], x2: [1.45, 1.2, 2.4, 1.5], x3: [1.7, 1.42, 4.4, 0], x4: [1.62, 1.32, 5.4, 0] }[optic.id], z = -.4, [ro, ri, len, sq] = S, y = sh;
     m.prism([z - len * .4, y - ro - .05, z + len * .9, y - ro - .05, z + len * .75, y - ro - 1.2, z - len * .25, y - ro - 1.2], 1.25, blk, .08);
     if (sq) { const t = ro - ri, b = (x0, y0, x1, y1) => m.box(x0, y0, -z - len, x1, y1, -z, blk); b(-ro, y + ri, ro, y + ro); b(-ro, y - ro, ro, y - ri); b(-ro, y - ri, -ri, y + ri); b(ri, y - ri, ro, y + ri); m.box(-ro * .4, y + ro, -z - len * .8, ro * .4, y + ro + .2, -z - len * .2, dark); if (t && optic.id === 'x2') m.box(ro, y - .5, -z - len * .8, ro + .35, y + .5, -z - len * .3, dark); }
     else { m.tube(y, z, z + len, ro, blk, 0, ri, 26); m.tube(y, z + len - .5, z + len, ro + .16, dark, 0, ri, 26); m.tube(y, z, z + .4, ro + .12, dark, 0, ri, 26); m.box(-.4, y + ro - .1, -z - len * .65, .4, y + ro + .45, -z - len * .4, dark); m.box(ro - .1, y - .4, -z - len * .65, ro + .5, y + .4, -z - len * .4, dark); }
   }
-  return { v: new Float32Array(m.v), sh, muz: G.muz, pistol: !!G.pistol, back: Math.min(...G.p.flatMap(p => p[0].filter((_, i) => i % 2 === 0))) };
+  return { v: new Float32Array(m.v), sh, muz: G.muz, pistol: !!G.pistol, part, motion: K?.motion || X?.motion, back: X ? back : Math.min(...G.p.flatMap(p => p[0].filter((_, i) => i % 2 === 0))) };
 }
 
 // ───────────────────────── 手：带骨头、每一节都能弯的手，所有握法共用一只（造型是自己做的，不含游戏素材） ─────────────────────────
@@ -3508,11 +3554,11 @@ const UNDER = [0, 0, 1, 0, -1, 0, 0, 0, 0, -1, 0, 0], seat = g => { const m = sh
 // 每把枪怎么拿：右手握枪把、食指在护圈里；左手托着护木，护木多宽多高从枪的轮廓里量出来。手枪只用右手
 const HOLDS = {};
 function gripsOf(w) {
-  if (HOLDS[w.id]) return HOLDS[w.id]; const G = GUNS[w.id], mk = g => ({ g, G: seat(g), pose: clasp(g) });
+  if (HOLDS[w.id]) return HOLDS[w.id]; const X = MODELS[w.id], G = X ? { p: [], pistol: X.pistol, back: X.back } : GUNS[w.id], mk = g => ({ g, G: seat(g), pose: clasp(g) });
   const Q = G.pistol && G.p.find(q => Math.min(...q[0].filter((_, i) => i % 2)) < -4), [f, wd] = Q || [[-3.4, -1, -.8, -1.1, -2.2, -5.4, -4.6, -5], 1.25], y = -3.3, edge = (a, b) => lerp(f[a], f[b], (y - f[a + 1]) / (f[b + 1] - f[a + 1])), front = edge(2, 4), rear = edge(0, 6), lean = Math.atan2(f[0] + f[2] - f[4] - f[6], f[1] + f[3] - f[5] - f[7]) / DEG;
   const r = mk({ c: [0, y, -(front + rear) / 2], lean, hx: wd / 2 + .01, hd: (front - rear) / 2 * Math.cos(lean * DEG) + .03, rd: .24, cz: -.4, thumb: [44, 16, 150, 0, 0], tip: 10, trigger: [G.pistol ? 14 : 9, 12, 42, 24], yaw: G.back ? 18 : 0 }); if (G.pistol) return HOLDS[w.id] = { r };
-  const span = f => { let a = 99, b = -99; for (let i = 0; i < f.length; i += 2) { a = Math.min(a, f[i]); b = Math.max(b, f[i]); } return [a, b]; }, F = G.p.filter(q => q[1] > 1.2 && span(q[0])[0] >= 6).map(q => span(q[0])).sort((a, b) => a[0] - b[0])[0] || [7, 14], z = Math.min(F[0] + 3.7, (F[0] + F[1]) / 2, 13);
-  let lo = 9, hi = -9, hw = 0; for (const z0 of [z - 1.7, z, z + 1.7]) for (const [f, wd] of G.p) { const z = z0; if (wd < 1.2) continue; const [a, b] = span(f); if (z < a || z > b) continue; for (let i = 0; i < f.length; i += 2) { const j = (i + 2) % f.length, x0 = f[i], x1 = f[j]; if (x0 === x1 || (z < x0) === (z < x1)) continue; const y = lerp(f[i + 1], f[j + 1], (z - x0) / (x1 - x0)); lo = Math.min(lo, y); hi = Math.max(hi, y); } hw = Math.max(hw, wd / 2); }
+  const span = f => { let a = 99, b = -99; for (let i = 0; i < f.length; i += 2) { a = Math.min(a, f[i]); b = Math.max(b, f[i]); } return [a, b]; }, F = G.p.filter(q => q[1] > 1.2 && span(q[0])[0] >= 6).map(q => span(q[0])).sort((a, b) => a[0] - b[0])[0] || [7, 14]; let z = Math.min(F[0] + 3.7, (F[0] + F[1]) / 2, 13);
+  let lo = 9, hi = -9, hw = 0; if (X) { z = X.left.z; lo = X.left.lo; hi = X.left.hi; hw = X.left.w / 2; } else for (const z0 of [z - 1.7, z, z + 1.7]) for (const [f, wd] of G.p) { const z = z0; if (wd < 1.2) continue; const [a, b] = span(f); if (z < a || z > b) continue; for (let i = 0; i < f.length; i += 2) { const j = (i + 2) % f.length, x0 = f[i], x1 = f[j]; if (x0 === x1 || (z < x0) === (z < x1)) continue; const y = lerp(f[i + 1], f[j + 1], (z - x0) / (x1 - x0)); lo = Math.min(lo, y); hi = Math.max(hi, y); } hw = Math.max(hw, wd / 2); }
   return HOLDS[w.id] = { r, l: mk({ c: [0, (lo + hi) / 2 + .5, -z], under: true, lean: 30, hx: (hi - lo) / 2 + .5, hd: hw + .02, rd: .2, cz: -.62, thumb: [34, 30, 120, 0, 0], tip: 14 }) };
 }
 
@@ -3528,6 +3574,212 @@ class Hand {
     const T = [], U = []; for (let b = 0; b < 17; b++) this.B.set(aff(U, R, aff(T, F[b], REST_I[b])), b * 12); const q = aff(T, R, A), S = this.S; for (let i = 0; i < 3; i++) { S[i] = q[i * 4]; S[4 + i] = q[i * 4 + 1]; S[8 + i] = q[i * 4 + 2]; S[12 + i] = q[i * 4 + 3]; } S[3] = S[7] = S[11] = 0; S[15] = 1; this.F = F; return this;
   }
 }
+
+// ───────────────────────── 按零件清单搭模型：普通的枪、神话皮肤、别人做的皮肤都用它 ─────────────────────────
+// 坐标单位英寸：x 往右，y 往上，z 往枪口，原点在握把顶端。一个零件是一个对象，type 是形状：
+// side 侧面轮廓往两边拉厚；top 俯视轮廓往上下拉厚；front 正面轮廓往前后拉长；tube 圆管；ball 球；box 盒子；blade 沿着一串点走的刀刃、羽毛、触手；pixels 像素字
+// 共用的字段：color 颜色的名字，glow 会发光，mirror 左右各来一个，group 属于哪一组（mag 弹匣、bolt 枪栓、lever 杠杆……，会动的零件要分组）
+const SHAPES3 = ['side', 'top', 'front', 'tube', 'ball', 'box', 'blade', 'pixels'];
+const pairs = f => (Array.isArray(f[0]) ? f : Array.from({ length: f.length >> 1 }, (_, i) => [f[i * 2], f[i * 2 + 1]]));
+const spread2 = (v, d) => (v == null ? [d, d] : Array.isArray(v) ? [v[0], v[v.length - 1]] : [v, v]);
+// 在一串数里按 0 到 1 取值，中间平滑过渡
+const alongs = (L, u) => { if (!Array.isArray(L)) return L; if (L.length === 1) return L[0]; const x = clamp(u, 0, 1) * (L.length - 1), i = Math.min(L.length - 2, Math.floor(x)); return lerp(L[i], L[i + 1], x - i); };
+class Forge extends Mesh {
+  // 原来的盒子是放在地上的，没有底面
+  box(x0, y0, z0, x1, y1, z1, col, m = 0) { super.box(x0, y0, z0, x1, y1, z1, col, m); this.quad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], col, m, [0, -1, 0], x1 - x0, z1 - z0); }
+  // 一个平面里的多边形拉成有厚度的块，边上带倒角。map 把（横、竖、厚度）换成枪的坐标；grow(p, w) 可以让它一头大一头小
+  block(pts, half, bev, col, m, map) {
+    let P = pts.map(p => [...p]), A = 0; P.forEach((p, i) => { const q = P[(i + 1) % P.length]; A += p[0] * q[1] - q[0] * p[1]; }); if (A < 0) P.reverse(); const n = P.length;
+    const I = P.map((p, i) => { const a = P[(i + n - 1) % n], b = P[(i + 1) % n], u = [p[0] - a[0], p[1] - a[1]], v = [b[0] - p[0], b[1] - p[1]], lu = Math.hypot(...u) || 1e-6, lv = Math.hypot(...v) || 1e-6, nx = -u[1] / lu - v[1] / lv, ny = u[0] / lu + v[0] / lv, l = Math.hypot(nx, ny) || 1, k = Math.min(1.6, 2 / l) * Math.min(bev, lu * .3, lv * .3); return [p[0] + nx / l * k, p[1] + ny / l * k]; });
+    const h = half, g = h - Math.min(bev, h * .4), at = (p, w) => map(p[0], p[1], w), q4 = (a, b, c, d) => this.quad(a, b, c, d, col, m);
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; q4(at(P[i], -g), at(P[j], -g), at(P[j], g), at(P[i], g)); if (bev > 0) { q4(at(P[i], g), at(P[j], g), at(I[j], h), at(I[i], h)); q4(at(P[j], -g), at(P[i], -g), at(I[i], -h), at(I[j], -h)); } }
+    const ix = I.map((_, i) => i), cr = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    for (let guard = 0; ix.length > 2 && guard < 400; guard++) { let cut = false; for (let i = 0; i < ix.length; i++) {
+      const a = I[ix[(i + ix.length - 1) % ix.length]], b = I[ix[i]], c = I[ix[(i + 1) % ix.length]]; if (ix.length > 3 && (cr(a, b, c) <= 1e-9 || ix.some(k => I[k] !== a && I[k] !== b && I[k] !== c && cr(a, b, I[k]) >= 0 && cr(b, c, I[k]) >= 0 && cr(c, a, I[k]) >= 0))) continue;
+      this.tri(at(a, h), at(b, h), at(c, h), col, m); this.tri(at(a, -h), at(c, -h), at(b, -h), col, m); ix.splice(i, 1); cut = true; break;
+    } if (!cut) break; }
+  }
+  part(p, col) {
+    const m = p.glow ? -1 : 0, bev = p.bevel ?? .12;
+    if (p.type === 'side') { const P = pairs(p.points), [w0, w1] = spread2(p.width, 1), z = P.map(q => q[0]), a = Math.min(...z), b = Math.max(...z), W = Math.max(w0, w1, .001), x0 = p.x || 0; this.block(P, W / 2, bev, col, m, (u, v, w) => [x0 + w * lerp(w0, w1, (u - a) / (b - a || 1)) / W, v, -u]); }
+    else if (p.type === 'top') { const [h0, h1] = spread2(p.height, .3), P = pairs(p.points), z = P.map(q => q[0]), a = Math.min(...z), b = Math.max(...z), H = Math.max(h0, h1, .001), y0 = p.y || 0, t = p.rise || 0; this.block(P, H / 2, Math.min(bev, H * .4), col, m, (u, v, w) => [v, y0 + t * (u - a) / (b - a || 1) - w * lerp(h0, h1, (u - a) / (b - a || 1)) / H, -u]); }
+    else if (p.type === 'front') { const [z0, z1] = p.z, k = p.scale ?? 1, [kx, ky] = Array.isArray(k) ? k : [k, k], [cx, cy] = p.pivot || [0, 0], h = Math.max(.001, (z1 - z0) / 2), zc = (z0 + z1) / 2; this.block(pairs(p.points), h, Math.min(bev, h * .4), col, m, (u, v, w) => { const f = (h - w) / (2 * h); return [cx + (u - cx) * lerp(1, kx, f), cy + (v - cy) * lerp(1, ky, f), -zc + w]; }); }
+    else if (p.type === 'tube') { const [r0, r1] = spread2(p.r, .4); this.pipe(p.x || 0, p.y || 0, p.z[0], p.z[1], r0, r1, p.hole || 0, p.sides || 14, col, m); }
+    else if (p.type === 'ball') { const r = Array.isArray(p.r) ? p.r : [p.r, p.r, p.r], N = 12, L = 8, V = (i, j) => { const a = i / N * TAU, b = j / L * Math.PI, n = [Math.cos(a) * Math.sin(b), Math.cos(b), Math.sin(a) * Math.sin(b)]; return [[p.at[0] + n[0] * r[0], p.at[1] + n[1] * r[1], -p.at[2] + n[2] * r[2]], n]; }; for (let i = 0; i < N; i++) for (let j = 0; j < L; j++) { const a = V(i, j), b = V(i + 1, j), c = V(i + 1, j + 1), d = V(i, j + 1); if (j) this.tri(a[0], b[0], c[0], col, m, [a[1], b[1], c[1]]); if (j < L - 1) this.tri(a[0], c[0], d[0], col, m, [a[1], c[1], d[1]]); } }
+    else if (p.type === 'box') { const [a, b] = [p.from, p.to], c = [0, 1, 2].map(i => (a[i] + b[i]) / 2), h = [0, 1, 2].map(i => Math.abs(b[i] - a[i]) / 2), T = p.turn, s = this.v.length; this.box(c[0] - h[0], c[1] - h[1], -c[2] - h[2], c[0] + h[0], c[1] + h[1], -c[2] + h[2], col, m); if (T && T.some(Boolean)) { const R = rotX(rotY(rotZ(unit34(), T[2]), T[1]), T[0]), o = [c[0], c[1], -c[2]]; for (let i = s; i < this.v.length; i += 14) for (const j of [0, 3]) { const v = [0, 1, 2].map(k => this.v[i + j + k] - (j ? 0 : o[k])); for (let k = 0; k < 3; k++) this.v[i + j + k] = R[k * 4] * v[0] + R[k * 4 + 1] * v[1] + R[k * 4 + 2] * v[2] + (j ? 0 : o[k]); } } }
+    else if (p.type === 'blade') this.sweep(p, col, m);
+    else if (p.type === 'pixels') {
+      const s = p.size || .12, d = .03, [z0, y0] = p.at, x = Math.abs(p.x ?? 1), S = p.side === 'both' ? ['left', 'right'] : [p.side || 'left'];
+      for (const side of S) p.rows.forEach((r, j) => { for (const q of r.matchAll(/#+/g)) { const a = q.index * s, b = a + q[0].length * s, y1 = y0 - j * s, y2 = y1 - s; if (side === 'left') this.quad([-x - d, y2, -(z0 - a)], [-x - d, y2, -(z0 - b)], [-x - d, y1, -(z0 - b)], [-x - d, y1, -(z0 - a)], col, m, [-1, 0, 0]); else if (side === 'right') this.quad([x + d, y2, -(z0 - r.length * s + a)], [x + d, y2, -(z0 - r.length * s + b)], [x + d, y1, -(z0 - r.length * s + b)], [x + d, y1, -(z0 - r.length * s + a)], col, m, [1, 0, 0]); else this.quad([-r.length * s / 2 + a, y2, -z0 + d], [-r.length * s / 2 + b, y2, -z0 + d], [-r.length * s / 2 + b, y1, -z0 + d], [-r.length * s / 2 + a, y1, -z0 + d], col, m, [0, 0, 1]); } });
+    }
+  }
+  // 圆管或者一头粗一头细的锥，hole 是中间空心的半径
+  pipe(x, y, z0, z1, r0, r1, hole, seg, col, m) {
+    for (let i = 0; i < seg; i++) {
+      const a = i / seg * TAU, b = (i + 1) / seg * TAU, c = [Math.cos(a), Math.sin(a)], d = [Math.cos(b), Math.sin(b)], P = (q, r, z) => [x + q[0] * r, y + q[1] * r, -z], k = (r0 - r1) / Math.max(1e-6, Math.abs(z1 - z0)), N = q => { const l = Math.hypot(1, k); return [q[0] / l, q[1] / l, -k / l]; };
+      this.tri(P(c, r0, z0), P(d, r0, z0), P(d, r1, z1), col, m, [N(c), N(d), N(d)]); this.tri(P(c, r0, z0), P(d, r1, z1), P(c, r1, z1), col, m, [N(c), N(d), N(c)]);
+      if (hole) { const n = q => [-q[0], -q[1], 0]; this.tri(P(d, hole, z0), P(c, hole, z0), P(c, hole, z1), col, m, [n(d), n(c), n(c)]); this.tri(P(d, hole, z0), P(c, hole, z1), P(d, hole, z1), col, m, [n(d), n(c), n(d)]); this.quad(P(c, hole, z0), P(d, hole, z0), P(d, r0, z0), P(c, r0, z0), col, m, [0, 0, 1]); this.quad(P(d, hole, z1), P(c, hole, z1), P(c, r1, z1), P(d, r1, z1), col, m, [0, 0, -1]); }
+      else { this.tri([x, y, -z0], P(c, r0, z0), P(d, r0, z0), col, m, [0, 0, 1]); if (r1 > 1e-3) this.tri([x, y, -z1], P(d, r1, z1), P(c, r1, z1), col, m, [0, 0, -1]); }
+    }
+  }
+  // 沿着一串点走：每一段有多宽、多厚。截面是菱形（刀刃、羽毛），round 是椭圆（触手、管线）。face 是扁的那一面朝哪：side 朝两边，top 朝上下
+  sweep(p, col, m) {
+    const Q = p.path.map(q => [q[0], q[1], -q[2]]), n = Q.length, S = Math.max(1, p.steps ?? (n > 2 ? 5 : 1)), C = [], cat = (a, b, c, d, t) => .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3);
+    for (let i = 0; i < n - 1; i++) for (let s = 0; s < S; s++) C.push([0, 1, 2].map(k => cat(Q[Math.max(0, i - 1)][k], Q[i][k], Q[i + 1][k], Q[Math.min(n - 1, i + 2)][k], s / S))); C.push(Q[n - 1]);
+    const N = C.length, seg = p.round ? 8 : 4, up = p.face === 'top' ? [0, 1, 0] : Array.isArray(p.face) ? p.face : [1, 0, 0], ring = C.map((c, i) => {
+      const a = C[Math.max(0, i - 1)], b = C[Math.min(N - 1, i + 1)]; let t = [0, 1, 2].map(k => b[k] - a[k]), l = Math.hypot(...t) || 1; t = t.map(v => v / l); let d = up[0] * t[0] + up[1] * t[1] + up[2] * t[2], e = up.map((v, k) => v - t[k] * d); l = Math.hypot(...e); if (l < .05) { e = Math.abs(t[1]) < .9 ? [0, 1, 0] : [0, 0, 1]; d = e[0] * t[0] + e[1] * t[1] + e[2] * t[2]; e = e.map((v, k) => v - t[k] * d); l = Math.hypot(...e); } e = e.map(v => v / l);
+      const f = [t[1] * e[2] - t[2] * e[1], t[2] * e[0] - t[0] * e[2], t[0] * e[1] - t[1] * e[0]], w = Math.max(.001, alongs(p.width, i / (N - 1))) / 2, h = Math.max(.001, alongs(p.thick, i / (N - 1))) / 2; return Array.from({ length: seg }, (_, j) => { const g = j / seg * TAU, x = Math.cos(g), y = Math.sin(g), nr = [0, 1, 2].map(k => f[k] * x / w + e[k] * y / h), L = Math.hypot(...nr); return [[0, 1, 2].map(k => c[k] + f[k] * x * w + e[k] * y * h), nr.map(v => v / L)]; });
+    });
+    for (let i = 0; i < N - 1; i++) for (let j = 0; j < seg; j++) { const k = (j + 1) % seg, a = ring[i][j], b = ring[i][k], c = ring[i + 1][k], d = ring[i + 1][j]; if (p.round) { this.tri(a[0], d[0], c[0], col, m, [a[1], d[1], c[1]]); this.tri(a[0], c[0], b[0], col, m, [a[1], c[1], b[1]]); } else this.quad(a[0], d[0], c[0], b[0], col, m); }
+    for (const [i, s] of [[0, 1], [N - 1, -1]]) for (let j = 1; j < seg - 1; j++) { const R = ring[i]; s > 0 ? this.tri(R[0][0], R[j][0], R[j + 1][0], col, m) : this.tri(R[0][0], R[j + 1][0], R[j][0], col, m); }
+  }
+}
+// 一个零件最靠前伸到哪。整个在握把后面的算枪托：开镜时会自己往后收，不挡视线
+const reachOf = p => Math.max(...(p.type === 'side' || p.type === 'top' ? pairs(p.points).map(q => q[0]) : p.type === 'front' || p.type === 'tube' ? p.z : p.type === 'ball' ? [p.at[2] + (Array.isArray(p.r) ? p.r[2] : p.r)] : p.type === 'box' ? [p.from[2], p.to[2]] : p.type === 'blade' ? p.path.map(q => q[2]) : [p.at[0]])), groupOf = p => p.group || (reachOf(p) < -2.4 ? 'stock' : 'body');
+// 零件清单 → 每一组一个网格。colors 是颜色表；left 是 mirror 的零件往另一边再放一个
+function forge(parts, colors, only) {
+  const G = {}, C = Object.fromEntries(Object.entries(colors).map(([k, v]) => [k, hex(v)]));
+  for (const p of parts) {
+    const g = groupOf(p); if (only && !only(p)) continue; const M = G[g] ||= new Forge(), c = C[p.color] || hex(/^#[0-9a-f]{6}$/i.test(p.color) ? p.color : '#888888'), s = M.v.length; M.part(p, c);
+    if (p.mirror) { const e = M.v.length; for (let i = s; i < e; i += 42) for (const o of [0, 28, 14]) { const v = M.v.slice(i + o, i + o + 14); v[0] = -v[0]; v[3] = -v[3]; M.v.push(...v); } }
+  } return G;
+}
+
+// ── 别人做的皮肤 ──
+const SKIN_MAX = { parts: 260, tris: 16000, z: [-17, 29], y: [-11, 7], x: 5 }, KILLS = ['none', 'feather', 'void', 'bomb', 'water', 'pixel', 'gold'];
+// 检查一份皮肤写得对不对。返回 { skin, bad, note }：bad 是要改的，note 是提醒。写坏的零件跳过，其余照样能看
+function vetSkin(raw) {
+  const bad = [], note = [], num = v => Number.isFinite(v), nums = (a, n) => Array.isArray(a) && (n == null || a.length === n) && a.every(num), HEX = /^#[0-9a-f]{6}$/i; let o = raw;
+  if (typeof raw === 'string') { const t = raw.replace(/^\uFEFF/, '').replace(/^[\s\S]*?```(?:json)?\s*\n([\s\S]*?)```[\s\S]*$/, '$1').trim(); try { o = JSON.parse(t); } catch (e) { return { skin: null, bad: ['不是正确的 JSON：' + e.message], note }; } }
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return { skin: null, bad: ['最外面要是一个对象 { … }'], note }; if (o.format !== 'apex-skin-1') note.push('format 要写成 "apex-skin-1"'); if (!Object.hasOwn(MODELS, o.gun)) return { skin: null, bad: [`gun 写的是 ${JSON.stringify(o.gun)}，只能是 ${Object.keys(MODELS).join('、')}`], note };
+  const colors = {}; for (const [k, v] of Object.entries(o.colors || {})) if (HEX.test(v)) colors[k] = v.toLowerCase(); else bad.push(`颜色 ${k} 要写成 #rrggbb，现在是 ${JSON.stringify(v)}`); for (const k of ['grip', 'dark']) if (!colors[k]) note.push(`colors 里没有 ${k}，握把和护木会用白模的颜色`);
+  const parts = [], base = MODELS[o.gun].c; (Array.isArray(o.parts) ? o.parts : []).slice(0, SKIN_MAX.parts).forEach((p, i) => {
+    const say = t => bad.push(`第 ${i + 1} 个零件（${p?.type ?? '?'}）：${t}`); if (!p || typeof p !== 'object') return say('不是对象'); if (!SHAPES3.includes(p.type)) return say(`type 只能是 ${SHAPES3.join('、')}`); const q = { ...p, no: i + 1 }, w1 = (v, d) => (v == null ? d : num(v) || (Array.isArray(v) && v.length && v.every(num)) ? v : NaN);
+    if (p.type === 'side' || p.type === 'top' || p.type === 'front') { const L = Array.isArray(p.points) ? pairs(p.points) : []; if (L.length < 3 || !L.every(c => nums(c, 2))) return say('points 至少要三个点，每个点两个数'); q.points = L; if (p.type === 'side' && (q.width = w1(p.width, 1), Number.isNaN(q.width))) return say('width 要是数字或者两个数字'); if (p.type === 'top' && (q.height = w1(p.height, .3), Number.isNaN(q.height))) return say('height 要是数字或者两个数字'); if (p.type === 'front' && !nums(p.z, 2)) return say('z 要是 [后, 前]'); }
+    else if (p.type === 'tube') { if (!nums(p.z, 2)) return say('z 要是 [后, 前]'); if (Number.isNaN(q.r = w1(p.r, .4))) return say('r 要是数字或者两个数字'); q.sides = clamp(Math.round(num(p.sides) ? p.sides : 14), 3, 32); }
+    else if (p.type === 'ball') { if (!nums(p.at, 3)) return say('at 要是 [x, y, z]'); if (!(num(p.r) || nums(p.r, 3))) return say('r 要是一个数字或者三个数字'); }
+    else if (p.type === 'box') { if (!nums(p.from, 3) || !nums(p.to, 3)) return say('from、to 要是 [x, y, z]'); if (p.turn && !nums(p.turn, 3)) return say('turn 要是三个角度'); }
+    else if (p.type === 'blade') { if (!Array.isArray(p.path) || p.path.length < 2 || !p.path.every(c => nums(c, 3))) return say('path 至少要两个点，每个点是 [x, y, z]'); if (Number.isNaN(q.width = w1(p.width, .5)) || Number.isNaN(q.thick = w1(p.thick, .1))) return say('width、thick 要是数字或者一串数字'); q.steps = clamp(Math.round(num(p.steps) ? p.steps : p.path.length > 2 ? 5 : 1), 1, 12); }
+    else { if (!Array.isArray(p.rows) || !p.rows.length || !p.rows.every(r => typeof r === 'string')) return say('rows 要是一行一行的字符串'); if (!nums(p.at, 2)) return say('at 要是 [z, y]'); q.rows = p.rows.slice(0, 40).map(r => r.slice(0, 80)); }
+    if (['front', 'tube'].includes(p.type) && p.z[0] > p.z[1]) q.z = [p.z[1], p.z[0]]; for (const k of ['x', 'y', 'bevel', 'hole', 'size', 'rise']) if (p[k] != null && !num(p[k])) { delete q[k]; note.push(`第 ${i + 1} 个零件的 ${k} 不是数字，没有用`); } if (p.scale != null && !(num(p.scale) || nums(p.scale, 2))) delete q.scale; if (p.pivot != null && !nums(p.pivot, 2)) delete q.pivot; if (Array.isArray(p.face) && !nums(p.face, 3)) delete q.face; q.bevel = q.bevel == null ? undefined : clamp(q.bevel, 0, 2); if (p.group != null && typeof p.group !== 'string') delete q.group; if (!colors[p.color] && !base[p.color] && !HEX.test(p.color || '')) { bad.push(`第 ${i + 1} 个零件：colors 里没有 ${JSON.stringify(p.color)} 这个颜色`); q.color = 'dark'; } parts.push(q);
+  }); if (!parts.length) bad.push('parts 里没有能用的零件'); if (Array.isArray(o.parts) && o.parts.length > SKIN_MAX.parts) bad.push(`零件太多：${o.parts.length} 个，最多 ${SKIN_MAX.parts} 个`);
+  const variants = (Array.isArray(o.variants) ? o.variants : []).slice(0, 8).filter(v => v && typeof v === 'object' && v.colors && typeof v.colors === 'object').map((v, i) => ({ name: String(v.name || '配色 ' + (i + 2)).slice(0, 20), colors: Object.fromEntries(Object.entries(v.colors).filter(([k, c]) => HEX.test(c) || (bad.push(`配色“${v.name}”的 ${k} 要写成 #rrggbb`), false))) })), motion = {}; for (const [k, v] of Object.entries(o.motion || {})) if (v && ['float', 'spin'].includes(v.type)) { motion[k] = { type: v.type, axis: ['x', 'y', 'z'].includes(v.axis) ? v.axis : 'z', at: nums(v.at, 3) ? v.at : [0, 0, 0], speed: num(v.speed) ? clamp(v.speed, -1080, 1080) : undefined, amount: num(v.amount) ? clamp(v.amount, 0, 1) : undefined }; if (!parts.some(p => p.group === k)) note.push(`motion 里的 ${k} 没有零件用它当 group`); } else bad.push(`motion 的 ${k}：type 只能是 float 或者 spin`);
+  const E = o.effects || {}, effects = { flash: HEX.test(E.flash || '') ? E.flash : null, tracer: HEX.test(E.tracer || '') ? E.tracer : null, kill: KILLS.includes(E.kill) ? E.kill : 'none' }; if (E.kill && !KILLS.includes(E.kill)) note.push(`effects.kill 只能是 ${KILLS.join('、')}`);
+  return { skin: parts.length ? { format: 'apex-skin-1', gun: o.gun, name: String(o.name || '没起名').slice(0, 24), colors, variants, motion, effects, parts } : null, bad, note };
+}
+// 两只手在枪的坐标里在哪，写成一截一截的胶囊 [名字, x0, y0, z0, x1, y1, z1, 半径]。z 是开镜几成，sp 是冲刺几成
+function handCaps(w, z = 0, sp = 0) {
+  const G = buildGun(w, OPTICS[0]), vm = new Viewmodel(), M = new Float32Array(16), L = [], fake = { gl: { bindVertexArray() {}, uniformMatrix4fv() {}, drawArrays() {}, TRIANGLES: 4 }, W: { u: {} }, gunMesh: {}, hands(a) { this.L = [...a]; } }; G.hold = gripsOf(w); vm.show = null; vm.z = z; vm.sp = sp; vm.matrix(M, G, 1); vm.arms(fake, M, 1);
+  const inv = p => { const v = [p[0] - M[12], p[1] - M[13], p[2] - M[14]]; return [M[0] * v[0] + M[1] * v[1] + M[2] * v[2], M[4] * v[0] + M[5] * v[1] + M[6] * v[2], -(M[8] * v[0] + M[9] * v[1] + M[10] * v[2])]; };
+  fake.L.forEach((h, k) => { const who = k ? '左手' : '右手', H = h.R, on = q => inv(on34(H, ...q)); DIGIT.forEach((D, i) => { for (let n = 0; n < 3; n++) { const m = h.F[1 + i * 3 + n]; L.push([who + ['食指', '中指', '无名指', '小指', '拇指'][i], ...on(on34(m, 0, 0, 0)), ...on(on34(m, 0, 0, -D.len[n])), (D.r[n] + D.r[n + 1]) / 2]); } }); for (const [y, r] of [[.85, .5], [.1, .55], [-.7, .48]]) L.push([who + '手掌', ...on([0, y, -1.3]), ...on([-.05, y * .8, 1.7]), r]); const F = h.F[16]; L.push([who + '袖口', ...on(on34(F, 0, 0, .2)), ...on(on34(F, 0, 0, 2.6)), 1.1], [who + '袖子', ...on(on34(F, 0, 0, 2.8)), ...on(on34(F, 0, 0, 13)), 1.5]); }); return L;
+}
+// 皮肤合不合适：太大、挡住准星、伸进手里。每一条都写清楚是第几个零件，好让做的人改
+function fitSkin(skin) {
+  const w = WBYID[skin.gun], X = MODELS[skin.gun], bad = [], H = [handCaps(w, 0), handCaps(w, 1)], B = SKIN_MAX; let tris = 0; const D = (p, c) => { const [, a, b, d, e, f, g, r] = c, u = [e - a, f - b, g - d], v = [p[0] - a, p[1] - b, p[2] - d], t = clamp((u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / (u[0] ** 2 + u[1] ** 2 + u[2] ** 2 || 1), 0, 1); return Math.hypot(v[0] - u[0] * t, v[1] - u[1] * t, v[2] - u[2] * t) - r; };
+  skin.parts.forEach((p, i) => {
+    const G = forge([p], { [p.color]: '#808080' }), V = Object.values(G)[0]?.v || [], P = [], name = `第 ${p.no || i + 1} 个零件（${p.type}，${p.color}）`; tris += V.length / 42; for (let k = 0; k < V.length; k += 42) { const T = [0, 14, 28].map(o => [V[k + o], V[k + o + 1], -V[k + o + 2]]), l = Math.max(...[[0, 1], [1, 2], [2, 0]].map(([a, b]) => Math.hypot(T[a][0] - T[b][0], T[a][1] - T[b][1], T[a][2] - T[b][2]))), n = Math.min(24, Math.ceil(l / .45)); for (let a = 0; a <= n; a++) for (let b = 0; b <= n - a; b++) P.push([0, 1, 2].map(j => (T[0][j] * a + T[1][j] * b + T[2][j] * (n - a - b)) / (n || 1))); }
+    const ext = j => [Math.min(...P.map(q => q[j])), Math.max(...P.map(q => q[j]))], [x, y, z] = [ext(0), ext(1), ext(2)]; if (!P.length) return bad.push(name + '：没有画出东西，检查一下点的顺序和尺寸'); if (z[0] < B.z[0] || z[1] > B.z[1] || y[0] < B.y[0] || y[1] > B.y[1] || x[0] < -B.x || x[1] > B.x) bad.push(`${name}：太大或者太远了，x 要在 ±${B.x}，y 在 ${B.y.join(' 到 ')}，z 在 ${B.z.join(' 到 ')} 以内`);
+    const grp = groupOf(p); if (!['sight', 'stock'].includes(grp)) { const h = P.filter(q => Math.abs(q[0]) < .5 && q[1] > X.sh - .22 && q[2] > -3).reduce((m, q) => Math.max(m, q[1]), -99); if (h > -99) bad.push(`${name}：高到 ${h.toFixed(2)}，会挡住瞄准线（中间 1 英寸宽的地方，y 不要超过 ${(X.sh - .22).toFixed(2)}）`); }
+    if (grp === 'sight') return; const W = {}; for (const [zi, L] of H.entries()) for (const c of L) { if (zi && grp === 'stock') continue; for (const q of P) { const d = D(q, c); if (d < -.22 && d < (W[c[0]] ?? 0)) W[c[0]] = d; } } const s = Object.entries(W).sort((a, b) => a[1] - b[1]); if (s.length) bad.push(`${name}：伸进了${s.slice(0, 3).map(([k, d]) => `${k} ${(-d).toFixed(1)} 英寸`).join('、')}`);
+  }); if (tris > B.tris) bad.push(`三角形太多：${tris} 个，最多 ${B.tris} 个`); return { bad, tris };
+}
+
+// ───────────────────────── 枪的模型：零件清单（照着游戏里的外形和配色自己搭的，不含游戏素材） ─────────────────────────
+// 每把枪：c 颜色表，sh 瞄准线多高，muz 枪口在哪 [上, 前]，left 左手托在哪 { z 前后, lo 护木底面, hi 护木顶面, w 护木多宽 }，parts 零件。
+// 握把、扳机护圈和左手托着的那一段是固定的（LOCK），手的位置照它们算好了，换皮肤也不变
+const MODELS = (() => {
+  const S = (color, width, points, o) => ({ type: 'side', color, width, points, ...o }), T = (color, y, height, points, o) => ({ type: 'top', color, y, height, points, ...o }), F = (color, z, points, o) => ({ type: 'front', color, z, points, ...o }), C = (color, y, z0, z1, r, o) => ({ type: 'tube', color, y, z: [z0, z1], r, ...o }), B = (color, from, to, o) => ({ type: 'box', color, from, to, ...o }), O = (color, at, r, o) => ({ type: 'ball', color, at, r, ...o }), K = (color, path, width, thick, o) => ({ type: 'blade', color, path, width, thick, ...o }), P = (color, at, x, size, rows, o) => ({ type: 'pixels', color, at, x, size, rows, ...o });
+  const M2 = { mirror: true }, gr = (group, o) => ({ group, ...o });
+  // 螺丝：两边各一个；导轨：一格一格的齿；一排东西：每隔 d 放一个
+  const bolt = (color, z, y, r, x) => S(color, .16, Array.from({ length: 8 }, (_, i) => [z + r * Math.cos((i + .5) * Math.PI / 4), y + r * Math.sin((i + .5) * Math.PI / 4)]), { x: x + .04, bevel: .04, mirror: true }), row = (n, d, f) => Array.from({ length: n }, (_, i) => f(i * d)), rail = (color, z0, z1, y, w = .8) => [B(color, [-w / 2, y, z0], [w / 2, y + .16, z1]), ...row(Math.floor((z1 - z0) / .8), .8, d => B(color, [-w / 2 - .05, y + .16, z0 + d + .1], [w / 2 + .05, y + .36, z0 + d + .55]))];
+  // 三格宽、五格高的字，拼成一行
+  const FONT = { A: '.#.#.####.##.#', B: '##.#.###.#.###.', C: '.###..#..#...##', D: '##.#.##.##.###.', E: '####..##.#..###', F: '####..##.#..#..', G: '.###..#.##.#.##', I: '###.#..#..#.###', K: '#.##.###.#.##.#', L: '#..#..#..#..###', M: '#.######.##.##.#'.slice(0, 15), N: '##.#.##.##.##.#', O: '.#.#.##.##.#.#.', P: '##.#.###.#..#..', R: '##.#.###.#.##.#', S: '.###...#...###.', T: '###.#..#..#..#.', U: '#.##.##.##.####', V: '#.##.##.##.#.#.', W: '#.##.##.#####.#', X: '#.##.#.#.#.##.#', Y: '#.##.#.#..#..#.', Z: '###..#.#.#..###', 0: '####.##.##.####', 1: '.#.##..#..#.###', 3: '###..#.##..####', 4: '#.##.####..#..#', 7: '###..#.#..#..#.', 9: '####.####..####', '-': '......###......', ' ': '...............' };
+  FONT.A = '.#.#.#####.##.#'; const word = t => Array.from({ length: 5 }, (_, r) => [...t].map(c => (FONT[c] || FONT[' ']).slice(r * 3, r * 3 + 3)).join('.'));
+  const hexa = (z, y, r) => Array.from({ length: 6 }, (_, i) => [z + r * Math.cos(i * Math.PI / 3), y + r * Math.sin(i * Math.PI / 3)]);
+  return {
+    r301: { c: { main: '#bdb8b1', blue: '#4b76a8', dark: '#33363a', black: '#1b1d20', metal: '#6f757b', steel: '#a3a8ac', grip: '#2b2d30' }, sh: 3.35, muz: [.55, 27.6], left: { z: 11, lo: -1.75, hi: .9, w: 1.96, len: 4.2 }, parts: [
+      C('dark', .55, 19.5, 23.4, .42), C('metal', .55, 23.2, 26.4, .68, { sides: 12 }), ...row(4, .72, d => C('steel', .55, 23.45 + d, 23.65 + d, .74, { sides: 12 })), C('black', .55, 26.4, 27.6, .5, { hole: .3 }), C('dark', 1.55, 19.6, 22.6, .16), C('black', 1.55, 22.3, 22.8, .24),
+      S('main', 1.9, [24.7, -1.6, 24.9, -1.4, 23, .02, 9, .02, 9, -.9, 22.9, -.9]), S('main', 1.9, [19.2, 2.05, 9, 2.05, 9, .05, 21.2, .05, 20.8, 1.1]), S('main', 1.96, [9.1, 2.05, -1.6, 2.05, -3.3, 1.5, -4.4, .9, 3.8, .55, 5, -.1, 9.1, -.1]),
+      S('blue', 2.04, [4.1, -.15, 4, -.75, 3, -1.02, -1, -1.02, -2.6, -.55, -4.7, .42, -4.7, .95, -4, 1.2, -1.2, 1.1, .1, .55, 1.2, -.12]), S('blue', .7, [18.2, 2.05, 12, 2.05, 12.4, 2.22, 17.6, 2.22]),
+      // 弹匣井和前面那条深色的斜撑
+      S('main', 1.7, [7, -.1, 3.6, -.1, 4, -.8, 2.5, -2.9, 4.2, -4.8]), S('dark', 1.4, [13, -.9, 13, -1.7, 8.2, -1.75, 6, -5.4, 5.05, -5.35, 7.2, -.9]), S('main', 1.86, [6.4, -1.1, 5.4, -1.1, 4.4, -2.7, 4.9, -3.2]), S('steel', 1.84, [4.6, -1.3, 3.6, -1.3, 3, -2.4, 4, -2.6], { bevel: .06 }),
+      S('dark', 1.05, [5, -5.2, 2.9, -3.8, 1.25, -6.8, 3.9, -7.7], gr('mag')), S('black', 1.12, [4, -5.7, 3.2, -5.2, 2, -7.1, 2.9, -7.4], gr('mag')), S('main', 1.24, [4.1, -7.75, 3.85, -8.4, 3.2, -8.75, .75, -7.95, .4, -7.5, 1, -6.8], gr('mag')),
+      // 枪身上的细节：散热孔、侧边导轨、拉机柄、抛壳窗、网格
+      ...[[19.7, 18.4], [18, 16.7], [16.3, 15], [14.6, 13.9]].map(([a, b]) => S('black', .1, [a, 1.32, b, 1.32, b - .12, 1.42, b, 1.52, a, 1.52, a + .12, 1.42], { x: .93, bevel: .02, mirror: true })), B('black', [.94, .06, 16.6], [1.22, 1.05, 20.9], M2), ...[17.3, 18.9, 20.2].map(z => bolt('steel', z, .55, .22, 1.2)), B('black', [.9, 1.12, 5.2], [1.0, 1.42, 9.6], M2), S('steel', .34, [9.9, 1.2, 9.6, 1.2, 9.6, 1.95, 9.95, 1.95], { x: 1.06, mirror: true, group: 'bolt', bevel: .05 }), B('dark', [.96, .1, 5.2], [1.04, .8, 8.6], M2),
+      ...[[13.4, 11.2], [11, 8.9]].map(([a, b]) => S('metal', .06, [a, .16, a - .9, .82, b, .82, b, .7, a - 1, .7, a - .2, .16], { x: .97, bevel: .01, mirror: true })), S('metal', .06, [4.4, .55, 3.7, 1.15, .6, 1.15, .6, 1.05, 3.6, 1.05, 4.1, .55], { x: 1, bevel: .01, mirror: true }), P('black', [15.9, 1], .95, .085, word('R301'), { side: 'left' }), bolt('steel', 8.4, -.45, .32, .95), bolt('steel', -2.4, -.2, .18, 1.02), B('blue', [.95, -.12, 6], [1.02, .04, 7.6], M2),
+      ...row(5, .75, d => B('black', [-.45, -1.25, 17.2 + d], [.45, -.88, 17.6 + d])), S('dark', .7, [17.6, -.9, 17.3, -2, 17.05, -2, 16.9, -.9]), ...rail('black', -1.4, 11.6, 2.05), S('main', .55, [20.9, 2.85, 20.3, 2.85, 17.7, 2.2, 17.4, 2.02, 19.8, 2.02]),
+      S('dark', 1.3, [-3.3, 1.75, -10, 1.62, -10.3, .9, -4.2, .9]), S('dark', 1.1, [-4.3, .85, -10, .85, -11.2, 1.25, -11.6, 1.1, -11.6, -3.4, -10, -3.5, -9.5, -1.7, -8, -.55, -4.6, -.1]), S('steel', 1.18, [-10.1, .2, -11, .2, -11.1, -3.2, -10.2, -3.2]),
+    ] },
+    flatline: { c: { main: '#a89c92', wood: '#6d4024', wood2: '#8a5a33', dark: '#34373a', black: '#1c1e20', metal: '#6b7075', green: '#3f5a3c', yellow: '#c79a2e', red: '#9c2f2a', grip: '#6d4024' }, sh: 3.55, muz: [-.25, 20.6], left: { z: 10.2, lo: -2.4, hi: .5, w: 2, len: 4 }, back: 1, parts: [
+      C('black', -.25, 12.5, 19.9, .52), C('dark', -.25, 16.8, 19.4, .7), C('metal', -.25, 19.9, 20.6, .42, { hole: .22 }), C('dark', -.25, 14, 16.2, .64), C('metal', 2.05, 16, 17.8, .3),
+      // 上面的长框架，中间是空的
+      S('main', 1.7, [17.6, 2.35, 4.6, 2.35, 4.2, 1.9, 4.7, 1.5, 15.2, 1.5, 15.2, .6, 18.4, .5, 18.4, 1.45]), S('main', 1.5, [13.2, 1.55, 11.2, 1.55, 13.9, -.95, 14.6, -.95, 14.6, -.3]), S('main', 1.5, [6.6, 1.6, 5.9, 1.6, 5.9, -.7, 6.6, -.7]), S('dark', 1, [15.2, 1.5, 6.4, 1.5, 6.4, .35, 13.8, .35]), S('main', 1.1, [18.5, .6, 18, .6, 18, -2, 18.5, -2]), B('metal', [-.5, -2.2, 17.5], [.5, -1.9, 18.5]),
+      // 木头护木，上下两层，绿绳子绑着
+      S('wood2', 1.9, [12.3, .15, 6.9, .15, 6.9, -.9, 12.3, -.9]), S('wood', 2, [12.4, -1, 4.1, -1, 4.1, -2.85, 6.8, -2.85, 8.4, -2.4, 12.4, -2.4]), S('dark', 1.3, [14.7, -1, 12.4, -1, 12.4, -2.3, 13.6, -1.9, 13.9, -3.6, 14.8, -3.6]), ...[8.9, 3.75].map((z, i) => S('green', i ? 2.3 : 2.06, [z + .14, i ? 1.9 : .3, z - .14, i ? 1.9 : .3, z - .14, i ? -2.95 : -1, z + .14, i ? -2.95 : -1], { bevel: .05 })), S('black', 2.02, [11.8, .02, 10.8, .02, 10.5, -.3, 10.5, -.7, 11.8, -.7], { bevel: .02 }), S('wood2', 2.06, [11.7, -.06, 10.95, -.06, 10.65, -.34, 10.65, -.62, 11.7, -.62], { bevel: .02 }),
+      K('black', [[-1.12, .75, 14], [-1.14, .4, 12.8], [-1.14, .42, 8], [-1.14, .42, 4.4], [-1.12, .2, 3.4], [-1.1, -1.2, 3.1], [-1.05, -2.2, 3.2]], .26, .26, { round: true }), K('yellow', [[-1.15, .43, 4.3], [-1.14, .25, 3.5], [-1.12, -1.2, 3.12]], .3, .3, { round: true }),
+      // 机匣、提把、尾部
+      S('dark', 1.8, [4.4, 1.5, -.4, 1.5, -.8, .2, -.8, -.95, 1.9, -.95, 4.1, -.9]), S('black', 1.94, [3.6, -.8, 2.2, -.8, 2.2, -3.2, 3.5, -3.2]), S('metal', 1.9, [2.2, -.8, -.6, -.8, -.8, -1.05, 2.2, -1.05]), S('main', 1.6, [1.6, 3.1, .3, 3.1, -.6, 1.5, 1.5, 1.4, 1.7, 1.9]), S('black', 1.66, [1.1, 2.8, .4, 2.8, -.1, 1.7, 1.2, 1.7], { bevel: .03 }), C('black', 1.1, 1.8, 3.8, .5, { x: -.55 }),
+      S('dark', 1.3, [-.7, 1.55, -9.6, 1.55, -10.8, .55, -.7, .7], gr('stock')), S('main', 1.94, [-.9, .55, -1.2, -.6, -4.2, -.6, -5.8, -1.2, -7, -2.6, -11.8, -2.6, -11.8, .1, -8.6, .75], gr('stock')), S('black', 2, [-7, .05, -9.9, .05, -9.9, -1.9, -9, -2, -8.7, -1.2, -7.4, -.6], { bevel: .03 }), P('main', [-7.15, -.12], 1.0, .08, word('FLATLINE'), { side: 'left' }), bolt('metal', -.3, -.85, .16, .9), bolt('metal', -11.3, -1.9, .18, .98), bolt('metal', -6.8, -.95, .2, .98),
+      S('black', 1, [-8.1, -2.6, -11, -2.6, -11, -4.4, -10.6, -5.6, -10.8, -6.4, -8.8, -9.2, -7.2, -9.1, -5.7, -7.3, -7.2, -5.6, -7.9, -4.2], gr('mag')), S('metal', 1.08, [-8.2, -5.2, -9.4, -5, -9.8, -5.8, -9.4, -6.7, -8.4, -6.7, -8, -6], gr('mag', { bevel: .04 })), S('wood', 1.16, [-5.2, -6.9, -5.9, -6.8, -8.4, -8.9, -7.9, -9.6, -6.9, -9.1], gr('mag')),
+      S('dark', .7, [-3.5, -.6, -6.9, -1.2, -7, -3.9, -5.7, -5.9, -3.2, -6, -3.1, -5.2, -5.2, -5.1, -6.2, -3.6, -6.1, -1.6, -4, -1.2]), S('wood', 1.5, [-11.4, .4, -16.4, .4, -16.6, -4.1, -14.9, -4.2, -14.7, -.8, -12.3, -.8, -12.2, -2.6, -11.6, -2.6]), S('dark', 1.1, [-12.3, -1.2, -13.4, -4.2, -14.9, -4.2, -14.9, -3.6, -13.8, -3.5, -12.8, -1.2]), ...rail('black', 2, 10.8, 2.35),
+    ] },
+    r99: { c: { main: '#b08d4e', main2: '#c7a562', dark: '#3a3d42', black: '#222428', metal: '#83888d', red: '#8e2f38', grip: '#43464a', pad: '#8d8357' }, sh: 3.75, muz: [-.3, 15.9], left: { z: 9.4, lo: -.55, hi: 1.7, w: 1.8 }, parts: [
+      C('metal', -.3, 14.2, 15.9, .5, { hole: .28, sides: 10 }), C('black', -.3, 12.6, 14.3, .4), C('dark', .75, 13.2, 15.6, .34), B('black', [-.45, 1.3, 13.1], [.45, 2.1, 14.7]), S('yellow', .1, [14.1, 1.45, 13.8, 1.45, 13.95, 1.75], { color: '#d8b62a', x: .46, bevel: .01, mirror: true }),
+      // 前面的黑护木，中间一条管子
+      S('dark', 1.74, [13.4, 1.6, 6.7, 1.6, 6.7, .1, 13.4, .1]), S('black', 1.84, [13, 1.45, 7.2, 1.45, 7.2, .5, 13, .5], { bevel: .04 }), ...row(5, .86, d => B('dark', [-.97, .42, 8 + d], [.97, 1.52, 8.34 + d])), bolt('metal', 12.6, .98, .26, .9), bolt('metal', 7.5, .98, .22, .9), S('dark', 1.74, [13.4, .15, 6.4, .15, 4.9, -2.3, 5.9, -2.35, 7.1, -.55, 13, -.55, 13.3, -1.8, 14.1, -1.7, 14, -.2]), C('black', 2.35, 6.6, 11.5, .3), S('dark', .5, [13.2, 3.1, 12.3, 3.4, 11.9, 2.6, 11.2, 2.35, 11.2, 2.05, 13.2, 2.05, 13.2, 2.65, 12.4, 2.65, 12.4, 2.3, 13.2, 2.3]), S('main', 1.2, [11.7, 2.05, 6.6, 2.05, 6.6, 1.6, 11.7, 1.6]),
+      // 土黄色的机匣
+      S('main', 1.84, [6.9, 2.25, -3.3, 2.25, -4.4, 1.5, -4.9, 1.25, -4.5, .15, -.6, .15, 2.2, 0, 3, -2.3, 5.1, -2.3, 6.9, .15]), S('main2', 1.92, [6.5, 1.75, .2, 1.75, -1.2, 1.35, -4.3, 1.35, -4.3, .3, .3, .3, 2.1, .35, 6.5, .35], { bevel: .05 }), S('black', 1.94, [2.2, 1.25, -1.4, 1.25, -1.9, .65, 2.2, .65], { bevel: .03 }), S('red', 1.0, [0, 2.3, -3.1, 2.3, -3.1, 1.95, .4, 1.95]), S('red', 1.5, [-2.7, 2.6, -3.9, 2.6, -3.9, 1.75, -2.7, 1.75], gr('bolt')), S('metal', 2.02, [5.3, -1, 3, -1, 3, -1.25, 5.3, -1.25], { bevel: .03 }), S('dark', 2, [3.7, .8, 2.6, .8, 1.9, -1.4, 2.5, -1.4, 3.1, .3, 3.7, .3], { bevel: .04 }), bolt('metal', 1.6, 2.05, .13, .88), bolt('metal', 5.2, 1.72, .12, .92), bolt('metal', -3.9, .6, .2, .92), bolt('dark', 2.7, -1.4, .16, .95), S('metal', 2.0, [-1.3, .82, -1.9, .5, -2.1, .62, -1.5, .98], { bevel: .03 }), P('dark', [5.8, 1.6], .97, .08, word('R-99'), { side: 'left' }),
+      S('dark', 1.02, [5, -2.3, 2.4, -2.3, .5, -5.6, .4, -7, 1.6, -7.7, 2.3, -7.6], gr('mag')), S('metal', 1.08, [4, -2.6, 3.3, -2.6, 1.7, -5.7, 2.2, -5.9], gr('mag', { bevel: .03 })), S('black', 1.12, [2.1, -6.1, .75, -5.7, .6, -6.9, 1.55, -7.4], gr('mag', { bevel: .05 })),
+      S('metal', .7, [-4.6, 1.3, -11.2, 1.3, -11.2, .7, -4.6, .7]), S('main', 1.3, [-10.3, 1.65, -12.3, 1.65, -12.6, 1.2, -12.6, -2, -11.2, -2.1, -11.1, .1, -10.3, .4]), ...rail('black', -2.6, 6.6, 2.28), S('pad', 1.34, [-1.8, -2, -2.5, -1.9, -3.9, -4.2, -3, -4.6], { bevel: .05 }),
+    ] },
+    pk: { c: { main: '#3d4246', dark: '#2a2d30', black: '#1a1c1e', metal: '#777d83', steel: '#b3aea4', green: '#24513f', olive: '#5a5234', copper: '#b06a34', grip: '#3a3633', stock: '#403b37' }, sh: 3.4, muz: [.95, 18], left: { z: 8.4, lo: -1.78, hi: .4, w: 1.76 }, back: 1, parts: [
+      // 上下两根厚重的枪管，七道箍
+      F('dark', [7.4, 17.7], [-.55, .5, .55, .5, .75, .75, .75, 1.2, .55, 1.4, -.55, 1.4, -.75, 1.2, -.75, .75]), F('dark', [7.4, 17.7], [-.55, -.95, .55, -.95, .75, -.7, .75, -.25, .55, -.05, -.55, -.05, -.75, -.25, -.75, -.7]), C('black', .95, 17.4, 18, .5, { hole: .36 }), C('black', -.5, 17.4, 18, .5, { hole: .36 }),
+      ...row(7, 1.44, d => F('metal', [8 + d, 8.8 + d], [-.62, .4, .62, .4, .88, .66, .88, 1.28, .62, 1.52, -.62, 1.52, -.88, 1.28, -.88, .66], { bevel: .06 })), ...row(7, 1.44, d => F('metal', [8 + d, 8.8 + d], [-.62, -1.06, .62, -1.06, .88, -.82, .88, -.2, .62, .04, -.62, .04, -.88, -.2, -.88, -.82], { bevel: .06 })), ...row(7, 1.44, d => bolt('black', 8.4 + d, .96, .17, .86)), ...row(7, 1.44, d => bolt('black', 8.4 + d, -.5, .17, .86)),
+      S('olive', 1.7, [11, -1.05, 4.2, -1.05, 4.2, -1.75, 11, -1.75]), ...row(8, .8, d => S('dark', 1.76, [4.7 + d, -1.1, 4.85 + d, -1.1, 5.1 + d, -1.78, 4.95 + d, -1.78], { bevel: .01 })),
+      // 机匣
+      S('main', 1.9, [7.7, 1.5, .5, 1.5, -.1, 1.35, -.6, -1.05, 3.6, -1.05, 7.7, -1.05]), S('green', 1.0, [7.6, 1.62, .9, 1.62, .9, 1.45, 7.6, 1.45]), S('black', 1.96, [7.5, 1, 4.8, 1, 4.8, .1, 7.5, .1], { bevel: .03 }), S('copper', 1.98, [6, .9, 5.5, .9, 5.5, .2, 6, .2], { bevel: .03 }), S('metal', 1.98, [7.3, .55, 6.2, .55, 6.2, .2, 7.3, .2], { bevel: .03 }), S('metal', 2.02, [4.3, .35, 1, .35, .6, -.3, 3, -.45, 4.2, -.45], { bevel: .05 }), S('black', 1.98, [7.3, -.15, 4.4, -.15, 4.4, -.85, 7.3, -.85], { bevel: .03 }), bolt('steel', 3.6, -.3, .4, .98), ...[2.6, 2.2, 1.8].map(z => bolt('copper', z, .75, .1, .93)), bolt('dark', 1.3, .8, .24, .93), ...row(5, 1.55, d => bolt('metal', 7.2 - d, 1.28, .12, .9)), S('metal', 1.98, [.3, 1.2, -.5, .8, -.4, -.6, .5, -.6], { bevel: .05 }),
+      // 杠杆，枪托
+      S('steel', .5, [2.9, -1.05, 2.4, -1.05, 2.3, -3, 1.2, -4.6, -.6, -5.8, -4.6, -6.6, -5.9, -6.1, -6.1, -4.4, -6.6, -4.2, -6.5, -6.4, -4.8, -7.2, -.8, -6.4, 1.5, -5, 2.8, -3.2], gr('lever', { bevel: .1 })), S('olive', .7, [-.6, -5.7, -4.2, -6.4, -4.4, -7.2, -.8, -6.45], gr('lever')),
+      S('stock', 1.5, [-.5, 1.15, -2.2, .7, -8, -.9, -8.6, -2.8, -6.8, -2.6, -5.4, -1.4, -.5, -.95], gr('stock')), S('green', 1.58, [-1.8, .85, -5.4, -.2, -5.3, -1.5, -1.9, -1.1], gr('stock', { bevel: .06 })), S('stock', 1.55, [-6, -.4, -8.4, -.95, -16, -1.1, -16.4, -5.2, -7.4, -4.8, -6.4, -2.4]), S('olive', 1.68, [-7.6, -.85, -14.8, -.85, -13.6, -2.9, -9.2, -2.7], { bevel: .06 }), S('black', 1.7, [-15.8, -.95, -17, -1, -16.7, -5.4, -15.7, -5.2]), ...rail('black', .4, 17, 1.62), S('metal', .9, [3.6, 2.02, .8, 2.02, 1.2, 2.75, 3.2, 2.6]),
+    ] },
+    alternator: { c: { main: '#5a6a9e', main2: '#46537e', dark: '#4a463f', black: '#24262a', metal: '#80858a', red: '#8c2a2c', tan: '#8f8468', white: '#c9cbd0', grip: '#3b3935' }, sh: 3.75, muz: [1.55, 8.4], left: { z: 4.7, lo: -2.45, hi: .2, w: 1.8, len: 4.4 }, back: 1, parts: [
+      C('black', 1.55, 6.8, 8.4, .32, { hole: .2 }), C('black', .7, 6.4, 7.4, .3, { hole: .18 }),
+      // 蓝色的上机匣，前面夹着一段带孔的护罩
+      S('main', 1.9, [7.2, 2.8, -5.3, 2.8, -5.9, 2.1, -5.6, .6, -3.4, .6, -4, .9, -4.4, .5, -3.6, .3, 2, .9, 3.4, .5, 7.1, .4, 7.1, 1, 3.3, 1.05, 2.8, 2.15, 7.2, 2.2]), S('dark', 1.96, [7.6, 1.1, 6.9, 2.05, 2.9, 2.05, 3.2, 1.05], { bevel: .08 }), ...[6.4, 5.2, 4].map(z => S('black', 2, [z + .2, 1.45, z, 1.88, z - .28, 1.88, z - .28, 1.6, z - .1, 1.4, z + .1, 1.4], { bevel: .02 })), S('black', 1.6, [3.1, 1, 2.1, 1, 1.7, 2.1, 2.6, 2.1], { bevel: .02 }), S('main2', 1.98, [6.9, .95, 4.9, .95, 4.7, .5, 6.9, .5], { bevel: .03 }),
+      S('dark', 1.86, [2.4, .5, 2, 1.25, -2.8, 1.25, -3.4, .6, -5.4, .6, -4.4, -.2, -2.6, -.35, 2.4, -.35]), S('black', 1.94, [.4, 1.25, -2.2, 1.25, -2.2, .4, .4, .4], { bevel: .04 }), S('metal', 2, [-.2, 1.05, -1.5, 1.05, -1.5, .7, -.2, .7], { bevel: .03 }), S('black', 1.94, [1.4, .55, 0, .55, 0, .05, 1.4, .05], { bevel: .03 }), S('white', 1.96, [3.4, 2.38, -.8, 2.38, -1.1, 2.5, -.8, 2.62, 3.4, 2.62], { bevel: .01 }), S('black', 1.98, [3.2, 2.44, -.2, 2.44, -.2, 2.56, 3.2, 2.56], { bevel: .01 }), S('red', 2.3, [3.6, 3.05, 3.2, 3.05, 3.1, 2.35, 3.5, 2.35], gr('bolt', { bevel: .05 })),
+      // 前下方的灯座
+      S('dark', 1.8, [7, .3, 2.4, .3, 1.6, -.4, 1.6, -2.2, 4.8, -2.45, 7, -2.45]), ...row(5, .92, d => B('black', [-.98, .05, 2.6 + d], [.98, .36, 3.1 + d])), bolt('metal', 4.2, -1.4, .56, .87), bolt('black', 4.2, -1.4, .42, .92), S('black', 1.84, [7.05, -.7, 6.2, -.7, 6, -1.3, 6.2, -2, 7.05, -2], { bevel: .06 }), S('white', 1.86, [5.75, -.75, 5.1, -.75, 5.42, -1.9], { bevel: .01 }), S('black', 1.88, [3, -.6, 2.7, -.6, 2.7, -1.5, 3, -1.5], { bevel: .02 }),
+      // 尾部的大支架，连着枪把
+      S('dark', 1.92, [-4.8, 2.85, -7.6, 2.85, -8.4, 2.3, -8.1, 1.2, -6.9, -2.4, -6.3, -2.4, -5.5, -.9, -5, .3, -4.2, 1.1]), S('tan', 1.4, [-7.7, .9, -8.2, .9, -7, -2.8, -6.3, -2.9], { bevel: .04 }), S('main', 2, [-7.9, 2.62, -9.4, 2.2, -9.5, 1.3, -9.1, 1, -8.2, 1.5], { bevel: .08 }), S('main', 1.72, [-5.7, -1.2, -6.9, -3.4, -5.3, -5.4, -1.6, -5.5, -1.6, -5.05, -4.4, -5, -5.9, -3.2, -5.4, -2.2]), S('black', 1.98, [-6, 2.2, -7.6, 2.2, -7.9, 1.5, -6.1, 1.6], { bevel: .04 }), bolt('metal', -4.7, 1.45, .34, .95), bolt('metal', -7.3, .5, .16, .95), bolt('metal', -4, -3.8, .2, .8), S('grip', 1.2, [-.4, -.3, -5.2, -.3, -5.5, -.95, -.6, -1.05]),
+      S('dark', 1.05, [-2.2, -5.4, -5, -5.4, -4, -8.8, -3, -9.8, -1.3, -9, -1.2, -8.4], gr('mag')), S('black', 1.12, [-3.6, -5.6, -4.9, -5.6, -4, -8.7, -2.9, -8.6], gr('mag', { bevel: .04 })), ...row(5, .5, d => S('black', 1.1, [-2.6 + d * .1, -6 - d, -3.3 + d * .1, -6 - d, -3.35 + d * .1, -6.12 - d, -2.65 + d * .1, -6.12 - d], gr('mag', { bevel: .01 }))),
+      ...rail('black', -.4, 3.6, 2.8), S('black', .9, [7, 3.4, 4.3, 3.4, 4, 2.8, 7.1, 2.8]), P('main2', [.6, 1.85], .96, .085, word('ALTERNATOR'), { side: 'left' }),
+    ] },
+    car: { c: { main: '#6b7672', orange: '#c07a2a', dark: '#36393b', black: '#1e2022', metal: '#82888b', red: '#a02226', white: '#c4c6c2', grip: '#4c4d63' }, sh: 3.6, muz: [.55, 17.4], left: { z: 10.6, lo: -1.75, hi: .2, w: 1.7 }, parts: [
+      C('black', .55, 15.4, 17.4, .46, { hole: .26 }), ...row(4, .42, d => C('dark', .55, 15.75 + d, 15.9 + d, .5)), C('metal', 1.4, 15.2, 16, .16), S('dark', .9, [16.3, 2.2, 13.6, 2.2, 13.6, 1.8, 16.3, 1.8]),
+      // 灰绿的上机匣，一整条橙色
+      S('main', 1.9, [15.6, 2.05, -1.3, 2.05, -1.8, 1.5, -3.1, 1.5, -3.1, -.25, 1.2, -.25, 2, -.75, 10, -.75, 10.4, .15, 15.6, .15]), S('orange', 1.98, [15.6, .95, 11, .95, 10.2, .42, 1.1, .42, .2, 1.5, -3.1, 1.5, -3.1, .75, -1, .75, -1, -.15, 2.2, -.15, 2.6, .1, 10.2, .1, 10.6, .2, 15.6, .2], { bevel: .04 }), S('black', 2.0, [8.6, 1.95, 4.4, 1.95, 4.4, 1.25, 8.3, 1.25], { bevel: .03 }), S('red', 2.04, [8.8, 1.3, 4.5, 1.3, 4.5, 1.08, 8.8, 1.08], { bevel: .03 }), S('red', 2.3, [9.1, 1.7, 8.7, 1.7, 8.7, 1.05, 9.1, 1.05], gr('bolt', { bevel: .05 })), ...[13.6, 12.2, 10.8].map(z => S('black', 1.94, [z + .45, 1.3, z - .4, 1.3, z - .4, 1.44, z + .45, 1.44], { bevel: .02 })), ...[12.9, 11.6].map(z => S('black', 1.94, [z + .45, 1.08, z - .4, 1.08, z - .4, 1.22, z + .45, 1.22], { bevel: .02 })), S('metal', 2.1, [7.7, .75, 5.1, .75, 5.1, -.35, 7.7, -.35], { bevel: .08 }), S('orange', 2.14, [7.5, .72, 5.3, .72, 5.2, .5, 7.6, .5], { bevel: .03 }), P('black', [7.1, .32], 1.08, .11, ['#...#.#.#...#', '.#.#..#..#.#.', '..#...#...#..', '.#.#..#..#.#.', '#...#.#.#...#'], { side: 'both' }),
+      ...row(5, .46, d => S('black', 2.02, [.05 + d, .4, -.1 + d, .4, -.1 + d, -.12, .05 + d, -.12], { bevel: .02 })), bolt('metal', 15.2, .5, .2, .97), bolt('metal', 10.3, .1, .16, .97), bolt('metal', 3.7, 1.25, .2, .95), bolt('metal', -2.5, 1.25, .2, .97), S('white', 2.0, [-1.8, .8, -2.9, .8, -2.9, .55, -1.8, .55], { bevel: .01 }), S('metal', 2.04, [-.8, .35, -2.1, .35, -2.1, -.3, -.8, -.3], { bevel: .03 }), S('red', 2.08, [-1.2, .1, -1.5, .26, -1.75, 0, -1.5, -.2], { bevel: .02 }), S('white', 1.98, [9.7, -.1, 8, -.1, 8, -.55, 9.7, -.55], { bevel: .02 }),
+      // 下面：多孔的前护木、弹匣井、短弹匣
+      S('dark', 1.7, [15.8, .15, 10, .15, 9.9, -.75, 9.9, -1.75, 15.6, -1.75, 15.9, -1.2]), ...row(6, .92, d => F('black', [10.3 + d, 10.75 + d], [-.92, -1.5, .92, -1.5, .92, -.65, -.92, -.65], { bevel: .06 })), S('dark', 1.5, [10, -.75, 10, -1.55, 7.2, -1.6, 6, -3.2, 5.2, -3.3, 6.3, -.75]), S('dark', 1.8, [6.4, -.3, 2.4, -.3, 2, -.9, 2.3, -2.9, 4.8, -2.9]), S('black', 1.9, [4.5, -1.2, 3.1, -1.2, 2.8, -2.3, 3.9, -2.3], { bevel: .05 }), bolt('metal', 2.8, -.7, .3, .9), bolt('metal', 4.2, -2.65, .16, .9), bolt('metal', 2.6, -2.6, .16, .9),
+      S('black', 1.3, [5.5, -3.2, 2.5, -3.1, 2.2, -4.2, 2.6, -4.65, 5.2, -4.6], gr('mag')), S('orange', 1.38, [5.1, -3.95, 2.6, -3.95, 2.6, -4.35, 5.1, -4.35], gr('mag', { bevel: .03 })),
+      S('dark', 1.3, [-2.9, 1.65, -9.6, 1.6, -10.2, .9, -10.4, -2.8, -9, -2.7, -5.2, -1.2, -3.2, -1, -3.2, -.3, -2.9, -.2]), S('orange', 1.36, [-9, 1.4, -9.8, 1.3, -9.8, -.6, -9.4, -.6], { bevel: .04 }), S('black', 1.34, [-5.6, .8, -8.6, .8, -8.8, -1.9, -8.2, -2, -5.6, -1], { bevel: .02 }), S('dark', 1.0, [.9, -.3, -3.1, -.3, -3.1, -1.02, .4, -1.02, 1.5, -.9]), ...rail('black', -.4, 14, 2.05),
+    ] },
+    volt: { c: { main: '#76806f', orange: '#bf4e35', dark: '#44474a', black: '#232528', metal: '#7d8388', teal: '#3f6d78', cyan: '#58d8e8', brass: '#9b7a3a', grip: '#45413e' }, sh: 3.55, muz: [.75, 17.3], left: { z: 10.7, lo: -1.62, hi: .9, w: 1.8, len: 4.4 }, parts: [
+      C('dark', .75, 14.4, 17.3, .78, { hole: .5, sides: 16 }), C('brass', .75, 14.5, 14.8, .82, { sides: 16 }), C('black', .75, 13.8, 14.6, .5), ...[15.3, 16.4].map(z => C('black', .75, z, z + .14, .81, { sides: 16 })),
+      // 前面的蜂窝护木
+      S('dark', 1.7, [14, 1.75, 13.2, 2.05, 8.6, 2.05, 8.6, .15, 13.9, .15, 14, .4]), ...row(5, .7, d => S('black', 1.76, hexa(9.95 + d, 1.4, .25), { bevel: .01 })), ...row(5, .7, d => S('black', 1.76, hexa(10.3 + d, .72, .25), { bevel: .01 })), S('black', 1.8, [14.1, .1, 6.4, .1, 6.4, -.85, 14.1, -.85]), ...row(6, .82, d => B('dark', [-.98, -.72, 8.6 + d], [.98, 0, 9 + d])), S('metal', 1.92, [8.4, -.05, 6.6, -.05, 6.4, -.45, 6.6, -.85, 8.4, -.85], { bevel: .05 }), bolt('metal', 13.4, -.45, .2, .92), bolt('metal', 7, -.45, .2, .95),
+      S('orange', 1.5, [13.2, -.85, 6.4, -.85, 6.4, -1.4, 7.2, -1.6, 7.4, -3, 7.8, -3, 8.1, -1.6, 13, -1.25]), S('black', 1.66, [13, -1.15, 8.2, -1.15, 9.2, -1.6, 12.4, -1.55]), S('main', 1.4, [14, -.85, 13.1, -.85, 13, -1.5, 13.4, -2.4, 13.8, -2.4]),
+      // 灰绿机匣，橙色描边
+      S('main', 1.9, [8.9, 2.05, -1.6, 2.05, -2.8, 1.6, -2.8, 0, 1.4, 0, 1.4, -4, 3.7, -4, 6.3, -1.4, 5.6, -.2, 9.9, .02]), S('orange', 1.94, [9.1, 1.85, 5.8, 1.85, 5.8, 1.72, 8.8, 1.72, 7.8, .4, 5, .42, 4.6, .3, 3.3, .35, 3.3, -.2, 4.7, -.2, 5.3, .25, 8.3, .02, 10, .02], { bevel: .04 }), ...row(4, .46, d => S('black', 1.94, [7.4 - d, 1.35, 7.3 - d, 1.35, 6.8 - d, .8, 6.9 - d, .8], { bevel: .01 })), S('brass', 2.04, [6.6, 1.1, 5.7, 1.1, 5.4, .2, 6.9, .2], { bevel: .05 }), S('metal', 2.1, [6.4, 1.05, 5.9, 1.05, 5.8, .3, 6.5, .3], { bevel: .04 }), S('black', 1.7, [4.6, 1.95, 3.7, 1.95, 2.9, 1.1, 4, 1.05], { bevel: .02 }), S('orange', 1.96, [2.3, 1.75, -2.4, 2.15, -2.8, 1.7, -2.8, 0, -2.5, 0, -2.4, 1.1, 1.7, 1.15], { bevel: .04 }), S('teal', 2.0, [2, 1.65, -2.2, 1.65, -2.2, 1.25, 1.6, 1.25], { bevel: .02 }), S('black', 1.98, [3.3, .8, 1.4, .8, 1.4, .35, 3.3, .35], { bevel: .02 }), S('cyan', 2, [2.9, .12, 1.9, .12, 1.9, .24, 2.9, .24], { bevel: .01, glow: true }), S('black', 1.98, [.6, .75, -2.4, .75, -2.4, .42, .6, .42], { bevel: .02 }), S('cyan', 2.0, [-.2, .55, -2.3, .55, -2.3, .62, -.2, .62], { bevel: .01, glow: true }), S('brass', 2.2, [.5, .85, -.1, .85, -.1, .35, .5, .35], gr('bolt', { bevel: .05 })),
+      S('black', 1.96, [3.3, -.6, 2, -.6, 2, -3.5, 3, -3.5, 3.3, -2.6], { bevel: .03 }), S('main', 2, [3.1, -.8, 2.9, -.8, 2.1, -1.9, 2.1, -2.2], { bevel: .02 }), S('main', 2, [3.1, -2.7, 2.1, -2.0, 2.1, -2.25, 3, -2.95], { bevel: .02 }), S('orange', 1.98, [6, -1.35, 5.1, -1.35, 3.4, -3.9, 1.35, -3.9, 1.35, -2.5, 1.2, -2.5, 1.2, -4.1, 3.7, -4.1], { bevel: .03 }), S('black', 1.4, [6.6, -1.5, 5.9, -1.5, 3.7, -4, 4.4, -3.9]), P('cyan', [4.15, -.5], .97, .07, ['####', '#..#', '#..#', '####'], { side: 'left', glow: true }),
+      S('dark', 1.0, [3.8, -4, 1.7, -4, 1.6, -5.4, 3.7, -5.3], gr('mag')), S('black', 1.1, [3.9, -5.1, 1.6, -5.2, 1.55, -5.6, 3.8, -5.45], gr('mag')), S('orange', 1.04, [2, -4.1, 1.85, -4.1, 1.8, -5.1, 1.95, -5.1], gr('mag', { bevel: .01 })),
+      C('black', .95, -3.6, -2.7, .5), S('main', 1.3, [-3.3, 2.2, -9.4, 2.1, -9.6, 1.2, -7.6, 1.05, -7.2, 1.6, -4.6, 1.6, -4.2, .05, -3.4, .05]), S('dark', 1.1, [-4.4, 1.7, -7.3, 1.7, -7.8, 1.1, -9.5, 1.1, -9.3, -3, -8.4, -3, -4.8, 0]), S('black', 1.16, [-6, .2, -7.7, .2, -8.1, -1.6, -7.9, -1.9], { bevel: .02 }), ...rail('black', -2, 8.6, 2.05),
+    ] },
+  };
+})();
+// 握把和扳机护圈：所有长枪一样。左手托着的那一段：按 left 的尺寸
+const LOCK = m => [{ type: 'side', color: 'grip', width: 1.25, points: [-3.4, -1, -.8, -1.1, -2.2, -5.4, -4.6, -5], bevel: .16 }, { type: 'side', color: 'grip', width: .4, points: [-.9, -1.1, 2.4, -1.1, 2.3, -2.2, 1.95, -2.5, -1.2, -2.5, -1.2, -2.34, 1.85, -2.34, 2.1, -2.1, 2.12, -1.28, -.9, -1.28], bevel: .04 }, ...(m.left ? [{ type: 'side', color: m.left.color || 'dark', width: m.left.w, points: (({ z, lo, hi, len = 4.8 }) => { const a = z - len / 2, b = z + len / 2, t = Math.min(hi, lo + 1.2); return [a, lo, b, lo, b, t, a, t]; })(m.left) }] : [])];
 
 // ───────────────────────── 手套：花纹全部用代码画（款式和配色参考 CS 的运动手套，不含游戏素材） ─────────────────────────
 // 画在展开的平面上，左半张手背、右半张手心，1 英寸 GP 个像素。两张画布：一张颜色，一张高低（红，越亮越高）和光泽（绿）
@@ -3812,7 +4064,7 @@ const FLIP = { bat: { spin: 0, hop: [-.6, 1.4, -.8, -10, -16, -8] }, claw: { spi
 // 怎么拿：two 是两只手都有；spin 是在手里转的时候刀在食指的哪里，绕着指头转（圆环套在食指上，双刀在指尖外侧），不从拳头里穿过去；mech 是机器人，不戴手套，小臂是机械的
 const KIND = { bat: { roll: true }, claw: { spin: -2.85 }, twin: { two: true, spin: -4.05 }, glove: { two: true, mech: true }, kunai: { spin: -2.85 }, reader: { gun: true }, none: { two: true } };
 // 手肘在屏幕外面。转刀的时候往外让（刀会扫到后面），拿枪和阅读器的时候放低（不蹭到枪托）。空着的那只手：平时垂在左下角，跑起来跟着步子露一下
-const ELBOW = [11, -9.5, 1.5], ELBOW_OUT = [17, -6, -9], ELBOW_LOW = [9.5, -18, 1], ELBOW_FORE = [-12, -18, 0], ELBOW_WIDE = [22, -13, -9], flipX = v => [-v[0], v[1], v[2]], AS_IS = unit34(), FREE_AT = [5.2, -7.3, -13.2, -14, 18, -74, 0, 0], LOW = [8, -18, -11, 10, -30, 10, 0, 0], HOME = [[0, null], [.24, null]];
+const ELBOW = [11, -9.5, 1.5], ELBOW_OUT = [17, -6, -9], ELBOW_LOW = [9.5, -18, 1], ELBOW_FORE = [-12, -18, 0], ELBOW_WIDE = [22, -13, -9], flipX = v => [-v[0], v[1], v[2]], AS_IS = unit34(), FREE_AT = [5.2, -7.3, -13.2, -14, 18, -74, 0, 0], LOW = [8, -18, -11, 10, -30, 10, 0, 0], HOME = [[0, null], [.24, null]], AWAY = [[0, null], [.13, null]];
 const ACT = {
   bat: {
     draw: [[0, [8, -20, -11, 24, -60, 20, -120, 0]], [.2, [7, -7, -16.6, -12, 62, 4, -30, 0]], [.36, [6.9, -5.6, -17, -20, 58, 7, 4, 0]], [.52, [.2, -.5, 0, 1, -4, 0, 0, 0, 1]], [.66, null]],
@@ -3914,11 +4166,11 @@ class Blade {
   constructor() {
     const m = () => [new Float32Array(16), new Float32Array(16)], q = () => [new Float64Array(8), new Float64Array(8)]; this.id = 'claw'; this.on = this.out = this.grip = false; this.clock = 0; this.M = m(); this.I = m(); this.A = m(); this.L = new Float32Array(16); this.n = 0; this.info = null; this.glow = [1, 1, 1];
     // cur 是现在的姿势，vel 是它变得多快，from 是动作开始时的姿势；X 是惯性、脚步加起来的偏移，P、V 是惯性那六根弹簧
-    this.cur = q(); this.vel = q(); this.from = [...q(), ...q()]; this.K = [0, 1, 2, 3].map(() => new Float64Array(8)); this.X = new Float64Array(6); this.P = new Float64Array(6); this.V = new Float64Array(6); this.Q = new Float64Array(8); this.side = new Float64Array(8); this.u = this.run = this.idle = this.stop = this.lift = this.far = this.down = 0; this.calm = 1; this.bump = null; this.flash = 9; this.T = new Float32Array(16); this.N = new Float32Array(16); this.S = new Float64Array(8); this.tips = [0, 1, 2, 3].map(() => [0, 0, 0]); this.gone = false; this.help = 0; this.tool = RELAX; this.H = [new Hand(), new Hand()]; this.F = [[...FIST], [...FIST]]; this.say = () => {}; this.play('draw'); this.t = 9;
+    this.cur = q(); this.vel = q(); this.from = [...q(), ...q()]; this.K = [0, 1, 2, 3].map(() => new Float64Array(8)); this.X = new Float64Array(6); this.P = new Float64Array(6); this.V = new Float64Array(6); this.Q = new Float64Array(8); this.side = new Float64Array(8); this.u = this.run = this.idle = this.stop = this.lift = this.far = this.down = 0; this.calm = 1; this.bump = null; this.flash = 9; this.T = new Float32Array(16); this.N = new Float32Array(16); this.S = new Float64Array(8); this.tips = [0, 1, 2, 3].map(() => [0, 0, 0]); this.gone = false; this.help = this.quit = 0; this.tool = RELAX; this.H = [new Hand(), new Hand()]; this.F = [[...FIST], [...FIST]]; this.say = () => {}; this.play('draw'); this.t = 9;
   }
   get two() { return !!KIND[this.id].two; }
   play(k, i = 0) { for (const s of [0, 1]) { const c = this.cur[s], f = this.from[s], v = this.from[s + 2]; for (let j = 0; j < 8; j++) { f[j] = c[j]; v[j] = clamp(this.vel[s][j], j < 3 ? -60 : -900, j < 3 ? 60 : 900); } f[6] -= 360 * Math.round(f[6] / 360); } this.act = k; this.i = i; this.t = 0; this.idle = 0; }
-  get keys() { if (this.act === 'back') return HOME; const a = ACT[this.id][this.act]; return this.act === 'hit' ? a[this.i % a.length] : a; }
+  get keys() { if (this.act === 'back') return HOME; if (this.act === 'off') return AWAY; const a = ACT[this.id][this.act]; return this.act === 'hit' ? a[this.i % a.length] : a; }
   // 不做动作时手放在哪：站着和跑着两种姿势，中间在手里转一下。拿着枪近战的时候，待机就是收到屏幕外面
   rest(s, i) { if (!this.out) return LOW[i]; const u = this.run, f = FLIP[this.id], q = Math.sin(Math.PI * u); return i < 6 ? lerp(IDLE_AT[this.id][i], RUN_AT[this.id][i], u) + f.hop[i] * q : i === 6 ? f.spin * smooth(.24, .76, u) : (f.mid || 0) * smooth(0, .26, u) * (1 - smooth(.74, 1, u)); }
   // 动作做到第 t 秒，这只手在哪（不算惯性）
@@ -3930,7 +4182,7 @@ class Blade {
   }
   // g 是正在打的一局。枪收好了就拿出来；拿着枪按近战，也用它打一下
   update(dt, g, vm) {
-    this.clock += dt; this.vm = vm; if (!g) { this.on = this.grip = this.out = false; return; } const p = this.pl = g.pl, hit = g.mel.t < (g.away ? MEL.dur : MEL.back), out = (g.away && vm.dr >= 1) || hit; this.out = g.away;
+    this.clock += dt; this.vm = vm; if (!g) { this.on = this.grip = this.out = false; this.quit = 0; return; } const p = this.pl = g.pl, hit = g.mel.t < (g.away ? MEL.dur : MEL.back); if (this.out && !g.away && this.on && !hit) { this.play('off'); this.quit = .13; } else this.quit = g.away || hit ? 0 : Math.max(0, this.quit - dt); const out = (g.away && vm.dr >= 1) || hit || this.quit > 0; this.out = g.away;
     this.grip = p.hands && vm.dr > .6 && !g.away; const was0 = !this.on; if (out && !this.on) { this.run = this.u = p.sprinting ? 1 : 0; for (const s of [0, 1]) { this.cur[s].set(LOW); this.vel[s].fill(0); } this.play('draw'); this.P.fill(0); this.V.fill(0); this.help = 0; } this.on = out; if (!out) return;
     if (g.mel.n !== this.n) { this.n = g.mel.n; if (hit) this.play('hit', this.n); }
     // 打中的一瞬间顿一下，再接着挥
@@ -4091,6 +4343,38 @@ class Blade {
     if (this.i % 3) { this.gate(R, ...spot(K[1][0]), 2.5, open(.02, .1, .2, .34)); this.gate(R, ...spot(K[3][0]), 2.5, open(.15, .22, .32, .5), 2); } else { const p = spot(K[2][0]); this.gate(R, p[0], p[1], p[2] + 2.5, 3.2, open(.07, .15, .3, .46)); }
   }
 }
+
+// ───────────────────────── 拿枪的动作：收枪、掏枪、上膛 ─────────────────────────
+// 一组六个数加在端枪的姿势上：[右, 上, 后, 右转, 抬头, 侧倾]，单位是英寸和度。STOW 是枪收下去以后在哪，掏枪从这里开始
+const STOW = { ar: [-2.6, -13, 2.4, -26, -46, -30], smg: [2, -12, 2, 18, -56, 26], lmg: [-2.2, -15, 3.4, -18, -38, -26], mm: [-2.8, -13.5, 2.4, -28, -42, -28], sg: [2.6, -13, 2, 22, -44, 34], pi: [1, -10.5, 3.6, 5, -72, 10], dual: [.6, -10.5, 3.4, 8, -70, 16] };
+// 掏枪：[做到几成, 六个数, 左手]。1 就是能开枪的时候，后面是手上收一收的余劲；左手 0 是还没搭上来，1 是托稳了
+const DRAW = {
+  ar: [[0, null, 0], [.34, [-.9, -4.6, .6, -13, -4, -24], 0], [.6, [.5, .5, -.9, 2.5, 7.5, 3], 1], [.82, [0, -.5, .3, -.6, -3, -1.4], 1], [1, [0, .16, 0, 0, 1, .4], 1], [1.3, null, 1]],
+  smg: [[0, null, 0], [.36, [.9, -2.8, -.6, 9, 8, 18], .1], [.64, [-.2, .6, -1.1, -2, 8.5, -5], 1], [.86, [0, -.35, .3, .4, -2.6, 1.4], 1], [1.08, [0, .1, 0, 0, .8, 0], 1], [1.4, null, 1]],
+  lmg: [[0, null, 0], [.36, [-1.2, -6.4, 1.2, -10, -12, -20], 0], [.62, [.3, .7, -1, 2, 8, 2], .8], [.8, [0, -1.1, .5, 0, -4.4, -1], 1], [1, [0, .1, 0, 0, .6, .4], 1], [1.24, null, 1]],
+  mm: [[0, null, 0], [.36, [-1, -4.4, .2, -15, 0, -24], 0], [.62, [.6, .6, -1, 3.4, 7, 3.4], 1], [.84, [0, -.45, .3, -.8, -2.6, -1.4], 1], [1.04, [0, .14, 0, 0, .8, 0], 1], [1.34, null, 1]],
+  sg: [[0, null, 0], [.36, [1, -3.4, -.2, 11, 9, 24], 0], [.62, [-.3, .6, -1.2, -2.4, 7, -5], 1], [.82, [0, -.5, .7, .4, -3.4, 1.4], 1], [1.02, [0, .12, 0, 0, .9, 0], 1], [1.34, null, 1]],
+  pi: [[0, null, 1], [.36, [.4, -2.4, .6, 2, 24, -8], 1], [.62, [-.1, .5, -1, -1, 9, 3], 1], [.84, [0, -.3, .3, 0, -3.4, -1], 1], [1.06, [0, .1, 0, 0, .9, 0], 1], [1.4, null, 1]],
+  dual: [[0, null, 1], [.2, [-.5, -4.2, -.4, -7, 27, 22], 1], [.42, [-.4, -.5, -1.4, -5, 17, 15], 1], [.62, [.7, .5, -.8, 4, 8, -5], 1], [.8, [0, -.3, .2, 0, -3, 1.4], 1], [.92, [0, .1, 0, 0, .8, 0], 1], [1.1, null, 1]],
+};
+// 掏枪的声音：[做到几成, 声音, 音量]。衣服蹭一下，手搭上护木拍一下
+const DRAW_CUE = Object.fromEntries(Object.entries({ ar: .54, smg: .56, lmg: .6, mm: .55, sg: .55, pi: .5, dual: .4 }).map(([k, at]) => [k, [[.03, 'rustle', .55], [at, 'grab', k === 'pi' || k === 'dual' ? .4 : .65]]]));
+// 打完一枪，枪自己动一下（杠杆、枪管），声音和时间在 data.js 的 CYCLE 里，这里是枪跟着怎么动：[过了间隔的几成, 六个数]
+const PUMP = {
+  pk: [[.26, null], [.42, [.5, -1.5, .9, 5, 13, -13]], [.62, [.5, -1.5, 1, 5, 12, -14]], [.8, [-.1, .3, -.5, -1, -3, 2]], [.97, null]],
+  mastiff: [[.28, null], [.44, [0, -.5, 1.5, 0, 7, -5]], [.62, [0, -.4, 1.2, 0, 5, -5]], [.8, [0, .1, -.6, 0, -2, 1]], [.97, null]],
+  r3030: [[.24, null], [.42, [.5, -1.3, .8, 5, 14, -12]], [.6, [.5, -1.3, .8, 5, 13, -12]], [.8, [-.1, .3, -.4, -1, -3, 2]], [.97, null]],
+};
+// 沿着一串关键帧取第 t 个时刻的六个数，中间用曲线接，经过时不停顿。帧里写 null 的地方用 zero 代替（第一帧用 from）
+const ZERO6 = [0, 0, 0, 0, 0, 0];
+function along6(K, t, o, from = ZERO6) {
+  const n = K.length, at = j => K[j][1] || (j ? ZERO6 : from); if (t <= K[0][0] || t >= K[n - 1][0]) { const q = t <= K[0][0] ? at(0) : at(n - 1); for (let i = 0; i < 6; i++) o[i] = q[i]; return o; }
+  let j = 1; while (K[j][0] < t) j++; const h = K[j][0] - K[j - 1][0], u = (t - K[j - 1][0]) / h, hp = j > 1 ? K[j - 1][0] - K[j - 2][0] : 0, hn = j < n - 1 ? K[j + 1][0] - K[j][0] : 0, A = at(j - 1), B = at(j);
+  for (let i = 0; i < 6; i++) { const d = (B[i] - A[i]) / h; o[i] = curve(A[i], B[i], hp ? bend((A[i] - at(j - 2)[i]) / hp, d, hp, h) : d * .6, hn ? bend(d, (at(j + 1)[i] - B[i]) / hn, h, hn) : 0, h, u); } return o;
+}
+const gripAt = (K, t) => { if (t >= K[K.length - 1][0]) return 1; let j = 1; while (K[j][0] < t) j++; return lerp(K[j - 1][2], K[j][2], smooth(K[j - 1][0], K[j][0], t)); };
+// 左手还没搭上来的时候在哪：从左下方过来，手指张着
+const REACH = [3.6, -7.6, 3.4], OPEN = mixPose(RELAX, FLAT, .55);
 
 // ───────────────────────── 场景：地形、建筑、天空和光 ─────────────────────────
 // 只换样子：场地大小、边界、靶子和箱子都一样，所以成绩能放在一起比。东西都是用代码拼出来的，没有用任何游戏素材。
@@ -4527,7 +4811,12 @@ class Renderer {
     const w = 90, k = .40; q([-1500, 700], [-1500, -4500], [-1500 + w, -4500], [-1500 + w, 700], k); q([1500, -4500], [1500, 700], [1500 - w, 700], [1500 - w, -4500], k); q([1500, 700], [-1500, 700], [-1500, 700 - w], [1500, 700 - w], k); q([-1500, -4500], [1500, -4500], [1500, -4500 + w], [-1500, -4500 + w], k);
     const gl = this.gl, a = gl.createVertexArray(), b = gl.createBuffer(); gl.bindVertexArray(a); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW); this.quadPtr(); gl.bindVertexArray(null); this.shadeM = { a, b, n: v.length / 9 };
   }
-  setGun(w, optic) { const k = w.id + optic.id; if (k === this.gunKey) return; this.gunKey = k; const g = buildGun(w, optic); this.drop(this.gunMesh); this.gunMesh = this.vbo(g.v); this.gunInfo = g; g.dual = !!w.dual; g.hold = gripsOf(w); }
+  // 枪的每一组零件：会动的单独挪，其余一次画完
+  limbs(vm) {
+    const gl = this.gl, G = this.gunInfo, L = Object.entries(G.part || {}), u = this.W.u.uM, T = this.LM ||= new Float32Array(16); let a = 0; const flush = b => { if (b > a) { gl.uniformMatrix4fv(u, false, this.M); gl.drawArrays(gl.TRIANGLES, a, b - a); } };
+    for (const [k, [s, n]] of L) { const m = k === 'body' ? null : vm.limb(k, G); if (!m) continue; flush(s); a = s + n; if (m !== HIDE) { gl.uniformMatrix4fv(u, false, mul4(T, this.M, m)); gl.drawArrays(gl.TRIANGLES, s, n); } } flush(this.gunMesh.n);
+  }
+  setGun(w, optic) { const k = w.id + optic.id + (WORN[w.id]?.key || ''); if (k === this.gunKey) return; this.gunKey = k; const g = buildGun(w, optic); this.drop(this.gunMesh); this.gunMesh = this.vbo(g.v); this.gunInfo = g; g.dual = !!w.dual; g.hold = gripsOf(w); }
   // 传家宝：拿的是哪把、什么颜色，变了才重新拼
   setBlade(id, c) {
     const k = id + (c || ''); if (k === this.bladeKey) return; this.bladeKey = k; const mk = f => { const m = new Mesh(), info = f(m); return [this.vbo(new Float32Array(m.v)), info]; }; if (!this.blade) this.blade = { arm: mk(buildArm)[0], parts: {} };
@@ -4629,9 +4918,10 @@ class Renderer {
     if (melee || (fr.vm && this.gunMesh && !show && !(fr.game?.away && fr.vm.dr >= 1))) {
       gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT); gl.disable(gl.BLEND); persp4(this.G, 50, this.asp, .5, 400, fr.shift || 0, fr.vm.show ? fr.vm.lift || 0 : 0); const k = this.V, q = this.gl3, N = K.L, T = this.IV; q[0] = k[0] * N[0] + k[4] * N[1] + k[8] * N[2]; q[1] = Math.abs(k[1] * N[0] + k[5] * N[1] + k[9] * N[2]) + .3; q[2] = k[2] * N[0] + k[6] * N[1] + k[10] * N[2] + .25; const ql = Math.hypot(...q); for (let i = 0; i < 3; i++) { q[i] /= ql; T[i] = r[i]; T[3 + i] = u[i]; T[6 + i] = -f[i]; }
       this.light(this.W, q); gl.uniformMatrix4fv(this.W.u.uVP, false, this.G); gl.uniformMatrix3fv(this.W.u.uIV, false, T);
-      if (wear) mel.pair(this); else if (melee) { mel.draw(this, show); gl.enable(gl.BLEND); gl.depthMask(false); mel.after(this, 0, show); this.flush(this.G); gl.depthMask(true); }
-      else { gl.bindVertexArray(this.gunMesh.a); for (const s of this.gunInfo.dual ? [1, -1] : [1]) { gl.uniformMatrix4fv(this.W.u.uM, false, fr.vm.matrix(this.M, this.gunInfo, s)); gl.drawArrays(gl.TRIANGLES, 0, this.gunMesh.n); if (!fr.vm.show) fr.vm.arms(this, this.M, s); } gl.enable(gl.BLEND);
-      fr.vm.flashes(this, fr); this.flush(this.G); }
+      // 从手里拿着传家宝换成枪的那一眨眼，两样都画：一个往下收，一个往上来
+      if (!melee || (mel.quit > 0 && !show)) { gl.bindVertexArray(this.gunMesh.a); for (const s of this.gunInfo.dual ? [1, -1] : [1]) { gl.uniformMatrix4fv(this.W.u.uM, false, fr.vm.matrix(this.M, this.gunInfo, s)); this.limbs(fr.vm); if (!fr.vm.show) fr.vm.arms(this, this.M, s); } gl.enable(gl.BLEND);
+      fr.vm.flashes(this, fr); this.flush(this.G); gl.disable(gl.BLEND); }
+      if (wear) mel.pair(this); else if (melee) { mel.draw(this, show); gl.enable(gl.BLEND); gl.depthMask(false); mel.after(this, 0, show); this.flush(this.G); gl.depthMask(true); } gl.enable(gl.BLEND);
     }
     // 屏幕层：准星和数字直接画在屏幕上，不受泛光影响
     if (hd) this.bloom(st); this.qp = this.Q; gl.useProgram(this.Q.p); gl.uniform1i(this.Q.u.uT, 0);
@@ -4641,8 +4931,9 @@ class Renderer {
 const WHITE = [2 / 1024, 2 / 128, 6 / 1024, 6 / 128], WHITE3 = [1, 1, 1], BLACK = [0, 0, 0], OUTLINE = [[-1, 0], [1, 0], [0, -1], [0, 1]];
 
 // ── 手里的枪：位置、后坐动画、摆动 ──
+const HIDE = 'hide';
 class Viewmodel {
-  constructor() { this.p = { z: 0, r: 0, u: 0, s: 0 }; this.v = { z: 0, r: 0, u: 0, s: 0 }; this.L = { p: { z: 0, r: 0, u: 0, s: 0 }, v: { z: 0, r: 0, u: 0, s: 0 } }; this.side = 1; this.m = new Float32Array(16); this.sx = this.sy = 0; this.sp = this.rl = this.dr = this.cr = 0; this.z = 0; this.fl = 9; this.show = null; this.bob = 0; this.t = 0; this.spin = 0; this.mv = this.land = this.slide = 0; this.mel = new Blade(); this.reset(); }
+  constructor() { this.p = { z: 0, r: 0, u: 0, s: 0 }; this.v = { z: 0, r: 0, u: 0, s: 0 }; this.L = { p: { z: 0, r: 0, u: 0, s: 0 }, v: { z: 0, r: 0, u: 0, s: 0 } }; this.side = 1; this.m = new Float32Array(16); this.sx = this.sy = 0; this.sp = this.rl = this.dr = this.cr = 0; this.z = 0; this.fl = 9; this.show = null; this.bob = 0; this.t = 0; this.spin = 0; this.mv = this.land = this.slide = 0; this.mel = new Blade(); this.off = new Float64Array(6); this.was = new Float64Array(6); this.cyc = new Float64Array(6); this.mode = ''; this.mixT = 9; this.lh = 1; this.wasU = -1; this.fresh = null; this.say = () => {}; this.reset(); }
   reset() { this.dip = this.wide = this.roll = this.lean = this.tilt = this.runT = this.over = this.jolt = this.joltV = 0; }
   // 被打中时画面往旁边歪一下再弹回来。只是侧倾，准星的位置不动
   hit(side, k) { this.joltV += side * k; }
@@ -4656,18 +4947,28 @@ class Viewmodel {
     for (const o of [this, this.L]) for (const [k, s, c] of [['z', 420, 26], ['u', 320, 22], ['r', 300, 20], ['s', 300, 22]]) { let n = Math.max(1, Math.ceil(dt / .004)); const h = dt / n; while (n--) { o.v[k] = (o.v[k] - s * o.p[k] * h) / (1 + c * h); o.p[k] += o.v[k] * h; } }
     this.t += dt; this.fl += dt; if (!g) return this.mel.update(dt, null, this); const q = g.gun, e = 1 - Math.exp(-dt * 14); this.z = q.z; const lim = v => clamp(v, -5, 5); this.sx += (lim(-dyaw * .35) - this.sx) * e; this.sy += (lim(dpitch * .3) - this.sy) * e;
     this.sp += ((g.pl.sprinting ? 1 : 0) - this.sp) * (1 - Math.exp(-dt * 11)); const rt = q.reloading ? clamp(q.t / q.dur, 0, 1) : 0; this.rl += ((q.reloading ? Math.sin(Math.min(1, rt * 1.12) * Math.PI) ** .55 : 0) - this.rl) * (1 - Math.exp(-dt * 16)); this.rt = rt;
-    this.camera(dt, g, dyaw); this.over += ((g.pl.mt && !g.pl.hands ? 1 : 0) - this.over) * (1 - Math.exp(-dt * 13)); this.dr = g.mel.t < (g.away ? MEL.dur : MEL.back) ? 1 : g.swapTo >= 0 || g.away || g.pl.hands ? Math.min(1, this.dr + dt / .16) : q.state === 'draw' ? 1 - smooth(0, 1, q.t / q.dur) : Math.max(0, this.dr - dt * 6); this.bob = g.pl.bob; this.mv = clamp(Math.hypot(g.pl.vx, g.pl.vz) / 173, 0, 1.5) * (g.pl.ground && !g.pl.sliding ? 1 : .15); this.land = g.pl.land; this.slide = g.pl.sliding ? 1 : 0; this.op = q.optic.id; this.mel.update(dt, g, this);
+    this.camera(dt, g, dyaw); this.over += ((g.pl.mt && !g.pl.hands ? 1 : 0) - this.over) * (1 - Math.exp(-dt * 13)); this.dr = g.mel.t < (g.away ? MEL.dur : MEL.back) ? 1 : g.swapTo >= 0 || g.away || g.pl.hands ? Math.min(1, this.dr + dt / (g.swapTo >= 0 ? clamp((q.w.hol ?? q.cls.hol) * q.stock * .75, .16, .32) : .16)) : q.state === 'draw' ? 1 - smooth(0, 1, q.t / q.dur) : Math.max(0, this.dr - dt * 6); this.hold(dt, g, q); this.bob = g.pl.bob; this.mv = clamp(Math.hypot(g.pl.vx, g.pl.vz) / 173, 0, 1.5) * (g.pl.ground && !g.pl.sliding ? 1 : .15); this.land = g.pl.land; this.slide = g.pl.sliding ? 1 : 0; this.op = q.optic.id; this.mel.update(dt, g, this);
+  }
+  // 收枪、掏枪、两枪之间上膛：算出枪比端着的时候偏了多少、左手搭上来几成。中途改主意时，从当时的样子接着走
+  hold(dt, g, q) {
+    const kind = q.w.dual ? 'dual' : q.w.c, S = STOW[kind], K = DRAW[kind], u = q.t / q.dur, up = q.state === 'draw' && g.swapTo < 0 && !g.away && g.mel.t >= MEL.back && !g.pl.hands, O = this.off, W = this.was;
+    if (up) this.fresh = q; else if (q !== this.fresh || q.state !== 'ready' || q.fireT < .05 || this.dr > 0) this.fresh = null; const mode = this.fresh ? 'up' : 'dn'; if (mode !== this.mode) { this.mode = mode; W.set(O); this.mixT = 0; }
+    if (this.fresh) { along6(K, u, O, S); const k = u > 1 ? 1 - q.z : 1; for (let i = 0; i < 6; i++) O[i] *= k; for (const [at, s, v] of DRAW_CUE[kind]) if (this.wasU < at && u >= at) this.say(s, v); this.wasU = u; } else { const k = smooth(0, 1, this.dr); for (let i = 0; i < 6; i++) O[i] = S[i] * k; this.wasU = -1; }
+    this.lh += clamp((this.fresh ? gripAt(K, u) : 1) - this.lh, -30 * dt, 14 * dt);
+    this.mixT += dt; if (this.mixT < .08) { const k = smooth(0, .08, this.mixT); for (let i = 0; i < 6; i++) O[i] = lerp(W[i], O[i], k); }
+    const C = PUMP[q.w.id], iv = C && 1 / rofOf(q.w, q.lvl), on = C && q.state === 'ready' && q.ammo > 0 && q.fireT < iv; if (on) along6(C, q.fireT / iv, this.cyc); else if (this.cyc[4]) this.cyc.fill(0);
   }
   matrix(o, G, side = 1) {
     let x, y, z, a, b, c; const p = side < 0 ? this.L.p : this.p;                                  // a 左右转、b 抬头、c 侧倾（度）；side = −1 是左手那把
     if (this.show) {
       // 展示：侧身慢慢转，绕枪的中点旋转，长短枪都完整入画
-      const t = this.t, mid = (G.muz[1] + G.back) / 2, len = G.muz[1] - G.back; a = 74 + Math.sin(t * .35) * 16; b = 4 + Math.sin(t * .6) * 1.6; c = 0; const A = a * DEG, D = Math.max(24, len * 1.16 / (.9326 * (this.fit || 1))); x = -mid * Math.sin(A); y = .6 + Math.sin(t * .9) * .15 - mid * Math.sin(b * DEG); z = -D + mid * Math.cos(A); if (G.dual) { x += side * 1.2; y -= side * 2.6; z += side * 1.5 - 5; }
+      const t = this.t, mid = (G.muz[1] + G.back) / 2, len = G.muz[1] - G.back; a = 74 + Math.sin(t * .35) * 16; b = 4 + Math.sin(t * .6) * 1.6; c = 0; let D = Math.max(24, len * 1.16 / (.9326 * (this.fit || 1))); if (this.orbit) { a = this.orbit[0]; b = this.orbit[1]; D *= this.orbit[2]; } const A = a * DEG; x = -mid * Math.sin(A); y = .6 + Math.sin(t * .9) * .15 - mid * Math.sin(b * DEG); z = -D + mid * Math.cos(A); if (G.dual) { x += side * 1.2; y -= side * 2.6; z += side * 1.5 - 5; }
     }
     else {
       const k = G.dual ? 0 : smooth(0, 1, this.z), h = 1 - k, aim = G.dual ? smooth(0, 1, this.z) : 0, bob = this.mv * lerp(1, .12, k), s = this.sp * h, dz = { iron: 13, x1: 11.2, x2: 10.4, x3: 8.8, x4: 7.6 }[this.op] || 11;
-      x = lerp(G.pistol ? 4.4 : 5.2, 0, k) + Math.sin(this.bob * Math.PI) * .32 * bob + this.sx * .055 * lerp(1, .35, k) + p.s * .02 - s * 3; y = lerp(G.pistol ? -5.2 : -6.5, -G.sh, k) - Math.abs(Math.cos(this.bob * Math.PI)) * .26 * bob + this.sy * .05 * lerp(1, .3, k) - this.land * 1.1 * lerp(1, .25, k) - this.rl * 2.2 - this.dr * 9 - s * 1.2 - this.over * 2.6;
-      z = -lerp(G.pistol ? 20 : 17.5, dz, k) + p.z * lerp(1, .8, k) + this.rl * 1.2; a = lerp(-3, 0, k) + this.sx * .5 * h - s * 34 + this.rl * 10; b = lerp(1.2, this.op === 'iron' ? 0 : -3, k) + p.u * .055 + this.sy * .4 * h - this.dr * 48 - s * 9 + this.rl * (12 + 4 * Math.sin((this.rt || 0) * 9)); c = lerp(-1.5, 0, k) + p.r * .02 + this.rl * 24 + s * 8 + this.slide * 9 * h + this.over * 16;
+      x = lerp(G.pistol ? 4.4 : 5.2, 0, k) + Math.sin(this.bob * Math.PI) * .32 * bob + this.sx * .055 * lerp(1, .35, k) + p.s * .02 - s * 3; y = lerp(G.pistol ? -5.2 : -6.5, -G.sh, k) - Math.abs(Math.cos(this.bob * Math.PI)) * .26 * bob + this.sy * .05 * lerp(1, .3, k) - this.land * 1.1 * lerp(1, .25, k) - this.rl * 2.2 - s * 1.2 - this.over * 2.6;
+      z = -lerp(G.pistol ? 20 : 17.5, dz, k) + p.z * lerp(1, .8, k) + this.rl * 1.2; a = lerp(-3, 0, k) + this.sx * .5 * h - s * 34 + this.rl * 10; b = lerp(1.2, this.op === 'iron' ? 0 : -3, k) + p.u * .055 + this.sy * .4 * h - s * 9 + this.rl * (12 + 4 * Math.sin((this.rt || 0) * 9)); c = lerp(-1.5, 0, k) + p.r * .02 + this.rl * 24 + s * 8 + this.slide * 9 * h + this.over * 16;
+      { const D = this.off, C = this.cyc, w = 1 - .72 * k; x += D[0] + C[0] * w; y += D[1] + C[1] * w; z += D[2] + C[2] * w; a += D[3] + C[3] * w; b += D[4] + C[4] * w; c += D[5] + C[5] * w; }
       // 双持：按住瞄准键两把枪往中间收一点；左手那把是右手的镜像，只有惯性晃动两边同向
       if (G.dual) { x -= aim * 1.1; y += aim * .5; if (side < 0) { const w = this.sx * .055, q = this.sx * .5; x = -(x - w) + w; a = -(a - q) + q; c = -c; } }
       // 绕瞄准线抬头，开镜时准星不会跑偏
@@ -4676,10 +4977,21 @@ class Viewmodel {
     const A = -a * DEG, B = b * DEG, C = -c * DEG, ca = Math.cos(A), sa = Math.sin(A), cb = Math.cos(B), sb = Math.sin(B), cc = Math.cos(C), sc = Math.sin(C);
     o[0] = ca * cc + sa * sb * sc; o[1] = cb * sc; o[2] = -sa * cc + ca * sb * sc; o[3] = 0; o[4] = -ca * sc + sa * sb * cc; o[5] = cb * cc; o[6] = sa * sc + ca * sb * cc; o[7] = 0; o[8] = sa * cb; o[9] = -sb; o[10] = ca * cb; o[11] = 0; o[12] = x; o[13] = y; o[14] = z; o[15] = 1; if (side === this.side) this.m.set(o); this.info = G; return o;
   }
+  // 会动的零件这一刻挪到哪：null 是不动，HIDE 是不画。弹匣换弹时掉下去、换一个新的上来；枪栓开一枪往后一下；杠杆上膛时往下扳；枪托开镜时往后收，不挡视线
+  limb(k, G) {
+    const L = this.Lm ||= new Float32Array(16), rt = this.rt || 0, on = this.rl > .02 && rt > 0, set = (x, y, z, deg = 0, py = 0, pz = 0) => { const c = Math.cos(deg * DEG), s = Math.sin(deg * DEG); L.fill(0); L[0] = L[15] = 1; L[5] = c; L[6] = s; L[9] = -s; L[10] = c; L[12] = x; L[13] = y + py - c * py + s * pz; L[14] = -z + pz - s * py - c * pz; return L; };
+    if (k === 'mag') { if (!on) return null; const d = rt < .42 ? smooth(.16, .34, rt) : 1 - smooth(.54, .72, rt); return d >= .999 ? HIDE : d <= 0 ? null : set(0, -9 * d * d - 1.2 * d, 0, -18 * d, -3, -3); }
+    if (k === 'bolt') { const d = Math.max(this.fl < .07 ? 1 - this.fl / .07 : 0, on ? smooth(.8, .86, rt) * (1 - smooth(.9, .93, rt)) : 0); return d > .01 ? set(0, 0, -1.7 * d) : null; }
+    if (k === 'lever') { const d = clamp(this.cyc[4] / 13, 0, 1); return d > .01 ? set(0, 0, 0, 46 * d, -1, -2.4) : null; }
+    if (k === 'stock') { const d = this.show ? 0 : smooth(.1, .9, this.z); return d > .01 ? set(0, -1.6 * d, -5.5 * d) : null; }
+    const m = G.motion?.[k]; if (!m) return null; const t = this.t, [x, y, z] = m.at || [0, 0, 0]; if (m.type === 'float') return set(0, Math.sin(t * TAU * (m.speed ?? .5)) * (m.amount ?? .2), 0); if (m.type !== 'spin') return null;
+    const a = t * (m.speed ?? 90) * DEG, c = Math.cos(a), s = Math.sin(a), Z = -z; L.fill(0); L[15] = 1; if (m.axis === 'x') { L[0] = 1; L[5] = L[10] = c; L[6] = s; L[9] = -s; } else if (m.axis === 'y') { L[5] = 1; L[0] = L[10] = c; L[2] = -s; L[8] = s; } else { L[10] = 1; L[0] = L[5] = c; L[1] = s; L[4] = -s; } L[12] = x - L[0] * x - L[4] * y - L[8] * Z; L[13] = y - L[1] * x - L[5] * y - L[9] * Z; L[14] = Z - L[2] * x - L[6] * y - L[10] * Z; return L;
+  }
   // 拿枪的手：跟着枪走，手肘在屏幕外面。双持时左手就是右手的镜像；M 已经是那把枪的位置
   arms(R, M, side) {
     const H = this.hands ||= [new Hand(), new Hand()], h = this.info.hold, L = [], F = this.Mf ||= new Float32Array(16), go = (i, m, q, e) => { L.push(H[i].set(m, q.G, q.pose, e)); }; F.set(M); F[0] = -F[0]; F[1] = -F[1]; F[2] = -F[2];
-    if (side < 0) go(1, F, h.r, flipX(ELBOW_LOW)); else { go(0, M, h.r, h.r.g.yaw ? ELBOW_WIDE : ELBOW_LOW); if (h.l) { const e = ELBOW_FORE, k = this.rl; go(1, F, h.l, [e[0] - 9 * k, e[1] + 9 * k, e[2] - 4 * k]); } } const gl = R.gl, a = R.blade?.arm; if (a) { gl.bindVertexArray(a.a); for (const q of L) { gl.uniformMatrix4fv(R.W.u.uM, false, q.S); gl.drawArrays(gl.TRIANGLES, 0, a.n); } } R.hands(L); gl.bindVertexArray(R.gunMesh.a);
+    if (side < 0) go(1, F, h.r, flipX(ELBOW_LOW)); else { { const u = h.r.g.yaw ? 1 : clamp(Math.max(this.off[4] + this.cyc[4], -this.off[5] * .6) / 8, 0, 1); go(0, M, h.r, ELBOW_LOW.map((v, i) => lerp(v, ELBOW_WIDE[i], u))); }          // 枪口抬起来、枪往左倒的时候，枪托会压过来，手肘要往外让
+      if (h.l) { const e = ELBOW_FORE, k = this.rl, u = 1 - this.lh; let l = h.l; if (u > 0) { const G = [...l.G]; for (let i = 0; i < 3; i++) G[i * 4 + 3] += REACH[i] * u; l = { G, pose: mixPose(l.pose, OPEN, Math.min(1, u * 2.5)) }; } go(1, F, l, [e[0] - 9 * k, e[1] + 9 * k, e[2] - 4 * k]); } } const gl = R.gl, a = R.blade?.arm; if (a) { gl.bindVertexArray(a.a); for (const q of L) { gl.uniformMatrix4fv(R.W.u.uM, false, q.S); gl.drawArrays(gl.TRIANGLES, 0, a.n); } } R.hands(L); gl.bindVertexArray(R.gunMesh.a);
   }
   flashes(R, fr) {
     if (this.show || this.fl > .045 || !fr.S.flash) return; const m = this.m, G = this.info, y = G.muz[0], z = -G.muz[1] - 1, X = m[4] * y + m[8] * z + m[12], Y = m[5] * y + m[9] * z + m[13], Z = m[6] * y + m[10] * z + m[14], a = (1 - this.fl / .045) * fr.S.flash * lerp(1, .5, this.z), c = [1, .82, .5], s = 5.2;
@@ -5175,7 +5487,7 @@ class Touch {
     const a = this.at.stick, n = this.n, R = 46 * a.k; let p = null; for (const q of this.P.values()) if (q.k === 'stick') p = q; const bx = p ? p.ox : a.x, by = p ? p.oy : a.y, [mx, my] = this.sticks, lock = this.run || !!p?.lock;
     this.put('st', `${bx},${by}`, () => { n.stick.style.transform = `translate(${bx - a.hw}px, ${by - a.hh}px)`; this.lk.style.transform = `translate(${bx - 20 * a.k}px, ${by - a.hh - 52 * a.k}px)`; }); this.put('nub', `${mx.toFixed(3)},${my.toFixed(3)}`, () => { this.nub.style.transform = `translate(${mx * R}px, ${my * R}px)`; });
     this.put('sto', !!p, v => n.stick.classList.toggle('dn', v)); this.put('lkv', this.S.tRun && (this.run || (!!p && my < -.85)), v => { this.lk.hidden = !v; }); this.put('lko', lock, v => this.lk.classList.toggle('dn', v));
-    const two = g.slots.length > 1; if (two !== this.two) { this.two = two; this.place(); } this.put('rl', g.away, v => n.reload.replaceChildren(tIcon(v ? 'look' : 'reload'))); this.put('low', !g.away && g.gun.ammo <= g.gun.magMax * .25 && !g.gun.reloading, v => n.reload.classList.toggle('low', v)); this.put('zo', this.I.adsOn, v => n.ads.classList.toggle('on', v)); this.put('du', !!g.pl.duck, v => n.crouch.classList.toggle('on', v));
+    const two = g.slots.length > 1; if (two !== this.two) { this.two = two; this.place(); } this.put('rl', g.away, v => { n.reload.replaceChildren(tIcon(v ? 'look' : 'reload')); for (const b of [n.fire, n.fire2]) b.replaceChildren(tIcon(v ? 'melee' : 'fire')); }); this.put('low', !g.away && g.gun.ammo <= g.gun.magMax * .25 && !g.gun.reloading, v => n.reload.classList.toggle('low', v)); this.put('zo', this.I.adsOn, v => n.ads.classList.toggle('on', v)); this.put('du', !!g.pl.duck, v => n.crouch.classList.toggle('on', v));
     g.slots.forEach((q, i) => { const c = n[i ? 'w2' : 'w1'], on = g.cur === i && !g.away; this.put('n' + i, $t(q.w.s), v => { c.firstChild.textContent = v; }); this.put('a' + i, `${q.ammo} / ${q.magMax}`, v => { c.lastChild.textContent = v; }); this.put('o' + i, on, v => c.classList.toggle('on', v)); });
   }
 
@@ -5289,6 +5601,10 @@ class Sfx {
       kill: [.34, () => { const g = ring([[98, .9, 17], [659, .4, 15]], .9), h = ring([[988, .55, 15], [1976, .2, 22]], .9); return (t, x) => g(t) + (t > .055 ? h(t - .055) : 0) + x * .3 * Math.exp(-t * 90); }],
       hurt: [.2, () => { const f = nz(2.4); return (t, x) => Math.sin(TAU * (140 - 260 * t) * t) * .8 * Math.exp(-t * 19) + f(x, .1) * Math.exp(-t * 26); }], broke: [.5, () => { const R = makeRng(9), g = ring(Array.from({ length: 12 }, () => [700 + R() * 3400, .16, 7 + R() * 16]), 1); return (t, x) => g(t) + x * .5 * Math.exp(-t * 30); }],
       click: [.05, () => { const g = ring([[1750, .4, 130], [3300, .3, 190]], .8); return (t, x) => g(t) + x * .5 * Math.exp(-t * 320); }], clack: [.1, () => { const g = ring([[640, .5, 70], [1420, .4, 100], [2650, .2, 130]], .9), f = nz(1.4); return (t, x) => g(t) + f(x, .4) * Math.exp(-t * 90); }],
+      // 衣服蹭一下、手拍在护木上；霰弹枪上膛：拉开、推回去、轻轻一声枪栓、可以开下一枪的那一下
+      rustle: [.17, () => { const f = nz(1.7), g = nz(1); return (t, x) => (f(x, .14) + g(x, .5) * .2) * Math.sin(Math.PI * Math.min(1, t / .16)) ** 2 * .7; }], grab: [.1, () => { const f = nz(1.7), g = ring([[232, .5, 58], [610, .26, 88], [1320, .12, 120]], .85); return (t, x) => g(t) + f(x, .24) * Math.exp(-t * 78); }],
+      rack: [.16, () => { const f = nz(1.4), h = nz(1.4), g = ring([[720, .36, 62], [1540, .3, 84], [2880, .16, 120]], .85); return (t, x) => g(t) + f(x, .42) * Math.exp(-t * 74) + (t > .05 ? g(t - .05) * .62 + h(x, .6) * .6 * Math.exp(-(t - .05) * 105) : 0); }], lock: [.17, () => { const f = nz(1.7), g = ring([[296, .6, 44], [668, .44, 60], [1430, .32, 86], [2660, .18, 130]], .95); return (t, x) => g(t) + f(x, .4) * Math.exp(-t * 92); }],
+      bolt: [.09, () => { const f = nz(1.3), g = ring([[940, .42, 92], [2010, .3, 128], [430, .24, 70]], .85); return (t, x) => g(t) + f(x, .5) * Math.exp(-t * 120); }], tick: [.05, () => { const g = ring([[2520, .5, 120], [3790, .22, 170]], .8); return (t, x) => g(t) + x * .18 * Math.exp(-t * 420); }],
       step: [.09, () => { const f = nz(3); return (t, x) => f(x, .055) * Math.exp(-t * 48) * Math.min(1, t * 400); }], land: [.16, () => { const f = nz(3.2); return (t, x) => f(x, .05) * Math.exp(-t * 26) + Math.sin(TAU * 74 * t) * .4 * Math.exp(-t * 30); }], jump: [.1, () => { const f = nz(1.8); return (t, x) => f(x, .12) * Math.sin(Math.PI * Math.min(1, t / .1)); }],
       slide: [.55, () => { const f = nz(1.5); return (t, x) => f(x, .16) * Math.min(1, t * 22) * Math.exp(-t * 4.4); }], pad: [.4, () => { const f = nz(1.5); let p = 0; return (t, x, r) => { p += TAU * (190 + 620 * t) / r; return f(x, .08 + t * .4) * Math.exp(-t * 7) + Math.sin(p) * .25 * Math.exp(-t * 7); }; }],
       lift: [1.5, () => { const f = nz(1.7), g = nz(1); let p = 0; return (t, x, r) => { p += TAU * (62 + 130 * t) / r; const v = Math.min(1, t * 7) * Math.exp(-Math.max(0, t - .5) * 2.6); return (f(x, .05 + .12 * t) + g(x, .5) * .18 + Math.sin(p) * .22) * v; }; }],
@@ -5325,7 +5641,7 @@ class Sfx {
       case 'hit': if (e.mel) { this.fx('thud', 'hit', .9); const h = g.S.heir; if (h === 'reader') this.fx('spark', 'hit', .9); else if (h === 'glove') this.fx('bump', 'hit', .8); } if (e.d <= 0) this.fx('click', 'hit', .3); else if (e.kill) this.fx('kill', 'hit', 1); else if (e.broke) this.fx('crack', 'hit', .85); else if (e.head) this.fx('head', 'hit', .8); else this.fx(e.tier >= 0 ? 'shield' : 'body', 'hit', .75); break;
       case 'hurt': { const a = Math.sin((e.yaw - g.view.yaw) * DEG) * .7; this.fx(e.flesh ? 'hurt' : 'zap', 'hit', e.flesh ? .95 : .7, a); if (e.broke) this.fx('broke', 'hit', 1, a * .4); break; } case 'die': this.fx('thud', 'hit', 1); break;
       case 'grab': this.fx('slap', 'shot', .6); break; case 'climb': this.fx('slap', 'shot', .35); break; case 'mb': if (e.ok) this.fx('boost', 'shot', .8); else if (e.by > 0) this.fx('back', 'ui', .5, 0, false); break; case 'kick': if (e.early) { if (g.sc.score === 'wb') this.fx('back', 'ui', .5, 0, false); } else { this.fx('slap', 'shot', .8); this.fx(e.ok ? 'boost' : 'jump', 'shot', e.ok ? .5 : .5); } break; case 'reach': this.fx('hurt', 'hit', 1); break;
-      case 'reload': this.fx('clack', 'shot', .5); break; case 'magin': this.fx('clack', 'shot', .7); break; case 'shell': this.fx('clack', 'shot', .5); break; case 'dry': this.fx('click', 'shot', .8); break; case 'draw': this.fx('click', 'shot', .6); break;
+      case 'reload': this.fx('clack', 'shot', .5); break; case 'magin': this.fx('clack', 'shot', .7); break; case 'shell': this.fx('clack', 'shot', .5); break; case 'dry': this.fx('click', 'shot', .8); break; case 'cycle': this.fx(e.s, 'shot', e.v, e.pan, false); break;
       case 'jump': this.fx('jump', 'shot', .5); break; case 'land': this.fx('land', 'shot', .7); break; case 'slide': this.fx('slide', 'shot', .6); break; case 'step': this.fx('step', 'shot', .75 * e.v); break; case 'pad': this.fx('pad', 'shot', .55, P(e.x, e.z)); break;
       case 'melee': this.fx(e.id === 'claw' || e.id === 'twin' || e.id === 'kunai' ? 'blade' : 'swing', 'shot', .8); if (e.id === 'kunai') this.fx('portal', 'shot', .45); else if (e.id === 'reader') this.fx('spark', 'shot', .55); else if (e.id === 'glove' && e.n % 3 === 0) this.fx('spring', 'shot', .5); break; case 'look': if (g.S.heir === 'claw' || g.S.heir === 'twin') this.fx('blade', 'shot', .35); break;
       case 'lift': case 'zip': this.fx(e.k, 'shot', clamp(1 - Math.hypot(e.t.x - g.pl.x, e.t.z - g.pl.z) / (110 * M), .3, .9), P(e.t.x, e.t.z)); break;
@@ -5359,7 +5675,7 @@ const S_DEF = {
   // 被打中时：hurtFx 屏幕边缘的效果，hurtMove 画面侧倾，都是 0 关、1 弱、2 正常
   hurtFx: 2, hurtMove: 1,
   // 传家宝：拿哪一把，每一把各自的三种颜色
-  heir: 'claw', glove: 'tac', own: [...OWN], skin: Object.fromEntries(HEIRS.filter(h => h.c).map(h => [h.id, [...h.c]])),
+  heir: 'claw', lunge: true, glove: 'tac', own: [...OWN], skin: Object.fromEntries(HEIRS.filter(h => h.c).map(h => [h.id, [...h.c]])),
   // 画面。asp 是对局画面的比例，bars 为真时比例不同就留黑边，否则拉伸铺满
   // gfx：auto 是自动选，0 到 3 是 GFX 里的第几档；auto0 是自动选出来的结果；scene 是哪个场景
   gfx: 'auto', auto0: -1, scene: 'canyon', fov: 110, asp: 'win', bars: false, scale: 100, particles: true, flash: 1, dmgNum: 0, tint: '#ff4a36', cross: '#ffffff', reticle: '#ff4a36', showAA: false, showStick: true, showFps: true,
@@ -5644,8 +5960,9 @@ const UI = {
   // 换说明会挤动别的行，也会让滚到底的右栏跳一下。用鼠标或手指点的时候先不动，停手半秒再换，不然松手时就点到别处了
   soon(n) { clearTimeout(this.ht); if (!this.held && performance.now() - this.hitAt > 500) return this.help(n); this.ht = setTimeout(() => this.soon(document.activeElement), 250); },
   help(n, hover) {
-    const h = this.top?.querySelector('.help'); if (!h) return; const side = this.side; if (hover && !side) return; const r = n?.closest?.('.row'); if (!r?._d) { h.hidden = true; return; }
-    if (side) { const d = r.closest('.dock') || h.dock; if (h.parentNode !== d) d.append(h); } else if (r.nextSibling !== h) r.after(h); h.hidden = false; h.replaceChildren(side ? el('b', '', r._t) : '', el('p', '', r._d));
+    const h = this.top?.querySelector('.help'); if (!h) return; const side = this.side; if (hover && !side) return; const r = n?.closest?.('.row'), d = side && (r?.closest('.dock') || h.dock), low = side && h.parentNode === d && d.scrollTop > 0 && h.offsetHeight;
+    h.style.minHeight = low ? low + 'px' : ''; if (!r?._d) { if (low) h.replaceChildren(); else h.hidden = true; return; }          // 右栏往下滚过以后，说明一变短整栏就会弹回去，鼠标底下的那一行跟着挪走，所以先占住原来的高度
+    if (side) { if (h.parentNode !== d) d.append(h); } else if (r.nextSibling !== h) r.after(h); h.hidden = false; h.replaceChildren(side ? el('b', '', r._t) : '', el('p', '', r._d));
   },
   glyph(i) { return el('kbd', 'g g' + i, App.input.glyph(i)); },
   hints(list) { const n = $('hints'); n.replaceChildren(...list.map(([k, t]) => el('span', '', [k].flat().map(x => (typeof x === 'number' ? this.glyph(x) : el('kbd', '', x))), t))); },
@@ -5993,7 +6310,7 @@ const Pages = {
     const both = el('aside', 'side both', this.aidBoth('h2')), a = this.area(false, () => this.aidSay(false)), dk = TOUCH ? 'tp' : true, b = this.area(dk, () => this.aidSay(dk)); p.className = 'page tri'; App.showGun(false); for (const [n, kb] of [[a, false], [b, dk]]) { n.classList.remove('dock'); n.append(...this.aid(kb)); n.querySelector('.f').dataset.first = ''; } p.append(a, b, both);
   },
   aidSay(kb) { const a = aidOf(App.S, kb); return a.rot > 0 ? $t`强度 ${a.rot.toFixed(2)}` : a.slow > 0 ? $t('只有减速') : $t('没有开'); },
-  aidBoth(h) { const S = App.S; return [h && el(h, '', $t('两边共用')), el('div', 'rows', UI.toggle($t('显示作用范围'), { ...bug(() => S, 'showAA'), d: $t('在目标周围画出辅瞄生效的框。范围大小是近似值。') })), el('h3', '', $t('后坐力')), el('div', 'rows', this.smooth())].filter(Boolean); },
+  aidBoth(h) { const S = App.S; return [h && el(h, '', $t('两边共用')), el('div', 'rows', UI.toggle($t('显示作用范围'), { ...bug(() => S, 'showAA'), d: $t('在目标周围画出辅瞄生效的框。范围大小是近似值。') })), el('h3', '', $t('后坐力')), el('div', 'rows', this.smooth()), el('h3', '', $t('近战')), el('div', 'rows', UI.toggle($t('近战吸附'), { ...bug(() => S, 'lunge'), d: $t('近战时，前面三米左右有人就扑上去，视角也会转过去，和游戏里一样。') }))].filter(Boolean); },
   aid(kb) {
     const S = App.S, q = AID(kb).slice(0, -2), tp = kb === 'tp', on = () => tp || !kb || S.kaa, any = () => on() && S[q + 'aaPreset'] !== 5, show = (n, f) => UI.bind(n, () => { n.hidden = !f(); });
     const R = [
@@ -6036,7 +6353,7 @@ const Pages = {
         R.push(el('div', 'pre', UI.btn($t('恢复默认颜色'), () => { S.skin[h.id] = [...h.c]; fresh(); }, 'sm', { k: 'skin0' })));
       }
       const go = UI.btn($t('去靶场试试'), () => { App.T.id = 'range'; App.T.map = ''; App.changed(); App.play('heir'); }, 'pri', { id: 'go', k: 'go' }), g = id => UI.glyph(I.btnOf(id));
-      opts.replaceChildren(el('div', 'hd', el('h2', '', $t(h.n)), el('p', '', $t(h.d))), el('div', 'fillh', R), el('div', 'go', go)); keys.replaceChildren(...[el('p', '', w('stow'), g('swap'), $t('收起枪（手柄按住不放），传家宝就拿在手里')), el('p', '', w('melee'), g('melee'), $t('近战，拿着枪也能打')), h.c && el('p', '', w('look'), g('reload'), $t('检视，要先收起枪'))].filter(Boolean)); UI.sync(); App.arm(); App.layout();
+      opts.replaceChildren(el('div', 'hd', el('h2', '', $t(h.n)), el('p', '', $t(h.d))), el('div', 'fillh', R), el('div', 'go', go)); keys.replaceChildren(...[el('p', '', w('stow'), g('swap'), $t('收起枪（手柄按住不放），传家宝就拿在手里')), el('p', '', w('fire'), g('fire'), $t('收起枪以后，按开火就是挥拳')), el('p', '', w('melee'), g('melee'), $t('近战，拿着枪也能打')), h.c && el('p', '', w('look'), g('reload'), $t('检视，要先收起枪'))].filter(Boolean)); UI.sync(); App.arm(); App.layout();
     };
     for (const h of HEIRS) { const b = el('button', 'f it' + (S.heir === h.id ? ' on' : ''), el('b', '', $t(h.n))); b.type = 'button'; b.dataset.k = 'h:' + h.id; if (S.heir === h.id) b.dataset.first = ''; b.addEventListener('focus', () => { if (S.heir === h.id) return; for (const x of list.querySelectorAll('.on')) { x.classList.remove('on'); delete x.dataset.first; } b.classList.add('on'); b.dataset.first = ''; S.heir = h.id; App.changed(); fill(); }); list.append(b); }
     fill(); App.showGun('heir');
@@ -6063,7 +6380,7 @@ const Pages = {
     const S = App.S, I = App.input, re = () => setTimeout(() => App.render(true)), hold = [{ v: false, n: $t('按住') }, { v: true, n: $t('切换') }];
     const kd = this.padKind(), L = kd === 'ps' ? ['✕', '○', '□', '△'] : ['A', 'B', 'X', 'Y'], flip = (k, a, b, d) => UI.toggle($t`${$t(PADNAME[kd])}：${a}、${b} 对调`, { k: 'flip' + k, get: () => S.flip[kd][k], set: v => { S.flip[kd][k] = v; App.changed(); App.padState(); App.hint(); re(); if (k === 'ab' && I.face !== 'ns') UI.toast(v ? $t('对调好了，现在右边的键是确定') : $t('换回来了，现在下面的键是确定')); }, d: kd === 'ns' ? d : $t('打开以后，这两个键的作用互换。只对现在连着的这种手柄有效。') });
     main.append(el('div', 'rows',
-      UI.pick($t('按键布局'), { d: $t('按住切换武器键不松，会把枪收起来，跑得更快。按开火或者瞄准，枪就拿出来。'), opts: BTN_SETS.map(b => ({ v: b.id, n: $t(b.n) })), get: () => S.btn, set: v => { if (v === 'cus' && !Object.keys(S.binds).length) S.binds = Object.fromEntries(ACTS.map(a => [a.id, BTN_SETS.find(q => q.id === S.btn)?.m?.[a.id] ?? a.b])); S.btn = v; App.changed(); re(); } }),
+      UI.pick($t('按键布局'), { d: $t('按住切换武器键不松，会把枪收起来，跑得更快。收着枪时，按开火是挥拳，按瞄准会把枪拿出来。'), opts: BTN_SETS.map(b => ({ v: b.id, n: $t(b.n) })), get: () => S.btn, set: v => { if (v === 'cus' && !Object.keys(S.binds).length) S.binds = Object.fromEntries(ACTS.map(a => [a.id, BTN_SETS.find(q => q.id === S.btn)?.m?.[a.id] ?? a.b])); S.btn = v; App.changed(); re(); } }),
       S.btn === 'cus' && ACTS.map(a => { const r = UI.row($t(a.n), { cls: 'bd', k: 'b:' + a.id }, 'button'), g = el('span', 'vl'); r.append(g); r._act = () => Pages.capture(a); r.onclick = () => r._act(); return UI.bind(r, () => g.replaceChildren(UI.glyph(S.binds[a.id] ?? a.b))); }),
       flip('ab', L[0], L[1], $t('Switch 手柄的 A 在右边、B 在下面，和 Xbox 相反。打开以后，按印着 A 的键就是 A，按印着 B 的键就是 B。')), flip('xy', L[2], L[3], $t('Switch 手柄的 X 在上面、Y 在左边，和 Xbox 相反。打开以后，按印着 X 的键就是 X，按印着 Y 的键就是 Y。')),
       UI.toggle($t('扳机与肩键互换'), bug(() => S, 'swapTrig')), UI.pick($t('按键图标'), { k: 'glyph', d: $t('不管接什么手柄，默认都按 Xbox 布局：下面的键是确定，右边的键是返回。选 Switch 图标的话，右边的键是确定。'), opts: [{ v: 'xbox', n: 'Xbox' }, { v: 'ps', n: 'PS' }, { v: 'ns', n: 'Switch' }, { v: 'pad', n: $t('跟着手柄换') }], get: () => S.glyph, set: v => { S.glyph = v; App.changed(); App.padState(); App.hint(); re(); } })),
@@ -6184,7 +6501,7 @@ const Pages = {
   },
   about() {
     const li = a => el('ul', '', a.map(t => el('li', '', t)));
-    return el('details', 'about', el('summary', 'f', $t('哪些和游戏一致，哪些是近似')), el('h4', '', $t('按公开的游戏数据做的')), li([$t('1–8 档的转速、额外转速、启动时间和延迟；传统、稳定、线性曲线；小死角 15%；外圈 2%。'), $t('目标补偿的跟随强度：PC 0.3，主机 0.6，主机进 PC 房 0.49，主机 120 帧进 PC 房 0.47。开镜不会把准星拉过去，这也是游戏文件里写的。'), $t('武器的伤害、射速、弹匣、弹速，换弹、开镜和切枪的时间，来自 B 站 UP 主“老葛你又在打电动”的 31 赛季数据表。'), $t('12 把枪往左还是往右偏、什么时候换边，按 apexrecoilstrafing.com 的 31 赛季数据核对过。'), $t('走、跑、蹲、跳、急停、滑铲和滑铲跳的速度，键盘的空中转弯（TS），来自玩家整理的游戏参数。'), $t('视野数值换算成实际视角的公式，以及 4:3、16:10、16:9 能看到的范围。'), $t('鼠标每个计数转 0.022° × 灵敏度，开镜按视野折算。'), $t('瓦尔基里大招升到 150 米的时间，喷气背包和跳伞塔绳子的速度，来自玩家整理的资料。'), $t('近战每下 30 点伤害。'), $t('爬墙、翻越、MB 和蹬墙跳的时机、速度、轨迹，照带坐标读数的 120 帧游戏录像一帧一帧量的。'), $t('被枪打中时准星不会抖，这是第 22 赛季以后的规则。')]), el('h4', '', $t('近似或推测的')), li([$t('精细、高速两条曲线，大死角，以及扳机死区的中等到最高三档。'), $t('目标补偿的作用范围和边缘衰减，游戏没有公开。'), $t('目标补偿的减速 35%，还有压在人身上时额外转速会停，来自同一个引擎的 Titanfall 2。'), $t('摇杆推过 10% 才触发目标补偿。今年 7 月以后有这条规则，具体数字没有公开。'), $t('2 倍以上瞄具的转速缩放。'), $t('111 到 120 的视野。游戏的滑块没有这一段，按启动项 1.7 等于 120 平均分。'), $t('后坐力的力度来自较早赛季的公开脚本。复仇女神和 RE-45 没有公开的数据，力度是估计的。'), $t('C.A.R. 的腰射扩散。2026 年 12 月 9 日的更新调弱了，官方没给数值，这里还是更新前的。'), $t('空中转弯的力度和时间，不同资料差一点，这里用玩家测得最细的那份。'), $t('拿着枪做 MB 的速度。录像里手上拿的是传家宝，拿枪的按冲刺速度加 150 推算。'), $t('场地四周的岩壁不能爬，也不能蹬。'), $t('被打中时屏幕边缘的光、碎片和声音是自己做的，和游戏里的不一样。'), $t('平滑后坐力的强度，按社区实测的大约三分之一。游戏内部怎么算没有公开。'), $t('bug 灵敏度里，额外转速是否也乘倍率，没有公开说明，所以做成了开关。'), $t('42bug 的 1.8 和 43bug 的 1.0 是按转速折算的起点。'), $t('鼠标开镜时，游戏会先把视野取整再折算，和这里相差不到 1%。'), $t('键鼠的辅助瞄准。游戏里没有，这里照搬手柄的算法。'), $t('大招起飞中间怎么加速，坐跳伞塔时跳下来再挂上的时间。'), $t('近战出手的快慢和距离。传家宝是自己做的模型，和游戏里的不一样。')]), el('p', 'sm', $t('非官方练习工具，与 EA、Respawn 无关。枪械模型、场景和声音都是自己做的。')));
+    return el('details', 'about', el('summary', 'f', $t('哪些和游戏一致，哪些是近似')), el('h4', '', $t('按公开的游戏数据做的')), li([$t('1–8 档的转速、额外转速、启动时间和延迟；传统、稳定、线性曲线；小死角 15%；外圈 2%。'), $t('目标补偿的跟随强度：PC 0.3，主机 0.6，主机进 PC 房 0.49，主机 120 帧进 PC 房 0.47。开镜不会把准星拉过去，这也是游戏文件里写的。'), $t('武器的伤害、射速、弹匣、弹速，换弹、开镜和切枪的时间，来自 B 站 UP 主“老葛你又在打电动”的 31 赛季数据表。'), $t('12 把枪往左还是往右偏、什么时候换边，按 apexrecoilstrafing.com 的 31 赛季数据核对过。'), $t('走、跑、蹲、跳、急停、滑铲和滑铲跳的速度，键盘的空中转弯（TS），来自玩家整理的游戏参数。'), $t('视野数值换算成实际视角的公式，以及 4:3、16:10、16:9 能看到的范围。'), $t('鼠标每个计数转 0.022° × 灵敏度，开镜按视野折算。'), $t('瓦尔基里大招升到 150 米的时间，喷气背包和跳伞塔绳子的速度，来自玩家整理的资料。'), $t('近战每下 30 点伤害。够得着多远、扑过去的距离和时间、把人推开的速度，用的是早期版本游戏脚本里的数值。'), $t('爬墙、翻越、MB 和蹬墙跳的时机、速度、轨迹，照带坐标读数的 120 帧游戏录像一帧一帧量的。'), $t('被枪打中时准星不会抖，这是第 22 赛季以后的规则。')]), el('h4', '', $t('近似或推测的')), li([$t('精细、高速两条曲线，大死角，以及扳机死区的中等到最高三档。'), $t('目标补偿的作用范围和边缘衰减，游戏没有公开。'), $t('目标补偿的减速 35%，还有压在人身上时额外转速会停，来自同一个引擎的 Titanfall 2。'), $t('摇杆推过 10% 才触发目标补偿。今年 7 月以后有这条规则，具体数字没有公开。'), $t('2 倍以上瞄具的转速缩放。'), $t('111 到 120 的视野。游戏的滑块没有这一段，按启动项 1.7 等于 120 平均分。'), $t('后坐力的力度来自较早赛季的公开脚本。复仇女神和 RE-45 没有公开的数据，力度是估计的。'), $t('C.A.R. 的腰射扩散。2026 年 12 月 9 日的更新调弱了，官方没给数值，这里还是更新前的。'), $t('空中转弯的力度和时间，不同资料差一点，这里用玩家测得最细的那份。'), $t('拿着枪做 MB 的速度。录像里手上拿的是传家宝，拿枪的按冲刺速度加 150 推算。'), $t('场地四周的岩壁不能爬，也不能蹬。'), $t('被打中时屏幕边缘的光、碎片和声音是自己做的，和游戏里的不一样。'), $t('平滑后坐力的强度，按社区实测的大约三分之一。游戏内部怎么算没有公开。'), $t('bug 灵敏度里，额外转速是否也乘倍率，没有公开说明，所以做成了开关。'), $t('42bug 的 1.8 和 43bug 的 1.0 是按转速折算的起点。'), $t('鼠标开镜时，游戏会先把视野取整再折算，和这里相差不到 1%。'), $t('键鼠的辅助瞄准。游戏里没有，这里照搬手柄的算法。'), $t('大招起飞中间怎么加速，坐跳伞塔时跳下来再挂上的时间。'), $t('近战出手的快慢。枪和传家宝都是自己做的模型，和游戏里的不完全一样。')]), el('p', 'sm', $t('非官方练习工具，与 EA、Respawn 无关。枪械模型、场景和声音都是自己做的。')));
   },
 
   // ── 成绩 ──
@@ -6643,7 +6960,7 @@ const App = {
 
   // ── 启动 ──
   start() {
-    const cv = this.cv = $('cv'); document.body.dataset.dev = matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse'; this.input = new Input(this.S, cv); loadCaps(() => { if (UI.top === $('menu')) this.render(true); }); this.touch = new Touch(this.input); this.gyro = new Gyro(this.input); this.touch.mount($('touch')); this.sfx = new Sfx(this.S); this.cam = {}; this.fx = new Fx(); this.vm = new Viewmodel(); this.vm.mel.say = k => this.sfx.fx(k, 'shot', .6); if (calm.matches) this.vm.calm = true; this.fr = { v: this.cam, fx: this.fx };
+    const cv = this.cv = $('cv'); document.body.dataset.dev = matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse'; this.input = new Input(this.S, cv); loadCaps(() => { if (UI.top === $('menu')) this.render(true); }); this.touch = new Touch(this.input); this.gyro = new Gyro(this.input); this.touch.mount($('touch')); this.sfx = new Sfx(this.S); this.cam = {}; this.fx = new Fx(); this.vm = new Viewmodel(); this.vm.mel.say = k => this.sfx.fx(k, 'shot', .6); this.vm.say = (k, v) => this.sfx.fx(k, 'shot', v); if (calm.matches) this.vm.calm = true; this.fr = { v: this.cam, fx: this.fx };
     setLang(this.S.lang); try { this.R = new Renderer(cv, !this.flat, this.S.scene, gl => { this.guess = guessGfx(gl); return this.gq; }); } catch (e) { $('boot').textContent = $t('浏览器没有开启 WebGL2，画面出不来。请换新版 Chrome 或 Edge，或者在浏览器设置里打开硬件加速。'); $('boot').hidden = false; console.warn(e); return; }
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); this.pause($t('画面中断了')); }); cv.addEventListener('webglcontextrestored', () => { this.R = new Renderer(cv, !this.flat, this.S.scene, this.gq); this.resize(); this.arm(); if (this.game && this.mode !== 'menu') { this.R.setCover(this.game.cover, this.game.sc.score === 'wb'); this.gunKey = null; this.gunChanged(); } else { this.R.setCover(this.demo.cover); this.preview(); } });
     this.hud = new Hud(); this.demo = new Game(this.S, { ...T_DEF, d: 0 }, cleanSpec({ ...SPEC0, time: 0, groups: [{ ...GROUP0, n: 3, ai: 'patrol', span: 9, wait: 1, pts: [[5, 13], [-7, 22], [13, 30]] }], boxes: [[13, 17, 2.4, 1.6, 1.2], [-4, 26, 2, 2, 1.2], [20, 24, 3, 1.4, 1.7]] }), 11); this.R.setCover(this.demo.cover);
@@ -6675,7 +6992,7 @@ const App = {
   },
 };
 const IDLE = { lx: 0, ly: 0, rx: 0, ry: 0, fire: false, ads: false, pad: false };
-Object.assign(App, { UI, Pages, Panels, SAMPLES, GLOVES, paintGlove, sensName, mouseName, mouseCm, mouseZoom, OPTICS, resolveSens, parseCfg, packSpec, unpackCode, cleanSpec, packSet, unpackSet, S_DEF, STAY });          // 给自动测试用
+Object.assign(App, { UI, Pages, Panels, SAMPLES, GLOVES, paintGlove, sensName, mouseName, mouseCm, mouseZoom, OPTICS, resolveSens, parseCfg, packSpec, unpackCode, cleanSpec, packSet, unpackSet, S_DEF, STAY, forge, MODELS, LOCK, gripsOf });          // 给自动测试用
 window.__AIM__ = App;
 // 页面更新后接着用：设置和成绩已经存好，只需要回到原来的标签页和没保存的项目
 const boot = d => { App.start(); if (!App.R) return; const t = d?.tab === 'sens' || TABS.some(q => q[0] === d?.tab); if (t) App.tab(d.tab); if (App.reopen(d?.ed || disk.get('d'))) return; if (t) App.ask(); else App.title(); }; const hot = window.claude?.hot;

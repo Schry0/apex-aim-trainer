@@ -61,20 +61,24 @@ class Mesh {
     }
   }
 }
+// 每把枪现在穿着哪个皮肤：{ r99: 皮肤 }，没有就是原样
+const WORN = {};
 // 拼出一把带瞄具的枪；返回网格、瞄准线高度、枪口位置
 function buildGun(w, optic) {
-  const G = GUNS[w.id], m = new Mesh(), dark = hex('#24272b'), pal = [hex(G.wood && G.wood !== '#2c2f33' && !G.p.some(p => p[2] === 5) ? '#2a2d31' : '#26292d'), hex('#53585e'), hex(G.c), hex(AMMO[w.am].c), hex('#a9adb0'), hex(G.wood)];
+  const X = MODELS[w.id], G = X ? { ...X, p: [], t: [], pistol: X.pistol, wood: '#2c2f33', c: '#808080' } : GUNS[w.id], m = new Mesh(), dark = hex('#24272b'), pal = [hex(G.wood && G.wood !== '#2c2f33' && !G.p.some(p => p[2] === 5) ? '#2a2d31' : '#26292d'), hex('#53585e'), hex(G.c), hex(AMMO[w.am].c), hex('#a9adb0'), hex(G.wood)];
   for (const [f, wd, c] of G.p) m.prism(f, wd, pal[c]); for (const [y, a, b, r, c, x] of G.t) m.tube(y, a, b, r, pal[c], x || 0);
-  if (!G.pistol) m.prism([-3.4, -1, -.8, -1.1, -2.2, -5.4, -4.6, -5], 1.25, pal[0]);
+  // 新做的模型：按零件清单搭，会动的那几组各占一段，画的时候可以单独挪
+  const part = {}, K = X && WORN[w.id], iron = optic.id === 'iron', P = X && [...LOCK(X), ...(K ? K.parts : X.parts)].filter(p => p.group !== 'sight' || iron), own = X && P.some(p => p.group === 'sight'); let back = 0; if (X) { const S = forge(P, K ? { ...X.c, ...K.colors } : X.c); for (const k of Object.keys(S).sort((a, b) => (a === 'body' ? -1 : b === 'body' ? 1 : 0))) { part[k] = [m.v.length / 14, S[k].v.length / 14]; for (const v of S[k].v) m.v.push(v); } for (let i = 2; i < m.v.length; i += 14) back = Math.min(back, -m.v[i]); }
+  if (!G.pistol && !X) m.prism([-3.4, -1, -.8, -1.1, -2.2, -5.4, -4.6, -5], 1.25, pal[0]);
   // 扳机护圈
-  m.prism(G.pistol ? [-.4, -.9, 2.5, -.5, 2.45, -2.1, 2.1, -2.46, -.5, -2.46, -.5, -2.3, 1.98, -2.3, 2.2, -2, 2.2, -.72, -.3, -1.08] : [-.9, -1.1, 2.4, -1.1, 2.3, -2.2, 1.95, -2.5, -1.2, -2.5, -1.2, -2.34, 1.85, -2.34, 2.1, -2.1, 2.12, -1.28, -.9, -1.28], .4, pal[0], .04);
+  if (!X) m.prism(G.pistol ? [-.4, -.9, 2.5, -.5, 2.45, -2.1, 2.1, -2.46, -.5, -2.46, -.5, -2.3, 1.98, -2.3, 2.2, -2, 2.2, -.72, -.3, -1.08] : [-.9, -1.1, 2.4, -1.1, 2.3, -2.2, 1.95, -2.5, -1.2, -2.5, -1.2, -2.34, 1.85, -2.34, 2.1, -2.1, 2.12, -1.28, -.9, -1.28], .4, pal[0], .04);
   const sh = G.sh + (optic.id === 'iron' ? 0 : .4), blk = hex('#17191c'), red = hex('#ff4436');
-  if (optic.id === 'iron') { const f = Math.min(G.muz[1] - 1.5, 20); for (const x of [-1, 1]) { const q = new Mesh(); q.prism([-3.2, sh - 1.3, -2.5, sh - 1.3, -2.6, sh - .06, -3.1, sh - .06], .2, blk, .03); for (let i = 0; i < q.v.length; i += 14) { q.v[i] += x * .43; m.v.push(...q.v.slice(i, i + 14)); } } m.prism([f - .2, sh - 1.6, f + .3, sh - 1.6, f + .15, sh - .28, f - .1, sh - .28], .17, blk, .03); m.prism([f - .1, sh - .28, f + .15, sh - .28, f + .12, sh, f - .07, sh], .15, red, .02); }
+  if (own) ; else if (iron) { const f = Math.min(G.muz[1] - 1.5, 20); for (const x of [-1, 1]) { const q = new Mesh(); const r = X ? 2.3 : 0; q.prism([r - 3.2, sh - 1.4, r - 2.5, sh - 1.4, r - 2.6, sh - .06, r - 3.1, sh - .06], .2, blk, .03); for (let i = 0; i < q.v.length; i += 14) { q.v[i] += x * .43; m.v.push(...q.v.slice(i, i + 14)); } } m.prism([f - .2, sh - 1.6, f + .3, sh - 1.6, f + .15, sh - .28, f - .1, sh - .28], .17, blk, .03); m.prism([f - .1, sh - .28, f + .15, sh - .28, f + .12, sh, f - .07, sh], .15, red, .02); }
   else {
     const S = { x1: [1.32, 1.12, 1.1, 1.5], x2: [1.45, 1.2, 2.4, 1.5], x3: [1.7, 1.42, 4.4, 0], x4: [1.62, 1.32, 5.4, 0] }[optic.id], z = -.4, [ro, ri, len, sq] = S, y = sh;
     m.prism([z - len * .4, y - ro - .05, z + len * .9, y - ro - .05, z + len * .75, y - ro - 1.2, z - len * .25, y - ro - 1.2], 1.25, blk, .08);
     if (sq) { const t = ro - ri, b = (x0, y0, x1, y1) => m.box(x0, y0, -z - len, x1, y1, -z, blk); b(-ro, y + ri, ro, y + ro); b(-ro, y - ro, ro, y - ri); b(-ro, y - ri, -ri, y + ri); b(ri, y - ri, ro, y + ri); m.box(-ro * .4, y + ro, -z - len * .8, ro * .4, y + ro + .2, -z - len * .2, dark); if (t && optic.id === 'x2') m.box(ro, y - .5, -z - len * .8, ro + .35, y + .5, -z - len * .3, dark); }
     else { m.tube(y, z, z + len, ro, blk, 0, ri, 26); m.tube(y, z + len - .5, z + len, ro + .16, dark, 0, ri, 26); m.tube(y, z, z + .4, ro + .12, dark, 0, ri, 26); m.box(-.4, y + ro - .1, -z - len * .65, .4, y + ro + .45, -z - len * .4, dark); m.box(ro - .1, y - .4, -z - len * .65, ro + .5, y + .4, -z - len * .4, dark); }
   }
-  return { v: new Float32Array(m.v), sh, muz: G.muz, pistol: !!G.pistol, back: Math.min(...G.p.flatMap(p => p[0].filter((_, i) => i % 2 === 0))) };
+  return { v: new Float32Array(m.v), sh, muz: G.muz, pistol: !!G.pistol, part, motion: K?.motion || X?.motion, back: X ? back : Math.min(...G.p.flatMap(p => p[0].filter((_, i) => i % 2 === 0))) };
 }
