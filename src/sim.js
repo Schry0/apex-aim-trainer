@@ -16,6 +16,8 @@ const MOUSE_YAW = .022, mouseMul = (S, optic) => (S.mousePer ? S.mouseMul[optic.
 const sight = (S, fov) => { const k = fovScale(S.fov) * DEG / 2; return Math.tan(fov * k) / Math.tan(70 * k); }, mouseZoom = (S, optic, fov) => mouseMul(S, optic) * sight(S, fov);
 // 触屏滑动：开镜时也按视野折算，再乘开镜的百分比
 const touchMul = (S, optic) => (S.tPer ? S.tMul[optic.key] : S.tAds) / 100, touchZoom = (S, optic, fov) => touchMul(S, optic) * sight(S, fov);
+// 陀螺仪：手机转一度，视角转几度。z 是开镜进度；只在开镜时用的，不开镜就是 0，开镜时慢慢接上
+const gyroMul = (S, fov, z) => S.gSens / 100 * lerp(S.gyro === 'on' ? 1 : 0, (S.gyro === 'on' ? S.gAds / 100 : 1) * sight(S, fov), z);
 // 转一圈鼠标要移动多少厘米，z 是开镜后的系数
 const mouseCm = (S, z = 1) => 360 / (MOUSE_YAW * S.mouse * z * S.dpi) * 2.54;
 
@@ -358,7 +360,8 @@ class Game extends Mover {
     // 自动开火：准星压在靶子上就当按着开火键，移开一眨眼（0.06 秒）才算松手，后坐力抖一下不会断。冲刺、收着枪、换枪、爬墙和翻越时不开
     const pl = this.pl; this.onT = this.on || inp.auto && this.lead() ? .06 : Math.max(0, (this.onT || 0) - frameDt); this.auto = !!inp.auto && this.onT > 0 && !(this.count > 0) && !pl.sprinting && !pl.hands && !this.away && this.swapTo < 0;
     const mdx = (inp.mdx || 0) / n, mdy = (inp.mdy || 0) / n;
-    for (let i = 0; i < n; i++) this.step(dt, inp, mdx, mdy, i === 0);
+    const gk = inp.gx || inp.gy ? 1 / n : 0;
+    for (let i = 0; i < n; i++) this.step(dt, inp, mdx, mdy, i === 0, gk);
     if (this.count > 0) { this.on = false; return; }
     this.elapsed += frameDt; this.on = this.crosshairOn(); this.st.aimT += frameDt; if (this.on) this.st.onT += frameDt;
     if (inp.fire || this.auto) this.measure(frameDt);
@@ -373,7 +376,7 @@ class Game extends Mover {
     if (!best) return; const s = this.st, ang = Math.atan2(best.x - p.x, -(best.z - p.z)) / DEG, w = best.lastAng != null && best.lastT === this.frame - 1 ? wrap180(ang - best.lastAng) / dt : 0;
     const k = dt * 60; best.lastAng = ang; best.lastT = this.frame; s.errN += k; s.err += Math.abs(bo) * k; if (Math.abs(w) > 4) { s.lagN += k; if (bo * w > 0) s.lag += k; }          // 折成 60 帧的份数，帧率高低不影响结果
   }
-  step(dt, inp, mdx, mdy, first) {
+  step(dt, inp, mdx, mdy, first, gk = 0) {
     const pl = this.pl, S = this.S, gun = this.gun, live = !(this.count > 0); this.now += dt; if (first) this.frame = (this.frame || 0) + 1;
     const ex = pl.x, ey = pl.y + pl.eye, ez = pl.z;
     // 1 位移
@@ -385,9 +388,10 @@ class Game extends Mover {
     const moveT = stickT(Math.hypot(inp.lx, inp.ly), DZ_MOVE[S.dzMove].v, OUTER_DEFAULT);
     // 这一步视角要转多少度：摇杆是转速乘时间，鼠标直接就是移动量，开镜时按视野折算
     const mz = mdx || mdy ? lerp(1, (inp.touch ? touchZoom : mouseZoom)(S, gun.optic, gun.fov), gun.z) : 1;
-    let ry = this.look.yaw * (S.invX ? -1 : 1) * dt + mdx * mz, rp = this.look.pitch * (S.invY ? -1 : 1) * dt + mdy * mz, aY = 0, aP = 0;
+    const gz = gk && gk * gyroMul(S, gun.fov, gun.z), gx = gz && inp.gx * gz, gy = gz && inp.gy * gz;
+    let ry = this.look.yaw * (S.invX ? -1 : 1) * dt + mdx * mz + gx, rp = this.look.pitch * (S.invY ? -1 : 1) * dt + mdy * mz + gy, aY = 0, aP = 0;
     // 键鼠、触屏的辅助瞄准和手柄完全一样。鼠标停下 0.15 秒就算松手；触屏上，右手的手指还按着就不算松手（inp.hold）
-    this.still = mdx || mdy ? 0 : this.still + dt;
+    this.still = mdx || mdy || Math.hypot(gx, gy) > 3 * dt ? 0 : this.still + dt;
     const able = (A.rot > 0 || A.slow > 0) && !this.away && (!A.when || (A.when === 1) === gun.z > .5);
     const aa = this.scan(ex, ey, ez, pl.yaw + this.recoil.y, pl.pitch + this.recoil.p - pl.dip), active = able && aa.w > 0 && (Math.max(this.look.t, moveT) > A.min || (!inp.pad && this.still < .15) || !!inp.hold);
     aa.on = active;

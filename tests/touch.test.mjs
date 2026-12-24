@@ -12,6 +12,9 @@ test('按钮：手机、平板、竖着拿，都在屏幕里，互相不挨着�
     for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j], dx = Math.abs(a.x - b.x), dy = Math.abs(a.y - b.y), rect = a.w || b.w, gap = rect ? Math.max(dx - a.hw - b.hw, dy - a.hh - b.hh) : Math.hypot(dx, dy) - a.hw - b.hw; assert.ok(gap > 1, `${tag} ${a.id} 和 ${b.id} 挨着 ${gap.toFixed(1)}`); }
   }
 });
+test('默认的摆法：右手那几个按钮离屏幕边至少 22 像素，从上面拖动不会变成手机的返回手势；自己摆的不管', () => {
+  for (const [W, H] of SIZES) for (const safe of [[0, 0, 0, 0], W > H ? [0, 47, 21, 47] : [47, 0, 34, 0]]) { const { T, S } = make(); T.lay(W, H, safe); for (const id of ['fire', 'fire2', 'ads', 'jump', 'crouch', 'reload', 'melee', 'stick']) { const a = T.at[id]; assert.ok(a.x - a.hw >= 21.9 && a.x + a.hw <= W - 21.9 && a.y + a.hh <= H - 21.9, `${W}×${H} ${id} 离边太近`); } S.tPos = { jump: [40, 117, 1] }; T.lay(W, H, safe); near(T.at.jump.x, W - safe[1] - 40 * T.u, 1e-9); }
+});
 test('自己摆的位置：挪到哪就在哪，换了屏幕还在同一个角落，大小单独算；坏的存档去掉', () => {
   const { S, T } = make(); for (const [W, H] of SIZES) { T.lay(W, H, [0, 47, 21, 47]); for (const [id, x, y] of [['fire', W * .7, H * .6], ['w1', W * .4, H * .5], ['pause', W * .8, H * .3], ['stick', W * .3, H * .6]]) { S.tPos = { [id]: [...T.spot(X.TID[id], x, y), 1] }; T.lay(W, H, [0, 47, 21, 47]); near(T.at[id].x, x, .2, id); near(T.at[id].y, y, .2, id); S.tPos = {}; T.lay(W, H, [0, 47, 21, 47]); } }
   S.tPos = { fire: [122, 106, 1.5] }; T.lay(844, 390); near(T.at.fire.hw, 39 * 1.5, 1e-9); S.tSize = 150; T.lay(844, 390); near(T.at.fire.hw, 39 * 2.25, 1e-9);

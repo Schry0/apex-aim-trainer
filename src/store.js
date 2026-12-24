@@ -16,6 +16,8 @@ const S_DEF = {
   // tZoom 瞄准键：tap 点一下切换，hold 按住，mix 两种都行。tDuck 下蹲要一直按着；tOne 开火时自动开镜；tFix 摇杆不跟着手指；tRun 往上推过头锁定奔跑；tLeft 左边也放一个开火键；tDrag 按着按钮也能拖动转视角；tPos 自己摆过的按钮 [横, 竖, 大小]
   tMode: 'swipe', tSens: 100, tAds: 80, tPer: false, tMul: [80, 80, 80, 80], tFire: 100, tAcc: 0, tSmooth: 1, tZoom: 'mix', tDuck: false, tOne: false, tSprint: true, tFix: false, tRun: true, tLeft: true, tDrag: true, tVib: false, tFull: true, tSize: 100, tAlpha: 75, tPos: {},
   taaPreset: 1, taaCustom: 60, taaSlow: 35, taaRot: true, taaWhen: 0,
+  // 陀螺仪：off 关，ads 只在开镜时，on 一直开。gSens 是百分比，100 就是手机转几度视角转几度；gAds 一直开的时候，开镜以后再乘；gVert 上下是左右的百分之几
+  gyro: 'off', gSens: 200, gAds: 100, gVert: 100, gInvX: false, gInvY: false,
   // 自动开火：手柄、键鼠、触屏各一个开关
   afPad: false, afKb: false, afTp: false,
   // 被打中时：hurtFx 屏幕边缘的效果，hurtMove 画面侧倾，都是 0 关、1 弱、2 正常
@@ -33,7 +35,7 @@ const S_DEF = {
   lang: 'auto', nick: '', welcomed: false,
 };
 const T_DEF = { id: 'track', map: '', weapon: 'r301', weapon2: 'wingman', optic: 1, optic2: 1, lvl: 3, shield: 3, diff: 1, dur: 60, dist: { track: 8, duel: 14, swap: 10, recoil: 30, sway: 25, smooth: 12, air: 18, valk: 35, tower: 40, flick: 15, peek: 20 }, rangeMove: true, fireback: true, guide: true, cue: 0, fly: 0, high: 3, box: false, infinite: false, rel: {} };          // rel：改过换弹速度的枪，{ r301: 1.2 } 是快到 1.2 倍
-const S_RANGE = { look: [1, 8], ads: [1, 8], curve: [0, 4], dzLook: [0, 2], dzMove: [0, 2], bugBase: [1, 3], aaPreset: [0, 6], aaCustom: [0, 100], aaSlow: [0, 80], aaWhen: [0, 2], aaMin: [0, 30], kaaPreset: [0, 6], kaaCustom: [0, 100], kaaSlow: [0, 80], kaaWhen: [0, 2], taaPreset: [0, 6], taaCustom: [0, 100], taaSlow: [0, 80], taaWhen: [0, 2], tSens: [10, 500], tAds: [10, 300], tFire: [10, 300], tAcc: [0, 100], tSmooth: [0, 3], tSize: [60, 150], tAlpha: [20, 100], smoothRecoil: [0, 4], smoothMul: [1, 10], smoothWay: [0, 1], stick: [0, 3], trig: [0, 4], rumble: [0, 100], mouse: [.1, 20], mouseAds: [.1, 3], dpi: [100, 32000], div: [1, 4], fov: [70, 120], scale: [40, 100], flash: [0, 1], dmgNum: [0, 3], mbUi: [0, 2], hurtFx: [0, 2], hurtMove: [0, 2], vol: [0, 100], volShot: [0, 100], volHit: [0, 100], volUi: [0, 100] };
+const S_RANGE = { look: [1, 8], ads: [1, 8], curve: [0, 4], dzLook: [0, 2], dzMove: [0, 2], bugBase: [1, 3], aaPreset: [0, 6], aaCustom: [0, 100], aaSlow: [0, 80], aaWhen: [0, 2], aaMin: [0, 30], kaaPreset: [0, 6], kaaCustom: [0, 100], kaaSlow: [0, 80], kaaWhen: [0, 2], taaPreset: [0, 6], taaCustom: [0, 100], taaSlow: [0, 80], taaWhen: [0, 2], tSens: [10, 500], tAds: [10, 300], tFire: [10, 300], tAcc: [0, 100], tSmooth: [0, 3], tSize: [60, 150], tAlpha: [20, 100], gSens: [10, 1000], gAds: [10, 300], gVert: [30, 300], smoothRecoil: [0, 4], smoothMul: [1, 10], smoothWay: [0, 1], stick: [0, 3], trig: [0, 4], rumble: [0, 100], mouse: [.1, 20], mouseAds: [.1, 3], dpi: [100, 32000], div: [1, 4], fov: [70, 120], scale: [40, 100], flash: [0, 1], dmgNum: [0, 3], mbUi: [0, 2], hurtFx: [0, 2], hurtMove: [0, 2], vol: [0, 100], volShot: [0, 100], volHit: [0, 100], volUi: [0, 100] };
 const MUL = { min: .2, max: 5, step: .1 }, r3 = v => Math.round(v * 1000) / 1000;
 // 加减一档：落到下一个整格，1.25 往上是 1.3，往下是 1.2
 const nudge = (v, s, st, lo, hi) => r3(clamp((s > 0 ? Math.floor(v / st + 1e-6) + 1 : Math.ceil(v / st - 1e-6) - 1) * st, lo, hi));
@@ -50,7 +52,7 @@ function cleanS(raw) {
   if (raw && typeof raw === 'object' && !Object.hasOwn(raw, 'kaa')) s.full = false;
   if (!Object.hasOwn(ASPECT, s.asp)) s.asp = 'win'; s.gfx = [0, 1, 2, 3].includes(raw?.gfx) ? raw.gfx : 'auto'; s.auto0 = [0, 1, 2, 3].includes(s.auto0) ? s.auto0 : -1; if (!SCENES.some(x => x.id === s.scene)) s.scene = 'canyon';
   s.smoothMul = r3(s.smoothMul); s.mouse = r3(s.mouse); s.mouseAds = r3(s.mouseAds); s.mouseMul = s.mouseMul.map(v => r3(clamp(v, ...S_RANGE.mouseAds))); if (s.last !== 'kb' && s.last !== 'touch') s.last = 'pad';
-  s.tMul = s.tMul.map(v => clamp(Math.round(v), ...S_RANGE.tAds)); if (!['swipe', 'stick'].includes(s.tMode)) s.tMode = 'swipe'; if (!['tap', 'hold', 'mix'].includes(s.tZoom)) s.tZoom = 'mix'; const spot = raw?.tPos; s.tPos = Object.fromEntries(TBTN.filter(b => Array.isArray(spot?.[b.id]) && spot[b.id].length === 3 && spot[b.id].every(Number.isFinite)).map(b => { const [x, y, k] = spot[b.id]; return [b.id, [clamp(x, -2000, 2000), clamp(y, 0, 2000), clamp(k, .6, 1.8)]]; }));
+  s.tMul = s.tMul.map(v => clamp(Math.round(v), ...S_RANGE.tAds)); if (!['swipe', 'stick'].includes(s.tMode)) s.tMode = 'swipe'; if (!['tap', 'hold', 'mix'].includes(s.tZoom)) s.tZoom = 'mix'; if (!['off', 'ads', 'on'].includes(s.gyro)) s.gyro = 'off'; const spot = raw?.tPos; s.tPos = Object.fromEntries(TBTN.filter(b => Array.isArray(spot?.[b.id]) && spot[b.id].length === 3 && spot[b.id].every(Number.isFinite)).map(b => { const [x, y, k] = spot[b.id]; return [b.id, [clamp(x, -2000, 2000), clamp(y, 0, 2000), clamp(k, .6, 1.8)]]; }));
   if (!Object.hasOwn(HID, s.heir)) s.heir = S_DEF.heir; if (!Object.hasOwn(GID, s.glove)) s.glove = S_DEF.glove; s.own = OWN.map((c, i) => (i ? (/^#[0-9a-f]{6}$/i.test(s.own?.[i]) ? s.own[i].toLowerCase() : c) : CLOTHS.some(q => q[0] === s.own?.[0]) ? s.own[0] : c)); for (const k in s.skin) s.skin[k] = s.skin[k].map((c, i) => (/^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : S_DEF.skin[k][i]));
   // 有语言包以前的存档：之前看到的一直是简体，就接着用简体
   if (raw && typeof raw === 'object' && Object.keys(raw).length && !Object.hasOwn(raw, 'lang')) s.lang = 'zh'; else if (!LANGS.some(l => l.v === s.lang)) s.lang = 'auto';
@@ -89,7 +91,7 @@ function sensName(S, optic) {
 
 // 鼠标的数字照玩家填的显示：1.5、1.25、0.875
 const decText = v => { const t = String(r3(v)); return t.includes('.') ? t : t + '.0'; };
-const touchName = (S, optic) => (S.tMode === 'stick' ? `${TNAME[1]} ${sensName(S, optic)}` : `${TNAME[0]} ${S.tSens}% ${TNAME[2]} ${Math.round(touchMul(S, optic || OPTICS[1]) * 100)}%`);
+const touchName = (S, optic) => (S.tMode === 'stick' ? `${TNAME[1]} ${sensName(S, optic)}` : `${TNAME[0]} ${S.tSens}% ${TNAME[2]} ${Math.round(touchMul(S, optic || OPTICS[1]) * 100)}%`) + (S.gyro === 'off' ? '' : ` ${TNAME[3]} ${S.gSens}%`);
 const mouseName = (S, optic) => `鼠标 ${decText(S.mouse)} 开镜 ${decText(mouseMul(S, optic || OPTICS[1]))}`;
 
 const mem = {}; const disk = { get(k) { try { const v = localStorage.getItem('aim.' + k); return v == null ? mem[k] ?? null : JSON.parse(v); } catch { return mem[k] ?? null; } }, set(k, v) { mem[k] = v; try { localStorage.setItem('aim.' + k, JSON.stringify(v)); return true; } catch { return false; } } };

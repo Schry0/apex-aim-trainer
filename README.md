@@ -18,6 +18,7 @@
 - 所有手柄都默认用 Xbox 布局。浏览器认不出的手柄也会自动对应，对不上再校准。
 - 键盘鼠标也能玩：灵敏度填和游戏里一样的数字，每个倍镜可以分开调，还能从 CS2、无畏契约等游戏换算。每个动作的键都能改，也能把游戏里绑的键一次搬过来。
 - 手机和平板能用触屏玩：左边摇杆走路，右边滑动转视角，开火、瞄准、跳、蹲这些按钮照着 Apex 手游摆，位置和大小都能自己改。辅助瞄准、后坐力用的是手柄那一套，也可以把右边换成摇杆，用 41bug 这样的手柄灵敏度。
+- 手机的陀螺仪也能瞄准：转动手机微调准星，和手指滑动一起用。从屏幕边上往里滑也不会再退出网页。
 - 辅助瞄准单独一页，手柄一块，键盘鼠标一块。跟随的强度按官方公布的下调比例和游戏文件里的数字做，减速另外调。键鼠也能打开和手柄一样的辅助瞄准。
 - 移动按游戏的参数做：起步、急停、滑铲跳、连跳、爬墙、翻越。键鼠能做 TS（空中转弯）。
 - MB（攀爬加速）：翻箱子、翻墙快翻完时再按一下，整个人弹出去。时机、速度和轨迹是照 120 帧的游戏录像一帧一帧量的，有专门的训练。
@@ -36,6 +37,8 @@
 - 14 个训练项目，19 把枪，每把枪的换弹速度都能自己调，手柄、键鼠和触屏的成绩分开记。枪的数值来自 B 站 UP 主“老葛你又在打电动”的 31 赛季数据表。
 - 创意工坊：玩家可以自己做练枪项目，用分享码交换。
 - 界面有简体中文、繁體中文、English、日本語，随时能换。
+
+每次更新了什么，看[更新日志](CHANGELOG.md)。
 
 非官方练习工具，与 EA、Respawn、Valve 无关。枪械、传家宝和手的模型、手套的花纹、场景和声音都是自己做的，没有使用游戏素材。
 
@@ -65,8 +68,15 @@
 - 按钮不顺手就去“触屏 → 按钮和操作 → 调整按钮的位置”，拖着走，每个按钮的大小也能单独改。
 - 想要最像手柄的手感，把“转视角的方式”换成“右摇杆”：右边也当摇杆用，灵敏度、曲线、死角、41bug 都用“手柄”页里的。
 - 辅助瞄准的算法和手柄一样，手指按在右边就有。Apex 手游的开发者说过手游的辅助瞄准比 PC 上强一点，没有公布数字，所以默认用主机那一档（0.6），能改。
-- 安卓会自动全屏。iPhone 的浏览器不让网页全屏：在分享菜单里点“添加到主屏幕”，从主屏幕打开就是全屏。
+- 陀螺仪在“触屏 → 灵敏度”里打开，可以只在开镜时用，也可以一直开。打开以后，下面有个小窗口能马上试。灵敏度 100% 是手机转几度、视角就转几度，默认 200%；压枪觉得要倒很多，就调高“上下的比例”。iPhone 和 iPad 第一次会问要不要允许使用动作传感器，点“允许”。
+- 安卓会自动全屏。iPhone 的浏览器不让网页全屏；iPad 的浏览器全屏时，手指往下一滑就会退出来，网页拦不住，所以用触屏玩的时候不会自动全屏。这两种都建议在分享菜单里点“添加到主屏幕”，从主屏幕打开就是全屏。那里的设置是单独存的，用设置分享码带过去。
 - 连上手柄也能玩，按一下手柄就换过去，手指一碰又换回来。
+
+容易滑出去怎么办：
+
+- 从屏幕两边往里滑是手机的“返回”。对局里第一次会拦住，一秒半以内又来一次才暂停；在菜单里是关掉窗口、退回“训练”；已经在最外面了，连着两次才会离开。
+- 安卓的返回手势会先把全屏退掉，不用停下来，手指一抬会自己再进全屏。
+- 从屏幕底边往上滑会回到桌面，网页拦不住，要在系统里关。iPhone 和 iPad：打开“设置 → 辅助功能 → 引导式访问”，回到网页连按三次侧边按钮（iPad 是顶部按钮），点“开始”，玩完再连按三次结束。安卓：在手机的“设置”里搜“导航”，把手势换成按键（三键导航）。
 
 辅助瞄准：在“辅助瞄准”页里，手柄和键鼠分成两块，各调各的；“手柄”“键鼠”两页里也有同样的几项。强度是镜头自动跟上目标几成，减速是准星在目标附近时转速慢掉多少，还可以选只在开镜或者只在腰射时有。键鼠默认是关的。Apex 里键鼠没有辅助瞄准，所以开着打的成绩会单独分一组。平滑后坐力也在这一页，两边共用。
 
@@ -194,6 +204,7 @@ npm test
 | `src/pace.js` | 量显示器的刷新率、数帧数、帧率不够时降清晰度 |
 | `src/input.js` | 手柄和键鼠输入、键鼠的动作清单和改键、震动 |
 | `src/touch.js` | 触屏：按钮的位置、手指分工、滑动转多少度、自己摆按钮 |
+| `src/gyro.js`、`src/stay.js` | 陀螺仪瞄准，手机的返回手势 |
 | `src/store.js` | 本地存储、设置分享码、在线工坊、`profile.cfg` 和 `settings.cfg` 导入 |
 | `src/render.js`、`src/guns.js` | WebGL2 画面和枪械模型 |
 | `src/scenes.js` | 五个场景：光线、天空、地面、岩石、场地边上的东西 |
@@ -393,6 +404,8 @@ Chrome 和 Edge 能读到鼠标的原始数据，不受系统的“鼠标加速�
 - 42bug 的 1.8 和 43bug 的 1.0 是按转速折算的起点。
 - 五个场景是自己设计的，不是 Apex 里的地图。自动开火是练习用的辅助，什么时候开、什么时候停是自己定的规则。
 - 自动选画质靠显卡的名字猜，有的浏览器不给完整的名字，猜得不对就自己选。每一档在真的手机和显卡上能跑多少帧，没有逐台试过。
+- 陀螺仪的选项（关、开镜时、一直开，上下单独调，可以反转）和 Apex 手游一样，默认的 200% 是自己定的。准星只跟屏幕的左右转和上下倾，像方向盘那样转没有用。比每秒 2 度还慢的转动会打折，手抖不会带着准星晃。
+- 陀螺仪和返回手势是用浏览器自带的模拟测的，没有在真的手机上逐台试过。
 - 触屏的灵敏度是自己定的：100% 时手指滑过一个像素转 0.3°，开镜按视野折算以后再乘 80%。Apex 手游已经停运，没有查到它的数值。按钮的位置是照着介绍文章摆的，不是逐个像素对的。
 - 键鼠的辅助瞄准照搬手柄的算法。鼠标停下 0.15 秒、也没按移动键，就算松手。
 - 大招起飞时中间怎么加速，坐跳伞塔时跳下来再挂上去的时间，是估计的。大招的 150 米和 6.5 秒、绳子的速度是查到的。
@@ -439,6 +452,8 @@ Chrome 和 Edge 能读到鼠标的原始数据，不受系统的“鼠标加速�
 - 视野和画面比例：[视野数值的含义](https://note.com/matoapex/n/nda6a2565ea80)、[拉伸和黑边](https://note.com/matoapex/n/ne33599f2c2c7)、[启动项汇总](https://apexmovement.tech/wiki/articles/Setup%20&%20Hardware%3ELaunch%20commands)、[启动项工具](https://megaweed.github.io/APEX-launch-option-tool/)、[拉伸分辨率](https://tier1settings.com/apex-legends-stretched-resolution-guide/)、[视野系数讨论](https://mouse-sensitivity.com/forums/topic/6892-apex-110-fov-multiplier-155-vs-1571429)
 - 键位的名字和命令：[游戏文件里的动作清单](https://github.com/Mauler125/scripts_r5)、两份玩家公开的 `settings.cfg`（[一](https://github.com/240hz/ApexConfigs)、[二](https://github.com/isaacyakl/yak-apex-legends-autoexec)）
 - Apex 手游的操作设置：[设置项一览](https://gamingonphone.com/guides/apex-legends-mobile-best-settings-guide/)、[移动和瞄准的设置](https://playerassist.com/apex-legends-mobile-best-gameplay-settings/)、[三指布局](https://www.pocketgamer.com/apex-legends-mobile/apex-legends-mobile-best-3-finger-control-layout/)、[开发者谈辅助瞄准](https://www.gamerbraves.com/apex-legends-mobile-with-jordan-patz-and-myke-hoff-the-essence-of-the-game-at-your-fingertips/)
+- 手机的陀螺仪：[Apex 手游的陀螺仪设置](https://gamingonphone.com/guides/apex-legends-mobile-guide-how-to-enable-and-customize-gyroscope)、[陀螺仪就是鼠标](http://gyrowiki.jibbsmart.com/blog:good-gyro-controls-part-1:the-gyro-is-a-mouse)和[几种算法的比较](http://gyrowiki.jibbsmart.com/blog:player-space-gyro-and-alternatives-explained)（GyroWiki）、[浏览器的动作传感器标准](https://www.w3.org/TR/orientation-event/)
+- 手机的手势：[苹果的浏览器怎么拦左右边的滑动](https://pqina.nl/blog/blocking-navigation-gestures-on-ios-13-4)、[iPad 下滑退出全屏是故意的](https://bugs.webkit.org/show_bug.cgi?id=264215)、[浏览器返回时会跳过哪些历史](https://chromium.googlesource.com/chromium/src/+/main/docs/history_manipulation_intervention.md)、[引导式访问](https://support.apple.com/zh-cn/111795)、[安卓的导航方式](https://support.google.com/android/answer/9079644?hl=zh-CN)
 - 全屏时把 Esc 留给页面：[Keyboard Lock](https://developer.chrome.com/blog/keyboard-lock-pointer-lock-permission)
 
 参考过的 skill：[awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills)、[threejs-game-skills](https://github.com/majidmanzarpour/threejs-game-skills)。只参考了做法，没有复制代码。

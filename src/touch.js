@@ -15,9 +15,13 @@ const TICON = {
 };
 const tIcon = k => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'ti'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', TICON[k]); s.append(p); return s; };
 // 成绩和标题里写的灵敏度，用这几个词拼出来
-const TNAME = ['触屏', '触屏摇杆', '开镜'];
+const TNAME = ['触屏', '触屏摇杆', '开镜', '陀螺仪'];
 // 这台设备有没有触摸屏
 const TOUCH = typeof navigator !== 'undefined' && (navigator.maxTouchPoints > 0 || (typeof matchMedia === 'function' && matchMedia('(any-pointer: coarse)').matches));
+// 苹果的手机和平板。iPad 的浏览器自称是 Mac，有触摸屏的就是它
+const IOS = TOUCH && (/iP(hone|ad|od)/.test(navigator.userAgent) || /Mac/.test(navigator.platform || ''));
+// 按钮的外沿离屏幕边至少多少像素：安卓从边上起手的滑动会变成“返回”。自己摆过的不管
+const RIM = 22;
 // 滑动一个像素转几度（灵敏度 100% 时）。把手指的移动匀开，用多少秒
 const SWIPE = .3, TEASE = [0, .012, .025, .045];
 
@@ -26,8 +30,10 @@ class Touch {
   // 屏幕多大，按钮就跟着多大。safe 是刘海和底部横条占掉的边 [上, 右, 下, 左]
   lay(W, H, safe = [0, 0, 0, 0]) {
     const S = this.S, u = this.u = clamp(Math.min(H / 390, W / 760), .78, 1.4) * S.tSize / 100, [st, sr, sb, sl] = this.safe = safe; this.W = W; this.H = H; const up = W < H ? 262 * u : 0;          // 竖着拿的时候，武器卡挪到两边按钮的上面
+    // 右手那一组里，跳和下蹲离边最近，只有 14 格：不够 RIM 的时候，整组一起往里挪
+    const rim = (v, s) => Math.max(0, RIM - v * u - s);
     for (const b of TBTN) {
-      const q = S.tPos[b.id], k = u * (q ? q[2] : 1), hw = (b.w || b.r) * k, hh = (b.h || b.r) * k, x = (q ? q[0] : b.x) * u, y = (q ? q[1] : b.y) * u, cx = b.at === 'l' ? sl + x : b.at === 'c' ? W / 2 + x : W - sr - x, cy = b.at === 't' ? st + y : H - sb - y - (b.at === 'c' ? up : 0);
+      const q = S.tPos[b.id], k = u * (q ? q[2] : 1), hw = (b.w || b.r) * k, hh = (b.h || b.r) * k, x = (q ? q[0] : b.x) * u + (q ? 0 : b.at === 'r' ? rim(14, sr) : b.id === 'fire2' ? rim(25, sl) : 0), y = (q ? q[1] : b.y) * u + (q || b.at !== 'r' ? 0 : rim(14, sb)), cx = b.at === 'l' ? sl + x : b.at === 'c' ? W / 2 + x : W - sr - x, cy = b.at === 't' ? st + y : H - sb - y - (b.at === 'c' ? up : 0);
       this.at[b.id] = { x: clamp(cx, sl + hw + 2, W - sr - hw - 2), y: clamp(cy, st + hh + 2, H - sb - hh - 2), hw, hh, k };
     }
     // 屏幕窄的时候，武器卡往左让一让，别碰到换弹键
@@ -89,9 +95,9 @@ class Touch {
     // 事件都在 window 上收：哪怕按钮这一层还没显示，手指一碰画面也能接过来
     const own = e => App.mode === 'play' && e.pointerType !== 'mouse' && !App.wait && !App.tall, on = (k, f) => addEventListener(k, f, { passive: false });
     on('pointerdown', e => { if (!own(e)) return; this.I.dev = 'touch'; this.down(e.pointerId, e.clientX, e.clientY, e.timeStamp); }); on('pointermove', e => { if (this.P.has(e.pointerId)) this.move(e.pointerId, e.clientX, e.clientY); });
-    for (const k of ['pointerup', 'pointercancel']) on(k, e => this.up(e.pointerId, e.timeStamp, k === 'pointercancel'));
-    // 不让浏览器自己滚动、放大、下拉刷新、从边上滑返回
-    for (const k of ['touchstart', 'touchmove']) on(k, e => { if (App.mode === 'play' && e.cancelable && !e.target.closest?.('button')) e.preventDefault(); }); on('gesturestart', e => { if (App.mode === 'play') e.preventDefault(); });
+    for (const k of ['pointerup', 'pointercancel']) on(k, e => { this.up(e.pointerId, e.timeStamp, k === 'pointercancel'); if (App.refull && k === 'pointerup' && App.mode === 'play') { App.refull = false; App.enter(); } });
+    // 不让浏览器自己滚动、放大、下拉刷新、从边上滑返回。苹果的浏览器在菜单里也会从边上翻页，那里只拦空白的地方，点按钮、滑列表不受影响
+    for (const k of ['touchstart', 'touchmove']) on(k, e => { const x = e.touches?.[0]?.clientX ?? 99; if (e.cancelable && !e.target.closest?.('button') && (App.mode === 'play' || (IOS && k === 'touchstart' && (x < 22 || x > innerWidth - 22) && !e.target.closest('input, textarea, summary, .row, .it')))) e.preventDefault(); }); on('gesturestart', e => { if (App.mode === 'play') e.preventDefault(); });
   }
   // 窗口大小、按钮设置变了以后，重新摆一次
   place() {

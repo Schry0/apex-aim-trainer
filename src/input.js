@@ -64,11 +64,12 @@ function guessPad(g, trig) {
 // 校准步骤：[提示, 写到哪里]；前四步是摇杆，其余是按键
 const CAL = [['把左摇杆推到最右', 'a0'], ['把左摇杆推到最下', 'a1'], ['把右摇杆推到最右', 'a2'], ['把右摇杆推到最下', 'a3'], ['按住右扳机', 7], ['按住左扳机', 6], ['按最下面的键（A / ✕）', 0], ['按右边的键（B / ○）', 1], ['按左边的键（X / □）', 2], ['按上面的键（Y / △）', 3], ['按左肩键', 4], ['按右肩键', 5], ['按菜单键', 9], ['按下左摇杆', 10], ['按下右摇杆', 11], ['方向键 上', 12], ['方向键 下', 13], ['方向键 左', 14], ['方向键 右', 15]];
 
+const NIL = [0, 0];
 class Input {
   constructor(S, cv) {
     this.S = S; this.pad = null; this.b = new Float32Array(17); this.on = new Uint8Array(17); this.was = new Uint8Array(17); this.ax = [0, 0, 0, 0]; this.keys = new Set(); this.khit = new Set(); this.mdx = this.mdy = 0; this.dev = 'none'; this.blockedPads = false; this.seen = {}; this.nav = []; this.rep = {}; this.adsOn = false; this.quiet = 0; this.drift = [0, 0]; this.locked = false; this.own = false; this.escAt = -1e9; this.usedAt = 0; this.px = 1; this.wn = { WheelUp: 0, WheelDown: 0 }; this.wa = 0; this.wt = -1e9; this.rb = false; this.rd = this.rm = 0; this.clean = false; this.side = 0; this.fab = this.fxy = false; this.tb = new Set(); this.thit = new Set();          // tb、thit：触屏上按着的、刚按下的动作
    
-    this.out = { lx: 0, ly: 0, rx: 0, ry: 0, fire: false, ads: false, crouch: false, duckHit: false, swap: false, slotHit: 0, sprintHit: false, jump: false, jumpHit: false, boostHit: false, crouchHit: false, reloadHit: false, meleeHit: false, lookHit: false, swapHit: false, stowHit: false, tap: 0, tx: 0, ty: 0, mdx: 0, mdy: 0, pad: false, touch: false, hold: false, auto: false };
+    this.out = { lx: 0, ly: 0, rx: 0, ry: 0, fire: false, ads: false, crouch: false, duckHit: false, swap: false, slotHit: 0, sprintHit: false, jump: false, jumpHit: false, boostHit: false, crouchHit: false, reloadHit: false, meleeHit: false, lookHit: false, swapHit: false, stowHit: false, tap: 0, tx: 0, ty: 0, mdx: 0, mdy: 0, gx: 0, gy: 0, pad: false, touch: false, hold: false, auto: false };
     addEventListener('gamepadconnected', e => { this.fresh = e.gamepad.index; }); addEventListener('gamepaddisconnected', e => { if (this.pad && e.gamepad.index === this.pad.index) this.lost = true; });
     addEventListener('keydown', e => { if (this.typing(e)) return; if (!e.repeat) { this.keys.add(e.code); this.khit.add(e.code); } if (this.locked || this.playing) { this.dev = 'kb'; if (e.code !== 'F11' && e.code !== 'F12' && !e.metaKey && (!e.ctrlKey || this.ctrl)) e.preventDefault(); } });
     addEventListener('keyup', e => this.keys.delete(e.code)); addEventListener('blur', () => { this.keys.clear(); });
@@ -152,7 +153,7 @@ class Input {
     o.fire = this.down('fire') || this.thit.has('fire'); if ((S.adsToggle && this.padHit('ads')) || this.keyHit('zoom')) this.adsOn = !this.adsOn; if (this.keyHit('ads') || o.sprintHit || o.swapHit || o.slotHit || o.stowHit) this.adsOn = false; o.ads = this.adsOn || this.keyDown('ads') || (!S.adsToggle && this.padDown('ads'));
     o.crouch = this.keyDown('crouch') || (!S.crouchToggle && this.padDown('crouch')); o.duckHit = this.keyHit('duck') || (S.crouchToggle && this.padHit('crouch')); o.crouchHit = this.pressed('crouch') || o.duckHit;
     o.jump = this.down('jump'); o.jumpHit = this.pressed('jump'); o.boostHit = S.mb === 'off' ? false : S.mb === 'crouch' ? o.crouchHit : S.mb === 'key' && this.dev === 'kb' ? this.keyHit('boost') : o.jumpHit; o.reloadHit = this.pressed('reload'); o.meleeHit = this.pressed('melee'); o.lookHit = this.keyHit('look');
-    const m = MOUSE_YAW * S.mouse * this.px; o.mdx = this.mdx * m; o.mdy = -this.mdy * m * (S.mouseInv ? -1 : 1); this.mdx = this.mdy = 0; if (T) { const [x, y] = T.turn(dt), k = o.fire ? S.tFire / 100 : 1; o.mdx += x * k; o.mdy -= y * k; } return o;
+    const m = MOUSE_YAW * S.mouse * this.px; o.mdx = this.mdx * m; o.mdy = -this.mdy * m * (S.mouseInv ? -1 : 1); this.mdx = this.mdy = 0; if (T) { const [x, y] = T.turn(dt), k = o.fire ? S.tFire / 100 : 1; o.mdx += x * k; o.mdy -= y * k; } [o.gx, o.gy] = T && this.gyro?.on ? this.gyro.turn(dt) : NIL; return o;
   }
   end() { this.khit.clear(); this.thit.clear(); this.wn.WheelUp = this.wn.WheelDown = 0; }
   clear() { this.touch?.drop(); this.end(); this.tb.clear(); this.keys.clear(); this.mdx = this.mdy = 0; this.adsOn = false; }

@@ -422,6 +422,13 @@ body[data-dev=pad] .padonly { display: inline-flex; }
 .te b { min-width: 7em; }
 .tmap { position: relative; margin: 4px 14px 12px; background: linear-gradient(#5d7f96 48%, #a8784c 48%); overflow: hidden; border: 4px solid #0c0d0f; border-radius: 12px; }
 .tmap .tb { opacity: .9; border-width: 1px; }
+/* 陀螺仪试一试：中间的点是靶子，十字是准星 */
+.gbox { position: relative; height: 124px; margin: 12px 14px 10px; background: linear-gradient(#5d7f96 48%, #a8784c 48%); overflow: hidden; border: 4px solid #0c0d0f; border-radius: 12px; }
+.gbox b { position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px; border-radius: 50%; background: var(--red); }
+.gbox i { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px; background: linear-gradient(#fff, #fff) 50% 0 / 3px 11px, linear-gradient(#fff, #fff) 50% 100% / 3px 11px, linear-gradient(#fff, #fff) 0 50% / 11px 3px, linear-gradient(#fff, #fff) 100% 50% / 11px 3px; background-repeat: no-repeat; filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000); }
+.gtest { border-bottom: 1px solid var(--line); }
+.gtest > p { padding: 0 14px 12px; }
+.gtest .btn { margin: 0 14px 12px; }
 #turn { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; padding: 24px; text-align: center; background: rgba(13, 14, 16, .94); }
 #turn > div { display: grid; gap: 12px; justify-items: center; }
 #turn i { width: 54px; height: 92px; border: 4px solid var(--ink); border-radius: 12px; animation: tilt 2.2s ease-in-out infinite; }
@@ -840,6 +847,7 @@ const WORDS = [
   ["摇杆", "搖桿", "Stick", "スティック"],
   ["触屏摇杆", "觸控搖桿", "Touch stick", "タッチスティック"],
   ["开镜", "開鏡", "ADS", "ADS"],
+  ["陀螺仪", "陀螺儀", "Gyro", "ジャイロ"],
   ["峡谷", "峽谷", "Canyon", "渓谷"],
   ["傍晚的沙漠峡谷，太阳从右前方照过来。", "傍晚的沙漠峽谷，太陽從右前方照過來。", "A desert canyon in the late afternoon, with the sun ahead and to the right.", "夕方の砂漠の渓谷。太陽は右前にあります。"],
   ["雪山", "雪山", "Snow peaks", "雪山"],
@@ -1043,6 +1051,7 @@ const WORDS = [
   ["先点一个按钮", "先點一個按鈕", "Tap a button first", "先にボタンをタップしてください"],
   ["全部放回原位", "全部放回原位", "Reset all", "すべて元に戻す"],
   ["完成", "完成", "Done", "完了"],
+  ["再返回一次就离开", "再返回一次就離開", "Go back once more to leave", "もう一度戻ると、ページを閉じます"],
   ["这不是设置分享码。它以 APS1. 开头，要整段复制。", "這不是設定分享碼。它以 APS1. 開頭，要整段複製。", "That's not a settings code. Settings codes start with APS1. and must be copied in full.", "設定コードではありません。APS1. で始まるコードを全部コピーしてください。"],
   ["这是练枪项目的分享码。到“创意工坊”里点“导入分享码”。", "這是練槍項目的分享碼。到「創意工作坊」裡點「匯入分享碼」。", "This code is for a drill. Go to Workshop and choose “Import share code”.", "これはシナリオの共有コードです。「ワークショップ」の「共有コードを読み込む」を使ってください。"],
   ["视野", "視野", "Field of view", "視野角"],
@@ -1270,6 +1279,30 @@ const WORDS = [
   ["右手拇指在右边滑动转视角。按着开火、瞄准、跳、蹲也能一起拖动。", "右手拇指在右邊滑動轉視角。按著開火、瞄準、跳、蹲也能一起拖動。", "Swipe on the right side with your right thumb to look around. You can also drag while holding fire, aim, jump or crouch.", "右手の親指で右側をスワイプして視点を動かします。射撃、エイム、ジャンプ、しゃがみを押したままドラッグしても動きます。"],
   ["点下面的武器卡换枪，再点一下手上这把是收起来。", "點下面的武器卡換槍，再點一下手上這把是收起來。", "Tap a weapon card at the bottom to switch. Tap the one you're holding to holster it.", "下の武器カードをタップすると持ち替えます。持っている武器をタップするとしまいます。"],
   ["开火键两边各一个：左手食指开火，右手拇指专心瞄准，会更稳。", "開火鍵兩邊各一個：左手食指開火，右手拇指專心瞄準，會更穩。", "There is a fire button on each side. Firing with your left index finger leaves your right thumb free to aim, which is steadier.", "射撃ボタンは左右にあります。左手の人差し指で撃ち、右手の親指をエイムに専念させると安定します。"],
+  ["转动手机，准星就跟着动，适合微调和压枪，和手指滑动可以一起用。", "轉動手機，準心就跟著動，適合微調和壓槍，和手指滑動可以一起用。", "Tilt the phone and the crosshair follows. Good for fine aim and recoil, and it works alongside swiping.", "スマホを傾けると照準がついてきます。細かい調整やリコイル制御に向いていて、スワイプと同時に使えます。"],
+  ["陀螺仪瞄准", "陀螺儀瞄準", "Gyro aiming", "ジャイロエイム"],
+  ["开镜时", "開鏡時", "While ADS", "ADS中のみ"],
+  ["不开镜的时候不动。", "不開鏡的時候不動。", "It does nothing when you're not aiming down sights.", "ADSしていないときは動きません。"],
+  ["一直开", "一直開", "Always on", "常にオン"],
+  ["陀螺仪灵敏度", "陀螺儀靈敏度", "Gyro sensitivity", "ジャイロ感度"],
+  ["100% 时，手机转多少度，视角就转多少度。右边是手机转 10 度时，视角转的角度。", "100% 時，手機轉多少度，視角就轉多少度。右邊是手機轉 10 度時，視角轉的角度。", "At 100%, the view turns exactly as far as the phone does. The number on the right is how far the view turns when you turn the phone 10°.", "100%では、スマホを傾けた角度と同じだけ視点が動きます。右の数字は、スマホを10度傾けたときに視点が動く角度です。"],
+  ["上下的比例", "上下的比例", "Vertical scale", "上下の割合"],
+  ["上下转得是左右的百分之几。压枪觉得要倒很多，就调高。", "上下轉得是左右的百分之幾。壓槍覺得要倒很多，就調高。", "How fast it moves up and down compared with left and right. Raise it if you have to tilt a lot to control recoil.", "左右に対する上下の速さです。リコイル制御で大きく傾けないといけないときは上げてください。"],
+  ["左右反转", "左右反轉", "Invert horizontal", "視点の左右反転"],
+  ["允许使用动作传感器", "允許使用動作感應器", "Allow motion access", "モーションセンサーを許可"],
+  ["转动手机，准星跟着动就是好了。方向反了，就打开“左右反转”或者“上下反转”。", "轉動手機，準心跟著動就是好了。方向反了，就打開「左右反轉」或者「上下反轉」。", "Tilt the phone. If the crosshair follows, it's working. If a direction feels backwards, turn on the matching invert option.", "スマホを傾けて、照準がついてくれば準備完了です。向きが逆のときは、左右または上下の反転をオンにしてください。"],
+  ["先点下面的按钮，允许网页使用动作传感器。", "先點下面的按鈕，允許網頁使用動作感應器。", "Tap the button below to let this page use the motion sensors.", "下のボタンを押して、このページにモーションセンサーの使用を許可してください。"],
+  ["没有允许使用动作传感器。把浏览器从后台划掉，重新打开这个网页，再点“允许”。", "沒有允許使用動作感應器。把瀏覽器從背景關掉，重新打開這個網頁，再點「允許」。", "Motion access wasn't allowed. Close the browser completely, open this page again and choose Allow.", "モーションセンサーが許可されていません。ブラウザを完全に終了してからこのページを開き直し、「許可」を選んでください。"],
+  ["没收到陀螺仪的数据。这台设备可能没有陀螺仪，或者这个窗口不让网页用：在浏览器里直接打开网址再试。", "沒收到陀螺儀的資料。這台裝置可能沒有陀螺儀，或者這個視窗不讓網頁用：在瀏覽器裡直接打開網址再試。", "No gyro data. This device may not have a gyro, or this window may block it. Try opening the page directly in your browser.", "ジャイロのデータが届きません。この端末にジャイロがないか、この画面では使えない可能性があります。ブラウザで直接ページを開いて試してください。"],
+  ["正在等陀螺仪的数据…", "正在等陀螺儀的資料…", "Waiting for gyro data…", "ジャイロのデータを待っています…"],
+  ["还是会滑出去？", "還是會滑出去？", "Still slipping out of the page?", "それでも画面が切り替わる場合"],
+  ["从屏幕底边往上滑会回到桌面，网页拦不住，要用系统自带的“引导式访问”。", "從螢幕底邊往上滑會回到主畫面，網頁攔不住，要用系統內建的「引導使用模式」。", "Swiping up from the bottom edge goes to the Home Screen, and a web page can't stop that. Use Guided Access, which is built into iOS.", "画面の下端から上にスワイプするとホーム画面に戻ります。これはページ側では止められないので、iOSの「アクセスガイド」を使ってください。"],
+  ["打开系统的“设置”，点“辅助功能”，再点“引导式访问”，把它打开。", "打開系統的「設定」，點「輔助使用」，再點「引導使用模式」，把它打開。", "Open the Settings app, tap Accessibility, then Guided Access, and turn it on.", "端末の「設定」で「アクセシビリティ」→「アクセスガイド」を開き、オンにします。"],
+  ["回到这个网页，连按三次侧边按钮（iPad 是顶部按钮，有主屏幕按钮的按主屏幕按钮），点“开始”。", "回到這個網頁，連按三次側邊按鈕（iPad 是頂端按鈕，有主畫面按鈕的按主畫面按鈕），點「開始」。", "Come back to this page, triple-click the side button (the top button on iPad, or the Home button if there is one) and tap Start.", "このページに戻り、サイドボタンを3回押して「開始」をタップします（iPadはトップボタン、ホームボタンがある機種はホームボタン）。"],
+  ["玩完以后再连按三次，点“结束”。", "玩完以後再連按三次，點「結束」。", "When you're done, triple-click again and tap End.", "終わったら、もう一度3回押して「終了」をタップします。"],
+  ["从两边往里滑是手机的“返回”，对局里已经拦住了。从底边往上滑会回到桌面，网页拦不住，要在系统里改。", "從兩邊往裡滑是手機的「返回」，對局裡已經攔住了。從底邊往上滑會回到主畫面，網頁攔不住，要在系統裡改。", "Swiping in from the sides is the phone's Back gesture, which is already blocked while you play. Swiping up from the bottom goes to the home screen, and a web page can't stop that, so change it in the system settings.", "左右の端からのスワイプはスマホの「戻る」操作で、プレイ中は無効にしてあります。下端から上へのスワイプはホーム画面に戻る操作で、ページ側では止められないため、端末の設定で変更してください。"],
+  ["打开手机的“设置”，在最上面搜“导航”。", "打開手機的「設定」，在最上面搜尋「導覽」。", "Open the phone's Settings and search for “navigation”.", "スマホの「設定」を開き、「ナビゲーション」で検索します。"],
+  ["把手势导航换成按键导航（也叫“三键导航”）。以后在边上怎么滑都不会退出去。", "把手勢操作換成按鈕操作（也叫「三按鈕操作」）。以後在邊上怎麼滑都不會退出去。", "Switch from gesture navigation to buttons (also called 3-button navigation). After that, swiping at the edges won't take you out.", "ジェスチャー操作からボタン操作（「3ボタンナビゲーション」）に切り替えます。これで、端をスワイプしても画面が切り替わりません。"],
   ["调整按钮的位置", "調整按鈕的位置", "Move the buttons", "ボタンの位置を変える"],
   ["按钮大小", "按鈕大小", "Button size", "ボタンの大きさ"],
   ["按钮深浅", "按鈕深淺", "Button opacity", "ボタンの濃さ"],
@@ -1294,7 +1327,7 @@ const WORDS = [
   ["开始时自动全屏", "開始時自動全螢幕", "Go full screen on start", "開始時に全画面にする"],
   ["现在的摆法", "現在的擺法", "Current layout", "今の配置"],
   ["想换位置就点“调整按钮的位置”，拖着走就行，大小也能一个一个改。", "想換位置就點「調整按鈕的位置」，拖著走就行，大小也能一個一個改。", "To rearrange them, choose “Move the buttons” and drag. You can resize each one too.", "「ボタンの位置を変える」を選んでドラッグすると移動できます。大きさも1つずつ変えられます。"],
-  ["想换位置就点“调整按钮的位置”，拖着走就行。iPhone 的浏览器不让网页全屏：在分享菜单里点“添加到主屏幕”，从主屏幕打开就是全屏。", "想換位置就點「調整按鈕的位置」，拖著走就行。iPhone 的瀏覽器不讓網頁全螢幕：在分享選單裡點「加入主畫面」，從主畫面打開就是全螢幕。", "To rearrange them, choose “Move the buttons” and drag. iPhone browsers don't let pages go full screen: choose “Add to Home Screen” in the share menu and open it from there.", "「ボタンの位置を変える」を選んでドラッグすると移動できます。iPhoneのブラウザーではページを全画面にできません。共有メニューの「ホーム画面に追加」を選び、ホーム画面から開くと全画面になります。"],
+  ["怎么全屏", "怎麼全螢幕", "How to go full screen", "全画面にする方法"],
   ["4-3 线性", "4-3 線性", "4-3 Linear", "4-3 リニア"],
   ["4-3 传统", "4-3 傳統", "4-3 Classic", "4-3 クラシック"],
   ["导入游戏配置", "匯入遊戲設定", "Import game settings", "ゲーム設定を読み込む"],
@@ -1457,7 +1490,6 @@ const WORDS = [
   ["手柄和键鼠共用。", "手把和鍵鼠共用。", "Shared by controller and mouse & keyboard.", "コントローラーとキーボード＆マウスで共通です。"],
   ["左摇杆推多少才开始走。右摇杆的死角在“灵敏度”里。", "左搖桿推多少才開始走。右搖桿的死區在「靈敏度」裡。", "How far to push the left stick before you move. The right stick's deadzone is under Sensitivity.", "左スティックをどれだけ倒すと歩き始めるか。右スティックのデッドゾーンは「感度」にあります。"],
   ["扳机按下多少才算数。默认 12%，更高几档为估计。", "扳機按下多少才算數。預設 12%，更高幾級為估計。", "How far a trigger has to be pulled. The default is 12%; the higher steps are estimates.", "トリガーをどこまで引けば反応するか。デフォルトは12%、それより上の段階は推定値です。"],
-  ["左右反转", "左右反轉", "Invert horizontal", "視点の左右反転"],
   ["震动强度", "震動強度", "Vibration strength", "振動の強さ"],
   ["{0} 已连接", "{0} 已連線", "{0} connected", "{0} 接続済み"],
   ["浏览器没认出这个手柄，已经按最常见的顺序对应到 Xbox 布局。哪个键不对，就点“校准按键”。", "瀏覽器沒認出這個手把，已經按最常見的順序對應到 Xbox 配置。哪個鍵不對，就點「校正按鍵」。", "Your browser doesn't recognize this controller, so the most common order is mapped to the Xbox layout. If a button is wrong, choose “Calibrate buttons”.", "ブラウザがこのコントローラーを認識できないため、最も一般的な順番でXbox配置に割り当てています。ボタンが合わない場合は「ボタンをキャリブレーション」を押してください。"],
@@ -1659,6 +1691,15 @@ const WORDS = [
   ["转不过来的话，先关掉系统里的“竖排方向锁定”。", "轉不過來的話，先關掉系統裡的「直向鎖定」。", "If the screen won't rotate, turn off portrait lock in your phone's settings first.", "画面が回らないときは、端末の「縦向きのロック」をオフにしてください。"],
   ["就这样竖着玩", "就這樣直著玩", "Play upright anyway", "縦のまま遊ぶ"],
   ["返回", "返回", "Back", "戻る"],
+  ["从主屏幕打开，就是全屏", "從主畫面打開，就是全螢幕", "Open it from the Home Screen for full screen", "ホーム画面から開くと全画面になります"],
+  ["iPad 的浏览器里，全屏时手指往下一滑就会退出来，网页拦不住。添加到主屏幕再打开，就没有这个问题。", "iPad 的瀏覽器裡，全螢幕時手指往下一滑就會退出來，網頁攔不住。加入主畫面再打開，就沒有這個問題。", "In iPad browsers, swiping down leaves full screen and a web page can't stop it. Add the page to your Home Screen and open it from there to avoid this.", "iPadのブラウザでは、全画面中に下へスワイプすると全画面が解除され、ページ側では止められません。ホーム画面に追加して、そこから開くと解決します。"],
+  ["iPhone 的浏览器不让网页全屏，手指滑到边上还容易翻页。添加到主屏幕再打开，就没有这些问题。", "iPhone 的瀏覽器不讓網頁全螢幕，手指滑到邊上還容易翻頁。加入主畫面再打開，就沒有這些問題。", "iPhone browsers don't let pages go full screen, and swiping near the edges can switch pages. Add the page to your Home Screen and open it from there to avoid both.", "iPhoneのブラウザではページを全画面にできず、端をスワイプするとページが切り替わることもあります。ホーム画面に追加して、そこから開くと解決します。"],
+  ["点浏览器的“分享”按钮。", "點瀏覽器的「分享」按鈕。", "Tap the Share button in your browser.", "ブラウザの「共有」ボタンをタップします。"],
+  ["选“添加到主屏幕”，再点“添加”。", "選「加入主畫面」，再點「加入」。", "Choose Add to Home Screen, then tap Add.", "「ホーム画面に追加」を選び、「追加」をタップします。"],
+  ["以后都从主屏幕上的图标打开。", "以後都從主畫面上的圖示打開。", "From then on, open it with the icon on your Home Screen.", "次からはホーム画面のアイコンから開いてください。"],
+  ["那里的设置是单独存的：先在“设置”里复制分享码，打开以后粘贴进去就行。", "那裡的設定是單獨存的：先在「設定」裡複製分享碼，打開以後貼進去就行。", "Settings are stored separately there. Copy your settings code first, then paste it in after you open it.", "設定はそちらに別々に保存されます。先に「設定」で設定コードをコピーし、開いたあとで貼り付けてください。"],
+  ["知道了", "知道了", "Got it", "わかりました"],
+  ["还是现在全屏", "還是現在全螢幕", "Go full screen anyway", "このまま全画面にする"],
   ["这个浏览器不让网页全屏。按 {0}，让整个浏览器全屏", "這個瀏覽器不讓網頁全螢幕。按 {0}，讓整個瀏覽器全螢幕", "This browser won't let pages go full screen. Press {0} to make the whole browser full screen", "このブラウザではページを全画面にできません。{0} を押すと、ブラウザ全体が全画面になります"],
   ["这个窗口不能全屏", "這個視窗不能全螢幕", "This window can't go full screen", "このウィンドウは全画面にできません"],
   ["在浏览器里打开下面的网址，就能全屏玩：", "在瀏覽器裡打開下面的網址，就能全螢幕玩：", "Open this address in a browser to play in full screen: ", "ブラウザで次のアドレスを開くと、全画面で遊べます："],
@@ -1676,7 +1717,6 @@ const WORDS = [
   ["右键被浏览器抢走了", "右鍵被瀏覽器搶走了", "Your browser took over the right button", "右ボタンをブラウザに横取りされました"],
   ["复制地址", "複製網址", "Copy address", "アドレスをコピー"],
   ["关好了", "關好了", "Done, it's off", "オフにしました"],
-  ["知道了", "知道了", "Got it", "わかりました"],
   ["换个开镜键", "換個開鏡鍵", "Use another button", "別のボタンにする"],
   ["用哪个键开镜？", "用哪個鍵開鏡？", "Which button should aim?", "どのボタンでエイムしますか？"],
   ["开镜键改成了 {0}", "開鏡鍵改成了 {0}", "ADS button: {0}", "エイムのボタン：{0}"],
@@ -1964,12 +2004,15 @@ const WORDS = [
   ["切换分类", "切換分類", "Switch section", "項目を切り替え"],
   ["切换页面", "切換頁面", "Switch page", "ページを切り替え"],
   ["方向键", "方向鍵", "Arrow keys", "矢印キー"],
+  ["返回手势拦住了，再滑一次就暂停", "返回手勢攔住了，再滑一次就暫停", "Back gesture blocked. Swipe again to pause", "「戻る」操作を無効にしました。もう一度で一時停止"],
   ["浏览器没同意全屏。按一下键盘上的 {0}，或者用鼠标点“全屏”", "瀏覽器沒同意全螢幕。按一下鍵盤上的 {0}，或者用滑鼠點「全螢幕」", "The browser refused full screen. Press {0} on the keyboard, or click “Full screen” with the mouse", "ブラウザが全画面を許可しませんでした。キーボードの{0}を押すか、マウスで「全画面」をクリックしてください"],
   ["接着编辑上次没保存的项目", "接著編輯上次沒儲存的項目", "Continuing the drill you hadn't saved", "保存していないシナリオの続きです"],
   ["这个页面读不到手柄", "這個頁面讀不到手把", "This page can't read controllers", "このページではコントローラーを読み取れません"],
   ["当前窗口不让网页读手柄，聊天旁边的预览窗口常见这种情况。在浏览器的新标签页里打开这个页面的链接，手柄就能用。也可以先用键盘鼠标玩。", "目前的視窗不讓網頁讀手把，聊天旁邊的預覽視窗常有這種情況。在瀏覽器的新分頁裡打開這個頁面的連結，手把就能用。也可以先用鍵盤滑鼠玩。", "This window doesn't let pages read controllers. That's common in the preview next to a chat. Open this page's link in a new browser tab and your controller will work. You can also play with mouse and keyboard for now.", "このウィンドウではコントローラーを読み取れません。チャット横のプレビューではよくあります。ブラウザの新しいタブでこのページのリンクを開くと使えます。キーボードとマウスでも遊べます。"],
   ["连上手柄，按一下手柄上任意一个键就开始。也可以先用键盘鼠标玩。", "連上手把，按一下手把上任意一個鍵就開始。也可以先用鍵盤滑鼠玩。", "Connect a controller and press any button on it to start. You can also play with mouse and keyboard for now.", "コントローラーを接続し、どれかボタンを押すと始まります。キーボードとマウスでも遊べます。"],
   ["用键盘鼠标玩", "用鍵盤滑鼠玩", "Play with mouse & keyboard", "キーボード＆マウスで遊ぶ"],
+  ["没有允许使用动作传感器，陀螺仪没打开", "沒有允許使用動作感應器，陀螺儀沒打開", "Motion access wasn't allowed, so gyro is off", "モーションセンサーが許可されていないため、ジャイロはオフです"],
+  ["没收到陀螺仪的数据，这一局只能滑动瞄准", "沒收到陀螺儀的資料，這一局只能滑動瞄準", "No gyro data. Aim by swiping for this run", "ジャイロのデータが届きません。今回はスワイプで狙ってください"],
   ["点“继续”，用鼠标控制视角", "按「繼續」，用滑鼠控制視角", "Click “Resume” to look around with the mouse", "「再開」を押すと、マウスで視点を動かせます"],
   ["这个窗口锁不住鼠标，点一下画面再试", "這個視窗鎖不住滑鼠，點一下畫面再試", "This window can't lock the mouse. Click the screen and try again", "このウィンドウではマウスを固定できません。画面をクリックしてもう一度お試しください"],
   ["{0}开镜倍率 {1} → {2}", "{0}開鏡倍率 {1} → {2}", "{0} ADS multiplier {1} → {2}", "{0}のADS倍率 {1} → {2}"],
@@ -2607,6 +2650,8 @@ const MOUSE_YAW = .022, mouseMul = (S, optic) => (S.mousePer ? S.mouseMul[optic.
 const sight = (S, fov) => { const k = fovScale(S.fov) * DEG / 2; return Math.tan(fov * k) / Math.tan(70 * k); }, mouseZoom = (S, optic, fov) => mouseMul(S, optic) * sight(S, fov);
 // 触屏滑动：开镜时也按视野折算，再乘开镜的百分比
 const touchMul = (S, optic) => (S.tPer ? S.tMul[optic.key] : S.tAds) / 100, touchZoom = (S, optic, fov) => touchMul(S, optic) * sight(S, fov);
+// 陀螺仪：手机转一度，视角转几度。z 是开镜进度；只在开镜时用的，不开镜就是 0，开镜时慢慢接上
+const gyroMul = (S, fov, z) => S.gSens / 100 * lerp(S.gyro === 'on' ? 1 : 0, (S.gyro === 'on' ? S.gAds / 100 : 1) * sight(S, fov), z);
 // 转一圈鼠标要移动多少厘米，z 是开镜后的系数
 const mouseCm = (S, z = 1) => 360 / (MOUSE_YAW * S.mouse * z * S.dpi) * 2.54;
 
@@ -2949,7 +2994,8 @@ class Game extends Mover {
     // 自动开火：准星压在靶子上就当按着开火键，移开一眨眼（0.06 秒）才算松手，后坐力抖一下不会断。冲刺、收着枪、换枪、爬墙和翻越时不开
     const pl = this.pl; this.onT = this.on || inp.auto && this.lead() ? .06 : Math.max(0, (this.onT || 0) - frameDt); this.auto = !!inp.auto && this.onT > 0 && !(this.count > 0) && !pl.sprinting && !pl.hands && !this.away && this.swapTo < 0;
     const mdx = (inp.mdx || 0) / n, mdy = (inp.mdy || 0) / n;
-    for (let i = 0; i < n; i++) this.step(dt, inp, mdx, mdy, i === 0);
+    const gk = inp.gx || inp.gy ? 1 / n : 0;
+    for (let i = 0; i < n; i++) this.step(dt, inp, mdx, mdy, i === 0, gk);
     if (this.count > 0) { this.on = false; return; }
     this.elapsed += frameDt; this.on = this.crosshairOn(); this.st.aimT += frameDt; if (this.on) this.st.onT += frameDt;
     if (inp.fire || this.auto) this.measure(frameDt);
@@ -2964,7 +3010,7 @@ class Game extends Mover {
     if (!best) return; const s = this.st, ang = Math.atan2(best.x - p.x, -(best.z - p.z)) / DEG, w = best.lastAng != null && best.lastT === this.frame - 1 ? wrap180(ang - best.lastAng) / dt : 0;
     const k = dt * 60; best.lastAng = ang; best.lastT = this.frame; s.errN += k; s.err += Math.abs(bo) * k; if (Math.abs(w) > 4) { s.lagN += k; if (bo * w > 0) s.lag += k; }          // 折成 60 帧的份数，帧率高低不影响结果
   }
-  step(dt, inp, mdx, mdy, first) {
+  step(dt, inp, mdx, mdy, first, gk = 0) {
     const pl = this.pl, S = this.S, gun = this.gun, live = !(this.count > 0); this.now += dt; if (first) this.frame = (this.frame || 0) + 1;
     const ex = pl.x, ey = pl.y + pl.eye, ez = pl.z;
     // 1 位移
@@ -2976,9 +3022,10 @@ class Game extends Mover {
     const moveT = stickT(Math.hypot(inp.lx, inp.ly), DZ_MOVE[S.dzMove].v, OUTER_DEFAULT);
     // 这一步视角要转多少度：摇杆是转速乘时间，鼠标直接就是移动量，开镜时按视野折算
     const mz = mdx || mdy ? lerp(1, (inp.touch ? touchZoom : mouseZoom)(S, gun.optic, gun.fov), gun.z) : 1;
-    let ry = this.look.yaw * (S.invX ? -1 : 1) * dt + mdx * mz, rp = this.look.pitch * (S.invY ? -1 : 1) * dt + mdy * mz, aY = 0, aP = 0;
+    const gz = gk && gk * gyroMul(S, gun.fov, gun.z), gx = gz && inp.gx * gz, gy = gz && inp.gy * gz;
+    let ry = this.look.yaw * (S.invX ? -1 : 1) * dt + mdx * mz + gx, rp = this.look.pitch * (S.invY ? -1 : 1) * dt + mdy * mz + gy, aY = 0, aP = 0;
     // 键鼠、触屏的辅助瞄准和手柄完全一样。鼠标停下 0.15 秒就算松手；触屏上，右手的手指还按着就不算松手（inp.hold）
-    this.still = mdx || mdy ? 0 : this.still + dt;
+    this.still = mdx || mdy || Math.hypot(gx, gy) > 3 * dt ? 0 : this.still + dt;
     const able = (A.rot > 0 || A.slow > 0) && !this.away && (!A.when || (A.when === 1) === gun.z > .5);
     const aa = this.scan(ex, ey, ez, pl.yaw + this.recoil.y, pl.pitch + this.recoil.p - pl.dip), active = able && aa.w > 0 && (Math.max(this.look.t, moveT) > A.min || (!inp.pad && this.still < .15) || !!inp.hold);
     aa.on = active;
@@ -4877,11 +4924,12 @@ function guessPad(g, trig) {
 // 校准步骤：[提示, 写到哪里]；前四步是摇杆，其余是按键
 const CAL = [['把左摇杆推到最右', 'a0'], ['把左摇杆推到最下', 'a1'], ['把右摇杆推到最右', 'a2'], ['把右摇杆推到最下', 'a3'], ['按住右扳机', 7], ['按住左扳机', 6], ['按最下面的键（A / ✕）', 0], ['按右边的键（B / ○）', 1], ['按左边的键（X / □）', 2], ['按上面的键（Y / △）', 3], ['按左肩键', 4], ['按右肩键', 5], ['按菜单键', 9], ['按下左摇杆', 10], ['按下右摇杆', 11], ['方向键 上', 12], ['方向键 下', 13], ['方向键 左', 14], ['方向键 右', 15]];
 
+const NIL = [0, 0];
 class Input {
   constructor(S, cv) {
     this.S = S; this.pad = null; this.b = new Float32Array(17); this.on = new Uint8Array(17); this.was = new Uint8Array(17); this.ax = [0, 0, 0, 0]; this.keys = new Set(); this.khit = new Set(); this.mdx = this.mdy = 0; this.dev = 'none'; this.blockedPads = false; this.seen = {}; this.nav = []; this.rep = {}; this.adsOn = false; this.quiet = 0; this.drift = [0, 0]; this.locked = false; this.own = false; this.escAt = -1e9; this.usedAt = 0; this.px = 1; this.wn = { WheelUp: 0, WheelDown: 0 }; this.wa = 0; this.wt = -1e9; this.rb = false; this.rd = this.rm = 0; this.clean = false; this.side = 0; this.fab = this.fxy = false; this.tb = new Set(); this.thit = new Set();          // tb、thit：触屏上按着的、刚按下的动作
    
-    this.out = { lx: 0, ly: 0, rx: 0, ry: 0, fire: false, ads: false, crouch: false, duckHit: false, swap: false, slotHit: 0, sprintHit: false, jump: false, jumpHit: false, boostHit: false, crouchHit: false, reloadHit: false, meleeHit: false, lookHit: false, swapHit: false, stowHit: false, tap: 0, tx: 0, ty: 0, mdx: 0, mdy: 0, pad: false, touch: false, hold: false, auto: false };
+    this.out = { lx: 0, ly: 0, rx: 0, ry: 0, fire: false, ads: false, crouch: false, duckHit: false, swap: false, slotHit: 0, sprintHit: false, jump: false, jumpHit: false, boostHit: false, crouchHit: false, reloadHit: false, meleeHit: false, lookHit: false, swapHit: false, stowHit: false, tap: 0, tx: 0, ty: 0, mdx: 0, mdy: 0, gx: 0, gy: 0, pad: false, touch: false, hold: false, auto: false };
     addEventListener('gamepadconnected', e => { this.fresh = e.gamepad.index; }); addEventListener('gamepaddisconnected', e => { if (this.pad && e.gamepad.index === this.pad.index) this.lost = true; });
     addEventListener('keydown', e => { if (this.typing(e)) return; if (!e.repeat) { this.keys.add(e.code); this.khit.add(e.code); } if (this.locked || this.playing) { this.dev = 'kb'; if (e.code !== 'F11' && e.code !== 'F12' && !e.metaKey && (!e.ctrlKey || this.ctrl)) e.preventDefault(); } });
     addEventListener('keyup', e => this.keys.delete(e.code)); addEventListener('blur', () => { this.keys.clear(); });
@@ -4965,7 +5013,7 @@ class Input {
     o.fire = this.down('fire') || this.thit.has('fire'); if ((S.adsToggle && this.padHit('ads')) || this.keyHit('zoom')) this.adsOn = !this.adsOn; if (this.keyHit('ads') || o.sprintHit || o.swapHit || o.slotHit || o.stowHit) this.adsOn = false; o.ads = this.adsOn || this.keyDown('ads') || (!S.adsToggle && this.padDown('ads'));
     o.crouch = this.keyDown('crouch') || (!S.crouchToggle && this.padDown('crouch')); o.duckHit = this.keyHit('duck') || (S.crouchToggle && this.padHit('crouch')); o.crouchHit = this.pressed('crouch') || o.duckHit;
     o.jump = this.down('jump'); o.jumpHit = this.pressed('jump'); o.boostHit = S.mb === 'off' ? false : S.mb === 'crouch' ? o.crouchHit : S.mb === 'key' && this.dev === 'kb' ? this.keyHit('boost') : o.jumpHit; o.reloadHit = this.pressed('reload'); o.meleeHit = this.pressed('melee'); o.lookHit = this.keyHit('look');
-    const m = MOUSE_YAW * S.mouse * this.px; o.mdx = this.mdx * m; o.mdy = -this.mdy * m * (S.mouseInv ? -1 : 1); this.mdx = this.mdy = 0; if (T) { const [x, y] = T.turn(dt), k = o.fire ? S.tFire / 100 : 1; o.mdx += x * k; o.mdy -= y * k; } return o;
+    const m = MOUSE_YAW * S.mouse * this.px; o.mdx = this.mdx * m; o.mdy = -this.mdy * m * (S.mouseInv ? -1 : 1); this.mdx = this.mdy = 0; if (T) { const [x, y] = T.turn(dt), k = o.fire ? S.tFire / 100 : 1; o.mdx += x * k; o.mdy -= y * k; } [o.gx, o.gy] = T && this.gyro?.on ? this.gyro.turn(dt) : NIL; return o;
   }
   end() { this.khit.clear(); this.thit.clear(); this.wn.WheelUp = this.wn.WheelDown = 0; }
   clear() { this.touch?.drop(); this.end(); this.tb.clear(); this.keys.clear(); this.mdx = this.mdy = 0; this.adsOn = false; }
@@ -5026,9 +5074,13 @@ const TICON = {
 };
 const tIcon = k => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'ti'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', TICON[k]); s.append(p); return s; };
 // 成绩和标题里写的灵敏度，用这几个词拼出来
-const TNAME = ['触屏', '触屏摇杆', '开镜'];
+const TNAME = ['触屏', '触屏摇杆', '开镜', '陀螺仪'];
 // 这台设备有没有触摸屏
 const TOUCH = typeof navigator !== 'undefined' && (navigator.maxTouchPoints > 0 || (typeof matchMedia === 'function' && matchMedia('(any-pointer: coarse)').matches));
+// 苹果的手机和平板。iPad 的浏览器自称是 Mac，有触摸屏的就是它
+const IOS = TOUCH && (/iP(hone|ad|od)/.test(navigator.userAgent) || /Mac/.test(navigator.platform || ''));
+// 按钮的外沿离屏幕边至少多少像素：安卓从边上起手的滑动会变成“返回”。自己摆过的不管
+const RIM = 22;
 // 滑动一个像素转几度（灵敏度 100% 时）。把手指的移动匀开，用多少秒
 const SWIPE = .3, TEASE = [0, .012, .025, .045];
 
@@ -5037,8 +5089,10 @@ class Touch {
   // 屏幕多大，按钮就跟着多大。safe 是刘海和底部横条占掉的边 [上, 右, 下, 左]
   lay(W, H, safe = [0, 0, 0, 0]) {
     const S = this.S, u = this.u = clamp(Math.min(H / 390, W / 760), .78, 1.4) * S.tSize / 100, [st, sr, sb, sl] = this.safe = safe; this.W = W; this.H = H; const up = W < H ? 262 * u : 0;          // 竖着拿的时候，武器卡挪到两边按钮的上面
+    // 右手那一组里，跳和下蹲离边最近，只有 14 格：不够 RIM 的时候，整组一起往里挪
+    const rim = (v, s) => Math.max(0, RIM - v * u - s);
     for (const b of TBTN) {
-      const q = S.tPos[b.id], k = u * (q ? q[2] : 1), hw = (b.w || b.r) * k, hh = (b.h || b.r) * k, x = (q ? q[0] : b.x) * u, y = (q ? q[1] : b.y) * u, cx = b.at === 'l' ? sl + x : b.at === 'c' ? W / 2 + x : W - sr - x, cy = b.at === 't' ? st + y : H - sb - y - (b.at === 'c' ? up : 0);
+      const q = S.tPos[b.id], k = u * (q ? q[2] : 1), hw = (b.w || b.r) * k, hh = (b.h || b.r) * k, x = (q ? q[0] : b.x) * u + (q ? 0 : b.at === 'r' ? rim(14, sr) : b.id === 'fire2' ? rim(25, sl) : 0), y = (q ? q[1] : b.y) * u + (q || b.at !== 'r' ? 0 : rim(14, sb)), cx = b.at === 'l' ? sl + x : b.at === 'c' ? W / 2 + x : W - sr - x, cy = b.at === 't' ? st + y : H - sb - y - (b.at === 'c' ? up : 0);
       this.at[b.id] = { x: clamp(cx, sl + hw + 2, W - sr - hw - 2), y: clamp(cy, st + hh + 2, H - sb - hh - 2), hw, hh, k };
     }
     // 屏幕窄的时候，武器卡往左让一让，别碰到换弹键
@@ -5100,9 +5154,9 @@ class Touch {
     // 事件都在 window 上收：哪怕按钮这一层还没显示，手指一碰画面也能接过来
     const own = e => App.mode === 'play' && e.pointerType !== 'mouse' && !App.wait && !App.tall, on = (k, f) => addEventListener(k, f, { passive: false });
     on('pointerdown', e => { if (!own(e)) return; this.I.dev = 'touch'; this.down(e.pointerId, e.clientX, e.clientY, e.timeStamp); }); on('pointermove', e => { if (this.P.has(e.pointerId)) this.move(e.pointerId, e.clientX, e.clientY); });
-    for (const k of ['pointerup', 'pointercancel']) on(k, e => this.up(e.pointerId, e.timeStamp, k === 'pointercancel'));
-    // 不让浏览器自己滚动、放大、下拉刷新、从边上滑返回
-    for (const k of ['touchstart', 'touchmove']) on(k, e => { if (App.mode === 'play' && e.cancelable && !e.target.closest?.('button')) e.preventDefault(); }); on('gesturestart', e => { if (App.mode === 'play') e.preventDefault(); });
+    for (const k of ['pointerup', 'pointercancel']) on(k, e => { this.up(e.pointerId, e.timeStamp, k === 'pointercancel'); if (App.refull && k === 'pointerup' && App.mode === 'play') { App.refull = false; App.enter(); } });
+    // 不让浏览器自己滚动、放大、下拉刷新、从边上滑返回。苹果的浏览器在菜单里也会从边上翻页，那里只拦空白的地方，点按钮、滑列表不受影响
+    for (const k of ['touchstart', 'touchmove']) on(k, e => { const x = e.touches?.[0]?.clientX ?? 99; if (e.cancelable && !e.target.closest?.('button') && (App.mode === 'play' || (IOS && k === 'touchstart' && (x < 22 || x > innerWidth - 22) && !e.target.closest('input, textarea, summary, .row, .it')))) e.preventDefault(); }); on('gesturestart', e => { if (App.mode === 'play') e.preventDefault(); });
   }
   // 窗口大小、按钮设置变了以后，重新摆一次
   place() {
@@ -5133,6 +5187,61 @@ class Touch {
     L.onpointermove = e => { if (!at || at[0] !== e.pointerId) return; const b = TID[this.sel], a = this.at[b.id], [st, sr, sb, sl] = this.safe, x = clamp(e.clientX + at[1], sl + a.hw + 2, this.W - sr - a.hw - 2), y = clamp(e.clientY + at[2], st + a.hh + 2, this.H - sb - a.hh - 2); S.tPos[b.id] = [...this.spot(b, x, y), S.tPos[b.id]?.[2] ?? 1]; fresh(); }; L.onpointerup = L.onpointercancel = () => { at = null; };
   }
 }
+
+// ───────────────────────── 陀螺仪：转动手机微调准星 ─────────────────────────
+// 浏览器每秒给六十次左右的角速度，单位是度每秒：alpha、beta、gamma 分别绕手机自己的横轴、竖轴、垂直屏幕的轴，都按手机竖着拿的方向算。
+// 屏幕横过来以后，先换算成绕屏幕的横轴和竖轴转了多少：手机往左右转，准星就往左右走；手机上沿往前倒，准星往下走，像透过一扇窗在看。
+// tight：比这慢的转动要打折，手抖就不会带着准星晃（度每秒）。ease：把一格一格来的数据匀开（秒）
+const GYRO = { tight: 2, ease: .016 };
+class Gyro {
+  constructor(input) { this.S = input.S; this.x = this.y = this.v = 0; this.t = 0; this.got = false; this.no = false; this.on = false; this.used = -1e9; this.hear = e => this.motion(e.rotationRate, e.timeStamp); input.gyro = this; }
+  // 手机从竖着拿往左倒了几度：横着拿是 90 或者 −90
+  get lean() { const w = typeof window === 'undefined' ? null : window.orientation; return Number.isFinite(w) ? w : (typeof screen !== 'undefined' && screen.orientation?.angle) || 0; }
+  // 开始听。苹果要先问玩家同不同意，而且只能在手指刚点过的时候问：这时返回一个 Promise，问完再接着走；不用问就返回 null
+  start() {
+    const D = globalThis.DeviceMotionEvent; this.want = true; if (this.on || !D) return null; if (this.busy) return this.busy; const go = () => { if (this.on || !this.want) return; this.on = true; this.drop(); addEventListener('devicemotion', this.hear); };
+    if (!D.requestPermission || this.ok) { go(); return null; } let p; try { p = D.requestPermission(); } catch { p = null; }
+    return this.busy = Promise.resolve(p).then(r => r, () => '').then(r => { this.busy = null; this.ok = r === 'granted'; this.no = r === 'denied' || (!r && this.no); if (this.ok) go(); });          // 不是手指点的，问都不让问，那就等下一次点
+  }
+  stop() { this.want = false; if (this.on) { this.on = false; removeEventListener('devicemotion', this.hear); } this.drop(); }
+  drop() { this.x = this.y = this.v = 0; this.t = 0; }
+  // 收到一次角速度。两次之间隔多久看事件的时间：interval 的单位各家浏览器不一样，不能用。隔得太久的（切出去过），只算一次的量
+  motion(r, t) {
+    if (!r || r.alpha == null || r.beta == null) return; this.got = true; const gap = this.t ? (t - this.t) / 1000 : 0, dt = gap > .5 ? .016 : Math.max(0, gap); this.t = t;
+    const a = this.lean * DEG, c = Math.cos(a), s = Math.sin(a), X = r.alpha * c - r.beta * s, Y = r.alpha * s + r.beta * c, v = this.v = Math.hypot(X, Y), k = Math.min(1, v / GYRO.tight) * dt; this.x -= Y * k; this.y += X * k;
+  }
+  // 这一帧手机转了几度：往右、往上是正。停了一会儿没人取，攒着的就不要了，不会一下子跳过去
+  turn(dt, now = performance.now()) {
+    if (now - this.used > 400) this.x = this.y = 0; this.used = now; const S = this.S, k = 1 - Math.exp(-dt / GYRO.ease), x = this.x * k, y = this.y * k; this.x -= x; this.y -= y; return [S.gInvX ? -x : x, (S.gInvY ? -y : y) * S.gVert / 100];
+  }
+  // 现在的情况：ok 收到数据了，no 玩家没同意，none 没有陀螺仪或者窗口不让用，ask 还没问过，wait 正在问
+  get state() { return this.got ? 'ok' : this.busy ? 'wait' : this.no ? 'no' : typeof globalThis.DeviceMotionEvent === 'undefined' ? 'none' : globalThis.DeviceMotionEvent.requestPermission && !this.ok ? 'ask' : 'none'; }
+}
+
+// ───────────────────────── 手机上不容易滑出去 ─────────────────────────
+// 从屏幕边上往里滑，手机会当成“返回”，网页就关掉了。办法是先在浏览器的历史里垫两格：返回只会退到垫的格子，网页还在，马上再自己走回来。
+// 对局中第一次不理它，一秒半以内又来一次才暂停；菜单里就关掉最上面的窗口，或者退回“训练”；已经在最外面了，再来一次才真的离开。
+const Stay = {
+  N: 2, at: 0, to: null, out: 0,
+  start() {
+    if (!TOUCH || navigator.standalone) return;          // 苹果从主屏幕打开的，本来就没有“返回”
+    try { const n = history.state?.stay; this.at = Number.isInteger(n) ? n : 0; if (!Number.isInteger(n)) history.replaceState({ ...history.state, stay: 0 }, ''); } catch { return; }          // 有的窗口不让动历史
+    addEventListener('popstate', e => this.pop(e.state?.stay));
+    // 等手指碰过以后再垫：没碰过就垫的，浏览器返回时会直接跳过去
+    for (const k of ['pointerup', 'click']) addEventListener(k, e => { if (e.pointerType !== 'mouse') this.pad(); }, true);
+  },
+  pad() {
+    if (this.out) { clearTimeout(this.out); this.out = 0; return this.home(); } if (this.to != null || document.body.dataset.dev !== 'touch') return;
+    try { for (let i = this.at + 1; i <= this.N; i++) { history.pushState({ stay: i }, ''); this.at = i; } } catch { /* 不让动就算了 */ }
+  },
+  walk(d) { if (!d) return; this.to = this.at + d; history.go(d); },
+  home() { this.walk(this.N - this.at); },
+  pop(n) {
+    if (!Number.isInteger(n)) return; const back = n < this.at; this.at = n; if (this.to != null) { const d = this.to - n; this.to = null; return this.walk(d); }          // 自己走的那几步。中途又被滑了一下，就接着走
+    if (!back) return; if (App.slip()) return this.home();
+    UI.toast($t('再返回一次就离开'), 2500); this.out = setTimeout(() => { this.out = 0; this.home(); }, 2500); this.walk(-n);
+  },
+};
 
 // ───────────────────────── 音效：全部用代码合成，没有音频文件 ─────────────────────────
 class Sfx {
@@ -5231,6 +5340,8 @@ const S_DEF = {
   // tZoom 瞄准键：tap 点一下切换，hold 按住，mix 两种都行。tDuck 下蹲要一直按着；tOne 开火时自动开镜；tFix 摇杆不跟着手指；tRun 往上推过头锁定奔跑；tLeft 左边也放一个开火键；tDrag 按着按钮也能拖动转视角；tPos 自己摆过的按钮 [横, 竖, 大小]
   tMode: 'swipe', tSens: 100, tAds: 80, tPer: false, tMul: [80, 80, 80, 80], tFire: 100, tAcc: 0, tSmooth: 1, tZoom: 'mix', tDuck: false, tOne: false, tSprint: true, tFix: false, tRun: true, tLeft: true, tDrag: true, tVib: false, tFull: true, tSize: 100, tAlpha: 75, tPos: {},
   taaPreset: 1, taaCustom: 60, taaSlow: 35, taaRot: true, taaWhen: 0,
+  // 陀螺仪：off 关，ads 只在开镜时，on 一直开。gSens 是百分比，100 就是手机转几度视角转几度；gAds 一直开的时候，开镜以后再乘；gVert 上下是左右的百分之几
+  gyro: 'off', gSens: 200, gAds: 100, gVert: 100, gInvX: false, gInvY: false,
   // 自动开火：手柄、键鼠、触屏各一个开关
   afPad: false, afKb: false, afTp: false,
   // 被打中时：hurtFx 屏幕边缘的效果，hurtMove 画面侧倾，都是 0 关、1 弱、2 正常
@@ -5248,7 +5359,7 @@ const S_DEF = {
   lang: 'auto', nick: '', welcomed: false,
 };
 const T_DEF = { id: 'track', map: '', weapon: 'r301', weapon2: 'wingman', optic: 1, optic2: 1, lvl: 3, shield: 3, diff: 1, dur: 60, dist: { track: 8, duel: 14, swap: 10, recoil: 30, sway: 25, smooth: 12, air: 18, valk: 35, tower: 40, flick: 15, peek: 20 }, rangeMove: true, fireback: true, guide: true, cue: 0, fly: 0, high: 3, box: false, infinite: false, rel: {} };          // rel：改过换弹速度的枪，{ r301: 1.2 } 是快到 1.2 倍
-const S_RANGE = { look: [1, 8], ads: [1, 8], curve: [0, 4], dzLook: [0, 2], dzMove: [0, 2], bugBase: [1, 3], aaPreset: [0, 6], aaCustom: [0, 100], aaSlow: [0, 80], aaWhen: [0, 2], aaMin: [0, 30], kaaPreset: [0, 6], kaaCustom: [0, 100], kaaSlow: [0, 80], kaaWhen: [0, 2], taaPreset: [0, 6], taaCustom: [0, 100], taaSlow: [0, 80], taaWhen: [0, 2], tSens: [10, 500], tAds: [10, 300], tFire: [10, 300], tAcc: [0, 100], tSmooth: [0, 3], tSize: [60, 150], tAlpha: [20, 100], smoothRecoil: [0, 4], smoothMul: [1, 10], smoothWay: [0, 1], stick: [0, 3], trig: [0, 4], rumble: [0, 100], mouse: [.1, 20], mouseAds: [.1, 3], dpi: [100, 32000], div: [1, 4], fov: [70, 120], scale: [40, 100], flash: [0, 1], dmgNum: [0, 3], mbUi: [0, 2], hurtFx: [0, 2], hurtMove: [0, 2], vol: [0, 100], volShot: [0, 100], volHit: [0, 100], volUi: [0, 100] };
+const S_RANGE = { look: [1, 8], ads: [1, 8], curve: [0, 4], dzLook: [0, 2], dzMove: [0, 2], bugBase: [1, 3], aaPreset: [0, 6], aaCustom: [0, 100], aaSlow: [0, 80], aaWhen: [0, 2], aaMin: [0, 30], kaaPreset: [0, 6], kaaCustom: [0, 100], kaaSlow: [0, 80], kaaWhen: [0, 2], taaPreset: [0, 6], taaCustom: [0, 100], taaSlow: [0, 80], taaWhen: [0, 2], tSens: [10, 500], tAds: [10, 300], tFire: [10, 300], tAcc: [0, 100], tSmooth: [0, 3], tSize: [60, 150], tAlpha: [20, 100], gSens: [10, 1000], gAds: [10, 300], gVert: [30, 300], smoothRecoil: [0, 4], smoothMul: [1, 10], smoothWay: [0, 1], stick: [0, 3], trig: [0, 4], rumble: [0, 100], mouse: [.1, 20], mouseAds: [.1, 3], dpi: [100, 32000], div: [1, 4], fov: [70, 120], scale: [40, 100], flash: [0, 1], dmgNum: [0, 3], mbUi: [0, 2], hurtFx: [0, 2], hurtMove: [0, 2], vol: [0, 100], volShot: [0, 100], volHit: [0, 100], volUi: [0, 100] };
 const MUL = { min: .2, max: 5, step: .1 }, r3 = v => Math.round(v * 1000) / 1000;
 // 加减一档：落到下一个整格，1.25 往上是 1.3，往下是 1.2
 const nudge = (v, s, st, lo, hi) => r3(clamp((s > 0 ? Math.floor(v / st + 1e-6) + 1 : Math.ceil(v / st - 1e-6) - 1) * st, lo, hi));
@@ -5265,7 +5376,7 @@ function cleanS(raw) {
   if (raw && typeof raw === 'object' && !Object.hasOwn(raw, 'kaa')) s.full = false;
   if (!Object.hasOwn(ASPECT, s.asp)) s.asp = 'win'; s.gfx = [0, 1, 2, 3].includes(raw?.gfx) ? raw.gfx : 'auto'; s.auto0 = [0, 1, 2, 3].includes(s.auto0) ? s.auto0 : -1; if (!SCENES.some(x => x.id === s.scene)) s.scene = 'canyon';
   s.smoothMul = r3(s.smoothMul); s.mouse = r3(s.mouse); s.mouseAds = r3(s.mouseAds); s.mouseMul = s.mouseMul.map(v => r3(clamp(v, ...S_RANGE.mouseAds))); if (s.last !== 'kb' && s.last !== 'touch') s.last = 'pad';
-  s.tMul = s.tMul.map(v => clamp(Math.round(v), ...S_RANGE.tAds)); if (!['swipe', 'stick'].includes(s.tMode)) s.tMode = 'swipe'; if (!['tap', 'hold', 'mix'].includes(s.tZoom)) s.tZoom = 'mix'; const spot = raw?.tPos; s.tPos = Object.fromEntries(TBTN.filter(b => Array.isArray(spot?.[b.id]) && spot[b.id].length === 3 && spot[b.id].every(Number.isFinite)).map(b => { const [x, y, k] = spot[b.id]; return [b.id, [clamp(x, -2000, 2000), clamp(y, 0, 2000), clamp(k, .6, 1.8)]]; }));
+  s.tMul = s.tMul.map(v => clamp(Math.round(v), ...S_RANGE.tAds)); if (!['swipe', 'stick'].includes(s.tMode)) s.tMode = 'swipe'; if (!['tap', 'hold', 'mix'].includes(s.tZoom)) s.tZoom = 'mix'; if (!['off', 'ads', 'on'].includes(s.gyro)) s.gyro = 'off'; const spot = raw?.tPos; s.tPos = Object.fromEntries(TBTN.filter(b => Array.isArray(spot?.[b.id]) && spot[b.id].length === 3 && spot[b.id].every(Number.isFinite)).map(b => { const [x, y, k] = spot[b.id]; return [b.id, [clamp(x, -2000, 2000), clamp(y, 0, 2000), clamp(k, .6, 1.8)]]; }));
   if (!Object.hasOwn(HID, s.heir)) s.heir = S_DEF.heir; if (!Object.hasOwn(GID, s.glove)) s.glove = S_DEF.glove; s.own = OWN.map((c, i) => (i ? (/^#[0-9a-f]{6}$/i.test(s.own?.[i]) ? s.own[i].toLowerCase() : c) : CLOTHS.some(q => q[0] === s.own?.[0]) ? s.own[0] : c)); for (const k in s.skin) s.skin[k] = s.skin[k].map((c, i) => (/^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : S_DEF.skin[k][i]));
   // 有语言包以前的存档：之前看到的一直是简体，就接着用简体
   if (raw && typeof raw === 'object' && Object.keys(raw).length && !Object.hasOwn(raw, 'lang')) s.lang = 'zh'; else if (!LANGS.some(l => l.v === s.lang)) s.lang = 'auto';
@@ -5304,7 +5415,7 @@ function sensName(S, optic) {
 
 // 鼠标的数字照玩家填的显示：1.5、1.25、0.875
 const decText = v => { const t = String(r3(v)); return t.includes('.') ? t : t + '.0'; };
-const touchName = (S, optic) => (S.tMode === 'stick' ? `${TNAME[1]} ${sensName(S, optic)}` : `${TNAME[0]} ${S.tSens}% ${TNAME[2]} ${Math.round(touchMul(S, optic || OPTICS[1]) * 100)}%`);
+const touchName = (S, optic) => (S.tMode === 'stick' ? `${TNAME[1]} ${sensName(S, optic)}` : `${TNAME[0]} ${S.tSens}% ${TNAME[2]} ${Math.round(touchMul(S, optic || OPTICS[1]) * 100)}%`) + (S.gyro === 'off' ? '' : ` ${TNAME[3]} ${S.gSens}%`);
 const mouseName = (S, optic) => `鼠标 ${decText(S.mouse)} 开镜 ${decText(mouseMul(S, optic || OPTICS[1]))}`;
 
 const mem = {}; const disk = { get(k) { try { const v = localStorage.getItem('aim.' + k); return v == null ? mem[k] ?? null : JSON.parse(v); } catch { return mem[k] ?? null; } }, set(k, v) { mem[k] = v; try { localStorage.setItem('aim.' + k, JSON.stringify(v)); return true; } catch { return false; } } };
@@ -5675,7 +5786,7 @@ const swipeDeg = (S, o, W = Math.max(innerWidth, innerHeight)) => SWIPE * S.tSen
 const cm = v => $t`${v < 100 ? Math.round(v * 10) / 10 : Math.round(v)} 厘米`, feel = (o, pre) => { const d = deg(resolveSens(App.S, o).ads[0]); return App.kb ? $t`转一圈 ${cm(mouseCm(App.S))}（${App.S.dpi} DPI）` : App.tp && App.S.tMode === 'swipe' ? $t`滑过半个屏幕转 ${Math.round(swipeDeg(App.S, o))}°` : pre ? $t`${pre}开镜 ${d}` : $t`开镜 ${d}`; };
 // 成绩的单位；成绩的名字：自带项目跟着语言走，玩家自己的项目原样显示
 const unitOf = m => (m.pct ? '%' : m.low ? ' ' + $t('秒') : ''), recName = r => (/^(m:|n\|)/.test(r.k) ? r.n : $t(r.n));
-const fsBtn = cls => { const b = UI.btn('', () => App.toggleFull(), cls, { k: 'full' }); return UI.bind(b, () => { b.textContent = App.full ? $t('退出全屏') : $t('全屏'); }); };
+const fsBtn = cls => { const b = UI.btn('', () => App.toggleFull(), cls, { k: 'full' }); return UI.bind(b, () => { b.textContent = App.full ? $t('退出全屏') : $t('全屏'); b.hidden = App.noFs; }); };
 const byKey = i => OPTICS.find(o => o.key === i && o.id !== 'iron');
 // 嵌在别的网页里不让全屏时，请玩家改开这个网址
 const SITE = 'https://schry0.github.io/apex-aim-trainer/';
@@ -5783,17 +5894,38 @@ const Pages = {
         UI.toggle($t('每个倍镜分开调'), { k: 'tper', get: () => S.tPer, set: v => { S.tPer = v; if (v) S.tMul.fill(S.tAds); else S.tAds = S.tMul[0]; App.changed(); re(); }, d: $t('打开后，1 倍、2 倍、3 倍、4 倍各有自己的开镜倍率。') }),
         UI.range($t('开火时'), { k: 'tfire', min: 10, max: 300, ...num, ...bug(() => S, 'tFire'), d: $t('按着开火键的时候再乘的百分比，压枪觉得不够快就调高。') }),
         UI.pick($t('快滑加速'), { k: 'tacc', opts: [{ v: 0, n: $t('关') }, { v: 40, n: $t('弱') }, { v: 100, n: $t('强') }], ...bug(() => S, 'tAcc'), d: $t('滑得越快转得越多，转身省力，但是同样的距离转的角度会不一样。') }),
-        UI.pick($t('顺滑'), { k: 'tsmooth', opts: [$t('关'), $t('弱'), $t('中'), $t('强')].map((n, v) => ({ v, n })), ...bug(() => S, 'tSmooth'), d: $t('把手指一格一格的移动匀开，转起来更像推摇杆。越强越顺，也越慢半拍。') })] : UI.btn($t('去调手柄的灵敏度'), () => App.tab('pad', 'sens'), 'sm', { k: 'topad' })));
+        UI.pick($t('顺滑'), { k: 'tsmooth', opts: [$t('关'), $t('弱'), $t('中'), $t('强')].map((n, v) => ({ v, n })), ...bug(() => S, 'tSmooth'), d: $t('把手指一格一格的移动匀开，转起来更像推摇杆。越强越顺，也越慢半拍。') })] : UI.btn($t('去调手柄的灵敏度'), () => App.tab('pad', 'sens'), 'sm', { k: 'topad' })), el('h3', '', $t('陀螺仪')), ...(([a, ...L]) => [el('div', 'rows', a), this.tiltTest(), el('div', 'rows', L)])(this.tilt()));
     const tb = el('table'), td = (...a) => el('tr', '', a.map((x, i) => el(i ? 'td' : 'th', '', x))), L = [$t('1倍'), $t('2倍'), $t('3倍'), $t('4倍')]; UI.bind(tb, () => { tb.replaceChildren(el('caption', '', $t('这块屏幕横着拿')), el('thead', '', td($t('瞄具'), $t('倍率'), $t('滑过半个屏幕转'))), el('tbody', '', td($t('不开镜'), '—', half(null)()), L.map((n, i) => td(n, Math.round(touchMul(S, byKey(i)) * 100) + '%', half(i)())))); });
     side.append(...(sw() ? [el('h3', '', $t('滑多远转多少')), tb] : []), el('h3', '', $t('怎么玩')), el('ol', '', [$t('左手拇指按住左边走路，往上推满是冲刺，再往上推到箭头那里松手，就一直跑。'), $t('右手拇指在右边滑动转视角。按着开火、瞄准、跳、蹲也能一起拖动。'), $t('点下面的武器卡换枪，再点一下手上这把是收起来。'), $t('开火键两边各一个：左手食指开火，右手拇指专心瞄准，会更稳。')].map(t => el('li', '', t))));
+  },
+  // 陀螺仪的开关和灵敏度。右边的角度是手机转 10 度时视角转多少。quick 是暂停时那几行
+  tilt(quick) {
+    const S = App.S, G = App.gyro, num = { step: 10, type: true, fine: true, log: true, fmt: v => v + '%' }, turn = z => () => Math.round(10 * gyroMul(S, OPTICS[1].fov, z)) + '°', when = (n, f) => UI.bind(n, () => { n.hidden = !f(); }), on = () => S.gyro !== 'off', all = () => S.gyro === 'on', how = $t('转动手机，准星就跟着动，适合微调和压枪，和手指滑动可以一起用。');
+    const R = [UI.pick($t('陀螺仪瞄准'), { k: 'gyro', opts: [{ v: 'off', n: $t('关'), d: how }, { v: 'ads', n: $t('开镜时'), d: $j([how, $t('不开镜的时候不动。')]) }, { v: 'on', n: $t('一直开'), d: how }], get: () => S.gyro, set: v => { S.gyro = v; if (on()) G.start(); else G.stop(); App.changed(); UI.sync(); } }),
+      when(UI.range($t('陀螺仪灵敏度'), { k: 'gsens', min: 10, max: 1000, ...num, ...bug(() => S, 'gSens'), note: () => (all() ? turn(0) : turn(1))(), d: $t('100% 时，手机转多少度，视角就转多少度。右边是手机转 10 度时，视角转的角度。') }), on)];
+    if (quick) return R; return [...R, when(UI.range($t('开镜倍率'), { k: 'gads', min: 10, max: 300, ...num, step: 5, ...bug(() => S, 'gAds'), note: turn(1), d: $t('开镜以后再乘的百分比。100% 时，准星附近的手感和不开镜一样。') }), all), when(UI.range($t('上下的比例'), { k: 'gvert', min: 30, max: 300, ...num, step: 5, ...bug(() => S, 'gVert'), d: $t('上下转得是左右的百分之几。压枪觉得要倒很多，就调高。') }), on), when(UI.toggle($t('左右反转'), { k: 'ginvx', ...bug(() => S, 'gInvX') }), on), when(UI.toggle($t('上下反转'), { k: 'ginvy', ...bug(() => S, 'gInvY') }), on)];
+  },
+  // 不用开局就能试，就放在开关下面：准星跟着手机动，慢慢回到中间
+  tiltTest() {
+    const S = App.S, G = App.gyro, dot = el('i'), box = el('div', 'gbox', el('b'), dot), say = el('p', 'sm'), ask = UI.btn($t('允许使用动作传感器'), () => { G.start(); }, 'sm', { k: 'gask' }), n = el('div', 'gtest', box, say, ask); let x = 0, y = 0, t = performance.now(), was = '', since = t, tried = false;
+    UI.bind(n, () => { n.hidden = S.gyro === 'off'; if (n.hidden) { since = performance.now(); tried = false; } else if (!tried) { tried = true; G.start(); } });
+    App.live = () => {
+      const now = performance.now(), dt = Math.min(.1, (now - t) / 1000); t = now; if (n.hidden) return; const [dx, dy] = G.turn(dt), k = gyroMul(S, OPTICS[1].fov, S.gyro === 'ads' ? 1 : 0), e = Math.exp(-dt / 1.6); x = clamp((x + dx * k) * e, -30, 30); y = clamp((y + dy * k) * e, -14, 14); dot.style.transform = `translate(${(x / 30 * box.clientWidth / 2).toFixed(1)}px, ${(-y / 14 * 55).toFixed(1)}px)`;
+      let s = G.state; if (s === 'none' && now - since < 1500) s = 'wait'; if (s === was) return; was = s; ask.hidden = s !== 'ask' && s !== 'no'; say.className = s === 'no' || s === 'none' ? 'bad' : 'sm';
+      say.textContent = { ok: $t('转动手机，准星跟着动就是好了。方向反了，就打开“左右反转”或者“上下反转”。'), ask: $t('先点下面的按钮，允许网页使用动作传感器。'), no: $t('没有允许使用动作传感器。把浏览器从后台划掉，重新打开这个网页，再点“允许”。'), none: $t('没收到陀螺仪的数据。这台设备可能没有陀螺仪，或者这个窗口不让网页用：在浏览器里直接打开网址再试。'), wait: $t('正在等陀螺仪的数据…') }[s];
+    }; return n;
+  },
+  // 系统的手势网页管不了，告诉玩家在哪里关
+  stuck() {
+    return el('details', '', el('summary', 'f', $t('还是会滑出去？')), ...(IOS ? [el('p', 'sm', $t('从屏幕底边往上滑会回到桌面，网页拦不住，要用系统自带的“引导式访问”。')), el('ol', '', [$t('打开系统的“设置”，点“辅助功能”，再点“引导式访问”，把它打开。'), $t('回到这个网页，连按三次侧边按钮（iPad 是顶部按钮，有主屏幕按钮的按主屏幕按钮），点“开始”。'), $t('玩完以后再连按三次，点“结束”。')].map(t => el('li', '', t)))] : [el('p', 'sm', $t('从两边往里滑是手机的“返回”，对局里已经拦住了。从底边往上滑会回到桌面，网页拦不住，要在系统里改。')), el('ol', '', [$t('打开手机的“设置”，在最上面搜“导航”。'), $t('把手势导航换成按键导航（也叫“三键导航”）。以后在边上怎么滑都不会退出去。')].map(t => el('li', '', t)))]));
   },
   // 按钮的样子和用法，旁边是现在的摆法
   taps(main, side) {
     const S = App.S, pc = v => v + '%', T = App.touch, two = (n, k, a, b, d) => UI.pick(n, { k, opts: [{ v: false, n: a }, { v: true, n: b }], ...bug(() => S, k), d }), put = k => ({ get: () => S[k], set: v => { S[k] = v; App.changed(); T.place(); } });
     main.append(el('div', 'pre', UI.btn($t('调整按钮的位置'), () => T.edit(), 'sm', { k: 'tedit' })), el('div', 'rows', UI.range($t('按钮大小'), { k: 'tsize', min: 60, max: 150, step: 5, fmt: pc, ...put('tSize') }), UI.range($t('按钮深浅'), { k: 'talpha', min: 20, max: 100, step: 5, fmt: pc, ...put('tAlpha'), d: $t('越小越透明，越不挡画面。') })),
       el('h3', '', $t('操作方式')), el('div', 'rows', UI.pick($t('瞄准键'), { k: 'tzoom', opts: [{ v: 'mix', n: $t('两种都行'), d: $t('点一下是切换；按住不放，松手就关镜。') }, { v: 'tap', n: $t('点一下切换') }, { v: 'hold', n: $t('按住') }], ...bug(() => S, 'tZoom') }), two($t('下蹲键'), 'tDuck', $t('点一下切换'), $t('按住')), this.autoFire('afTp'), UI.toggle($t('开火时自动开镜'), { k: 'tone', ...bug(() => S, 'tOne'), d: $t('按开火键的同时开镜，松开就关。') }), UI.toggle($t('左边也放一个开火键'), { k: 'tleft', ...put('tLeft') }), UI.toggle($t('按着按钮也能转视角'), { k: 'tdrag', ...bug(() => S, 'tDrag'), d: $t('按着开火、瞄准、跳、蹲不松，直接拖动就能转视角。') }),
-        two($t('左摇杆'), 'tFix', $t('跟着手指'), $t('固定位置'), $t('跟着手指：在左边随便哪里按下，那里就是摇杆的中心。')), UI.toggle($t('自动冲刺'), { k: 'tsprint', ...bug(() => S, 'tSprint'), d: $t('往前推满就冲刺。') }), UI.toggle($t('锁定奔跑'), { k: 'trun', ...bug(() => S, 'tRun'), d: $t('摇杆往上推过头，松手以后会一直跑，再碰一下摇杆就停。') }), document.fullscreenEnabled && UI.toggle($t('开始时自动全屏'), { k: 'tfull', ...bug(() => S, 'tFull') }), !!navigator.vibrate && UI.toggle($t('震动'), { k: 'tvib', ...bug(() => S, 'tVib') }), this.autoLoad()));
-    const box = el('div', 'tmap'); side.append(el('h3', '', $t('现在的摆法')), box, el('p', 'sm', document.fullscreenEnabled ? $t('想换位置就点“调整按钮的位置”，拖着走就行，大小也能一个一个改。') : $t('想换位置就点“调整按钮的位置”，拖着走就行。iPhone 的浏览器不让网页全屏：在分享菜单里点“添加到主屏幕”，从主屏幕打开就是全屏。')));
+        two($t('左摇杆'), 'tFix', $t('跟着手指'), $t('固定位置'), $t('跟着手指：在左边随便哪里按下，那里就是摇杆的中心。')), UI.toggle($t('自动冲刺'), { k: 'tsprint', ...bug(() => S, 'tSprint'), d: $t('往前推满就冲刺。') }), UI.toggle($t('锁定奔跑'), { k: 'trun', ...bug(() => S, 'tRun'), d: $t('摇杆往上推过头，松手以后会一直跑，再碰一下摇杆就停。') }), document.fullscreenEnabled && !IOS && UI.toggle($t('开始时自动全屏'), { k: 'tfull', ...bug(() => S, 'tFull') }), !!navigator.vibrate && UI.toggle($t('震动'), { k: 'tvib', ...bug(() => S, 'tVib') }), this.autoLoad()));
+    const box = el('div', 'tmap'); side.append(el('h3', '', $t('现在的摆法')), box, el('p', 'sm', $t('想换位置就点“调整按钮的位置”，拖着走就行，大小也能一个一个改。')), el('div', 'info', IOS && !navigator.standalone && UI.btn($t('怎么全屏'), () => Panels.homeScreen(), 'sm', { k: 'home' }), this.stuck()));
     UI.bind(box, () => { const W = Math.max(innerWidth, innerHeight), H = Math.min(innerWidth, innerHeight); T.lay(W, H); box.style.aspectRatio = W + ' / ' + H; box.replaceChildren(...TBTN.filter(b => b.id === 'stick' || T.shown(b.id)).map(b => { const a = T.at[b.id], i = el('i', 'tb' + (b.w ? ' cd' : '') + (b.id === 'stick' ? ' st' : ''), !b.w && b.id !== 'stick' && tIcon(b.i || b.id)); Object.assign(i.style, { left: (a.x - a.hw) / W * 100 + '%', top: (a.y - a.hh) / H * 100 + '%', width: a.hw * 2 / W * 100 + '%', height: a.hh * 2 / H * 100 + '%' }); return i; })); T.place(); });
   },
   stick(main, side) {
@@ -5988,7 +6120,7 @@ const Pages = {
     };
     const D = UI.dialog($t`改键：${$t(a.n)}`, zone, [old && { n: $t('去掉这个键'), keep: true, f: clear }, { n: $t('取消'), keep: true, f: shut }].filter(Boolean), { stay: true }); D.dlg._back = shut; App.grabKey = take; zone.focus({ preventScroll: true });
     // 双击键帽时的第二下、打开前就在滚的触控板惯性，都不算
-    const t0 = performance.now(); let tw = t0; zone.addEventListener('mousedown', e => { e.preventDefault(); if (e.button > 2) I.side++; if (performance.now() - t0 > 300) take('Mouse' + e.button); }); D.dlg.addEventListener('mousedown', e => { if (e.button > 2 && !zone.contains(e.target)) { e.preventDefault(); I.side++; take('Mouse' + e.button); } }); D.dlg.addEventListener('contextmenu', e => e.preventDefault()); D.dlg.addEventListener('wheel', e => { e.preventDefault(); const n = I.wheel(e), t = performance.now(), on = t - tw > 200; tw = t; if (on && n && App.grabKey) take(n < 0 ? 'WheelUp' : 'WheelDown'); }, { passive: false });
+    const t0 = performance.now(); let tw = t0; zone.addEventListener('mousedown', e => { e.preventDefault(); if (e.button > 2) I.side++; if (e.timeStamp - t0 > 300) take('Mouse' + e.button); }); D.dlg.addEventListener('mousedown', e => { if (e.button > 2 && !zone.contains(e.target)) { e.preventDefault(); I.side++; take('Mouse' + e.button); } }); D.dlg.addEventListener('contextmenu', e => e.preventDefault()); D.dlg.addEventListener('wheel', e => { e.preventDefault(); const n = I.wheel(e), t = e.timeStamp, on = t - tw > 200; tw = t; if (on && n && App.grabKey) take(n < 0 ? 'WheelUp' : 'WheelDown'); }, { passive: false });
   },
   capture(a) {
     const S = App.S, D = UI.dialog($t`绑定：${$t(a.n)}`, el('p', '', $t('按下你想用的键。菜单键留给暂停，不能绑定。')), [{ n: $t('取消') }], { stay: true }); App.input.was.fill(1); App.grab = i => { if (i === 9 || i === 16) return UI.toast($t('菜单键不能绑定')); const old = S.binds[a.id] ?? a.b, other = ACTS.find(q => q.id !== a.id && (S.binds[q.id] ?? q.b) === i); if (other) { S.binds[other.id] = old; UI.toast($t`${$t(other.n)} 换到了 ${App.input.glyph(old)}`); } S.binds[a.id] = i; App.changed(); App.grab = null; D.shut(); UI.sync(); }; D.dlg._back = () => { App.grab = null; D.shut(); }; D.box.querySelector('.acts button').addEventListener('click', () => { App.grab = null; }, true);
@@ -6064,12 +6196,17 @@ const Panels = {
   // 换了设备、连上手柄时更新文字
   titleText() {
     const I = App.input, { go, menu, full, say, keys } = this.t, pad = !!I.pad, stop = !pad && I.blockedPads, touch = document.body.dataset.dev === 'touch', g = id => UI.glyph(I.btnOf(id)), w = t => el('kbd', '', t);
-    go.replaceChildren(el('span', '', touch && !pad ? $t('点这里开始') : $t('按任意键开始'))); menu.replaceChildren(...[pad ? UI.glyph(3) : touch ? '' : w('Esc'), $t('更多训练和设置')].filter(Boolean)); full.replaceChildren(...[...(pad ? [UI.glyph(8)] : touch ? [] : FS_KEY.map(w)), App.full ? $t('退出全屏') : $t('全屏')].filter(Boolean)); full.hidden = touch && !document.fullscreenEnabled;
+    go.replaceChildren(el('span', '', touch && !pad ? $t('点这里开始') : $t('按任意键开始'))); menu.replaceChildren(...[pad ? UI.glyph(3) : touch ? '' : w('Esc'), $t('更多训练和设置')].filter(Boolean)); full.replaceChildren(...[...(pad ? [UI.glyph(8)] : touch ? [] : FS_KEY.map(w)), App.full ? $t('退出全屏') : $t('全屏')].filter(Boolean)); full.hidden = App.noFs;
     say.classList.toggle('bad', stop); say.textContent = stop ? $t('这个窗口读不到手柄。用浏览器的新标签页打开这个链接，手柄就能用。') : pad ? $t`${$t(PADNAME[I.kind])}已连接` : touch ? $t('左边走路，右边滑动转视角。连上手柄也能玩。') : $t('手柄按任意键，没有手柄就点一下鼠标。');
     const row = (t, L) => el('p', '', el('small', '', t), L.map(([k, n]) => el('span', '', k, n))); keys.replaceChildren(...[!stop && !(touch && !pad) && row($t('手柄'), [[g('fire'), $t('开火')], [g('ads'), $t('开镜')], [[g('mulDn'), g('mulUp')], $t('调灵敏度')], [UI.glyph(9), $t('暂停')]]), !pad && !touch && row($t('键鼠'), [[I.cap('fire'), $t('开火')], [I.cap('ads'), $t('开镜')], [[I.cap('mulDn'), I.cap('mulUp')], $t('调灵敏度')], [w('Esc'), $t('暂停')]])].filter(Boolean));
   },
   // 手机竖着拿的时候，请玩家横过来
   turn(on) { const n = $('turn'); n.hidden = !on; if (on) n.replaceChildren(el('div', '', el('i'), el('h2', '', $t('把手机横过来')), el('p', '', $t('转不过来的话，先关掉系统里的“竖排方向锁定”。')), el('div', 'acts', UI.btn($t('就这样竖着玩'), () => { App.tallOk = true; }, 'sm'), UI.btn($t('返回'), () => App.pause(), 'sm')))); },
+  // 苹果的手机和平板：从主屏幕打开才是真的全屏，也没有翻页的手势
+  homeScreen() {
+    if (window !== window.top) return this.noFull(); const pad = document.fullscreenEnabled;
+    UI.dialog($t('从主屏幕打开，就是全屏'), el('div', '', el('p', '', pad ? $t('iPad 的浏览器里，全屏时手指往下一滑就会退出来，网页拦不住。添加到主屏幕再打开，就没有这个问题。') : $t('iPhone 的浏览器不让网页全屏，手指滑到边上还容易翻页。添加到主屏幕再打开，就没有这些问题。')), el('ol', '', [$t('点浏览器的“分享”按钮。'), $t('选“添加到主屏幕”，再点“添加”。'), $t('以后都从主屏幕上的图标打开。')].map(t => el('li', '', t))), el('p', 'sm', $t('那里的设置是单独存的：先在“设置”里复制分享码，打开以后粘贴进去就行。'))), [{ n: $t('知道了') }, pad && { n: $t('还是现在全屏'), f: () => App.enter() }].filter(Boolean));
+  },
   // 这个窗口不让全屏：嵌在别的网页里就给出网址，单独打开的就说浏览器自带的快捷键
   noFull() {
     if (window === window.top) return UI.toast($t`这个浏览器不让网页全屏。按 ${/Mac/.test(navigator.platform) ? 'Control+Command+F' : 'F11'}，让整个浏览器全屏`, 5000);
@@ -6083,10 +6220,10 @@ const Panels = {
     const D = UI.dialog(EDGE ? $t('先关掉 Edge 的鼠标手势') : $t('右键被浏览器抢走了'), body, [EDGE && { n: $t('复制地址'), k: 'pri', keep: true, f: copy }, { n: EDGE ? $t('关好了') : $t('知道了'), f: done }, { n: $t('换个开镜键'), f: () => { const T = UI.dialog($t('用哪个键开镜？'), el('div', 'acts', ADS_ALT.filter(c => !App.input.uses(c)).map((c, i) => { const b = UI.btn(keyText(c), () => { const a = S.keys.zoom.includes('Mouse2') ? 'zoom' : 'ads'; putKey(S, a, Math.max(0, S.keys[a].indexOf('Mouse2')), c); for (const L of Object.values(S.keys)) if (L.includes('Mouse2')) L.splice(L.indexOf('Mouse2'), 1); App.changed(); T.shut(); UI.sync(); UI.toast($t`开镜键改成了 ${keyText(c)}`); go?.(); }, '', { k: 'ak:' + c }); if (!i) b.dataset.first = ''; return b; })), null, { back: () => Panels.gesture(go, caught) }); } }].filter(Boolean)); return D;
   },
   quick() {
-    const S = App.S, R = [], { optic: o, fov } = App.game.gun, k = o.key; if (App.tp && S.tMode === 'swipe') { const num = { step: 5, type: true, fine: true, log: true, fmt: v => v + '%' }; return [UI.range($t('滑动灵敏度'), { min: 10, max: 500, ...num, ...bug(() => S, 'tSens'), note: () => Math.round(swipeDeg(S)) + '°' }), UI.range(S.tPer ? $t`${$t(ZOOM_KEYS[k])} 开镜倍率` : $t('开镜倍率'), { min: 10, max: 300, ...num, get: () => (S.tPer ? S.tMul[k] : S.tAds), set: v => { if (S.tPer) S.tMul[k] = v; else S.tAds = v; App.changed(); }, note: () => Math.round(swipeDeg(S, o)) + '°' }), UI.pick($t('辅助瞄准'), { k: 'taaq', cycle: true, opts: aaOpts(), ...bug(() => S, 'taaPreset') }), Pages.smooth(true)]; } if (App.kb) { const num = { step: .1, type: true, log: true, fine: true, fmt: decText }; return [UI.range($t('鼠标灵敏度'), { min: .1, max: 20, ...num, ...bug(() => S, 'mouse'), note: () => cm(mouseCm(S)) }), UI.range(S.mousePer ? $t`${$t(ZOOM_KEYS[k])} 开镜倍率` : $t('开镜倍率'), { min: .1, max: 3, ...num, get: () => mouseMul(S, o), set: v => { if (S.mousePer) S.mouseMul[k] = v; else S.mouseAds = v; App.changed(); }, note: () => cm(mouseCm(S, mouseZoom(S, o, fov))) }), UI.pick($t('辅助瞄准'), { k: 'kaaq', cycle: true, opts: aaOpts(), get: () => (S.kaa ? S.kaaPreset : 5), set: v => { S.kaa = v !== 5; if (S.kaa) S.kaaPreset = v; App.changed(); } }), Pages.smooth(true)]; }
+    const S = App.S, R = [], { optic: o, fov } = App.game.gun, k = o.key; if (App.tp && S.tMode === 'swipe') { const num = { step: 5, type: true, fine: true, log: true, fmt: v => v + '%' }; return [UI.range($t('滑动灵敏度'), { min: 10, max: 500, ...num, ...bug(() => S, 'tSens'), note: () => Math.round(swipeDeg(S)) + '°' }), UI.range(S.tPer ? $t`${$t(ZOOM_KEYS[k])} 开镜倍率` : $t('开镜倍率'), { min: 10, max: 300, ...num, get: () => (S.tPer ? S.tMul[k] : S.tAds), set: v => { if (S.tPer) S.tMul[k] = v; else S.tAds = v; App.changed(); }, note: () => Math.round(swipeDeg(S, o)) + '°' }), UI.pick($t('辅助瞄准'), { k: 'taaq', cycle: true, opts: aaOpts(), ...bug(() => S, 'taaPreset') }), Pages.smooth(true), ...Pages.tilt(true)]; } if (App.kb) { const num = { step: .1, type: true, log: true, fine: true, fmt: decText }; return [UI.range($t('鼠标灵敏度'), { min: .1, max: 20, ...num, ...bug(() => S, 'mouse'), note: () => cm(mouseCm(S)) }), UI.range(S.mousePer ? $t`${$t(ZOOM_KEYS[k])} 开镜倍率` : $t('开镜倍率'), { min: .1, max: 3, ...num, get: () => mouseMul(S, o), set: v => { if (S.mousePer) S.mouseMul[k] = v; else S.mouseAds = v; App.changed(); }, note: () => cm(mouseCm(S, mouseZoom(S, o, fov))) }), UI.pick($t('辅助瞄准'), { k: 'kaaq', cycle: true, opts: aaOpts(), get: () => (S.kaa ? S.kaaPreset : 5), set: v => { S.kaa = v !== 5; if (S.kaa) S.kaaPreset = v; App.changed(); } }), Pages.smooth(true)]; }
     if (S.sensMode === 'bug') { const M = () => S.bugMul[S.bugBase - 1]; R.push(UI.pick($t('档位'), { opts: [1, 2, 3].map(i => ({ v: i, n: `4${i}bug` })), ...bug(() => S, 'bugBase') }), UI.range(S.bugSplit ? $t`${$t(ZOOM_KEYS[k])} 倍率` : $t('开镜倍率'), { min: MUL.min, max: MUL.max, step: MUL.step, fine: true, get: () => M()[k], set: v => { S.bugSplit ? (M()[k] = v) : M().fill(v); App.changed(); }, fmt: mulText, note: () => deg(resolveSens(S, o).ads[0]) })); }
     else if (S.sensMode === 'num') R.push(UI.range($t('视角灵敏度'), { min: 1, max: 8, step: 1, ...bug(() => S, 'look') }), UI.range($t('瞄准镜灵敏度'), { min: 1, max: 8, step: 1, get: () => (S.perOptic ? S.adsLv[k] : S.ads), set: v => { S.perOptic ? (S.adsLv[k] = v) : (S.ads = v); App.changed(); }, note: () => deg(resolveSens(S, o).ads[0]) })); else R.push(UI.range($t('ADS 左右移动速度'), { min: 0, max: 500, step: 1, get: () => S.alc.aYaw, set: v => { S.alc.aYaw = v; App.changed(); } }), UI.range($t('ADS 上下移动速度'), { min: 0, max: 500, step: 1, get: () => S.alc.aPitch, set: v => { S.alc.aPitch = v; App.changed(); } }));
-    if (S.sensMode !== 'alc') R.push(UI.pick($t('响应曲线'), { opts: CURVES.map((c, i) => ({ v: i, n: $t(c.n) })), ...bug(() => S, 'curve') }), UI.pick($t('死角'), { opts: DZ_LOOK.map((c, i) => ({ v: i, n: $t(c.n) })), ...bug(() => S, 'dzLook') })); R.push(UI.pick($t('目标补偿'), { cycle: true, opts: aaOpts(), ...bug(() => S, 'aaPreset') }), Pages.smooth(true)); return R;
+    if (S.sensMode !== 'alc') R.push(UI.pick($t('响应曲线'), { opts: CURVES.map((c, i) => ({ v: i, n: $t(c.n) })), ...bug(() => S, 'curve') }), UI.pick($t('死角'), { opts: DZ_LOOK.map((c, i) => ({ v: i, n: $t(c.n) })), ...bug(() => S, 'dzLook') })); R.push(UI.pick($t('目标补偿'), { cycle: true, opts: aaOpts(), ...bug(() => S, 'aaPreset') }), Pages.smooth(true)); if (App.tp) R.push(...Pages.tilt(true)); return R;
   },
   pause(why) {
     const g = App.game, r = App.run, free = !r.spec.time && !r.spec.goal, n = $('panel'), acts = el('div', 'acts v', UI.btn($t('继续'), () => App.resume(), 'pri'), UI.btn($t('重新开始'), () => App.restart()), !r.spec.weapon && free && UI.btn($t('换武器'), () => { const s = g.cur; Pages.weaponGrid(s ? 'weapon2' : 'weapon', id => { const T = App.T; T[s ? 'weapon2' : 'weapon'] = id; App.changed(); g.setWeapon(id, s ? T.optic2 : T.optic); App.gunChanged(); App.resume(); }, s ? null : r.b?.guns); }), g.st.shots > 0 && UI.btn($t('结束并看成绩'), () => App.finish()), fsBtn(), UI.btn(r.back === 'edit' ? $t('回到编辑器') : $t('退出训练'), () => App.quit())); acts.querySelector('button').dataset.first = '';
@@ -6322,7 +6459,7 @@ const App = {
   // 灵敏度分在“手柄”和“键鼠”两页里：tab('sens') 去现在用的那一边。sub 是那一页里的哪一类
   tab(k, sub) { if (k === 'sens') { k = sub || (this.kb ? 'kb' : this.tp ? 'tp' : 'pad'); sub = 'sens'; } if (this.cat[k] && sub) this.cat[k] = sub; if (this.cat[k] || k === 'aim') { this.sensDev = k === 'aim' ? sub || (this.kb ? 'kb' : this.tp ? 'tp' : 'pad') : k; if (!this.S.welcomed) { this.S.welcomed = true; this.store.saveS(); } } if (k === 'set') this.pace.measure(performance.now() + 200); this.page = k; $('tabs').querySelectorAll('button').forEach(b => { const on = b.dataset.t === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); if (on) b.scrollIntoView({ block: 'nearest', inline: 'center' }); }); this.render(); },
   render(keep) {
-    if (this.ed) return; if (this.said !== this.S.lang) { this.words(); if (this.titled) { Panels.title(); UI.first(); } } const p = $('page'), k = keep && UI.cur()?.dataset.k, y = keep ? [...p.children].map(c => c.scrollTop) : [], top = keep ? p.scrollTop : 0; this.live = this.tick = this.onPadChange = this.onCloud = this.onPace = null; p.replaceChildren(); Pages[this.page](p); const h = el('div', 'help'), dock = p.querySelector('.side, .show, .dock'); h.hidden = true; h.dock = dock; (dock || p).append(h);
+    if (this.ed) return; if (this.said !== this.S.lang) { this.words(); if (this.titled) { Panels.title(); UI.first(); } } const p = $('page'), k = keep && UI.cur()?.dataset.k, y = keep ? [...p.children].map(c => c.scrollTop) : [], top = keep ? p.scrollTop : 0; this.live = this.tick = this.onPadChange = this.onCloud = this.onPace = null; this.gyro.stop(); p.replaceChildren(); Pages[this.page](p); const h = el('div', 'help'), dock = p.querySelector('.side, .show, .dock'); h.hidden = true; h.dock = dock; (dock || p).append(h);
     if (keep) { [...p.children].forEach((c, i) => { c.scrollTop = y[i] || 0; }); p.scrollTop = top; } else p.scrollTop = 0; UI.sync(); if (UI.top === $('menu')) { const n = k && [...p.querySelectorAll('.f')].find(e => e.dataset.k === k); UI.focus(n || p.querySelector('[data-now] [data-first]') || p.querySelector('[data-first]') || p.querySelector('.f')); } this.hint(); this.layout();
   },
   hint() {
@@ -6330,6 +6467,11 @@ const App = {
     if (dev === 'pad') UI.hints([[ok, UI.cur()?._once || UI.cur()?.dataset.k?.startsWith('wi:') ? $t('开始') : $t('确定')], [no, $t('返回')], UI.cols().length > 1 && [3, $t('换一栏')], tabs && [[4, 5], this.ed ? $t('切换分类') : $t('切换页面')], menu && [9, $t('开始训练')], fs].filter(Boolean)); else UI.hints([[$t('方向键'), $t('移动')], [$t('回车'), $t('确定')], ['Esc', $t('返回')], tabs && [['Q', 'E'], this.ed ? $t('切换分类') : $t('切换页面')], fs].filter(Boolean));
   },
   back() { const t = UI.top; if (t && t !== $('menu')) return t._back?.(); const c = UI.cur(), on = $('page').querySelector('.it.on'); this.sfx.fx('back'); if (on && c !== on) UI.focus(on); else if (this.page !== 'train') this.tab('train'); },
+  // 手机的“返回”手势。有东西可关、可退就照办，返回 true；已经在最外面了，返回 false
+  slip() {
+    if (this.mode === 'play') { const t = performance.now(), again = t - (this.slipAt ?? -1e9) < 1500; this.slipAt = again ? -1e9 : t; if (again) this.pause(); else this.hud.message($t('返回手势拦住了，再滑一次就暂停'), 1500); return true; }
+    const t = UI.top; if (t && t !== $('menu') && t._back) { t._back(); return true; } if (t !== $('menu') || this.page === 'train') return false; this.sfx.fx('back'); this.tab('train'); return true;
+  },
   turn(s) { if (this.ed && UI.top === this.ed.root) { const L = ['rule', 'tgt', 'map']; this.ed.tab = L[(L.indexOf(this.ed.tab) + s + 3) % 3]; this.ed.build(true); return; } if (UI.top !== $('menu')) return; const L = TABS.map(t => t[0]).filter(k => k !== 'tp' || TOUCH || k === this.page); this.sfx.fx('move'); this.tab(L[(L.indexOf(this.page) + s + L.length) % L.length]); },
   // 枪的展示位置跟着版面走
   showGun(on) { this.gunOn = !!on; this.vm.show = on; if (on === 'heir' || on === 'hand') this.arm(); else if (on) this.preview(); this.layout(); },
@@ -6358,10 +6500,13 @@ const App = {
 
   // ── 全屏：按钮、键盘 Alt+回车、手柄视图键都走这里。选择会记住，开着的话以后开始训练时自动进全屏 ──
   get full() { return !!document.fullscreenElement; },
+  // 正在用手指点。没有全屏可用的，就不放“全屏”按钮：苹果的手机和平板要从主屏幕打开，按钮留着讲怎么做
+  get touching() { return document.body.dataset.dev === 'touch'; }, get noFs() { return this.touching && (IOS ? !!navigator.standalone : !document.fullscreenEnabled); },
   get entering() { return performance.now() - this.fsAt < 1500; },
   async toggleFull() {
+    if (this.touching) { const v = !this.full; if (v && IOS) return Panels.homeScreen(); if (this.S.tFull !== v) { this.S.tFull = v; this.store.saveS(); } }
     if (this.full) { this.setFull(false); try { await document.exitFullscreen(); } catch { /* 已经退出了 */ } return; } if (!document.fullscreenEnabled) return Panels.noFull();
-    if (await this.enter()) this.setFull(true); else UI.toast($t`浏览器没同意全屏。按一下键盘上的 ${FS_KEY.join('+')}，或者用鼠标点“全屏”`, 4500);
+    if (await this.enter()) { if (!this.touching) this.setFull(true); } else UI.toast($t`浏览器没同意全屏。按一下键盘上的 ${FS_KEY.join('+')}，或者用鼠标点“全屏”`, 4500);
   },
   setFull(v) { if (this.S.full !== v) { this.S.full = v; this.store.saveS(); } },
   // 进全屏，成功返回 true。浏览器要求刚按过键或点过鼠标；在 Chrome 和 Edge 里，手柄按键也算
@@ -6371,7 +6516,9 @@ const App = {
     // Chrome 和 Edge 能把 Esc 留给页面：短按是返回或暂停，长按才退出全屏。绑了 Ctrl 的，连 Ctrl+W 这几个会关掉网页的也要过来
     try { if (on) navigator.keyboard?.lock?.(['Escape', ...(this.input.ctrl ? ['KeyW', 'KeyT', 'KeyN'] : [])])?.then(() => { this.escMine = this.full; }, () => {}); else navigator.keyboard?.unlock?.(); } catch { /* 浏览器不支持 */ }
     // 玩家自己退出的，以后就不再自动全屏。有两种不算：键鼠对局中按 Esc 暂停，浏览器顺带退出了；打开了选文件的窗口
-    if (!on && !this.tp && (mine || !this.kb || this.mode === 'menu') && performance.now() - this.fsKeep > 3000) this.setFull(false); this.pace.measure(performance.now() + 500); UI.sync(); this.hint();
+    // 触屏对局中，安卓的返回手势会先把全屏退掉：不停下来，等手指下次抬起时再进
+    if (!on && this.tp && this.mode === 'play' && this.S.tFull && !IOS) this.refull = true; if (on) this.refull = false;
+    if (!on && !this.touching && !this.tp && (mine || !this.kb || this.mode === 'menu') && performance.now() - this.fsKeep > 3000) this.setFull(false); this.pace.measure(performance.now() + 500); UI.sync(); this.hint();
   },
   // 离开页面前把没写完的都存下
   keep() { disk.set('d', this.ed?.draft || null); this.store.flush(); },
@@ -6396,9 +6543,9 @@ const App = {
   },
   // 用键鼠要先锁住鼠标，选了全屏的要先进全屏，都好了才开始走时间。顺序不能反：进全屏会用掉这次点击，之后浏览器就不让锁鼠标了
   ready() {
-    const I = this.input, lock = this.kb && !I.locked, full = (this.S.full || (this.tp && this.S.tFull)) && !this.full && document.fullscreenEnabled, id = this.rid = (this.rid || 0) + 1, live = () => id === this.rid && this.mode === 'play'; this.wait = lock || full; if (!this.wait) return;
+    const I = this.input, lock = this.kb && !I.locked, full = (this.tp ? this.S.tFull && !IOS : this.S.full) && !this.full && document.fullscreenEnabled, tilt = this.tp && this.S.gyro !== 'off' ? this.gyro.start() : null, id = this.rid = (this.rid || 0) + 1, live = () => id === this.rid && this.mode === 'play'; this.wait = lock || full || !!tilt; if (this.tp && this.S.gyro !== 'off') setTimeout(() => { if (live() && !this.gyro.got) this.hud.message(this.gyro.no ? $t('没有允许使用动作传感器，陀螺仪没打开') : $t('没收到陀螺仪的数据，这一局只能滑动瞄准'), 3500); }, 2500); if (!this.wait) return;
     (async () => {
-      const ok = !lock || await this.lock(live); if (full && live()) await this.enter(); if (!live()) return; this.wait = false; if (ok) return;
+      const ok = !lock || await this.lock(live); if (full && live()) await this.enter(); if (tilt) await tilt; if (!live()) return; this.wait = false; if (ok) return;
       // 没有刚点过鼠标或按过键，浏览器不让锁：回到暂停，点一下“继续”就好。点过了还不行，说明这个窗口不许锁鼠标，那就照常玩
       if (this.entering || navigator.userActivation?.isActive === false) this.pause($t('点“继续”，用鼠标控制视角')); else this.hud.message($t('这个窗口锁不住鼠标，点一下画面再试'), 4500);
     })();
@@ -6421,7 +6568,7 @@ const App = {
   // 右键被浏览器的鼠标手势拿走了：停下来，告诉玩家怎么关掉
   stolen() { if (this.mode === 'play') this.pause($t('右键被浏览器抢走了')); if (this.mode !== 'pause' || UI.top !== $('panel')) return; this.S.told = false; Panels.gesture(() => this.resume(), true); },
   gunChanged() { const g = this.game.gun, k = g.w.id + g.optic.id; if (k !== this.gunKey) { this.gunKey = k; this.R.setGun(g.w, g.optic, true); } },
-  pause(why) { if (this.mode !== 'play') return; this.mode = 'pause'; this.wait = false; this.input.playing = false; document.body.classList.remove('playing'); this.unlock(); this.touch.show(false); Panels.pause(why); this.hint(); },
+  pause(why) { if (this.mode !== 'play') return; this.mode = 'pause'; this.wait = false; this.input.playing = false; document.body.classList.remove('playing'); this.unlock(); this.touch.show(false); this.gyro.stop(); Panels.pause(why); this.hint(); },
   resume() { if (this.mode !== 'pause') return; UI.close($('panel')); $('panel').hidden = true; this.game.count = this.game.elapsed > 0 && (this.run.spec.time || this.run.spec.goal) ? 1 : this.game.count; this.input.clear(); this.input.was.fill(1); this.hold = true; this.mode = 'play'; this.input.playing = true; document.body.classList.add('playing'); document.activeElement?.blur(); this.hud.start(this.run); this.ready(); },
   restart() { this.run.T = this.setup(this.run); if (!this.run.key && this.run.back !== 'edit') { this.quit(); return; } if (this.run.b || this.run.id !== 'x') { const s = this.selected(); if (s.id === this.run.id) Object.assign(this.run, s); } this.launch(); },
   // 离开一局：记下这次开枪用的设备
@@ -6431,9 +6578,9 @@ const App = {
   finish(done) {
     const g = this.game, r = this.run, kb = r.used ? r.used === 2 : this.kb, tp = r.used ? r.used === 3 : this.tp; this.left(r); const aid = kb && kbAid(this.S); const af = this.S[kb ? 'afKb' : tp ? 'afTp' : 'afPad']; r.rk = r.key && kbKey(r.key + (af ? '|af' : ''), tp ? 'tp' : kb, aid); if (!g.over) g.finish(false); this.flushEvents(); const ok = r.key && !(this.hud.bot) && ((done && (r.spec.time || r.spec.goal)) || (['recoil', 'sway'].includes(r.id) && g.st.shots >= 20)); let rec = null, old = null;
     if (ok) { const st = g.st, pc = (a, b) => (b ? Math.round(1000 * a / b) / 10 : 0); rec = { t: Date.now(), k: r.rk, n: r.name, c: r.cfg + (kb ? ' · 键鼠' : tp ? ' · 触屏' : '') + (aid ? ' · 辅助瞄准' : '') + (af ? ' · 自动开火' : ''), v: g.score(), m: r.spec.score, s: r.mixed ? MIXED : r.sens, w: g.gun.w.id, a: pc(st.hits, st.shots), h: pc(st.heads, st.hits), o: pc(st.onT, st.aimT), p: kb ? 0 : tp ? 2 : 1 }; old = this.store.add(rec); }
-    this.mode = 'result'; this.input.playing = false; document.body.classList.remove('playing'); this.unlock(); $('hud').hidden = true; this.touch.show(false); this.ease(); Panels.result({ rec, old }); this.hint();
+    this.mode = 'result'; this.input.playing = false; document.body.classList.remove('playing'); this.unlock(); $('hud').hidden = true; this.touch.show(false); this.gyro.stop(); this.ease(); Panels.result({ rec, old }); this.hint();
   },
-  quit(silent) { const r = this.run; this.left(r); UI.close($('panel')); $('panel').hidden = true; $('hud').hidden = true; this.touch.show(false); this.mode = 'menu'; this.wait = false; this.input.playing = false; document.body.classList.remove('playing'); this.unlock(); this.game = null; this.fx.reset(); $('menu').hidden = false; this.resize(); this.R.setCover(this.demo.cover); if (r?.back === 'edit' && this.ed) { this.ed.root.hidden = false; this.ed.draw(); UI.first(); } else if (!silent) { if (['pad', 'kb', 'tp', 'heir', 'hand'].includes(r?.back)) this.tab(r.back); else this.render(true); } this.run = null; this.hint(); if (!silent && r?.back !== 'edit') this.ask(); },
+  quit(silent) { const r = this.run; this.left(r); UI.close($('panel')); $('panel').hidden = true; $('hud').hidden = true; this.touch.show(false); this.gyro.stop(); this.mode = 'menu'; this.wait = false; this.input.playing = false; document.body.classList.remove('playing'); this.unlock(); this.game = null; this.fx.reset(); $('menu').hidden = false; this.resize(); this.R.setCover(this.demo.cover); if (r?.back === 'edit' && this.ed) { this.ed.root.hidden = false; this.ed.draw(); UI.first(); } else if (!silent) { if (['pad', 'kb', 'tp', 'heir', 'hand'].includes(r?.back)) this.tab(r.back); else this.render(true); } this.run = null; this.hint(); if (!silent && r?.back !== 'edit') this.ask(); },
   // 对局中用方向键（键鼠是 [ 和 ]）实时调灵敏度。键鼠开着镜调开镜倍率，没开镜调鼠标灵敏度
   bump(s) {
     if (this.kb) { const S = this.S, q = this.game.gun, k = q.optic.key; let t; if (q.z > .5) { const v0 = mouseMul(S, q.optic), v = nudge(v0, s, .1, ...S_RANGE.mouseAds); if (S.mousePer) S.mouseMul[k] = v; else S.mouseAds = v; t = S.mousePer ? $t`${$t(q.optic.s)}开镜倍率 ${decText(v0)} → ${decText(v)}` : $t`开镜倍率 ${decText(v0)} → ${decText(v)}`; } else { const v0 = S.mouse; S.mouse = nudge(v0, s, .1, ...S_RANGE.mouse); t = $t`鼠标灵敏度 ${decText(v0)} → ${decText(S.mouse)}`; } this.changed(); this.hud.message(t); this.sfx.fx('move'); return; }
@@ -6468,7 +6615,7 @@ const App = {
     const dt = clamp((t - (this.t0 ?? t)) / 1000, 0, .1); this.t0 = t; if (!dt) return; const I = this.input; I.poll(t); if (I.blockedPads !== this.wasBlocked) { this.wasBlocked = I.blockedPads; this.padState(); this.onPadChange?.(); } if (this.dk !== this.wasDk) { this.wasDk = this.dk; this.onDev(); }
     if (this.mode === 'play') {
       const g = this.game; if (I.hit(9) || I.khit.has('Escape') || I.keyHit('pause')) { I.end(); return this.pause(); } if ((I.lost && !this.kb && !this.tp) || (!I.pad && I.dev === 'pad')) { I.lost = false; I.end(); return this.pause($t('手柄断开了')); }
-      const tall = this.tall; if (tall !== this.wasTall) { this.wasTall = tall; Panels.turn(tall); if (tall) I.clear(); } if (this.wait || tall) { this.hud.update(0, g, this.run); this.draw(); I.lost = false; return I.end(); }
+      const tall = this.tall; if (tall !== this.wasTall) { this.wasTall = tall; Panels.turn(tall); if (tall) I.clear(); } if (this.wait || tall) { this.gyro.drop(); this.hud.update(0, g, this.run); this.draw(); I.lost = false; return I.end(); }
       if (this.sfx.muted && I.anyHit) this.sfx.wake(); const inp = I.frame(dt); if (this.hold) { if (!I.on[I.btnOf('fire')] && !I.on[this.okBtn()]) this.hold = false; inp.fire = false; }          // 开局时按着的确定键不算开火
       const y = g.view.yaw, p = g.view.pitch; if (this.bot) this.bot(inp, g, dt); if (I.pressed('mulUp')) this.bump(1); if (I.pressed('mulDn')) this.bump(-1); if (I.pressed('opUp')) this.turnOptic(1); if (I.pressed('opDn')) this.turnOptic(-1); g.update(dt, inp); const over = this.flushEvents(); this.vm.update(dt, g, wrap180(g.view.yaw - y) / dt, (g.view.pitch - p) / dt); this.fx.update(dt, g); this.hud.update(dt, g, this.run); if (this.tp) this.touch.paint(g); this.draw(); if (over) this.finish(g.done);
     } else {
@@ -6484,13 +6631,13 @@ const App = {
 
   // ── 启动 ──
   start() {
-    const cv = this.cv = $('cv'); document.body.dataset.dev = matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse'; this.input = new Input(this.S, cv); loadCaps(() => { if (UI.top === $('menu')) this.render(true); }); this.touch = new Touch(this.input); this.touch.mount($('touch')); this.sfx = new Sfx(this.S); this.cam = {}; this.fx = new Fx(); this.vm = new Viewmodel(); this.vm.mel.say = k => this.sfx.fx(k, 'shot', .6); if (calm.matches) this.vm.calm = true; this.fr = { v: this.cam, fx: this.fx };
+    const cv = this.cv = $('cv'); document.body.dataset.dev = matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse'; this.input = new Input(this.S, cv); loadCaps(() => { if (UI.top === $('menu')) this.render(true); }); this.touch = new Touch(this.input); this.gyro = new Gyro(this.input); this.touch.mount($('touch')); this.sfx = new Sfx(this.S); this.cam = {}; this.fx = new Fx(); this.vm = new Viewmodel(); this.vm.mel.say = k => this.sfx.fx(k, 'shot', .6); if (calm.matches) this.vm.calm = true; this.fr = { v: this.cam, fx: this.fx };
     setLang(this.S.lang); try { this.R = new Renderer(cv, !this.flat, this.S.scene, gl => { this.guess = guessGfx(gl); return this.gq; }); } catch (e) { $('boot').textContent = $t('浏览器没有开启 WebGL2，画面出不来。请换新版 Chrome 或 Edge，或者在浏览器设置里打开硬件加速。'); $('boot').hidden = false; console.warn(e); return; }
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); this.pause($t('画面中断了')); }); cv.addEventListener('webglcontextrestored', () => { this.R = new Renderer(cv, !this.flat, this.S.scene, this.gq); this.resize(); this.arm(); if (this.game && this.mode !== 'menu') { this.R.setCover(this.game.cover, this.game.sc.score === 'wb'); this.gunKey = null; this.gunChanged(); } else { this.R.setCover(this.demo.cover); this.preview(); } });
     this.hud = new Hud(); this.demo = new Game(this.S, { ...T_DEF, d: 0 }, cleanSpec({ ...SPEC0, time: 0, groups: [{ ...GROUP0, n: 3, ai: 'patrol', span: 9, wait: 1, pts: [[5, 13], [-7, 22], [13, 30]] }], boxes: [[13, 17, 2.4, 1.6, 1.2], [-4, 26, 2, 2, 1.2], [20, 24, 3, 1.4, 1.7]] }), 11); this.R.setCover(this.demo.cover);
     $('tabs').replaceChildren(...TABS.map(([k]) => { const b = el('button'); b.type = 'button'; b.dataset.t = k; b.setAttribute('role', 'tab'); b.hidden = k === 'tp' && !TOUCH; b.addEventListener('click', () => { this.sfx.wake(); this.sfx.fx('ok'); this.tab(k); }); return b; })); this.cloud = new Cloud(this.store); this.cloud.on(() => this.onCloud?.());
     this.input.onPad = () => { this.padState(); this.onPadChange?.(); this.hint(); }; this.input.onWheel = () => UI.sync(); this.input.onSteal = () => this.stolen(); this.input.onUnlock = () => { if (this.mode !== 'play' || !this.kb) return; if (this.entering) this.ready(); else this.pause(); }; this.cloud.onPull = () => this.renew();
-    addEventListener('resize', () => { this.pace.reset(); this.pace.measure(performance.now() + 500); this.resize(); }); document.addEventListener('fullscreenchange', () => this.onFull()); { const b = $('fs'); b.onclick = () => { this.sfx.wake(); this.sfx.fx('ok'); this.toggleFull(); }; UI.bind(b, () => { b.textContent = this.full ? $t('退出全屏') : $t('全屏'); b.hidden = !document.fullscreenEnabled && document.body.dataset.dev === 'touch'; }); } for (const k of ['pointerdown', 'pointerup', 'pointercancel', 'click']) addEventListener(k, () => { UI.held = k === 'pointerdown'; UI.hitAt = performance.now(); if (UI.held) this.sfx.wake(); }, true);
+    addEventListener('resize', () => { this.pace.reset(); this.pace.measure(performance.now() + 500); this.resize(); }); document.addEventListener('fullscreenchange', () => this.onFull()); { const b = $('fs'); b.onclick = () => { this.sfx.wake(); this.sfx.fx('ok'); this.toggleFull(); }; UI.bind(b, () => { b.textContent = this.full ? $t('退出全屏') : $t('全屏'); b.hidden = this.noFs; }); } for (const k of ['pointerdown', 'pointerup', 'pointercancel', 'click']) addEventListener(k, () => { UI.held = k === 'pointerdown'; UI.hitAt = performance.now(); if (UI.held) this.sfx.wake(); }, true);
     // 点完再换样式，免得按下时布局一跳、点空
     // Safari 点按钮时不会给它焦点，而左边的列表是靠焦点来选的，所以补一下
     addEventListener('click', e => { this.sfx.wake(); const it = e.target.closest?.('.it'); if (it && document.activeElement !== it) it.focus({ preventScroll: true }); if (e.isTrusted && e.pointerType) this.toDev(e.pointerType === 'mouse' ? 'mouse' : 'touch'); }, true);
@@ -6498,9 +6645,9 @@ const App = {
     cv.addEventListener('mousedown', () => { if (this.mode === 'play' && !this.input.locked && !(this.input.dev === 'pad' && this.sfx.muted)) { this.input.dev = 'kb'; if (!this.wait) this.lock(); } });
     // 另一个标签页存了东西，这边跟着更新
     addEventListener('storage', e => { const h = e.key === 'aim.h'; if (!h && e.key !== 'aim.m') return; let v = null; try { v = JSON.parse(e.newValue); } catch { return; } this.store.join(h ? v : null, h ? null : v); if (this.mode === 'menu' && !this.ed && UI.top === $('menu')) this.render(true); });
-    // beforeunload：Edge 的手势会直接关掉网页或者后退；绑了 Ctrl 的，Ctrl+W 也会关掉。让浏览器先问一句
-    addEventListener('keydown', e => this.key(e)); document.addEventListener('visibilitychange', () => { if (document.hidden) { this.pause(); this.keep(); } else this.pace.measure(performance.now() + 500); }); addEventListener('blur', () => { if (this.mode !== 'play' || !this.kb) return; if (this.entering) setTimeout(() => { if (!document.hasFocus()) this.pause(); }, 900); else this.pause(); }); addEventListener('pagehide', () => this.keep()); addEventListener('beforeunload', e => { if (this.mode !== 'play' || !this.kb) return; const I = this.input, w = I.ctrl; if (!w && !(EDGE && I.uses('Mouse2') && !I.clean)) return; e.preventDefault(); e.returnValue = ''; setTimeout(() => (w ? this.pause() : this.stolen()), 250); }); document.addEventListener('focusin', e => { UI.soon(e.target); this.hint(); }); document.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') UI.help(e.target.closest?.('.row') || UI.cur(), true); });
-    this.words(); this.resize(); UI.stack.push($('menu')); $('menu')._back = null; this.tab('train'); $('boot').hidden = true; if (document.fonts?.load) document.fonts.load('700 84px "Barlow Condensed"', '0123456789').then(() => this.R.atlas()).catch(() => {}); this.pace.measure(performance.now() + 250); requestAnimationFrame(x => this.loop(x)); this.cloud.start();
+    // beforeunload：Edge 的手势会直接关掉网页或者后退；绑了 Ctrl 的，Ctrl+W 也会关掉。让浏览器先问一句。触屏对局中也问，免得一滑就没了
+    addEventListener('keydown', e => this.key(e)); document.addEventListener('visibilitychange', () => { if (document.hidden) { this.pause(); this.keep(); } else this.pace.measure(performance.now() + 500); }); addEventListener('blur', () => { if (this.mode !== 'play' || !this.kb) return; if (this.entering) setTimeout(() => { if (!document.hasFocus()) this.pause(); }, 900); else this.pause(); }); addEventListener('pagehide', () => this.keep()); addEventListener('beforeunload', e => { if (this.mode !== 'play') return; if (this.tp) { e.preventDefault(); e.returnValue = ''; return; } if (!this.kb) return; const I = this.input, w = I.ctrl; if (!w && !(EDGE && I.uses('Mouse2') && !I.clean)) return; e.preventDefault(); e.returnValue = ''; setTimeout(() => (w ? this.pause() : this.stolen()), 250); }); document.addEventListener('focusin', e => { UI.soon(e.target); this.hint(); }); document.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') UI.help(e.target.closest?.('.row') || UI.cur(), true); });
+    this.words(); this.resize(); UI.stack.push($('menu')); $('menu')._back = null; this.tab('train'); $('boot').hidden = true; if (document.fonts?.load) document.fonts.load('700 84px "Barlow Condensed"', '0123456789').then(() => this.R.atlas()).catch(() => {}); this.pace.measure(performance.now() + 250); requestAnimationFrame(x => this.loop(x)); this.cloud.start(); Stay.start();
     // 手的网格和手套的贴图趁开始画面空着的时候先算好，第一次开打就不用等
     const warm = () => { if (this.mode === 'menu') { this.arm(); this.R.skin(); } }; setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(warm, { timeout: 1500 }) : warm()), 1200);
   },

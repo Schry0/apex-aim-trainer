@@ -54,7 +54,7 @@ const App = {
   // 灵敏度分在“手柄”和“键鼠”两页里：tab('sens') 去现在用的那一边。sub 是那一页里的哪一类
   tab(k, sub) { if (k === 'sens') { k = sub || (this.kb ? 'kb' : this.tp ? 'tp' : 'pad'); sub = 'sens'; } if (this.cat[k] && sub) this.cat[k] = sub; if (this.cat[k] || k === 'aim') { this.sensDev = k === 'aim' ? sub || (this.kb ? 'kb' : this.tp ? 'tp' : 'pad') : k; if (!this.S.welcomed) { this.S.welcomed = true; this.store.saveS(); } } if (k === 'set') this.pace.measure(performance.now() + 200); this.page = k; $('tabs').querySelectorAll('button').forEach(b => { const on = b.dataset.t === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); if (on) b.scrollIntoView({ block: 'nearest', inline: 'center' }); }); this.render(); },
   render(keep) {
-    if (this.ed) return; if (this.said !== this.S.lang) { this.words(); if (this.titled) { Panels.title(); UI.first(); } } const p = $('page'), k = keep && UI.cur()?.dataset.k, y = keep ? [...p.children].map(c => c.scrollTop) : [], top = keep ? p.scrollTop : 0; this.live = this.tick = this.onPadChange = this.onCloud = this.onPace = null; p.replaceChildren(); Pages[this.page](p); const h = el('div', 'help'), dock = p.querySelector('.side, .show, .dock'); h.hidden = true; h.dock = dock; (dock || p).append(h);
+    if (this.ed) return; if (this.said !== this.S.lang) { this.words(); if (this.titled) { Panels.title(); UI.first(); } } const p = $('page'), k = keep && UI.cur()?.dataset.k, y = keep ? [...p.children].map(c => c.scrollTop) : [], top = keep ? p.scrollTop : 0; this.live = this.tick = this.onPadChange = this.onCloud = this.onPace = null; this.gyro.stop(); p.replaceChildren(); Pages[this.page](p); const h = el('div', 'help'), dock = p.querySelector('.side, .show, .dock'); h.hidden = true; h.dock = dock; (dock || p).append(h);
     if (keep) { [...p.children].forEach((c, i) => { c.scrollTop = y[i] || 0; }); p.scrollTop = top; } else p.scrollTop = 0; UI.sync(); if (UI.top === $('menu')) { const n = k && [...p.querySelectorAll('.f')].find(e => e.dataset.k === k); UI.focus(n || p.querySelector('[data-now] [data-first]') || p.querySelector('[data-first]') || p.querySelector('.f')); } this.hint(); this.layout();
   },
   hint() {
@@ -62,6 +62,11 @@ const App = {
     if (dev === 'pad') UI.hints([[ok, UI.cur()?._once || UI.cur()?.dataset.k?.startsWith('wi:') ? $t('开始') : $t('确定')], [no, $t('返回')], UI.cols().length > 1 && [3, $t('换一栏')], tabs && [[4, 5], this.ed ? $t('切换分类') : $t('切换页面')], menu && [9, $t('开始训练')], fs].filter(Boolean)); else UI.hints([[$t('方向键'), $t('移动')], [$t('回车'), $t('确定')], ['Esc', $t('返回')], tabs && [['Q', 'E'], this.ed ? $t('切换分类') : $t('切换页面')], fs].filter(Boolean));
   },
   back() { const t = UI.top; if (t && t !== $('menu')) return t._back?.(); const c = UI.cur(), on = $('page').querySelector('.it.on'); this.sfx.fx('back'); if (on && c !== on) UI.focus(on); else if (this.page !== 'train') this.tab('train'); },
+  // 手机的“返回”手势。有东西可关、可退就照办，返回 true；已经在最外面了，返回 false
+  slip() {
+    if (this.mode === 'play') { const t = performance.now(), again = t - (this.slipAt ?? -1e9) < 1500; this.slipAt = again ? -1e9 : t; if (again) this.pause(); else this.hud.message($t('返回手势拦住了，再滑一次就暂停'), 1500); return true; }
+    const t = UI.top; if (t && t !== $('menu') && t._back) { t._back(); return true; } if (t !== $('menu') || this.page === 'train') return false; this.sfx.fx('back'); this.tab('train'); return true;
+  },
   turn(s) { if (this.ed && UI.top === this.ed.root) { const L = ['rule', 'tgt', 'map']; this.ed.tab = L[(L.indexOf(this.ed.tab) + s + 3) % 3]; this.ed.build(true); return; } if (UI.top !== $('menu')) return; const L = TABS.map(t => t[0]).filter(k => k !== 'tp' || TOUCH || k === this.page); this.sfx.fx('move'); this.tab(L[(L.indexOf(this.page) + s + L.length) % L.length]); },
   // 枪的展示位置跟着版面走
   showGun(on) { this.gunOn = !!on; this.vm.show = on; if (on === 'heir' || on === 'hand') this.arm(); else if (on) this.preview(); this.layout(); },
@@ -90,10 +95,13 @@ const App = {
 
   // ── 全屏：按钮、键盘 Alt+回车、手柄视图键都走这里。选择会记住，开着的话以后开始训练时自动进全屏 ──
   get full() { return !!document.fullscreenElement; },
+  // 正在用手指点。没有全屏可用的，就不放“全屏”按钮：苹果的手机和平板要从主屏幕打开，按钮留着讲怎么做
+  get touching() { return document.body.dataset.dev === 'touch'; }, get noFs() { return this.touching && (IOS ? !!navigator.standalone : !document.fullscreenEnabled); },
   get entering() { return performance.now() - this.fsAt < 1500; },
   async toggleFull() {
+    if (this.touching) { const v = !this.full; if (v && IOS) return Panels.homeScreen(); if (this.S.tFull !== v) { this.S.tFull = v; this.store.saveS(); } }
     if (this.full) { this.setFull(false); try { await document.exitFullscreen(); } catch { /* 已经退出了 */ } return; } if (!document.fullscreenEnabled) return Panels.noFull();
-    if (await this.enter()) this.setFull(true); else UI.toast($t`浏览器没同意全屏。按一下键盘上的 ${FS_KEY.join('+')}，或者用鼠标点“全屏”`, 4500);
+    if (await this.enter()) { if (!this.touching) this.setFull(true); } else UI.toast($t`浏览器没同意全屏。按一下键盘上的 ${FS_KEY.join('+')}，或者用鼠标点“全屏”`, 4500);
   },
   setFull(v) { if (this.S.full !== v) { this.S.full = v; this.store.saveS(); } },
   // 进全屏，成功返回 true。浏览器要求刚按过键或点过鼠标；在 Chrome 和 Edge 里，手柄按键也算
@@ -103,7 +111,9 @@ const App = {
     // Chrome 和 Edge 能把 Esc 留给页面：短按是返回或暂停，长按才退出全屏。绑了 Ctrl 的，连 Ctrl+W 这几个会关掉网页的也要过来
     try { if (on) navigator.keyboard?.lock?.(['Escape', ...(this.input.ctrl ? ['KeyW', 'KeyT', 'KeyN'] : [])])?.then(() => { this.escMine = this.full; }, () => {}); else navigator.keyboard?.unlock?.(); } catch { /* 浏览器不支持 */ }
     // 玩家自己退出的，以后就不再自动全屏。有两种不算：键鼠对局中按 Esc 暂停，浏览器顺带退出了；打开了选文件的窗口
-    if (!on && !this.tp && (mine || !this.kb || this.mode === 'menu') && performance.now() - this.fsKeep > 3000) this.setFull(false); this.pace.measure(performance.now() + 500); UI.sync(); this.hint();
+    // 触屏对局中，安卓的返回手势会先把全屏退掉：不停下来，等手指下次抬起时再进
+    if (!on && this.tp && this.mode === 'play' && this.S.tFull && !IOS) this.refull = true; if (on) this.refull = false;
+    if (!on && !this.touching && !this.tp && (mine || !this.kb || this.mode === 'menu') && performance.now() - this.fsKeep > 3000) this.setFull(false); this.pace.measure(performance.now() + 500); UI.sync(); this.hint();
   },
   // 离开页面前把没写完的都存下
   keep() { disk.set('d', this.ed?.draft || null); this.store.flush(); },
@@ -128,9 +138,9 @@ const App = {
   },
   // 用键鼠要先锁住鼠标，选了全屏的要先进全屏，都好了才开始走时间。顺序不能反：进全屏会用掉这次点击，之后浏览器就不让锁鼠标了
   ready() {
-    const I = this.input, lock = this.kb && !I.locked, full = (this.S.full || (this.tp && this.S.tFull)) && !this.full && document.fullscreenEnabled, id = this.rid = (this.rid || 0) + 1, live = () => id === this.rid && this.mode === 'play'; this.wait = lock || full; if (!this.wait) return;
+    const I = this.input, lock = this.kb && !I.locked, full = (this.tp ? this.S.tFull && !IOS : this.S.full) && !this.full && document.fullscreenEnabled, tilt = this.tp && this.S.gyro !== 'off' ? this.gyro.start() : null, id = this.rid = (this.rid || 0) + 1, live = () => id === this.rid && this.mode === 'play'; this.wait = lock || full || !!tilt; if (this.tp && this.S.gyro !== 'off') setTimeout(() => { if (live() && !this.gyro.got) this.hud.message(this.gyro.no ? $t('没有允许使用动作传感器，陀螺仪没打开') : $t('没收到陀螺仪的数据，这一局只能滑动瞄准'), 3500); }, 2500); if (!this.wait) return;
     (async () => {
-      const ok = !lock || await this.lock(live); if (full && live()) await this.enter(); if (!live()) return; this.wait = false; if (ok) return;
+      const ok = !lock || await this.lock(live); if (full && live()) await this.enter(); if (tilt) await tilt; if (!live()) return; this.wait = false; if (ok) return;
       // 没有刚点过鼠标或按过键，浏览器不让锁：回到暂停，点一下“继续”就好。点过了还不行，说明这个窗口不许锁鼠标，那就照常玩
       if (this.entering || navigator.userActivation?.isActive === false) this.pause($t('点“继续”，用鼠标控制视角')); else this.hud.message($t('这个窗口锁不住鼠标，点一下画面再试'), 4500);
     })();
@@ -153,7 +163,7 @@ const App = {
   // 右键被浏览器的鼠标手势拿走了：停下来，告诉玩家怎么关掉
   stolen() { if (this.mode === 'play') this.pause($t('右键被浏览器抢走了')); if (this.mode !== 'pause' || UI.top !== $('panel')) return; this.S.told = false; Panels.gesture(() => this.resume(), true); },
   gunChanged() { const g = this.game.gun, k = g.w.id + g.optic.id; if (k !== this.gunKey) { this.gunKey = k; this.R.setGun(g.w, g.optic, true); } },
-  pause(why) { if (this.mode !== 'play') return; this.mode = 'pause'; this.wait = false; this.input.playing = false; document.body.classList.remove('playing'); this.unlock(); this.touch.show(false); Panels.pause(why); this.hint(); },
+  pause(why) { if (this.mode !== 'play') return; this.mode = 'pause'; this.wait = false; this.input.playing = false; document.body.classList.remove('playing'); this.unlock(); this.touch.show(false); this.gyro.stop(); Panels.pause(why); this.hint(); },
   resume() { if (this.mode !== 'pause') return; UI.close($('panel')); $('panel').hidden = true; this.game.count = this.game.elapsed > 0 && (this.run.spec.time || this.run.spec.goal) ? 1 : this.game.count; this.input.clear(); this.input.was.fill(1); this.hold = true; this.mode = 'play'; this.input.playing = true; document.body.classList.add('playing'); document.activeElement?.blur(); this.hud.start(this.run); this.ready(); },
   restart() { this.run.T = this.setup(this.run); if (!this.run.key && this.run.back !== 'edit') { this.quit(); return; } if (this.run.b || this.run.id !== 'x') { const s = this.selected(); if (s.id === this.run.id) Object.assign(this.run, s); } this.launch(); },
   // 离开一局：记下这次开枪用的设备
@@ -163,9 +173,9 @@ const App = {
   finish(done) {
     const g = this.game, r = this.run, kb = r.used ? r.used === 2 : this.kb, tp = r.used ? r.used === 3 : this.tp; this.left(r); const aid = kb && kbAid(this.S); const af = this.S[kb ? 'afKb' : tp ? 'afTp' : 'afPad']; r.rk = r.key && kbKey(r.key + (af ? '|af' : ''), tp ? 'tp' : kb, aid); if (!g.over) g.finish(false); this.flushEvents(); const ok = r.key && !(this.hud.bot) && ((done && (r.spec.time || r.spec.goal)) || (['recoil', 'sway'].includes(r.id) && g.st.shots >= 20)); let rec = null, old = null;
     if (ok) { const st = g.st, pc = (a, b) => (b ? Math.round(1000 * a / b) / 10 : 0); rec = { t: Date.now(), k: r.rk, n: r.name, c: r.cfg + (kb ? ' · 键鼠' : tp ? ' · 触屏' : '') + (aid ? ' · 辅助瞄准' : '') + (af ? ' · 自动开火' : ''), v: g.score(), m: r.spec.score, s: r.mixed ? MIXED : r.sens, w: g.gun.w.id, a: pc(st.hits, st.shots), h: pc(st.heads, st.hits), o: pc(st.onT, st.aimT), p: kb ? 0 : tp ? 2 : 1 }; old = this.store.add(rec); }
-    this.mode = 'result'; this.input.playing = false; document.body.classList.remove('playing'); this.unlock(); $('hud').hidden = true; this.touch.show(false); this.ease(); Panels.result({ rec, old }); this.hint();
+    this.mode = 'result'; this.input.playing = false; document.body.classList.remove('playing'); this.unlock(); $('hud').hidden = true; this.touch.show(false); this.gyro.stop(); this.ease(); Panels.result({ rec, old }); this.hint();
   },
-  quit(silent) { const r = this.run; this.left(r); UI.close($('panel')); $('panel').hidden = true; $('hud').hidden = true; this.touch.show(false); this.mode = 'menu'; this.wait = false; this.input.playing = false; document.body.classList.remove('playing'); this.unlock(); this.game = null; this.fx.reset(); $('menu').hidden = false; this.resize(); this.R.setCover(this.demo.cover); if (r?.back === 'edit' && this.ed) { this.ed.root.hidden = false; this.ed.draw(); UI.first(); } else if (!silent) { if (['pad', 'kb', 'tp', 'heir', 'hand'].includes(r?.back)) this.tab(r.back); else this.render(true); } this.run = null; this.hint(); if (!silent && r?.back !== 'edit') this.ask(); },
+  quit(silent) { const r = this.run; this.left(r); UI.close($('panel')); $('panel').hidden = true; $('hud').hidden = true; this.touch.show(false); this.gyro.stop(); this.mode = 'menu'; this.wait = false; this.input.playing = false; document.body.classList.remove('playing'); this.unlock(); this.game = null; this.fx.reset(); $('menu').hidden = false; this.resize(); this.R.setCover(this.demo.cover); if (r?.back === 'edit' && this.ed) { this.ed.root.hidden = false; this.ed.draw(); UI.first(); } else if (!silent) { if (['pad', 'kb', 'tp', 'heir', 'hand'].includes(r?.back)) this.tab(r.back); else this.render(true); } this.run = null; this.hint(); if (!silent && r?.back !== 'edit') this.ask(); },
   // 对局中用方向键（键鼠是 [ 和 ]）实时调灵敏度。键鼠开着镜调开镜倍率，没开镜调鼠标灵敏度
   bump(s) {
     if (this.kb) { const S = this.S, q = this.game.gun, k = q.optic.key; let t; if (q.z > .5) { const v0 = mouseMul(S, q.optic), v = nudge(v0, s, .1, ...S_RANGE.mouseAds); if (S.mousePer) S.mouseMul[k] = v; else S.mouseAds = v; t = S.mousePer ? $t`${$t(q.optic.s)}开镜倍率 ${decText(v0)} → ${decText(v)}` : $t`开镜倍率 ${decText(v0)} → ${decText(v)}`; } else { const v0 = S.mouse; S.mouse = nudge(v0, s, .1, ...S_RANGE.mouse); t = $t`鼠标灵敏度 ${decText(v0)} → ${decText(S.mouse)}`; } this.changed(); this.hud.message(t); this.sfx.fx('move'); return; }
@@ -200,7 +210,7 @@ const App = {
     const dt = clamp((t - (this.t0 ?? t)) / 1000, 0, .1); this.t0 = t; if (!dt) return; const I = this.input; I.poll(t); if (I.blockedPads !== this.wasBlocked) { this.wasBlocked = I.blockedPads; this.padState(); this.onPadChange?.(); } if (this.dk !== this.wasDk) { this.wasDk = this.dk; this.onDev(); }
     if (this.mode === 'play') {
       const g = this.game; if (I.hit(9) || I.khit.has('Escape') || I.keyHit('pause')) { I.end(); return this.pause(); } if ((I.lost && !this.kb && !this.tp) || (!I.pad && I.dev === 'pad')) { I.lost = false; I.end(); return this.pause($t('手柄断开了')); }
-      const tall = this.tall; if (tall !== this.wasTall) { this.wasTall = tall; Panels.turn(tall); if (tall) I.clear(); } if (this.wait || tall) { this.hud.update(0, g, this.run); this.draw(); I.lost = false; return I.end(); }
+      const tall = this.tall; if (tall !== this.wasTall) { this.wasTall = tall; Panels.turn(tall); if (tall) I.clear(); } if (this.wait || tall) { this.gyro.drop(); this.hud.update(0, g, this.run); this.draw(); I.lost = false; return I.end(); }
       if (this.sfx.muted && I.anyHit) this.sfx.wake(); const inp = I.frame(dt); if (this.hold) { if (!I.on[I.btnOf('fire')] && !I.on[this.okBtn()]) this.hold = false; inp.fire = false; }          // 开局时按着的确定键不算开火
       const y = g.view.yaw, p = g.view.pitch; if (this.bot) this.bot(inp, g, dt); if (I.pressed('mulUp')) this.bump(1); if (I.pressed('mulDn')) this.bump(-1); if (I.pressed('opUp')) this.turnOptic(1); if (I.pressed('opDn')) this.turnOptic(-1); g.update(dt, inp); const over = this.flushEvents(); this.vm.update(dt, g, wrap180(g.view.yaw - y) / dt, (g.view.pitch - p) / dt); this.fx.update(dt, g); this.hud.update(dt, g, this.run); if (this.tp) this.touch.paint(g); this.draw(); if (over) this.finish(g.done);
     } else {
@@ -216,13 +226,13 @@ const App = {
 
   // ── 启动 ──
   start() {
-    const cv = this.cv = $('cv'); document.body.dataset.dev = matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse'; this.input = new Input(this.S, cv); loadCaps(() => { if (UI.top === $('menu')) this.render(true); }); this.touch = new Touch(this.input); this.touch.mount($('touch')); this.sfx = new Sfx(this.S); this.cam = {}; this.fx = new Fx(); this.vm = new Viewmodel(); this.vm.mel.say = k => this.sfx.fx(k, 'shot', .6); if (calm.matches) this.vm.calm = true; this.fr = { v: this.cam, fx: this.fx };
+    const cv = this.cv = $('cv'); document.body.dataset.dev = matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse'; this.input = new Input(this.S, cv); loadCaps(() => { if (UI.top === $('menu')) this.render(true); }); this.touch = new Touch(this.input); this.gyro = new Gyro(this.input); this.touch.mount($('touch')); this.sfx = new Sfx(this.S); this.cam = {}; this.fx = new Fx(); this.vm = new Viewmodel(); this.vm.mel.say = k => this.sfx.fx(k, 'shot', .6); if (calm.matches) this.vm.calm = true; this.fr = { v: this.cam, fx: this.fx };
     setLang(this.S.lang); try { this.R = new Renderer(cv, !this.flat, this.S.scene, gl => { this.guess = guessGfx(gl); return this.gq; }); } catch (e) { $('boot').textContent = $t('浏览器没有开启 WebGL2，画面出不来。请换新版 Chrome 或 Edge，或者在浏览器设置里打开硬件加速。'); $('boot').hidden = false; console.warn(e); return; }
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); this.pause($t('画面中断了')); }); cv.addEventListener('webglcontextrestored', () => { this.R = new Renderer(cv, !this.flat, this.S.scene, this.gq); this.resize(); this.arm(); if (this.game && this.mode !== 'menu') { this.R.setCover(this.game.cover, this.game.sc.score === 'wb'); this.gunKey = null; this.gunChanged(); } else { this.R.setCover(this.demo.cover); this.preview(); } });
     this.hud = new Hud(); this.demo = new Game(this.S, { ...T_DEF, d: 0 }, cleanSpec({ ...SPEC0, time: 0, groups: [{ ...GROUP0, n: 3, ai: 'patrol', span: 9, wait: 1, pts: [[5, 13], [-7, 22], [13, 30]] }], boxes: [[13, 17, 2.4, 1.6, 1.2], [-4, 26, 2, 2, 1.2], [20, 24, 3, 1.4, 1.7]] }), 11); this.R.setCover(this.demo.cover);
     $('tabs').replaceChildren(...TABS.map(([k]) => { const b = el('button'); b.type = 'button'; b.dataset.t = k; b.setAttribute('role', 'tab'); b.hidden = k === 'tp' && !TOUCH; b.addEventListener('click', () => { this.sfx.wake(); this.sfx.fx('ok'); this.tab(k); }); return b; })); this.cloud = new Cloud(this.store); this.cloud.on(() => this.onCloud?.());
     this.input.onPad = () => { this.padState(); this.onPadChange?.(); this.hint(); }; this.input.onWheel = () => UI.sync(); this.input.onSteal = () => this.stolen(); this.input.onUnlock = () => { if (this.mode !== 'play' || !this.kb) return; if (this.entering) this.ready(); else this.pause(); }; this.cloud.onPull = () => this.renew();
-    addEventListener('resize', () => { this.pace.reset(); this.pace.measure(performance.now() + 500); this.resize(); }); document.addEventListener('fullscreenchange', () => this.onFull()); { const b = $('fs'); b.onclick = () => { this.sfx.wake(); this.sfx.fx('ok'); this.toggleFull(); }; UI.bind(b, () => { b.textContent = this.full ? $t('退出全屏') : $t('全屏'); b.hidden = !document.fullscreenEnabled && document.body.dataset.dev === 'touch'; }); } for (const k of ['pointerdown', 'pointerup', 'pointercancel', 'click']) addEventListener(k, () => { UI.held = k === 'pointerdown'; UI.hitAt = performance.now(); if (UI.held) this.sfx.wake(); }, true);
+    addEventListener('resize', () => { this.pace.reset(); this.pace.measure(performance.now() + 500); this.resize(); }); document.addEventListener('fullscreenchange', () => this.onFull()); { const b = $('fs'); b.onclick = () => { this.sfx.wake(); this.sfx.fx('ok'); this.toggleFull(); }; UI.bind(b, () => { b.textContent = this.full ? $t('退出全屏') : $t('全屏'); b.hidden = this.noFs; }); } for (const k of ['pointerdown', 'pointerup', 'pointercancel', 'click']) addEventListener(k, () => { UI.held = k === 'pointerdown'; UI.hitAt = performance.now(); if (UI.held) this.sfx.wake(); }, true);
     // 点完再换样式，免得按下时布局一跳、点空
     // Safari 点按钮时不会给它焦点，而左边的列表是靠焦点来选的，所以补一下
     addEventListener('click', e => { this.sfx.wake(); const it = e.target.closest?.('.it'); if (it && document.activeElement !== it) it.focus({ preventScroll: true }); if (e.isTrusted && e.pointerType) this.toDev(e.pointerType === 'mouse' ? 'mouse' : 'touch'); }, true);
@@ -230,9 +240,9 @@ const App = {
     cv.addEventListener('mousedown', () => { if (this.mode === 'play' && !this.input.locked && !(this.input.dev === 'pad' && this.sfx.muted)) { this.input.dev = 'kb'; if (!this.wait) this.lock(); } });
     // 另一个标签页存了东西，这边跟着更新
     addEventListener('storage', e => { const h = e.key === 'aim.h'; if (!h && e.key !== 'aim.m') return; let v = null; try { v = JSON.parse(e.newValue); } catch { return; } this.store.join(h ? v : null, h ? null : v); if (this.mode === 'menu' && !this.ed && UI.top === $('menu')) this.render(true); });
-    // beforeunload：Edge 的手势会直接关掉网页或者后退；绑了 Ctrl 的，Ctrl+W 也会关掉。让浏览器先问一句
-    addEventListener('keydown', e => this.key(e)); document.addEventListener('visibilitychange', () => { if (document.hidden) { this.pause(); this.keep(); } else this.pace.measure(performance.now() + 500); }); addEventListener('blur', () => { if (this.mode !== 'play' || !this.kb) return; if (this.entering) setTimeout(() => { if (!document.hasFocus()) this.pause(); }, 900); else this.pause(); }); addEventListener('pagehide', () => this.keep()); addEventListener('beforeunload', e => { if (this.mode !== 'play' || !this.kb) return; const I = this.input, w = I.ctrl; if (!w && !(EDGE && I.uses('Mouse2') && !I.clean)) return; e.preventDefault(); e.returnValue = ''; setTimeout(() => (w ? this.pause() : this.stolen()), 250); }); document.addEventListener('focusin', e => { UI.soon(e.target); this.hint(); }); document.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') UI.help(e.target.closest?.('.row') || UI.cur(), true); });
-    this.words(); this.resize(); UI.stack.push($('menu')); $('menu')._back = null; this.tab('train'); $('boot').hidden = true; if (document.fonts?.load) document.fonts.load('700 84px "Barlow Condensed"', '0123456789').then(() => this.R.atlas()).catch(() => {}); this.pace.measure(performance.now() + 250); requestAnimationFrame(x => this.loop(x)); this.cloud.start();
+    // beforeunload：Edge 的手势会直接关掉网页或者后退；绑了 Ctrl 的，Ctrl+W 也会关掉。让浏览器先问一句。触屏对局中也问，免得一滑就没了
+    addEventListener('keydown', e => this.key(e)); document.addEventListener('visibilitychange', () => { if (document.hidden) { this.pause(); this.keep(); } else this.pace.measure(performance.now() + 500); }); addEventListener('blur', () => { if (this.mode !== 'play' || !this.kb) return; if (this.entering) setTimeout(() => { if (!document.hasFocus()) this.pause(); }, 900); else this.pause(); }); addEventListener('pagehide', () => this.keep()); addEventListener('beforeunload', e => { if (this.mode !== 'play') return; if (this.tp) { e.preventDefault(); e.returnValue = ''; return; } if (!this.kb) return; const I = this.input, w = I.ctrl; if (!w && !(EDGE && I.uses('Mouse2') && !I.clean)) return; e.preventDefault(); e.returnValue = ''; setTimeout(() => (w ? this.pause() : this.stolen()), 250); }); document.addEventListener('focusin', e => { UI.soon(e.target); this.hint(); }); document.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') UI.help(e.target.closest?.('.row') || UI.cur(), true); });
+    this.words(); this.resize(); UI.stack.push($('menu')); $('menu')._back = null; this.tab('train'); $('boot').hidden = true; if (document.fonts?.load) document.fonts.load('700 84px "Barlow Condensed"', '0123456789').then(() => this.R.atlas()).catch(() => {}); this.pace.measure(performance.now() + 250); requestAnimationFrame(x => this.loop(x)); this.cloud.start(); Stay.start();
     // 手的网格和手套的贴图趁开始画面空着的时候先算好，第一次开打就不用等
     const warm = () => { if (this.mode === 'menu') { this.arm(); this.R.skin(); } }; setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(warm, { timeout: 1500 }) : warm()), 1200);
   },
