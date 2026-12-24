@@ -220,9 +220,22 @@ test('1v1 段位：猎杀者打中你七成左右，往下一档比一档低；�
       const sp = X.cleanSpec(X.BUILTIN.find(b => b.id === 'duel').make({ d: [14, 10, 25][k], dur: 60, rank: i, shield: 3, fireback: true })); sp.time = 0; const g = new X.Game(S0, { ...T0 }, sp, 11 + k), t = g.targets[0], m = { at: 0, d: 1, r: X.makeRng(5) }; g.count = 0; let last = 0;
       for (let n = 0; n < 45 * 90; n++) { const lx = how(n / 90, m); g.update(1 / 90, { ...I0, lx, crouch: !!m.c }); g.ev.length = 0; g.pl.hp = 100; const y = t.yaw * Math.PI / 180, u = Math.sign(Math.round((t.vx * Math.cos(y) + t.vz * Math.sin(y)) / 60)); if (u && last && u !== last) move[0]++; if (u) last = u; if (!t.ground) move[1]++; if (t.crouch > .5) move[2]++; if (t.slide > 0) move[3]++; move[4].add(t.way); assert.ok(Number.isFinite(t.x + t.y + t.z) && Math.hypot(t.x - g.pl.x, t.z - g.pl.z) < 60 * 39.37, K.n + ' 跑到哪去了'); }
       const [s, h] = g.st.foe; assert.ok(s > 80, K.n + ' 开枪太少 ' + s); acc.push(h / s); assert.ok(Math.abs(h / s - K.acc) < .075, `${K.n}：该打中 ${K.acc}，实际 ${(h / s).toFixed(2)}（第 ${k + 1} 种走法）`); }
-    const a = acc.reduce((q, v) => q + v, 0) / 3, flips = move[0] / 135, ways = [...move[4]].filter(Boolean).length; if (prev) { assert.ok(a > prev.a + .03, K.n + ' 要比低一档更准'); assert.ok(ways >= prev.ways, K.n + ' 会的走位不能比低一档少'); } assert.ok(ways >= Object.keys(K.ways).length - 1, `${K.n} 会 ${Object.keys(K.ways).length} 种，只看到 ${ways} 种`); prev = { a, ways, flips }; rows.push([K.n, a, flips, ways]);
+    const a = acc.reduce((q, v) => q + v, 0) / 3, flips = move[0] / 135, ways = [...move[4]].filter(Boolean).length, all = Object.keys(K.ways).length; if (prev) { assert.ok(a > prev.a + .03, K.n + ' 要比低一档更准'); assert.ok(all >= prev.all, K.n + ' 会的走位不能比低一档少'); } assert.ok(ways >= all - 1, `${K.n} 会 ${all} 种，只看到 ${ways} 种`); prev = { a, all }; rows.push([K.n, a, flips, ways]);
   }
   assert.ok(Math.abs(rows[7][1] - .7) < .04, '猎杀者 ' + rows[7][1]); assert.ok(rows[7][2] > 1.7 && rows[7][2] > rows[0][2] * 3, '变向：猎杀者 ' + rows[7][2] + '，菜鸟 ' + rows[0][2]); console.log('   ' + rows.map(([n, a, f, w]) => `${n} ${(a * 100).toFixed(0)}%/${f.toFixed(1)}/${w}`).join('，') + '（命中率/每秒变向/几种走位）');
+});
+// 走位也要越来越难瞄：同一个“像人一样”的玩家（看到的是 0.17 秒以前的位置，会按看到的速度提前瞄，手有点抖）去打三个段位
+test('1v1 段位：猎杀者最难瞄，大师其次，都比钻石难', () => {
+  const hard = rank => { let hits = 0, shots = 0, low = 0, hops = 0; for (const seed of [3, 4, 5, 6, 7, 8]) {
+    const sp = X.cleanSpec(X.BUILTIN.find(b => b.id === 'duel').make({ d: 14, dur: 60, rank, shield: 3, fireback: true })); sp.time = 30; const g = new X.Game({ ...S0, sensMode: 'bug', curve: 4, smoothRecoil: 1 }, { ...T0, weapon: 'r301', infinite: true }, sp, seed), r = X.makeRng(seed + 1); g.count = 0; let L = [], nx = 0, ny = 0, vy = 0;
+    const ang = t => [Math.atan2(t.x - g.pl.x, -(t.z - g.pl.z)) * 180 / Math.PI, Math.atan2(t.y + 46 - 18 * t.crouch - g.pl.y - g.pl.eye, Math.hypot(t.x - g.pl.x, t.z - g.pl.z)) * 180 / Math.PI];
+    while (!g.over && g.now < 35) { const t = g.targets.find(t => t.alive); let off = 9; if (!t) L = []; else {
+      if (L.t !== t.born) { L = []; L.t = t.born; } L.push(ang(t)); const k = L.length - 11; if (k > 3) { const a = L[k], b = L[k - 3], q = 1 - Math.exp(-1 / 3); nx += (r() - .5) * .22 - nx * .1; ny += (r() - .5) * .16 - ny * .1; g.pl.yaw += X.wrap180(a[0] + X.wrap180(a[0] - b[0]) / 3 * 13 - g.view.yaw) * q + nx * .25; g.pl.pitch += (a[1] + (a[1] - b[1]) / 3 * 7 - g.view.pitch) * q + ny * .25; off = Math.abs(X.wrap180(L[L.length - 1][0] - g.view.yaw)); }
+      // 刚落地接着跳，和玩家一样会“跳累”，跳不高
+      if (vy < -60 && t.vy > 60) { hops++; if (t.vy < 175) low++; } vy = t.vy; }
+      g.update(1 / 60, { ...I0, ads: true, fire: off < 6 && L.length > 16, lx: Math.sin(g.now * 2.3) }); g.ev.length = 0; g.pl.hp = 100; } hits += g.st.hits; shots += g.st.shots; } return [hits / shots, low, hops]; };
+  const [dia, mas, pre] = [5, 6, 7].map(hard); assert.ok(pre[0] < .35 && pre[0] < dia[0] * .8, `猎杀者 ${pre[0].toFixed(2)}，钻石 ${dia[0].toFixed(2)}`); assert.ok(mas[0] < dia[0] * .95 && mas[0] > pre[0], `大师 ${mas[0].toFixed(2)}`); assert.ok(pre[2] > 8 && pre[1] === pre[2], `连跳 ${pre[2]} 次，只有 ${pre[1]} 次跳得低`);
+  console.log(`   同一个玩家的命中率：钻石 ${(dia[0] * 100).toFixed(0)}%，大师 ${(mas[0] * 100).toFixed(0)}%，猎杀者 ${(pre[0] * 100).toFixed(0)}%；猎杀者连跳 ${pre[2]} 次`);
 });
 
 // ── 帧率：60 帧和 1000 帧手感一样 ──

@@ -34,8 +34,8 @@ const RANKS = [
   { n: '黄金', c: '#e8bd45', acc: .37, react: .42, lag: .17, rest: [.15, .45], lvl: 1, speed: 1, a: .42, b: 1.15, dodge: 12, ways: { side: 10, stop: 1, duck: 3, hop: 1.6, slide: .8, jig: 1 } },
   { n: '白金', c: '#62d3d6', acc: .45, react: .35, lag: .14, rest: [.1, .35], lvl: 2, speed: 1, a: .32, b: 1, dodge: 22, ways: { side: 9, stop: .8, duck: 3, hop: 2, slide: 1.4, jig: 2, push: .8, back: .8 } },
   { n: '钻石', c: '#6f9bff', acc: .53, react: .29, lag: .11, rest: [.05, .25], lvl: 2, speed: 1, a: .24, b: .8, dodge: 35, ways: { side: 9, stop: .7, duck: 3, hop: 2, slide: 1.5, jig: 3.4, push: 1.2, back: 1.1, loop: .9 } },
-  { n: '大师', c: '#b36bff', acc: .62, react: .24, lag: .09, rest: [0, .15], lvl: 3, speed: 1.05, a: .17, b: .66, dodge: 48, ways: { side: 9, stop: .6, duck: 3.2, hop: 2, slide: 1.4, leap: 1.2, jig: 5, push: 1.3, back: 1.2, loop: .9 } },
-  { n: '猎杀者', c: '#ff4a3d', acc: .7, react: .19, lag: .07, rest: [0, .06], lvl: 3, speed: 1.1, a: .12, b: .55, dodge: 65, ways: { side: 9, stop: .7, duck: 3.4, hop: 2.2, slide: 1.4, leap: 1.8, jig: 7, push: 1.5, back: 1.4, loop: .8 } },
+  { n: '大师', c: '#b36bff', acc: .62, react: .24, lag: .09, rest: [0, .15], lvl: 3, speed: 1.05, a: .16, b: .58, dodge: 55, air: 1, hops: 1, ways: { side: 9, stop: .5, duck: 3.4, hop: 2.4, slide: .8, leap: 2, jig: 4.6, push: .7, back: 1, loop: .5, fake: 1.4, cut: 1.2 } },
+  { n: '猎杀者', c: '#ff4a3d', acc: .7, react: .19, lag: .07, rest: [0, .06], lvl: 3, speed: 1.1, a: .1, b: .4, dodge: 82, air: 2, hops: 2, ways: { side: 10, stop: .4, duck: 4, hop: 3, slide: .8, leap: 3.6, jig: 5, push: .8, back: .8, loop: .8, fake: 2.4, cut: 2.6 } },
 ];
 const GROUP0 = { shape: 'man', body: 'mid', n: 1, size: 1, near: 10, far: 10, arc: 0, h: 0, hv: 0, pts: [], ai: 'strafe', speed: 1, span: 3, a: .45, b: 1.15, crouch: 0, jump: 0, slide: 0, hp: 100, shield: 2, endless: false, wait: .3, life: 0, fire: 0, rank: 3 };
 const SPEC0 = { v: 1, name: '未命名练习', by: '', desc: '', time: 60, goal: 0, score: 'kill', miss: 0, only: false, one: false, weapon: '', optic: -1, lvl: -1, inf: false, walk: true, shield: -1, start: [0, 0, 0], boxes: [], groups: [] };

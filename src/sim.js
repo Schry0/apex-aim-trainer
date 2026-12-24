@@ -534,23 +534,31 @@ class Game extends Mover {
   // 段位对手：每隔一小会儿从自己会的动作里挑一个。t.way 是现在在做什么，t.dir 是往哪边（面朝玩家的左右），t.fwd 是往前往后，t.gas 是跑几成（1 是走，1.7 是冲刺）
   //   side 换边横移，stop 突然站住，duck 横移时连蹲，jig 左右快速抖，hop 跳起来换方向，slide 滑铲，leap 滑铲接跳，push 冲上来，back 往后撤，loop 绕着你跑一大圈
   foe(t, dt, K, d, ux, uz) {
-    const g = t.g, D = t.D, R = (a, b) => this.R(a, b), v = Math.hypot(t.vx, t.vz), hurt = t.hitT < .3 && t.hitT < t.sinceHit; t.sinceHit = t.hitT; t.dirT -= dt; t.duckT -= dt; t.dodged -= dt;
+    const g = t.g, D = t.D, R = (a, b) => this.R(a, b), pro = K.air > 1, v = Math.hypot(t.vx, t.vz), hurt = t.hitT < .3 && t.hitT < t.sinceHit; t.sinceHit = t.hitT; t.dirT -= dt; t.duckT -= dt; t.dodged -= dt;
+    // 起跳：和玩家一样会“跳累”，刚落地接着跳就跳不高
+    const up = () => { t.vy = Math.sqrt(2 * MOVE.g * MOVE.jumpH * lerp(MOVE.tired, 1, clamp((this.now - (t.landed ?? -9) - MOVE.tired0) / (MOVE.tired1 - MOVE.tired0), 0, 1))); t.ground = false; };
     // 挨了打：段位高的马上变向
-    if (hurt && t.dodged <= 0 && t.dirT > .12 && t.ground && t.slide <= 0 && this.rng() * 100 < K.dodge) { t.dirT = R(.02, .12); t.dodged = .5; }
+    if (hurt && t.dodged <= 0 && t.dirT > .12 && t.ground && t.slide <= 0 && this.rng() * 100 < K.dodge) { t.dirT = R(.02, pro ? .07 : .12); t.dodged = pro ? .32 : .5; }
+    // 落地接着跳，再换个方向
+    if (!t.ground) t.flew = true; else if (t.flew) { t.flew = false; t.landed = this.now; if (t.more > 0 && t.slide <= 0) { t.more--; up(); if (this.rng() < .75) t.dir = -t.dir || 1; t.dirT = this.R(.2, .34); t.tap = Math.min(1, K.air || 0); const k = clamp(v * .9, MOVE.walk, MOVE.sprint); t.vx = (uz * t.dir + ux * t.fwd * .5) * k; t.vz = (-ux * t.dir + uz * t.fwd * .5) * k; } }
     if (t.dirT <= 0 && t.slide <= 0) {
-      let L = Object.entries(K.ways).filter(([k]) => k !== t.way || k === 'side'); if (t.kind !== 'man') L = L.filter(([k]) => !['duck', 'hop', 'slide', 'leap'].includes(k)); if (!t.ground || !L.length) L = [['side', 1]]; if (d > D * 1.25) L = L.filter(([k]) => k !== 'back'); if (d < D * .7) L = L.filter(([k]) => k !== 'push'); let n = this.rng() * L.reduce((q, [, w]) => q + w, 0); const w = t.way = (L.find(([, w]) => (n -= w) <= 0) || L[0])[0], turn = () => { t.dir = t.dir ? (this.rng() < .86 ? -t.dir : t.dir) : this.rng() < .5 ? 1 : -1; };
-      t.gas = 1; t.duckT = 0; t.wantC = 0; t.fwd = this.rng() < .4 ? R(-.7, .7) : 0; t.dirT = R(K.a, K.b);
+      let L = Object.entries(K.ways).filter(([k]) => k !== t.way || k === 'side'); if (t.kind !== 'man') L = L.filter(([k]) => !['duck', 'hop', 'slide', 'leap', 'cut'].includes(k)); if (!t.ground || !L.length) L = [['side', 1]]; if (d > D * 1.25) L = L.filter(([k]) => k !== 'back'); if (d < D * .7) L = L.filter(([k]) => k !== 'push' && k !== 'cut'); let n = this.rng() * L.reduce((q, [, w]) => q + w, 0); const w = t.way = (L.find(([, w]) => (n -= w) <= 0) || L[0])[0], turn = () => { t.dir = t.dir ? (this.rng() < .86 ? -t.dir : t.dir) : this.rng() < .5 ? 1 : -1; };
+      t.gas = 1; t.duckT = 0; t.wantC = 0; if (t.ground) t.more = 0; t.fwd = this.rng() < .4 ? R(-.7, .7) : 0; t.dirT = R(K.a, K.b);
       if (w === 'stop') { t.dir = 0; t.dirT = R(.12, .4); if (this.rng() < .4) t.wantC = 1; } else turn();
-      if (w === 'jig') { t.jigs = 2 + Math.floor(this.rng() * 4); t.dirT = R(.09, .2); } else if (w === 'duck') { t.dirT = R(.5, 1.1); t.duckT = R(.12, .3); t.wantC = 1; } else if (w === 'hop') { t.vy = MOVE.jumpV; t.ground = false; t.dirT = R(.25, .5); t.tap = this.rng() < .5; }
+      if (w === 'jig') { t.jigs = 2 + Math.floor(this.rng() * 4); t.dirT = pro ? R(.13, .27) : R(.09, .2); } else if (w === 'fake') { t.jigs = 1; t.dirT = R(.07, .13); } else if (w === 'duck') { t.dirT = R(.5, 1.1); t.duckT = pro ? R(.08, .18) : R(.12, .3); t.wantC = 1; } else if (w === 'hop') { up(); t.dirT = K.air ? R(.14, .3) : R(.25, .5); t.tap = this.rng() < .5 + .2 * (K.air || 0) ? K.air || 0 : 0; t.more = K.hops && this.rng() < .6 ? 1 + Math.floor(this.rng() * K.hops) : 0; }
       else if (w === 'slide' || w === 'leap') { t.gas = 1.7; t.dirT = R(.12, .22); t.next = w; } else if (w === 'push') { t.fwd = 1.2; t.gas = 1.6; t.dirT = R(.35, .8); } else if (w === 'back') { t.fwd = -1.1; t.gas = 1.35; t.dirT = R(.35, .75); } else if (w === 'loop') { t.gas = 1.4; t.dirT = R(.9, 1.6); }
+      // 贴脸横切：斜着冲过来，从面前滑过去再跳开，视角要一下子甩很快
+      else if (w === 'cut') { t.fwd = .95; t.gas = 1.75; t.dirT = R(.3, .5); t.next = 'leap'; }
     }
     // 做到一半的动作：左右抖接着抖，助跑够了就滑出去，滑到一半跳起来
-    if (t.way === 'jig' && t.dirT < dt * 1.5 && t.jigs > 0) { t.jigs--; t.dir = -t.dir || 1; t.dirT = this.R(.09, .2); }
+    if (t.way === 'jig' && t.dirT < dt * 1.5 && t.jigs > 0) { t.jigs--; t.dir = -t.dir || 1; t.dirT = pro ? this.R(.13, .27) : this.R(.09, .2); }
+    // 假动作：往一边虚晃一下，马上往另一边走
+    if (t.way === 'fake' && t.dirT < dt * 1.5 && t.jigs > 0) { t.jigs = 0; t.dir = -t.dir || 1; t.gas = 1.2; t.dirT = pro ? this.R(.14, .3) : this.R(.2, .45); }
     if (t.next && t.ground && t.dirT < .05) { const q = t.next; t.next = null; if (v > 90) { const k = Math.max(1, Math.min(v + MOVE.slideBoost, MOVE.slideCap) / v); t.vx *= k; t.vz *= k; t.slide = q === 'leap' ? this.R(.18, .32) : .7; t.wantC = 1; t.dirT = t.slide + (q === 'leap' ? .5 : .05); if (q === 'leap') t.leap = true; } }
-    if (t.slide > 0) { t.slide -= dt; if (t.slide <= 0) { t.wantC = 0; if (t.leap && t.ground) { t.vy = MOVE.jumpV; t.ground = false; } t.leap = false; } }
-    if (t.way === 'duck' && t.duckT <= 0) { t.wantC = t.wantC ? 0 : 1; t.duckT = this.R(.14, .36); }
-    // 半空中换方向：玩家用的空中转弯，只有大师以上会
-    if (!t.ground && t.tap && t.dirT < .1 && RANKS.indexOf(K) > 5) { t.tap = false; t.dir = -t.dir || 1; const k = Math.min(v, 230); t.vx = uz * t.dir * k; t.vz = -ux * t.dir * k; }
+    if (t.slide > 0) { t.slide -= dt; if (t.slide <= 0) { t.wantC = 0; if (t.leap && t.ground) { up(); t.tap = K.air || 0; } t.leap = false; } }
+    if (t.way === 'duck' && t.duckT <= 0) { t.wantC = t.wantC ? 0 : 1; t.duckT = pro ? this.R(.09, .2) : this.R(.14, .36); if (pro && t.ground && this.rng() < .45) t.dir = -t.dir || 1; }
+    // 半空中换方向：玩家用的空中转弯，只有大师以上会，猎杀者一跳能转两次
+    if (!t.ground && t.tap > 0 && t.dirT < .1) { t.tap--; t.dir = -t.dir || 1; if (t.tap > 0) t.dirT = this.R(.2, .32); const k = Math.min(v * .88, pro ? 270 : 230); t.vx = uz * t.dir * k; t.vz = -ux * t.dir * k; }
     // 换弹：先往箱子后面躲，没有箱子就拉开距离
     const dry = g.fire && t.ammo <= 0 && RANKS.indexOf(K) > 3; let hide = null; if (dry && this.sc.boxes.length && t.ground) { for (const b of this.cover) { const x = (b[0] + b[3]) / 2, z = (b[2] + b[5]) / 2, q = Math.hypot(x - this.pl.x, z - this.pl.z) || 1, r = Math.max(b[3] - b[0], b[5] - b[2]) / 2 + 26, X = x + (x - this.pl.x) / q * r, Z = z + (z - this.pl.z) / q * r, e = Math.hypot(X - t.x, Z - t.z); if (b[4] >= 38 && e < 260 && e < (hide?.[2] ?? 1e9)) hide = [X, Z, e]; } }
     if (hide) { const [X, Z, e] = hide, s = MOVE.sprint * .95; t.wantC = e < 30 ? 1 : 0; return e < 12 ? [0, 0] : [(X - t.x) / e * s, (Z - t.z) / e * s]; }

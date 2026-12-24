@@ -9,14 +9,14 @@ const cleanName = (v, d) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u
 class Ref {
   constructor(send, now = () => performance.now() / 1000) { this.send = send; this.now = now; this.P = new Map(); this.set = cleanSet({}); this.map = null; this.st = 'lobby'; this.score = [0, 0]; this.gone = new Map(); this.next = 0; this.left = 0; this.no = 0; }
   // ── 人 ──
-  view(p) { const { id, name, team, dev, body, k, d, a, dmg, ping, alive, hp, sh, on, gun } = p; return { id, name, team, dev, body, k, d, a, dmg, ping, alive, hp, sh, on, gun }; }
+  view(p) { const { id, name, team, dev, body, k, d, a, dmg, ping, loss, way, alive, hp, sh, on, gun } = p; return { id, name, team, dev, body, k, d, a, dmg, ping, loss, way, alive, hp, sh, on, gun }; }
   who() { return [...this.P.values()].map(p => this.view(p)); }
   side(t) { return [...this.P.values()].filter(p => p.team === t); }
   get full() { return this.P.size >= this.set.n * 2; }
   full0() { return { k: 'room', st: this.st, set: this.set, map: this.map, P: this.who(), score: this.score, left: this.left }; }
   join(id, m) {
     const old = typeof m.uid === 'string' && this.gone.get(m.uid), a = this.side(0).length, b = this.side(1).length, room = t => this.side(t).length < this.set.n, team = old && room(old.team) ? old.team : a <= b && room(0) ? 0 : room(1) ? 1 : 0; if (old) this.gone.delete(m.uid);
-    const p = { id, uid: typeof m.uid === 'string' ? m.uid.slice(0, 24) : '', name: this.free(cleanName(m.name, $t`玩家 ${id + 1}`), id), team, dev: ['pad', 'kb', 'touch'].includes(m.dev) ? m.dev : 'kb', body: Object.hasOwn(BODY, m.body) ? m.body : 'mid', gun: '', k: 0, d: 0, a: 0, dmg: 0, ping: 0, ...(old ? { k: old.k, d: old.d, a: old.a, dmg: old.dmg } : {}), alive: false, hp: 0, sh: 0, on: true, back: 0, hurt: -99, by: new Map(), seat: 0 }; this.P.set(id, p); this.seats(); this.send(id, { ...this.full0(), you: id }); this.tell(); if (this.st === 'play') { if (this.set.rule === 'tdm') p.back = this.now() + 1; else if (this.lone) this.round(); } return p;
+    const p = { id, uid: typeof m.uid === 'string' ? m.uid.slice(0, 24) : '', name: this.free(cleanName(m.name, $t`玩家 ${id + 1}`), id), team, dev: ['pad', 'kb', 'touch'].includes(m.dev) ? m.dev : 'kb', body: Object.hasOwn(BODY, m.body) ? m.body : 'mid', gun: '', k: 0, d: 0, a: 0, dmg: 0, ping: 0, loss: 0, way: 0, ...(old ? { k: old.k, d: old.d, a: old.a, dmg: old.dmg } : {}), alive: false, hp: 0, sh: 0, on: true, back: 0, hurt: -99, by: new Map(), seat: 0 }; this.P.set(id, p); this.seats(); this.send(id, { ...this.full0(), you: id }); this.tell(); if (this.st === 'play') { if (this.set.rule === 'tdm') p.back = this.now() + 1; else if (this.lone) this.round(); } return p;
   }
   // 同名的后面加个数字
   free(n, id) { const L = [...this.P.values()].filter(p => p.id !== id).map(p => p.name); let q = n; for (let i = 2; L.includes(q); i++) q = `${n.slice(0, 10)} ${i}`; return q; }
@@ -27,7 +27,7 @@ class Ref {
   hear(id, m) {
     const p = this.P.get(id), host = id === 0; if (m.k === 'hi') return p ? null : this.join(id, m); if (!p) return;
     if (m.k === 'hit') this.hits(p, m.L); else if (m.k === 'me') { if (m.name) p.name = this.free(cleanName(m.name, p.name), id); if (['pad', 'kb', 'touch'].includes(m.dev)) p.dev = m.dev; if (Object.hasOwn(BODY, m.body)) p.body = m.body; this.tell(); }
-    else if (m.k === 'team' && this.st !== 'play') this.move(p, m.t ? 1 : 0); else if (m.k === 'ping' && Number.isFinite(m.v)) { p.ping = clamp(Math.round(m.v), 0, 999); this.pung = true; }
+    else if (m.k === 'team' && this.st !== 'play') this.move(p, m.t ? 1 : 0);
     else if (!host) return; else if (m.k === 'set') { if (this.st === 'play') return; const s = cleanSet(m.set); if (s.n * 2 < this.P.size) return; this.set = s; if (m.map) this.map = m.map; for (const t of [0, 1]) while (this.side(t).length > s.n) this.side(t).at(-1).team = 1 - t; this.seats(); this.send(null, { ...this.full0() }); }
     else if (m.k === 'move') { const q = this.P.get(m.id); if (q && this.st !== 'play') this.move(q, 1 - q.team); } else if (m.k === 'go') this.begin(); else if (m.k === 'lobby') { this.st = 'lobby'; for (const q of this.P.values()) q.alive = false; this.send(null, this.full0()); }
   }
@@ -41,7 +41,7 @@ class Ref {
   }
   // 打中了。开枪的人说打中就算，只查合不合理：两边都在场、是对手、伤害没有大得离谱
   hits(p, L) {
-    if (this.st !== 'play' || this.next || !Array.isArray(L)) return; const now = this.now(); if (!p.alive && now - (p.fell ?? -9) > VS.ghost) return;
+    if (this.st !== 'play' || this.next || !Array.isArray(L)) return; const now = this.now(); if (!p.alive && now - (p.fell ?? -9) > VS.ghost + Math.min(.5, (p.ping || 0) / 1000)) return;          // 离得远的人，倒下的消息到得晚，多等他一会儿
     for (const h of L.slice(0, 12)) {
       const q = h && this.P.get(h.to), d = h && Number.isFinite(h.d) ? clamp(Math.round(h.d), 0, VS.top) : 0; if (!q || !d || !q.alive || q.team === p.team) continue; const a = Math.min(q.sh, d), real = Math.min(d, q.sh + q.hp); q.sh -= a; q.hp = Math.max(0, q.hp - (d - a)); q.hurt = now; q.by.set(p.id, now); const n = Math.max(1, Math.round(real)); p.dmg += n;
       const w = h.w === 'fist' || Object.hasOwn(WBYID, h.w) ? h.w : ''; this.send(null, { k: 'hurt', to: q.id, by: p.id, d: n, sh: Math.ceil(q.sh), hp: Math.ceil(q.hp), h: !!h.h, w, n: h.n | 0 }); if (q.hp <= 0) this.kill(q, p, w, !!h.h);
@@ -77,32 +77,36 @@ class Room {
   get clock() { return this.st === 'play' ? Math.max(0, this.left - (performance.now() - this.leftAt) / 1000) : this.left; }
   // ── 开房间 ──
   static open(hi, set, map, o = {}) {
-    const R = new Room({ host: true, code: o.code || roomCode() }), send = (id, m) => { if (id == null || id === 0) { const c = structuredClone(m); queueMicrotask(() => R.hear(c)); } if (id !== 0) { const s = JSON.stringify(m); for (const [k, l] of R.links) if (id == null || k === id) l.sure?.readyState === 'open' && l.sure.send(s); } }; R.ref = new Ref(send, o.now); R.ref.set = cleanSet(set); R.ref.map = map; R.ref.hear(0, { k: 'hi', ...hi });
-    R.door = o.door || new Door(R.code, o); R.door.full = () => (R.ref.full ? 'full' : ''); R.door.onState = () => R.onChange(); R.door.onLink = l => R.guest(l); R.door.start?.();
+    const R = new Room({ host: true, code: o.code || roomCode(), relay: o.relay || null, ways: o.ways }), send = (id, m) => { if (id == null || id === 0) { const c = structuredClone(m); queueMicrotask(() => R.hear(c)); } if (id !== 0) for (const [k, l] of R.links) if (id == null || k === id) l.say(m); }; R.stun = o.stun || ROOM.stun; R.ref = new Ref(send, o.now); R.ref.set = cleanSet(set); R.ref.map = map; R.ref.hear(0, { k: 'hi', ...hi });
+    R.door = o.door || new Door(R.code, { ...o, stun: R.ice() }); R.door.full = () => (R.ref.full ? 'full' : ''); R.door.onState = () => R.onChange(); R.door.onLink = l => R.guest(l); R.door.start?.();
     // 切到别的标签页时，浏览器一秒只叫一次，对局会变慢但不会断；收到别人的位置时也顺便看一眼
     R.timer = ticker(() => { R.ref.tick(); R.beat(); }, 100); return R;
   }
-  guest(l) {
-    let id = 1; while (this.links.has(id)) id++; let hi = false; if (this.ref.full) { l.say({ k: 'bye', why: 'full' }); setTimeout(() => l.drop(), 400); return; } this.links.set(id, l); l.id = id; l.bad = 0;
-    l.onMsg = m => { if (typeof m.k !== 'string') return; if (m.k === 'hi') { if (hi) return; hi = true; } this.ref.hear(id, m); }; l.onFast = v => { const k = v.getUint8(0); if (k === PK.me && v.byteLength === PK.size) { v.setUint8(1, id); this.relay(id, v); } else if (k === PK.ping) { v.setUint8(0, PK.pong); l.push(v.buffer); } };
+  // 找路用的服务器：公共的，加上自己租的中转
+  ice() { return this.relay ? [...this.stun, relayIce(this.relay)] : this.stun; }
+  guest(raw) {
+    const l = new Wire(raw, { stun: this.stun, relay: this.relay, ways: this.ways }); let id = 1; while (this.links.has(id)) id++; let hi = false; if (this.ref.full) { l.say({ k: 'bye', why: 'full' }); setTimeout(() => l.drop(), 600); return; } this.links.set(id, l); this.trails?.delete(id); l.id = id;
+    l.onMsg = m => { if (typeof m.k !== 'string') return; if (m.k === 'hi') { if (hi) return; hi = true; } this.ref.hear(id, m); }; l.onFast = v => { if (v.getUint8(0) === PK.me) for (const s of readStates(v)) this.relayed(id, s); }; l.onLines = () => this.onChange();
     l.onDown = () => { this.links.delete(id); this.ref.leave(id); }; setTimeout(() => { if (!hi) l.drop(); }, 6000);
   }
-  // 位置：收到以后攒几毫秒，和别人的并成一包再发
-  relay(id, v) { const u = new Uint8Array(v.buffer.slice(1, PK.size)); if (id) { const s = readState(v, 1); this.game?.state(s); const p = this.ref.P.get(id); if (p?.alive) p.at = [s.x / M, -s.z / M - AR.at]; } (this.pack ||= new Map()).set(id, u); const now = performance.now(); if (now - (this.packAt || 0) > 12) this.flush(); else this.pend ||= setTimeout(() => this.flush(), 8); }
+  // ── 位置。每个人最近几份都留着：发的时候带上前面几份，路上丢了一两包，下一包就补回来 ──
+  relayed(id, [u, s]) { const T = this.trail(id); if (T.last != null && !(s.t - T.last << 16 >> 16 > 0)) return; T.last = s.t; u[0] = s.id = id; T.add(u); if (id) { this.game?.state(s); const p = this.ref.P.get(id); if (p?.alive) p.at = [s.x / M, -s.z / M - AR.at]; } (this.pack ||= new Set()).add(id); const now = performance.now(), gap = this.links.size > 3 ? 12 : 5; if (this.links.size < 2 || now - (this.packAt || 0) > gap) this.flush(); else this.pend ||= setTimeout(() => this.flush(), gap); }
+  trail(id) { const L = this.trails ||= new Map(); if (!L.has(id)) L.set(id, new Trail()); return L.get(id); }
   flush() {
-    clearTimeout(this.pend); this.pend = 0; this.packAt = performance.now(); const Q = this.pack; if (!Q?.size) return; this.pack = new Map(); for (const [id, l] of this.links) { if (!l.up) continue; const L = [...Q].filter(([k]) => k !== id).map(q => q[1]); if (!L.length) continue; const b = new Uint8Array(2 + L.length * (PK.size - 1)); b[0] = PK.all; b[1] = L.length; L.forEach((u, i) => b.set(u, 2 + i * (PK.size - 1))); l.push(b.buffer); }
+    clearTimeout(this.pend); this.pend = 0; this.packAt = performance.now(); const Q = this.pack; if (!Q?.size) return; this.pack = new Set(); for (const [id, l] of this.links) { if (!l.up) continue; const k = Trail.extra(l.g, this.links.size), L = []; for (const q of Q) if (q !== id && (q === 0 || this.links.has(q))) L.push(...this.trail(q).pick(k)); if (L.length) l.push(packStates(PK.all, L)); }
   }
-  // 太久没有动静的当掉线
-  beat() { const t = performance.now(); for (const l of [...this.links.values()]) if (t - l.seen > ROOM.dead) l.drop(); }
+  // 太久没有动静的当掉线。每秒把各人的延迟、丢包告诉大家
+  beat() {
+    const t = performance.now(); for (const l of [...this.links.values()]) { if (t - l.seen > ROOM.dead) l.drop(); else l.beat(); } if (t - (this.toldAt || 0) < 1000) return; this.toldAt = t; let ch = false; for (const [id, l] of this.links) { const p = this.ref.P.get(id); if (!p) continue; const v = [clamp(l.ping, 0, 999), lossPct(l.g?.worst ?? 0), l.kind]; if (v[0] !== p.ping || v[1] !== p.loss || v[2] !== p.way) { [p.ping, p.loss, p.way] = v; ch = true; } } if (ch) this.ref.pung = true;
+  }
   // ── 加入 ──
   static async join(hi, code, o = {}) {
-    const R = new Room({ code }), k = R.knock = o.knock || new Knock(code, o); k.onFound = () => { R.found = true; R.onChange(); }; k.onState = () => R.onChange(); const l = R.link = await k.go(); l.onMsg = m => R.hear(m); l.onDown = () => R.close('lost'); l.onFast = v => {
-      const k = v.getUint8(0); if (k === PK.all) { const n = v.getUint8(1), z = PK.size - 1; if (v.byteLength !== 2 + n * z) return; for (let i = 0; i < n; i++) R.game?.state(readState(v, 2 + i * z)); } else if (k === PK.pong) { const p = (performance.now() & 65535) - v.getUint16(2); R.ping = lerp(R.ping ?? (p + 65536) % 65536, (p + 65536) % 65536, .3); }
-    }; R.say({ k: 'hi', ...hi }); R.timer = setInterval(() => { const v = new DataView(new ArrayBuffer(4)); v.setUint8(0, PK.ping); v.setUint16(2, performance.now() & 65535); l.push(v.buffer); if (R.ping != null) R.say({ k: 'ping', v: R.ping }); if (performance.now() - l.seen > ROOM.dead) l.drop(); }, 1000); return R;
+    const R = new Room({ code, relay: o.relay || null, stun: o.stun || ROOM.stun }), k = R.knock = o.knock || new Knock(code, { ...o, stun: R.ice() }); k.onFound = () => { R.found = true; R.onChange(); }; k.onState = () => R.onChange(); const l = R.link = new Wire(await k.go(), { first: true, stun: R.stun, relay: R.relay, ways: o.ways }); l.onMsg = m => R.hear(m); l.onDown = () => R.close('lost'); l.onLines = () => R.onChange(); l.onFast = v => { if (v.getUint8(0) === PK.all) for (const [, s] of readStates(v)) R.game?.state(s); };
+    R.say({ k: 'hi', ...hi }); R.timer = setInterval(() => { if (performance.now() - l.seen > ROOM.dead) l.drop(); }, 1000); return R;
   }
   say(m) { if (this.host) this.ref.hear(0, m); else this.link?.say(m); }
-  kick(id) { const l = this.links.get(id); if (!l) return; l.say({ k: 'bye', why: 'kick' }); setTimeout(() => l.drop(), 250); }
-  push(b) { if (this.host) this.relay(0, new DataView(b)); else this.link?.push(b); }
+  kick(id) { const l = this.links.get(id); if (!l) return; l.say({ k: 'bye', why: 'kick' }); setTimeout(() => l.drop(), 600); }
+  push(b) { const u = new Uint8Array(b.slice(1)); if (this.host) return this.relayed(0, [u, { t: new DataView(u.buffer).getUint16(1) }]); const T = this.trail(0), l = this.link; T.add(u); l?.push(packStates(PK.me, T.pick(Trail.extra(l.g, 1)))); }
   // ── 裁判说的话。先记下来，再交给对局和界面 ──
   hear(m) {
     if (this.st === 'closed' || !m || typeof m.k !== 'string') return; const list = L => { this.P = new Map((Array.isArray(L) ? L : []).slice(0, 10).map(p => [p.id, p])); this.game?.crowd(); };
@@ -112,5 +116,5 @@ class Room {
     this.onChange();
   }
   setTime(v) { this.left = Number.isFinite(v) ? v : 0; this.leftAt = performance.now(); }
-  close(why = '') { if (this.st === 'closed') return; this.st = 'closed'; this.on = false; if (this.host) this.timer(); else clearInterval(this.timer); clearTimeout(this.pend); if (this.host) { for (const l of this.links.values()) { l.say({ k: 'bye', why: 'closed' }); setTimeout(() => l.drop(), 300); } this.door.close?.(); } else { this.knock?.stop(); const l = this.link; if (l) { l.onDown = () => {}; l.drop(); } } this.onEnd(why); }
+  close(why = '') { if (this.st === 'closed') return; this.st = 'closed'; this.on = false; if (this.host) this.timer(); else clearInterval(this.timer); clearTimeout(this.pend); if (this.host) { for (const l of this.links.values()) { l.say({ k: 'bye', why: 'closed' }); setTimeout(() => l.drop(), 600); } this.door.close?.(); } else { this.knock?.stop(); const l = this.link; if (l) { l.onDown = () => {}; l.drop(); } } this.onEnd(why); }
 }

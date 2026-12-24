@@ -3,10 +3,10 @@
 // 只有“找到对方”这一步要借公共的免费中转：双方各放一张纸条（怎么连到我），用房间码加密，中转看不懂。
 // 几家中转同时用，哪家先送到算哪家，坏了一两家也不要紧。对局里不靠它们。
 const ROOM = {
-  abc: 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', len: 6, v: 1,          // 没有 I、O、0、1，念出来不会听错；v 是联机的版本，不一样就进不来
+  abc: 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', len: 6, v: 2,          // 没有 I、O、0、1，念出来不会听错；v 是联机的版本，不一样就进不来
   relays: ['peer://0.peerjs.com', 'mqtt://broker.emqx.io:8084/mqtt', 'mqtt://broker-cn.emqx.io:8084/mqtt', 'mqtt://broker.hivemq.com:8884/mqtt', 'mqtt://mqtt.eclipseprojects.io/mqtt'],
   // 问自己在外面的地址是什么。小米、哔哩哔哩的在国内快，另两个在国外快。浏览器建议不超过四个。
-  // 直接连总是连不上的话，自己租一台中转（TURN），在后面加一项 { urls: 'turn:地址:3478', username: '用户名', credential: '密码' }，连不上的时候数据就从它那里转
+  // 自己租的中转（TURN）不写在这里：开房间的人在“对战”页里填中转码，见 wire.js 和 relay 文件夹
   stun: ['stun:stun.miwifi.com:3478', 'stun:stun.chat.bilibili.com:3478', 'stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'],
   wait: 14000, again: 2500, dead: 9000,          // 找房间最多等多久；多久没回音就再问一次；多久没有任何数据算掉线（毫秒）
 };
@@ -68,7 +68,7 @@ const relayOf = url => (url.startsWith('peer:') ? new PeerRelay(url) : new MqttR
 
 // ── 一条连线：fast 不保证送到，送位置用；sure 保证送到、保证顺序，送其余的 ──
 class Link {
-  constructor(stun) { const S = stun.filter(x => typeof x === 'string'); this.pc = new RTCPeerConnection({ iceServers: [...(S.length ? [{ urls: S }] : []), ...stun.filter(x => typeof x !== 'string')] }); this.up = false; this.seen = performance.now(); this.more = []; this.onUp = this.onDown = this.onMsg = this.onFast = () => {}; this.pc.onicecandidate = e => { if (e.candidate) this.more.push(e.candidate.toJSON()); }; this.pc.onconnectionstatechange = () => { const s = this.pc.connectionState; if (s === 'failed' || s === 'closed') this.drop(); }; }
+  constructor(stun, policy = 'all') { const S = stun.filter(x => typeof x === 'string'); this.pc = new RTCPeerConnection({ iceServers: [...(S.length ? [{ urls: S }] : []), ...stun.filter(x => typeof x !== 'string')], iceTransportPolicy: policy }); this.up = false; this.seen = performance.now(); this.more = []; this.onUp = this.onDown = this.onMsg = this.onFast = () => {}; this.pc.onicecandidate = e => { if (e.candidate) this.more.push(e.candidate.toJSON()); }; this.pc.onconnectionstatechange = () => { const s = this.pc.connectionState; if (s === 'failed' || s === 'closed') this.drop(); }; }
   wire(c) {
     c.binaryType = 'arraybuffer'; this[c.label] = c; c.onopen = () => this.ready(); c.onclose = () => this.drop();
     c.onmessage = c.label === 'fast' ? e => { this.seen = performance.now(); if (e.data instanceof ArrayBuffer && e.data.byteLength < 4096) this.onFast(new DataView(e.data)); } : e => { this.seen = performance.now(); if (typeof e.data !== 'string' || e.data.length > 60000) return; let m; try { m = JSON.parse(e.data); } catch { return; } if (m && typeof m === 'object') this.onMsg(m); };
@@ -83,6 +83,11 @@ class Link {
   gather(ms) { const p = this.pc; return new Promise(r => { if (p.iceGatheringState === 'complete') return r(); const t = setTimeout(r, ms); p.addEventListener('icegatheringstatechange', () => { if (p.iceGatheringState === 'complete') { clearTimeout(t); r(); } }); }); }
   async offer() { this.wire(this.pc.createDataChannel('sure')); this.wire(this.pc.createDataChannel('fast', { ordered: false, maxRetransmits: 0 })); await this.pc.setLocalDescription(await this.pc.createOffer()); await this.gather(900); this.more.length = 0; return this.pc.localDescription.sdp; }
   async answer(sdp) { this.pc.ondatachannel = e => { if (e.channel.label === 'fast' || e.channel.label === 'sure') this.wire(e.channel); }; await this.pc.setRemoteDescription({ type: 'offer', sdp }); await this.pc.setLocalDescription(await this.pc.createAnswer()); await this.gather(900); this.more.length = 0; return this.pc.localDescription.sdp; }
+  // 现在走的是哪条路：fam 是 IPv4 还是 IPv6（看不出来是 0），relay 是不是从中转走，lan 是不是在一个屋子里
+  async kind() {
+    const S = await this.pc.getStats(), L = [...S.values()], t = L.find(x => x.type === 'transport' && x.selectedCandidatePairId), p = t ? S.get(t.selectedCandidatePairId) : L.find(x => x.type === 'candidate-pair' && (x.selected || (x.nominated && x.state === 'succeeded'))); if (!p) return null; const a = S.get(p.localCandidateId) || {}, b = S.get(p.remoteCandidateId) || {}, ip = [b, a].map(x => x.address || x.ip || '').find(x => x && !x.endsWith('.local')) || '', near = x => x.candidateType === 'host' || x.candidateType === 'prflx';
+    return { fam: ip ? (ip.includes(':') ? 6 : 4) : 0, relay: a.candidateType === 'relay' || b.candidateType === 'relay', lan: near(a) && near(b) && (a.candidateType === 'host' || b.candidateType === 'host') && (p.currentRoundTripTime ?? 1) < .008 };
+  }
   async accept(sdp) { if (this.pc.signalingState === 'have-local-offer') await this.pc.setRemoteDescription({ type: 'answer', sdp }); }
   async add(L) { for (const c of Array.isArray(L) ? L.slice(0, 30) : []) try { await this.pc.addIceCandidate(c); } catch { /* 用不上的地址 */ } }
 }
