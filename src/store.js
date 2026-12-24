@@ -4,7 +4,7 @@ const S_DEF = {
   sensMode: 'bug', look: 4, ads: 3, perOptic: false, adsLv: [3, 3, 3, 3], curve: 4, dzLook: 1, dzMove: 1,
   bugBase: 1, bugSplit: false, bugMul: [[3.2, 3.2, 3.2, 3.2], [1.8, 1.8, 1.8, 1.8], [1, 1, 1, 1]], bugExtra: true, aaWide: false,
   alc: { yaw: 160, pitch: 120, exYaw: 220, exPitch: 0, time: 33, delay: 0, aYaw: 110, aPitch: 75, aExYaw: 30, aExPitch: 30, aTime: 100, aDelay: 25, curve: 10, dz: 15, outer: 2, aa: true, perOptic: false, mul: [1, 1, 1, 1] },
-  aaPreset: 0, aaCustom: 30, aaSlow: 35, aaRot: true, aaWhen: 0, aaMin: 10, smoothRecoil: 2, smoothMul: 2.5, smoothWay: 0,          // smoothRecoil：0 关，1 ×2，2 ×3，3 ×2.5，4 自定义（用 smoothMul）。smoothWay：0 减弱后坐力，1 拉回更快
+  aaPreset: 0, aaCustom: 30, aaSlow: 35, aaRot: true, aaWhen: 0, aaMin: 10, smoothRecoil: 4, smoothMul: 2.1, smoothWay: 0, smooth21: true,          // smoothRecoil：0 关，1 ×2，2 ×3，3 ×2.5，4 自定义（用 smoothMul），默认是自定义 2.1 倍；smooth21 是存档里的记号：默认从 ×3 换成 2.1 以后存的。smoothWay：0 减弱后坐力，1 拉回更快
   // aaSlow 准星在目标附近时转速慢掉百分之几（以前是开关）；aaWhen 什么时候有；aaMin 摇杆推过百分之几才触发
   // 键鼠的辅助瞄准：内容和手柄一样，数值各存各的，默认关
   kaa: false, kaaPreset: 0, kaaCustom: 30, kaaSlow: 35, kaaRot: true, kaaWhen: 0,
@@ -46,8 +46,10 @@ const nudge = (v, s, st, lo, hi) => r3(clamp((s > 0 ? Math.floor(v / st + 1e-6) 
 const OTHER = [{ v: 'cs', n: 'CS2', k: 1 }, { v: 'val', n: '无畏契约', k: .07 / .022 }, { v: 'ow', n: '守望先锋 2', k: .0066 / .022 }, { v: 'cod', n: '使命召唤', k: .0066 / .022 }, { v: 'fn', n: '堡垒之夜（%）', k: .005555 / .022 }];
 // 只接受类型对得上的值，其余用默认值，所以旧存档、坏存档都不会把页面弄崩
 const fit = (d, r) => Array.isArray(d) ? (Array.isArray(r) && r.length === d.length ? d.map((x, i) => fit(x, r[i])) : structuredClone(d)) : d && typeof d === 'object' ? Object.fromEntries(Object.keys(d).map(k => [k, r && typeof r === 'object' && Object.hasOwn(r, k) ? fit(d[k], r[k]) : structuredClone(d[k])])) : typeof r === typeof d && (typeof d !== 'number' || Number.isFinite(r)) ? r : d;
+// 平滑后坐力以前默认 ×3，现在默认 2.1 倍。以前的存档和分享码：这一项从来没动过的，跟着换成新的默认；自己选过倍率、改过方式的，照旧
+function smooth21(s) { const { smoothRecoil: a = 2, smoothMul: b = 2.5, smoothWay: c = 0 } = s; return a === 2 && b === 2.5 && !c ? { ...s, smoothRecoil: S_DEF.smoothRecoil, smoothMul: S_DEF.smoothMul } : { ...s, smoothRecoil: a, smoothMul: b }; }
 function cleanS(raw) {
-  const s = fit(S_DEF, raw); for (const k in S_RANGE) { s[k] = clamp(s[k], ...S_RANGE[k]); if (Number.isInteger(S_DEF[k]) && !['mouse', 'mouseAds', 'flash'].includes(k)) s[k] = Math.round(s[k]) + 0; }
+  if (isObj(raw) && Object.hasOwn(raw, 'smoothRecoil') && !Object.hasOwn(raw, 'smooth21')) raw = smooth21(raw); const s = fit(S_DEF, raw); s.smooth21 = true; for (const k in S_RANGE) { s[k] = clamp(s[k], ...S_RANGE[k]); if (Number.isInteger(S_DEF[k]) && !['mouse', 'mouseAds', 'flash'].includes(k)) s[k] = Math.round(s[k]) + 0; }
   const mul = v => Math.round(clamp(v, MUL.min, MUL.max) * 100) / 100; s.bugMul = s.bugMul.map(a => a.map(mul)); s.alc.mul = s.alc.mul.map(mul); s.adsLv = s.adsLv.map(v => clamp(Math.round(v), 1, 8)); if (!['num', 'alc', 'bug'].includes(s.sensMode)) s.sensMode = S_DEF.sensMode; if (!BTN_SETS.some(b => b.id === s.btn)) s.btn = 'def'; if (s.glyph !== 'pad' && !Object.hasOwn(GLYPH, s.glyph)) s.glyph = 'xbox';          // 以前的 auto 是默认值，不是玩家选的
   if (!MB_BY.some(k => k.v === s.mb)) s.mb = S_DEF.mb; s.keys = cleanKeys(raw); fixMb(s); if (raw && typeof raw === 'object' && !Object.hasOwn(raw, 'kSprint')) s.kSprint = s.autoSprint;          // 以前自动冲刺两边共用
   for (const k of ['aaSlow', 'kaaSlow']) if (raw?.[k] === false) s[k] = 0;          // 以前是开关，关着的就是 0
@@ -77,11 +79,11 @@ const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const differ = (a, d) => { if (!isObj(a) || !isObj(d)) return JSON.stringify(a) === JSON.stringify(d) ? undefined : a; const L = Object.entries(a).map(([k, v]) => [k, Object.hasOwn(d, k) ? differ(v, d[k]) : v]).filter(([, v]) => v !== undefined); return L.length ? Object.fromEntries(L) : undefined; };
 const overlay = (d, x) => !isObj(d) || !isObj(x) ? structuredClone(x === undefined ? d : x) : Object.fromEntries([...new Set([...Object.keys(d), ...Object.keys(x)])].map(k => [k, !Object.hasOwn(x, k) ? structuredClone(d[k]) : Object.hasOwn(d, k) ? overlay(d[k], x[k]) : x[k]]));
 const shared = S => Object.fromEntries(Object.entries(S).filter(([k]) => !STAY.includes(k)));
-const setText = (S, T) => JSON.stringify({ s: differ(shared(S), S_DEF) || {}, r: differ(T.rel, {}) });
+const setText = (S, T) => JSON.stringify({ v: 2, s: differ(shared(S), S_DEF) || {}, r: differ(T.rel, {}) });          // v 是分享码的版本：1（没写）的时候，平滑后坐力默认还是 ×3
 const packSet = (S, T) => packText('APS', setText(S, T));
 async function unpackSet(code) {
   const o = await unpackText('APS', code, $t('这不是设置分享码。它以 APS1. 开头，要整段复制。'), $t('这是练枪项目的分享码。到“创意工坊”里点“导入分享码”。'));
-  if (!isObj(o) || !isObj(o.s)) throw new Error($t('分享码读不出来，内容可能被改动过。')); return { S: cleanS(overlay(S_DEF, o.s)), rel: cleanT({ rel: o.r }).rel };
+  if (!isObj(o) || !isObj(o.s)) throw new Error($t('分享码读不出来，内容可能被改动过。')); return { S: cleanS(overlay(S_DEF, o.v >= 2 ? o.s : smooth21(o.s))), rel: cleanT({ rel: o.r }).rel };
 }
 // 两份设置有几项不一样，不算不带走的那些
 const same = (a, b) => differ(a, b) === undefined && differ(b, a) === undefined, unlike = (S, T, q) => Object.keys(shared(S)).filter(k => !same(S[k], q.S[k])).length + !same(T.rel, q.rel);

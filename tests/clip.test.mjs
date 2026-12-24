@@ -1,10 +1,12 @@
 // 穿模检查：两只手的手指、手掌、袖口、袖子，对着 19 把枪和 5 把传家宝的表面一点一点量。
-// 贴着没关系，陷进去超过 0.2 英寸（5 毫米）就算穿模；握着的手指离开握把太远也不行。node --test tests/clip.test.mjs
+// 贴着没关系，陷进去超过 0.2 英寸（5 毫米）就算穿模；握着的手指离开握把太远也不行。换弹在 load.test.mjs，左右手的东西互相碰在 spin.test.mjs。node --test tests/clip.test.mjs
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { ORDER } from '../build.mjs';
 const rd = f => readFileSync(new URL(`../src/${f}.js`, import.meta.url), 'utf8'), NAMES = 'WEAPONS,OPTICS,buildGun,gripsOf,Viewmodel,Blade,Game,Mesh,hex,BUILD,PIECES,HOLD,holdOf,HEIRS,KIND,SPEC0,cleanSpec,S_DEF,T_DEF,WRIST,blob,boneSeg,palmD,cuffD,inv34,on34,buildArm,skinMesh,bonesOf,REST,GLOVES,GID,gloveOf,ownOf,OWN,CLOTHS,cleanS';
 const X = new Function('window', 'document', 'matchMedia', 'localStorage', ORDER.filter(f => f !== 'main').map(rd).join('\n') + `;return{${NAMES}}`)({}, {}, () => ({}), {}), MAX = .2;
 // 模型表面撒点，隔 0.3 英寸一个
 const points = V => { const S = new Set(), P = []; for (let i = 0; i < V.length; i += 42) { const [a, b, c] = [0, 14, 28].map(o => [V[i + o], V[i + o + 1], V[i + o + 2]]), d = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]), n = Math.min(30, Math.max(1, Math.ceil(Math.max(d(a, b), d(b, c), d(c, a)) / .3))); for (let u = 0; u <= n; u++) for (let v = 0; v <= n - u; v++) { const p = [0, 1, 2].map(j => (a[j] * u + b[j] * v + c[j] * (n - u - v)) / n), k = p.map(q => Math.round(q * 8)).join(); if (!S.has(k)) { S.add(k); P.push(p); } } } return P; };
+// 枪的模型去掉几组零件。换弹时才出现的弹和弹壳平时不画，不算
+const solidOf = (G, ...not) => { const skip = ['prop', 'brass', ...not].filter(k => G.part[k]).map(k => [G.part[k][0] * 14, (G.part[k][0] + G.part[k][1]) * 14]); return skip.length ? G.v.filter((_, i) => !skip.some(([a, b]) => i >= a && i < b)) : G.v; };
 // 袖子的粗细，从模型里量：离手腕多远 → 半径
 const SLEEVE = (() => { const m = new X.Mesh(); X.buildArm(m); const R = new Map(); for (let i = 0; i < m.v.length; i += 14) { const z = Math.round(m.v[i + 2] * 100) / 100, r = Math.hypot(m.v[i] / .87, m.v[i + 1]); R.set(z, Math.max(R.get(z) || 0, r)); } return [...R].filter(q => q[0] > 0 && q[1] > .5).sort((a, b) => a[0] - b[0]); })();
 const sleeve = z => { for (let i = 1; i < SLEEVE.length; i++) if (z >= SLEEVE[i - 1][0] && z <= SLEEVE[i][0]) { const [a, b] = [SLEEVE[i - 1], SLEEVE[i]]; return a[1] + (b[1] - a[1]) * (z - a[0]) / (b[0] - a[0] || 1); } return -1; };
@@ -18,16 +20,16 @@ function probe(P, M, H, each) {
 }
 const said = o => Object.entries(o).sort((a, b) => a[1] - b[1]).map(([k, d]) => k + ' ' + (-d).toFixed(2)).join('，'), gl = new Proxy({}, { get: () => () => {} }), stage = o => ({ gl, W: { u: {} }, gunMesh: {}, hands(L) { this.L = [...L]; }, ...o });
 
-test('19 把枪：站着、开镜、跑、换弹，手和袖子都不陷进枪里，三根手指都贴着握把', () => {
+test('19 把枪：站着、开镜、跑，手和袖子都不陷进枪里，三根手指都贴着握把', () => {
   const vm = new X.Viewmodel(), bad = []; for (const w of X.WEAPONS) {
-    const G = X.buildGun(w, X.OPTICS[1]), P = points(G.v), R = stage({ blade: { arm: {} } }), worst = {}, near = {}; G.dual = !!w.dual; G.hold = X.gripsOf(w); vm.show = null; for (const [z, sp, rl] of [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]]) {
-      vm.z = z; vm.sp = sp; vm.rl = rl; vm.rt = rl / 2; vm.dr = 0; for (const s of w.dual ? [1, -1] : [1]) { const M = vm.matrix(new Float32Array(16), G, s); vm.arms(R, M, s); R.L.forEach((h, i) => probe(P, M, h, (k, d) => { const n = (i || s < 0 ? '左' : '右') + k; if (d < -MAX && d < (worst[n] ?? 0)) worst[n] = d; if (!i && s > 0) near[k] = Math.min(near[k] ?? 9, d); })); }
+    const G = X.buildGun(w, X.OPTICS[1]), P = points(solidOf(G)), R = stage({ blade: { arm: {} } }), worst = {}, near = {}; G.dual = !!w.dual; G.hold = X.gripsOf(w); vm.show = null; for (const [z, sp] of [[0, 0], [1, 0], [0, 1]]) {
+      vm.z = z; vm.sp = sp; vm.dr = 0; for (const s of w.dual ? [1, -1] : [1]) { const M = vm.matrix(new Float32Array(16), G, s); vm.arms(R, M, s); R.L.forEach((h, i) => probe(P, M, h, (k, d) => { const n = (i || s < 0 ? '左' : '右') + k; if (d < -MAX && d < (worst[n] ?? 0)) worst[n] = d; if (!i && s > 0) near[k] = Math.min(near[k] ?? 9, d); })); }
     } if (Object.keys(worst).length) bad.push(w.n + '：' + said(worst)); for (const k of FINGER.slice(1, 4)) if (near[k] > MAX) bad.push(`${w.n}：${k}悬空 ${near[k].toFixed(2)}`);
   } assert.deepEqual(bad, []);
 });
 test('19 把枪：掏出来的时候，左手搭上护木不从枪里穿过去；打完一枪上膛时手也不陷进去', () => {
   const bad = []; for (const w of X.WEAPONS) {
-    const G = X.buildGun(w, X.OPTICS[1]), skip = Object.entries(G.part).filter(([k]) => k === 'lever' || k === 'mag').map(([, [a, n]]) => [a * 14, (a + n) * 14]), V = skip.length ? G.v.filter((_, i) => !skip.some(([a, b]) => i >= a && i < b)) : G.v, P = points(V), R = stage({ blade: { arm: {} } }), vm = new X.Viewmodel(), g = new X.Game(X.S_DEF, { ...X.T_DEF, weapon: w.id, weapon2: w.id === 'r301' ? 'r99' : 'r301' }, X.cleanSpec({ ...X.SPEC0, time: 0, goal: 0, groups: [{ ai: 'still', pts: [[30, 100]] }] }), 7), worst = {}; G.dual = !!w.dual; G.hold = X.gripsOf(w); vm.show = null; vm.dr = 1; let up = 0;
+    const G = X.buildGun(w, X.OPTICS[1]), P = points(solidOf(G, 'lever', 'mag')), R = stage({ blade: { arm: {} } }), vm = new X.Viewmodel(), g = new X.Game(X.S_DEF, { ...X.T_DEF, weapon: w.id, weapon2: w.id === 'r301' ? 'r99' : 'r301' }, X.cleanSpec({ ...X.SPEC0, time: 0, goal: 0, groups: [{ ai: 'still', pts: [[30, 100]] }] }), 7), worst = {}; G.dual = !!w.dual; G.hold = X.gripsOf(w); vm.show = null; vm.dr = 1; let up = 0;
     for (let i = 0; i < 150; i++) { g.update(1 / 60, { lx: 0, ly: 0, rx: 0, ry: 0, fire: i >= 75 && i < 78, ads: false, pad: true }); vm.update(1 / 60, g, 0, 0); up = Math.max(up, vm.off[4]); if (i % 3 || Math.abs(vm.off[4]) + Math.abs(vm.off[1]) + Math.abs(vm.cyc[4]) < .3 || vm.off[1] < -9) continue; for (const s of w.dual ? [1, -1] : [1]) { const M = vm.matrix(new Float32Array(16), G, s); assert.ok(M.every(Number.isFinite)); vm.arms(R, M, s); R.L.forEach((h, j) => probe(P, M, h, (k, d) => { const n = (j || s < 0 ? '左' : '右') + k; if (d < -MAX - .06 && d < (worst[n] ?? 0)) worst[n] = d; })); } }
     if (Object.keys(worst).length) bad.push(w.n + '：' + said(worst)); if (!(up > 5)) bad.push(w.n + ' 没有往上带一下'); if (Math.max(...vm.off.map(Math.abs)) > .01) bad.push(w.n + ' 掏完没有回到原位 ' + [...vm.off]);
   } assert.deepEqual(bad, []);

@@ -563,7 +563,7 @@ class Game extends Mover {
   }
 
   // ── 开火 ──
-  // 收起武器：键盘有单独的键；手柄按住换枪键不松，枪收好以后就不再拿出来。收着的时候开火就是挥拳，瞄准、换弹、按换枪键会把刚才那把拿出来。
+  // 收起武器：键盘有单独的键；手柄按住换枪键不松，枪收好以后就不再拿出来。收着的时候开火就是挥拳，换弹、检视键是把手里的东西转一下、看一看；瞄准、按换枪键会把刚才那把拿出来。
   // slotHit 是直接拿第几把：已经拿着的不动，正在收枪的改成拿它
   updateGun(dt, inp, live, first) {
     const g = this.gun, p = this.pl, put = (to, stow) => { this.swapTo = to; this.stow = stow; this.swapT = (g.w.hol ?? g.cls.hol) * g.stock; if (g.state === 'reload') g.state = 'ready'; g.burst = 0; this.ev.push({ k: 'holster' }); }, draw = () => { const n = this.gun; this.away = false; this.holdT = -1e9; n.state = 'draw'; n.t = 0; n.z = 0; n.cont = false; this.ev.push({ k: 'draw' }); };
@@ -575,8 +575,8 @@ class Game extends Mover {
     const slot = first ? (inp.slotHit || Math.max(0, mel.next - 2)) - 1 : -1, pick = slot >= 0 && !!this.slots[slot];
     if (this.swapTo >= 0) { if (pick) { this.swapTo = slot; this.stow = false; } this.swapT -= dt; g.z = Math.max(0, g.z - dt / .15); if (this.swapT <= 0) { const to = this.swapTo; this.endClip(g); this.swapTo = -1; if (this.stow || inp.swap) this.away = true; else { this.cur = to; draw(); } } return; }
     const stow = first && (inp.stowHit || mel.next === 2), swap = first && (inp.swapHit || mel.next === 1); if (first) mel.next = 0;
-    if (this.away && first && (inp.lookHit || (inp.reloadHit && this.S.heir !== 'none'))) { this.ev.push({ k: 'look' }); return; }
-    if (this.away) { if (p.hands) return; if (pick) this.cur = slot; if (inp.ads || (first && inp.reloadHit) || swap || stow || pick) draw(); return; }
+    if (this.away && first && (inp.lookHit || inp.reloadHit)) { if (!p.hands) this.ev.push({ k: 'look' }); return; }
+    if (this.away) { if (p.hands) return; if (pick) this.cur = slot; if (inp.ads || swap || stow || pick) draw(); return; }
     if (stow) return put(this.cur, true); if (pick && slot !== this.cur) return put(slot, false); if (swap && this.slots[1]) return put(1 - this.cur, false); if (!this.slots[1] && this.holdT > .25) return put(0, true);
     const reload = () => { if (g.startReload()) { this.endClip(g); this.ev.push({ k: 'reload', dur: g.dur }); } };
     if (first && inp.reloadHit) reload();

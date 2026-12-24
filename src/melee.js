@@ -36,20 +36,20 @@ const ACT = {
     hit: [
       [[0, null, null], [.09, [11, 1.2, -12.6, 40, 66, 42, 0, 0], [.6, -1.2, .6, 6, -6, 6, 0, 0, 1]], [.17, [2.6, -1.8, -20, -30, 14, -24, 0, 0], [.8, -1.6, .8, 8, -8, 8, 0, 0, 1]], [.26, [-6, -7, -18, -84, -12, -58, 0, 0], [.8, -1.6, .8, 8, -8, 8, 0, 0, 1]], [.36, [-4.6, -9.6, -16, -74, 0, -46, 0, 0], [.4, -.8, .4, 4, -4, 4, 0, 0, 1]], [.52, [-.6, .7, 0, -4, 4, -4, 0, 0, 1], null], [.66, null, null]],
       [[0, null, null], [.09, [.6, -1.2, .6, 6, -6, 6, 0, 0, 1], [11, 1.2, -12.6, 40, 66, 42, 0, 0]], [.17, [.8, -1.6, .8, 8, -8, 8, 0, 0, 1], [2.6, -1.8, -20, -30, 14, -24, 0, 0]], [.26, [.8, -1.6, .8, 8, -8, 8, 0, 0, 1], [-6, -7, -18, -84, -12, -58, 0, 0]], [.36, [.4, -.8, .4, 4, -4, 4, 0, 0, 1], [-4.6, -9.6, -16, -74, 0, -46, 0, 0]], [.52, null, [-.6, .7, 0, -4, 4, -4, 0, 0, 1]], [.66, null, null]],
-      [[0, null], [.11, [10, 2.4, -12, 24, 88, 32, 0, 0]], [.19, [2.6, -1.6, -20.2, -26, 16, -20, 0, 0]], [.28, [-3.6, -6.8, -18, -66, -12, -44, 0, 0]], [.39, [-1.6, -9.2, -16.4, -50, 4, -28, 0, 0]], [.54, [-.3, .8, 0, -3, 5, -2, 0, 0, 1]], [.68, null]],
+      [[0, null], [.11, [10, 2.4, -12, 24, 88, 32, 0, 0]], [.19, [5.6, -1.6, -20, -30, 16, -22, 0, 0]], [.28, [3.7, -7, -18.8, -70, -14, -46, 0, 0]], [.39, [4.1, -8.8, -17.2, -58, -2, -34, 0, 0]], [.54, [-.3, .8, 0, -3, 5, -2, 0, 0, 1]], [.68, null]],
     ],
     look: [[0, null], [.36, [4.4, -4.8, -17, -34, 62, -8, 0, 0]], [.72, [4.4, -4.4, -17, -34, 65, 70, 0, 0]], [.96, [4.4, -4.6, -17, -34, 64, 78, 0, 0]], [1.2, [7.4, -5, -17, -14, 42, 10, 0, .3]], [1.38, [8, -4.4, -17.2, -12, 44, 10, -20, 1]], [1.66, [8, -4.2, -17.2, -12, 44, 10, -400, 1]], [1.94, [8, -4.6, -17, -12, 42, 11, -714, 1]], [2.1, [8.2, -6.4, -16.6, -12, 38, 13, -720, .35]], [2.26, [8.6, -7.4, -16.4, -12, 32, 16, -720, 0]], [2.5, [0, 0, 0, 0, 0, 0, -720, 0, 1]]],
     fid: [[0, null, null], [.18, [8, -5.8, -16.4, -10, 44, 14, 0, .4], [.2, -.3, 0, 0, -2, 0, 0, 0, 1]], [.34, [8.2, -5.2, -16.6, -10, 46, 13, -24, 1], [.2, -.4, 0, 0, -3, 0, 0, 0, 1]], [.62, [8.2, -5, -16.6, -10, 46, 13, -352, 1], [.2, -.4, 0, 0, -3, 0, 0, 0, 1]], [.77, [8.4, -6.6, -16.2, -8, 34, 17, -360, .35], null], [.9, [0, .2, 0, 0, 2, 0, -360, 0, 1], null], [1.06, [0, 0, 0, 0, 0, 0, -360, 0, 1], null]],
   },
   // 拳套：第 8 个数是拳头弹出去多远（英寸），第 7 个是拳头绕自己转多少
   glove: {
-    draw: [[0, LOW], [.2, [3, -4.6, -18, -62, 24, -78, 0, 0]], [.27, [2.5, -4.5, -18.2, -70, 22, -78, 0, 0]], [.36, [4.2, -4.6, -18, -44, 32, -76, 0, 0]], [.56, null]],
+    draw: [[0, LOW], [.19, [7.6, -5, -17.6, -56, 24, -78, 0, 0]], [.26, [5, -4.5, -18.2, -72, 20, -78, 0, 0]], [.36, [6.8, -4.9, -18, -44, 30, -76, 0, 0]], [.56, null]],
     hit: [
-      [[0, null], [.1, [6.8, -6.2, -13.8, -10, 24, -68, 0, 0]], [.165, [6.3, -3.7, -17.4, -19, 8, -80, 0, 6.2]], [.205, [5.8, -3.6, -18.4, -19, 8, -80, 0, 7.6]], [.28, [5.9, -3.7, -18.2, -19, 9, -80, 0, 6.4]], [.35, [5.9, -3.8, -18.2, -19, 10, -80, 0, 7.1]], [.49, [6.4, -5.4, -17.9, -17, 27, -77, 0, 1.2]], [.58, [0, .6, 0, 0, 4, 0, 0, 0, 1]], [.72, null]],
+      [[0, null], [.1, [6.8, -6.2, -13.8, -10, 24, -68, 0, 0]], [.165, [6.6, -3.7, -17.4, -16, 8, -80, 0, 6.2]], [.205, [6.2, -3.6, -18.4, -16, 8, -80, 0, 7.6]], [.28, [6.3, -3.7, -18.2, -16, 9, -80, 0, 6.4]], [.35, [6.3, -3.8, -18.2, -16, 10, -80, 0, 7.1]], [.49, [6.4, -5.4, -17.9, -17, 27, -77, 0, 1.2]], [.58, [0, .6, 0, 0, 4, 0, 0, 0, 1]], [.72, null]],
       [[0, null, null], [.075, [8.6, -5, -14.4, 2, 30, -58, 0, 0], [.5, -.3, -.6, 4, 2, 0, 0, 0, 1]], [.165, [1.6, -2.1, -23.2, -5, 4, -86, 0, 2.4], [.9, -.6, 1.2, 6, 0, 0, 0, 0, 1]], [.225, [1.4, -2.2, -23.6, -5, 3, -87, 0, 3], [.9, -.6, 1.2, 6, 0, 0, 0, 0, 1]], [.36, [4.7, -4.7, -18.6, -12, 24, -80, 0, .3], [.3, -.2, .3, 2, 0, 0, 0, 0, 1]], [.5, [.2, .5, 0, 0, 3, 0, 0, 0, 1], null], [.64, null, null]],
-      [[0, null, null], [.085, [.4, -.4, .4, -2, 0, 0, 0, 0, 1], [9.8, -3.4, -15.8, 20, 14, -52, 0, 0]], [.17, [.8, -.8, 1, 4, 0, 0, 0, 0, 1], [2.2, -2.4, -21.4, -58, 6, -62, 0, 1.2]], [.25, [.8, -.8, 1, 4, 0, 0, 0, 0, 1], [-4.4, -3.6, -19, -98, 0, -60, 0, .6]], [.38, [.3, -.3, .4, 2, 0, 0, 0, 0, 1], [.6, -6.4, -16.8, -56, 16, -66, 0, 0]], [.53, null, [-.3, .6, 0, 0, 4, 0, 0, 0, 1]], [.67, null, null]],
+      [[0, null, null], [.085, [.4, -.4, .4, -2, 0, 0, 0, 0, 1], [9.8, -3.4, -15.8, 20, 14, -52, 0, 0]], [.17, [1.2, -1.8, 1.2, 4, 0, 0, 0, 0, 1], [2.4, -1.8, -21.4, -56, 6, -62, 0, 1.2]], [.25, [1.8, -2.8, 1.6, 4, 0, 0, 0, 0, 1], [-3.2, -2.4, -20, -94, 2, -60, 0, .6]], [.38, [.8, -1.2, .8, 2, 0, 0, 0, 0, 1], [2.4, -5.6, -17.6, -56, 16, -66, 0, 0]], [.53, null, [-.3, .6, 0, 0, 4, 0, 0, 0, 1]], [.67, null, null]],
     ],
-    look: [[0, null, null], [.34, [3.6, -3.2, -17, -4, 58, -90, 0, 0]], [.86, [3.6, -3, -17, -4, 61, -90, 0, 0]], [1.04, [3.9, -3.6, -17.4, -56, 26, -80, 0, 0]], [1.14, [2.5, -3.7, -17.6, -72, 22, -78, 0, 0]], [1.27, [4.1, -3.6, -17.4, -56, 26, -80, 0, 0]], [1.38, [2.5, -3.7, -17.6, -72, 22, -78, 0, 0]], [1.62, [3.2, -5.2, -18, -4, 64, -88, 0, 0], [6.8, -7.4, -18, -22, 34, -74, 0, 0]], [1.72, [3.7, -5.4, -18, 6, 62, -88, 0, 0], [6.8, -7.5, -18, -22, 34, -74, 0, 0]], [1.82, [2.8, -5.5, -18, -12, 62, -88, 0, 0], [6.8, -7.4, -18, -22, 34, -74, 0, 0]], [1.94, [3.2, -6, -18, -4, 68, -88, 0, 8], [6.8, -7.4, -18, -22, 34, -74, 0, 0]], [2.05, [3.2, -5.6, -18, -4, 67, -88, 0, 6.2], [6.6, -7, -18, -24, 36, -74, 0, 0]], [2.18, [3.2, -5.7, -18, -4, 68, -88, 0, 7.4], [5, -4, -18.4, -34, 36, -78, 0, 0]], [2.42, [3.2, -5.7, -18, -4, 67, -88, 0, 6.9], [-.6, 4.6, -20.6, -52, 6, -84, 0, 0]], [2.62, [3.3, -6.2, -18, -4, 64, -88, 0, .2], [-1.2, -1.2, -19.6, -58, 2, -84, 0, 0]], [2.8, [4, -5.4, -18, -8, 56, -84, 0, 0], [2.4, -4, -18.4, -40, 20, -80, 0, 0]], [3.15, null, null]],
+    look: [[0, null, null], [.34, [3.6, -3.2, -17, -4, 58, -90, 0, 0]], [.86, [3.6, -3, -17, -4, 61, -90, 0, 0]], [1.04, [7.4, -3.9, -17.4, -58, 24, -80, 0, 0]], [1.14, [5, -3.8, -17.8, -72, 20, -78, 0, 0]], [1.27, [7.5, -3.9, -17.4, -58, 24, -80, 0, 0]], [1.38, [5, -3.8, -17.8, -72, 20, -78, 0, 0]], [1.62, [3.2, -5.6, -18, -4, 64, -88, 0, 0], [7.4, -7.4, -18, -18, 34, -74, 0, 0]], [1.72, [3.7, -5.8, -18, 6, 62, -88, 0, 0], [7.4, -7.5, -18, -18, 34, -74, 0, 0]], [1.82, [2.8, -5.9, -18, -12, 62, -88, 0, 0], [7.4, -7.4, -18, -18, 34, -74, 0, 0]], [1.94, [3.4, -7, -18, -2, 68, -88, 0, 7.2], [7.4, -7.4, -18, -18, 34, -74, 0, 0]], [2.05, [3.4, -6.7, -18, -2, 67, -88, 0, 5.2], [7.2, -6.8, -18, -20, 36, -74, 0, 0]], [2.18, [3.4, -6.8, -18, -2, 68, -88, 0, 6.3], [6.6, -.6, -18.4, -30, 30, -80, 0, 0]], [2.4, [3.4, -6.8, -18, -2, 67, -88, 0, 5.8], [1.4, 4.4, -19.8, -46, 12, -87, 0, 0]], [2.62, [3.5, -7, -18, -2, 64, -88, 0, .2], [1.2, -1.2, -18.8, -48, 8, -87, 0, 0]], [2.8, [4.6, -6, -18, -8, 56, -84, 0, 0], [5.2, -2.6, -18, -38, 22, -80, 0, 0]], [3.15, null, null]],
     fid: [[0, null, null], [.16, [.4, .4, 1.4, 2, 2, 0, 0, 0, 1], [-.6, .3, -.8, 2, -4, 0, 0, 0, 1]], [.3, [-2.6, 1.8, -3.6, 4, -22, -4, 0, .8, 1], [.4, -.2, .8, 0, 2, 0, 0, 0, 1]], [.46, [.2, .2, .6, 0, 2, 0, 0, 0, 1], [.2, .3, 1.2, 2, 2, 0, 0, 0, 1]], [.6, [.4, -.2, .8, 0, 2, 0, 0, 0, 1], [-2.6, 1.8, -3.6, 4, -22, -4, 0, .8, 1]], [.78, [0, .3, 0, 0, 2, 0, 0, 0, 1], [0, .2, .4, 0, 2, 0, 0, 0, 1]], [1, null, null]],
   },
   // 苦无：检视的时候丢进传送门，再从另一个门里掉回手上（在 TOSS 里）
@@ -77,8 +77,20 @@ const ACT = {
   none: {
     draw: [[0, LOW], [.34, null]],
     hit: [[[0, null, null], [.07, [7.4, -5.8, -11.6, 2, 18, -52, 0, 0], [.8, -.8, .8, 4, 0, 0, 0, 0, 1]], [.16, [1.5, -2.4, -21, -6, 3, -86, 0, 0], [1.2, -1.4, 1.4, 6, 0, 0, 0, 0, 1]], [.24, [1.6, -2.7, -20.2, -6, 3, -86, 0, 0], [1, -1.2, 1.2, 6, 0, 0, 0, 0, 1]], [.41, [4.8, -6.4, -14.4, -12, 24, -74, 0, 0], null], [.58, null, null]], [[0, null, null], [.07, [.8, -.8, .8, 4, 0, 0, 0, 0, 1], [7.4, -5.8, -11.6, 2, 18, -52, 0, 0]], [.16, [1.2, -1.4, 1.4, 6, 0, 0, 0, 0, 1], [1.5, -2.4, -21, -6, 3, -86, 0, 0]], [.24, [1, -1.2, 1.2, 6, 0, 0, 0, 0, 1], [1.6, -2.7, -20.2, -6, 3, -86, 0, 0]], [.41, null, [4.8, -6.4, -14.4, -12, 24, -74, 0, 0]], [.58, null, null]]],
-    look: null, fid: null,
+    // 空手：第 8 个数是手张开多少。先看手背，张开手，翻过来看手心，再握拳放下
+    look: [[0, null], [.36, [3.9, -4.9, -15.4, -10, 72, -94, 0, 0]], [.66, [3.9, -4.6, -15.4, -10, 75, -92, 0, .1]], [.9, [3.9, -4.5, -15.4, -10, 76, -88, 0, 1]], [1.34, [4.3, -4.4, -15.4, -8, 76, 56, 0, 1]], [1.84, [4.3, -4.2, -15.4, -8, 78, 64, 0, .9]], [2.14, [4, -4.7, -15.4, -10, 70, -40, 0, .2]], [2.34, [4.2, -5, -15.4, -11, 56, -90, 0, 0]], [2.62, null]], fid: null,
   },
+};
+// 连点检视：点一下就飞快地转一下。跑着的时候，转完这一下就被跑步打断，手收回去；一直点，就一直转。站着、走着点，转完这一下接着把检视做完。
+// T 是这一下多少秒，turn 转多少度，end 是转完时还有多快（度/秒，收手时顺着这股劲停下来），beat 是最快多久能再来一下；keys 和上面一样，第 7 个数不用写，转的角度另外算
+const TAP = {
+  bat: { T: .27, turn: -420, end: -1100, beat: .06, keys: [[0, null], [.07, [.2, -1, .2, 2, -7, -3, 0, 0, 1]], [.17, [-.7, 2, -1.1, -13, 9, 11, 0, 0, 1]], [.27, [-.2, .7, -.4, -5, 2, 4, 0, 0, 1]]] },
+  claw: { T: .26, turn: -600, end: -1900, beat: .04, keys: [[0, null], [.07, [5.2, -4.1, -13.9, -54, 8, -16, 0, 1]], [.16, [4.5, -2.8, -13.9, -48, 24, -4, 0, 1]], [.26, [4.4, -3.4, -14, -50, 18, -8, 0, 1]]] },
+  twin: { T: .32, turn: -430, end: -1250, beat: .06, keys: [[0, null], [.09, [7.8, -6.2, -16, -26, 22, 20, 0, 1]], [.21, [8.2, -4.7, -17, -14, 42, 12, 0, 1]], [.32, [8, -5.2, -16.8, -18, 36, 14, 0, 1]]] },
+  glove: { T: .28, turn: 460, end: 1300, beat: .06, keys: [[0, null], [.08, [.1, 1.3, -.6, 4, 9, 0, 0, 2.3, 1]], [.18, [0, 2.1, -1, 6, 12, -4, 0, 1.8, 1]], [.28, [0, 1.1, -.5, 3, 6, -2, 0, 1.4, 1]]] },
+  kunai: { T: .26, turn: -600, end: -1900, beat: .04, keys: [[0, null], [.07, [5.1, -4.2, -14.5, -58, 10, -20, 0, 1]], [.16, [4.4, -2.9, -14.8, -50, 25, -6, 0, 1]], [.26, [4.4, -3.5, -14.8, -53, 19, -12, 0, 1]]] },
+  reader: { T: .27, turn: 560, end: 1500, beat: .05, keys: [[0, null], [.07, [-.4, .8, .8, -2, 10, -3, 0, .8, 1]], [.16, [.2, 1.9, -.6, 3, 15, 4, 0, 1.25, 1]], [.27, [0, .9, -.2, 1, 7, 1, 0, .8, 1]]] },
+  none: { T: .3, turn: 0, end: 0, beat: .13, keys: [[0, null], [.06, [5.4, -5.2, -14.6, -48, 16, -96, 0, 0]], [.13, [2.55, -4.5, -15.4, -74, 10, -96, 0, 0]], [.2, [4.6, -4.9, -15.2, -50, 16, -96, 0, 0]], [.3, [0, .4, 0, 0, 4, 0, 0, 0, 1]]] },
 };
 // 身体一下子的动作带着手走，加在别的动作上面。蹬墙：手甩下去再荡上来，过头一点；MB：往后一坐再往前送
 const BUMP = {
@@ -90,7 +102,7 @@ const TOSS = { t: [1.45, 1.6, 1.86, 2.38], a: [-3.4, 1.6, -30], b: [3.4, 4.6, -2
 // 左手什么时候来帮忙（秒），平时是垂着的
 const HELP = { bat: { look: [1.2, 2.62, CUP] }, reader: { look: [.36, 1.75, POINT], fid: [.06, 1, FLAT] } };
 // 动作做到第几秒出什么声音
-const CUE = { bat: { look: [[1.8, 'slap'], [2.14, 'slap']] }, glove: { draw: [[.26, 'bump']], look: [[1.13, 'bump'], [1.37, 'bump'], [1.88, 'spring'], [2.6, 'bump']] }, kunai: { look: [[.44, 'blade'], [1.5, 'portal'], [1.84, 'portal'], [2.38, 'slap']], fid: [[.24, 'blade']] }, reader: { draw: [[.34, 'spark']], look: [[.88, 'key'], [1.16, 'key'], [1.7, 'chirp'], [2.8, 'spark'], [3.1, 'spark']], fid: [[.42, 'slap'], [.68, 'slap'], [.72, 'spark']] } };
+const CUE = { none: { tap: [[.12, 'bump']] }, bat: { look: [[1.8, 'slap'], [2.14, 'slap']] }, glove: { draw: [[.26, 'bump']], look: [[1.13, 'bump'], [1.37, 'bump'], [1.88, 'spring'], [2.6, 'bump']] }, kunai: { look: [[.44, 'blade'], [1.5, 'portal'], [1.84, 'portal'], [2.38, 'slap']], fid: [[.24, 'blade']] }, reader: { draw: [[.34, 'spark']], look: [[.88, 'key'], [1.16, 'key'], [1.7, 'chirp'], [2.8, 'spark'], [3.1, 'spark']], fid: [[.42, 'slap'], [.68, 'slap'], [.72, 'spark']] } };
 // ── 屏幕上的像素图案：一行一行，用 / 隔开，# 是亮的格子。拆成一条一条的横线，画起来省事 ──
 const sprite = (s, w) => { const rows = s.split('/'), runs = []; rows.forEach((r, y) => { for (const m of r.matchAll(/#+/g)) runs.push([y, m.index, m.index + m[0].length]); }); return { w: w || Math.max(...rows.map(r => r.length)), h: rows.length, runs }; };
 const MOUTH = '///.#.........#/.##.......##/..##.....##/...#######/.....###/', FACES = Object.fromEntries(Object.entries({
@@ -111,19 +123,25 @@ class Blade {
   constructor() {
     const m = () => [new Float32Array(16), new Float32Array(16)], q = () => [new Float64Array(8), new Float64Array(8)]; this.id = 'claw'; this.on = this.out = this.grip = false; this.clock = 0; this.M = m(); this.I = m(); this.A = m(); this.L = new Float32Array(16); this.n = 0; this.info = null; this.glow = [1, 1, 1];
     // cur 是现在的姿势，vel 是它变得多快，from 是动作开始时的姿势；X 是惯性、脚步加起来的偏移，P、V 是惯性那六根弹簧
-    this.cur = q(); this.vel = q(); this.from = [...q(), ...q()]; this.K = [0, 1, 2, 3].map(() => new Float64Array(8)); this.X = new Float64Array(6); this.P = new Float64Array(6); this.V = new Float64Array(6); this.Q = new Float64Array(8); this.side = new Float64Array(8); this.u = this.run = this.idle = this.stop = this.lift = this.far = this.down = 0; this.calm = 1; this.bump = null; this.flash = 9; this.T = new Float32Array(16); this.N = new Float32Array(16); this.S = new Float64Array(8); this.tips = [0, 1, 2, 3].map(() => [0, 0, 0]); this.gone = false; this.help = this.quit = 0; this.tool = RELAX; this.H = [new Hand(), new Hand()]; this.F = [[...FIST], [...FIST]]; this.say = () => {}; this.play('draw'); this.t = 9;
+    this.cur = q(); this.vel = q(); this.from = [...q(), ...q()]; this.K = [0, 1, 2, 3].map(() => new Float64Array(8)); this.X = new Float64Array(6); this.P = new Float64Array(6); this.V = new Float64Array(6); this.Q = new Float64Array(8); this.side = new Float64Array(8); this.u = this.run = this.idle = this.stop = this.lift = this.far = this.down = 0; this.calm = 1; this.bump = null; this.flash = 9; this.T = new Float32Array(16); this.N = new Float32Array(16); this.S = new Float64Array(8); this.tips = [0, 1, 2, 3].map(() => [0, 0, 0]); this.wind = [0, 0]; this.over = [0, -.6, .8]; this.gone = false; this.help = this.quit = 0; this.tool = RELAX; this.H = [new Hand(), new Hand()]; this.F = [[...FIST], [...FIST]]; this.say = () => {}; this.play('draw'); this.t = 9;
   }
   get two() { return !!KIND[this.id].two; }
-  play(k, i = 0) { for (const s of [0, 1]) { const c = this.cur[s], f = this.from[s], v = this.from[s + 2]; for (let j = 0; j < 8; j++) { f[j] = c[j]; v[j] = clamp(this.vel[s][j], j < 3 ? -60 : -900, j < 3 ? 60 : 900); } f[6] -= 360 * Math.round(f[6] / 360); } this.act = k; this.i = i; this.t = 0; this.idle = 0; }
-  get keys() { if (this.act === 'back') return HOME; if (this.act === 'off') return AWAY; const a = ACT[this.id][this.act]; return this.act === 'hit' ? a[this.i % a.length] : a; }
+  play(k, i = 0) { for (const s of [0, 1]) { const c = this.cur[s], f = this.from[s], v = this.from[s + 2]; for (let j = 0; j < 8; j++) { f[j] = c[j]; v[j] = clamp(this.vel[s][j], j < 3 ? -60 : j === 6 ? -2600 : -900, j < 3 ? 60 : j === 6 ? 2600 : 900); } { const w = v[6], d = Math.abs(w) > 350 && k !== 'tap' && k !== 'hit' ? -Math.sign(w) * (Math.abs(w) * .055 + 190) : 0; f[6] -= 360 * Math.round((f[6] - d) / 360); this.wind[s] = d ? clamp(Math.abs(f[6] / w) / .62, .13, .26) : 0; } } this.act = k; this.i = i; this.t = 0; this.idle = 0; this.again = false; }
+  get keys() { if (this.act === 'tap') return TAP[this.id].keys; if (this.act === 'back') return HOME; if (this.act === 'off') return AWAY; const a = ACT[this.id][this.act]; return this.act === 'hit' ? a[this.i % a.length] : a; }
   // 不做动作时手放在哪：站着和跑着两种姿势，中间在手里转一下。拿着枪近战的时候，待机就是收到屏幕外面
   rest(s, i) { if (!this.out) return LOW[i]; const u = this.run, f = FLIP[this.id], q = Math.sin(Math.PI * u); return i < 6 ? lerp(IDLE_AT[this.id][i], RUN_AT[this.id][i], u) + f.hop[i] * q : i === 6 ? f.spin * smooth(.24, .76, u) : (f.mid || 0) * smooth(0, .26, u) * (1 - smooth(.74, 1, u)); }
-  // 动作做到第 t 秒，这只手在哪（不算惯性）
+  // 动作做到第 t 秒，这只手在哪（不算惯性）。换动作的时候刀还在转：顺着原来的方向转到位，手指再握回去
   pose(s, t, q) {
+    this.keyed(s, t, q); const T = this.wind[s]; if (T && t < .5) { if (t < T) q[6] = curve(this.from[s][6], 0, this.from[s + 2][6], 0, T, t / T); else if (t < (this.keys?.[1]?.[0] || 0)) q[6] = 0; q[7] = Math.max(q[7], this.from[s][7] * (1 - smooth(T - .03, T + .1, t))); } return q;
+  }
+  keyed(s, t, q) {
     const K = this.keys, n = K ? K.length : 0; if (!n || t >= K[n - 1][0]) { for (let i = 0; i < 8; i++) q[i] = this.rest(s, i); return q; }
     let j = 1; while (K[j][0] < t) j++; const at = (e, o) => { const k = K[e], v = k[s + 1] === undefined ? k[1] : k[s + 1]; for (let i = 0; i < 8; i++) o[i] = v ? (v.length > 8 && i < 6 ? this.rest(s, i) + v[i] : v[i]) : e ? (i < 6 ? this.rest(s, i) : i === 6 ? this.rest(s, 6) - 360 * Math.round(this.rest(s, 6) / 360) : this.rest(s, 7)) : this.from[s][i]; return o; };
     const [P, A, B, N] = this.K, h = K[j][0] - K[j - 1][0], u = (t - K[j - 1][0]) / h, hp = j > 1 ? K[j - 1][0] - K[j - 2][0] : 0, hn = j < n - 1 ? K[j + 1][0] - K[j][0] : 0, go = !hp && (K[0][s + 1] ?? K[0][1]) == null ? this.from[s + 2] : null; at(j - 1, A); at(j, B); if (hp) at(j - 2, P); if (hn) at(j + 1, N);
-    for (let i = 0; i < 8; i++) { const d = (B[i] - A[i]) / h; q[i] = curve(A[i], B[i], hp ? bend((A[i] - P[i]) / hp, d, hp, h) : go ? go[i] : 0, hn ? bend(d, (N[i] - B[i]) / hn, h, hn) : 0, h, u); } return q;
+    for (let i = 0; i < 8; i++) { const d = (B[i] - A[i]) / h; q[i] = curve(A[i], B[i], hp ? bend((A[i] - P[i]) / hp, d, hp, h) : go ? go[i] : 0, hn ? bend(d, (N[i] - B[i]) / hn, h, hn) : 0, h, u); }
+    // 连点检视：转的角度从当时的角度、当时的快慢接着算
+    if (this.act === 'tap') { const T = TAP[this.id], a = this.from[s][6], v = this.from[s + 2][6]; q[6] = T.turn ? curve(a, a + T.turn, Math.sign(v) === Math.sign(T.turn) ? v : 0, T.end, T.T, t / T.T) : a; }
+    return q;
   }
   // g 是正在打的一局。枪收好了就拿出来；拿着枪按近战，也用它打一下
   update(dt, g, vm) {
@@ -132,7 +150,7 @@ class Blade {
     if (g.mel.n !== this.n) { this.n = g.mel.n; if (hit) this.play('hit', this.n); }
     // 打中的一瞬间顿一下，再接着挥
     const q = this.stop > 0 ? dt * .15 : dt, was = this.t; this.stop -= dt; this.t += q; this.flash += dt; for (const [at, k] of CUE[this.id]?.[this.act] || []) if (was < at && this.t >= at) this.say(k);
-    this.u = clamp(this.u + (p.sprinting ? dt / .46 : -dt / .4), 0, 1); this.run = smooth(0, 1, this.u); if (p.sprinting && (this.act === 'look' || this.act === 'fid') && this.busy) this.play('back');
+    this.u = clamp(this.u + (p.sprinting ? dt / .46 : -dt / .4), 0, 1); this.run = smooth(0, 1, this.u); if (p.sprinting && (this.act === 'look' || this.act === 'fid') && this.busy) this.play('back'); if (this.act === 'tap') { const T = TAP[this.id]; if (this.again && this.t >= T.beat) this.play('tap'); else if (this.t >= T.T) this.play(p.sprinting ? 'back' : 'look'); }
     // 站着不动久了，自己耍一下
     const still = Math.hypot(p.vx, p.vz) < 5 && p.ground && !this.busy && Math.abs(vm.sx) + Math.abs(vm.sy) < .15; this.idle = still ? this.idle + dt : 0; if (this.idle > 7 && ACT[this.id].fid && !calm.matches) this.play('fid');
     { const h = this.busy ? HELP[this.id]?.[this.act] : null, k = h ? smooth(h[0], h[0] + .2, this.t) * (1 - smooth(h[1] - .25, h[1], this.t)) : 0; if (h) this.tool = h[2]; this.help += clamp(k - this.help, -6 * dt, 6 * dt); }
@@ -151,7 +169,8 @@ class Blade {
     X[0] = P[0] + Math.sin(w) * (.3 * step + .55 * jog); X[1] = P[1] - Math.abs(Math.cos(w)) * .28 * step + Math.cos(2 * w) * .42 * jog + Math.sin(e * 1.7) * .13 * b; X[2] = P[2]; X[3] = P[3] + Math.sin(w) * 1.6 * jog + Math.sin(e * .9) * .5 * b; X[4] = P[4] + Math.cos(2 * w) * 1.5 * jog + Math.sin(e * 1.7 + .6) * .7 * b; X[5] = P[5] + Math.sin(w) * 2.6 * jog;
     const B = this.bump; if (B) { B.t += dt; const K = B.k, L = K.length; if (B.t >= K[L - 1][0]) this.bump = null; else { let j = 1; while (K[j][0] < B.t) j++; const at = (q, i) => (K[q]?.[1] ? K[q][1][i] : 0), ha = K[j][0] - K[j - 1][0], hp = j > 1 ? K[j - 1][0] - K[j - 2][0] : 0, hn = j < L - 1 ? K[j + 1][0] - K[j][0] : 0; for (let i = 0; i < 6; i++) { const a = at(j - 1, i), z = at(j, i), d = (z - a) / ha; X[i] += curve(a, z, hp ? bend((a - at(j - 2, i)) / hp, d, hp, ha) : 0, hn ? bend(d, (at(j + 1, i) - z) / hn, ha, hn) : 0, ha, (B.t - K[j - 1][0]) / ha); } } }
   }
-  look() { if (!ACT[this.id].look || this.run > .3) return; if (this.act !== 'look' || !this.busy) this.play('look'); }
+  // 点检视：先飞快地转一下。上一下刚开始的话记着，等它够一拍了马上再来
+  look() { if (!this.on || !this.out || this.grip || (this.act === 'hit' && this.t < .42)) return; if (this.act === 'tap' && this.t < TAP[this.id].beat) this.again = true; else this.play('tap'); }
   shove(k) { this.bump = { k: BUMP[k], t: 0 }; }
   // 打中了：顿一下、闪一下、手震一下
   impact(kill) { this.stop = kill ? .07 : .05; this.flash = 0; this.V[2] += 26; this.V[5] += 90 * (this.i % 2 ? 1 : -1); }
@@ -180,7 +199,7 @@ class Blade {
   blend(o, H, k) { for (let i = 0; i < 16; i++) o[i] = lerp(o[i], H[i], k); for (const j of [0, 4, 8]) { const l = Math.hypot(o[j], o[j + 1], o[j + 2]) || 1; o[j] /= l; o[j + 1] /= l; o[j + 2] /= l; } return o; }
   // 手指这一刻的样子：平时包着握把；刀转起来时伸出食指，苦无丢出去时张开等着接
   fingers(s) {
-    const f = this.fit, k = this.cur[s][7]; if (!f) return this.id === 'none' ? mixPose(FIST, RELAX, .14 * (1 - this.far)) : FIST; let p = f.pose; if (KIND[this.id].spin && k > 0) p = mixPose(letGo(p, LETGO, clamp(k / .28, 0, 1)), TWIRL, smooth(.44, .7, k));
+    const f = this.fit, k = this.cur[s][7]; if (!f) return this.id === 'none' ? mixPose(mixPose(FIST, RELAX, .14 * (1 - this.far)), mixPose(RELAX, FLAT, .7), k) : FIST; let p = f.pose; if (KIND[this.id].spin && k > 0) p = mixPose(letGo(p, LETGO, clamp(k / .28, 0, 1), this.id === 'twin' ? 1 : 0), TWIRL, smooth(.44, .7, k));
     if (this.id === 'kunai' && this.act === 'look') { const t = this.t, T = TOSS.t; p = letGo(p, CATCH, clamp((t - T[0] + .2) / .15, 0, 1) * clamp((T[3] + .1 - t) / .11, 0, 1)); } return p;
   }
   // 爬墙时两只手轮流往上够；翻的时候按着边缘，人上去了手就落到下面。手心朝着墙
@@ -194,7 +213,7 @@ class Blade {
     if (this.lift > .01 && (this.pl.wall || this.pl.mt)) this.blend(o, this.hold(1, this.L), smooth(0, 1, this.lift)); if (this.help > .01) this.blend(o, this.place(1, this.cur[1], this.L), this.help); return o;
   }
   // 一只手：手指、手腕、小臂一起算好。M 是武器或手的位置
-  reach(s, M, G, pose, spin = 0) { const e = KIND[this.id].gun && !s ? ELBOW_LOW : ELBOW.map((v, i) => lerp(v, ELBOW_OUT[i], spin)); return this.H[s].set(M, G, pose, s ? flipX(e) : e); }
+  reach(s, M, G, pose, spin = 0) { const e = KIND[this.id].gun && !s ? ELBOW_LOW : ELBOW.map((v, i) => lerp(v, ELBOW_OUT[i], spin)); return this.H[s].set(M, G, pose, s ? flipX(e) : e, KIND[this.id].mech ? 13 : 50); }
   // 展示：武器自己慢慢转。双刀交叉着放，拳套并排竖着
   stand(o, s) {
     if (this.id === 'glove') { const t = this.clock, f = s ? -1 : 1, D = Math.max(21, 15.5 / (.9326 * (this.vm.fit || 1))); pose4(o, 3.5, -2.2 + Math.sin(t * .9 + s) * .2, -D, f * (Math.sin(t * .5) * 30 - 8), 74 + Math.sin(t * .7) * 5, -90 + f * 4); if (s) { o[0] = -o[0]; o[1] = -o[1]; o[2] = -o[2]; o[12] = -o[12]; } return o; }
@@ -208,15 +227,33 @@ class Blade {
       for (let i = 0; i < 3; i++) M[12 + i] = M[8 + i] * .7; M[12] += f * 2.5; M[13] += f * .5 + Math.sin(t * .9 + s) * .12; M[14] -= D + (s ? 1.6 : -.4); L.push(this.H[s].set(M, AS_IS, q, [M[12] + M[8] * 40, M[13] + M[9] * 40, M[14] + M[10] * 40]));
     } R.hands(L);
   }
+  // 两只手都拿着东西的时候，先看会不会碰到一起，碰到了就往两边让。拳套正好贴住；双刀交叉时一把在前、一把在后，不会互相切过去
+  apart() {
+    const [A, B] = this.M, [a, b] = this.I, go = (n, l, r) => { for (let i = 0; i < 3; i++) { const p = n[i] * l * r, q = n[i] * l * (1 - r); A[12 + i] += p; a[12 + i] += p; B[12 + i] -= q; b[12 + i] -= q; } }, on = (m, p) => [0, 1, 2].map(i => m[i] * p[0] + m[4 + i] * p[1] + m[8 + i] * p[2] + m[12 + i]);
+    if (this.id === 'glove') {
+      // 弹簧弹出去的那只不动，让另一只来让；其余时候一人一半
+      const w = [this.cur[0][7], this.cur[1][7]].map(v => smooth(.3, 2, v)), r = clamp(.5 - .5 * w[0] + .5 * w[1], 0, 1), d = [0, 1, 2].map(i => a[12 + i] - b[12 + i]); if (Math.hypot(...d) > 16 * GLOVE + this.cur[0][7] + this.cur[1][7]) return; const n = BALLS.length, P = BALLS.map((p, i) => on(i > n - 3 ? A : a, p)), Q = BALLS.map((p, i) => on(i > n - 3 ? B : b, p));
+      for (let k = 0; k < 5; k++) { let top = 0; const v = [0, 0, 0]; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const x = P[i][0] - Q[j][0], y = P[i][1] - Q[j][1], z = P[i][2] - Q[j][2], l = Math.hypot(x, y, z) || 1, o = BALLS[i][3] + BALLS[j][3] - l; if (o <= 0) continue; const g = o * o / l; v[0] += x * g; v[1] += y * g; v[2] += z * g; top = Math.max(top, o); } const l = Math.hypot(...v); if (top < .01 || !l) return; for (let i = 0; i < 3; i++) v[i] /= l; go(v, top, r); for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) { P[i][j] += v[j] * top * r; Q[i][j] -= v[j] * top * (1 - r); } } return;
+    }
+    if (this.id !== 'twin') return; const u = [-a[8], -a[9], -a[10]], v = [-b[8], -b[9], -b[10]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n); if (l < .02) return; for (let i = 0; i < 3; i++) n[i] /= l;
+    // 顺着两把刀都垂直的方向看过去：交叉了没有，没交叉的话还差多远，最近的地方各在哪
+    const o = this.over; if (n[0] * o[0] + n[1] * o[1] + n[2] * o[2] < 0) for (let i = 0; i < 3; i++) n[i] = -n[i]; const e = Math.hypot(n[1], n[2]) > .1 ? [0, n[2], -n[1]] : [n[2], 0, -n[0]], el = Math.hypot(...e); for (let i = 0; i < 3; i++) e[i] /= el; const f = [n[1] * e[2] - n[2] * e[1], n[2] * e[0] - n[0] * e[2], n[0] * e[1] - n[1] * e[0]], at = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2], flat = m => SPINE.map(p => { const q = on(m, p); return [at(q, e), at(q, f), at(q, n), p[2]]; }), P = flat(a), Q = flat(b); let best = 1e9, h = 0, za = 0, zb = 0;
+    const see = (s, p, q, i, j) => { if (s >= best) return; best = s; h = lerp(P[i][2], P[i + 1][2], p) - lerp(Q[j][2], Q[j + 1][2], q); za = lerp(P[i][3], P[i + 1][3], p); zb = lerp(Q[j][3], Q[j + 1][3], q); }, foot = (S, i, x, y) => { const X = S[i + 1][0] - S[i][0], Y = S[i + 1][1] - S[i][1], t = clamp(((x - S[i][0]) * X + (y - S[i][1]) * Y) / (X * X + Y * Y || 1), 0, 1); return [Math.hypot(S[i][0] + X * t - x, S[i][1] + Y * t - y), t]; };
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { const X = P[i + 1][0] - P[i][0], Y = P[i + 1][1] - P[i][1], x = Q[j + 1][0] - Q[j][0], y = Q[j + 1][1] - Q[j][1], D = X * y - Y * x, dx = Q[j][0] - P[i][0], dy = Q[j][1] - P[i][1], p = (dx * y - dy * x) / D, q = (dx * Y - dy * X) / D; if (Math.abs(D) > 1e-6 && p >= 0 && p <= 1 && q >= 0 && q <= 1) { see(0, p, q, i, j); continue; } for (const k of [0, 1]) { const [s, t] = foot(Q, j, P[i + k][0], P[i + k][1]); see(s, k, t, i, j); const [w, c] = foot(P, i, Q[j + k][0], Q[j + k][1]); see(w, c, k, i, j); } }
+    // 离得还远的时候定好谁在前，之后一直到分开都不变。刀身薄、刀柄厚，要让开多少看碰到的是哪一段、刀面朝哪
+    const w = (1 - smooth(1.2, 4.2, best)) * smooth(.02, .2, l); if (w <= 0) { for (let i = 0; i < 3; i++) o[i] = Math.abs(h) > .4 && h < 0 ? -n[i] : n[i]; if (!(Math.abs(h) > .4)) { const k = -.6 * n[1] + .8 * n[2] < 0 ? -1 : 1; for (let i = 0; i < 3; i++) o[i] = n[i] * k; } return; } for (let i = 0; i < 3; i++) o[i] = n[i];
+    const thick = (m, z) => { const Y = Math.abs(m[4] * n[0] + m[5] * n[1] + m[6] * n[2]), X = Math.abs(m[0] * n[0] + m[1] * n[1] + m[2] * n[2]); return z > .5 ? .7 * Y + .54 * X : z > -1.4 ? 1.62 : .68 * Y + .2 * X; }, need = thick(a, za) + thick(b, zb) + .12 - h; if (need > 0) go(n, need * w, .5);
+  }
   // 画在枪那一层：武器、袖子，再是手，最后是火焰、光带
   draw(R, show) {
     const gl = R.gl, W = R.W.u, B = R.blade, put = (m, M4) => { if (!m) return; gl.bindVertexArray(m.a); gl.uniformMatrix4fv(W.uM, false, M4); gl.drawArrays(gl.TRIANGLES, 0, m.n); }, L = []; if (!B) return; this.info = B.info; this.fit = B.fit; this.glow = B.glow; const K = KIND[this.id], two = this.two; this.gone = false;
     if (this.grip && !show) { for (const s of [0, 1]) { const h = this.reach(s, this.hold(s, this.M[s]), AS_IS, LEDGE); put(B.arm, h.S); L.push(h); } R.hands(L); return; }
     if (show) { const q = this.S; q[6] = this.clock * 50; q[7] = this.id === 'reader' ? 1.06 : 0; for (const s of two ? [0, 1] : [0]) { put(B.item, this.stand(this.I[s], s)); this.rig(put, B, this.I[s], q); } return; }
+    const climb = this.lift > .01 && (this.pl.wall || this.pl.mt) ? smooth(0, 1, this.lift) : 0; for (const s of [0, 1]) { const free = s && !two, H = free ? this.spare(this.M[1]) : this.place(s, this.cur[s], this.M[s]); if (climb && (this.id === 'glove' || this.id === 'none') && !free) this.blend(H, this.hold(s, this.L), climb); if (B.item && !free) this.item(this.I[s], H, this.cur[s]); } if (two && B.item) this.apart();
     for (const s of [0, 1]) {
-      const free = s && !two, H = free ? this.spare(this.M[1]) : this.place(s, this.cur[s], this.M[s]), climb = this.lift > .01 && (this.pl.wall || this.pl.mt) ? smooth(0, 1, this.lift) : 0; if (climb && (this.id === 'glove' || this.id === 'none') && !free) this.blend(H, this.hold(s, this.L), climb); if (H[13] < -17) continue;
+      const free = s && !two, H = this.M[s]; if (H[13] < -17) continue;
       const h = this.reach(s, H, free || !B.fit ? AS_IS : B.fit.G, free ? mixPose(mixPose(mixPose(RELAX, FIST, .55 * this.run), LEDGE, climb), this.tool, this.help) : this.id === 'none' ? mixPose(this.F[s], LEDGE, climb) : this.F[s], K.spin && !free ? smooth(0, .4, this.cur[s][7]) : 0); put(K.mech ? B.parts.arm : B.arm, h.S); if (!K.mech) L.push(h);
-      if (!B.item || free) continue; this.item(this.I[s], H, this.cur[s]); if (!this.gone) put(B.item, this.I[s]); this.rig(put, B, H, this.cur[s]);
+      if (!B.item || free) continue; if (!this.gone) put(B.item, this.I[s]); this.rig(put, B, H, this.cur[s]);
     }
     R.hands(L);
   }
@@ -228,6 +265,8 @@ class Blade {
       else if (id === 'kunai') { if (this.gone) continue; for (let i = 0; i < 12; i++) { const k = (this.clock * (.7 + i % 3 * .2) + i * .29) % 1, z = 2.9 + (i * .618 % 1) * 6.6, p = at(o, [0, (i % 2 ? 1 : -1) * Math.max(.1, 1.9 - (z - 2.9) * .22), -z]); p[1] += k * 1.5; p[0] += Math.sin(i * 7 + k * 4) * .3; dot(p, 1.3 * (1 - k) + .2, .3 * (1 - k)); } }
       else if (id !== 'reader') { const n = this.id === 'claw' ? 4 : 9; for (let i = 0; i <= n; i++) { const k = i / n, p = at(o, base.map((v, j) => lerp(v, tip[j], k))); dot(p, this.id === 'claw' ? 1.5 : 1.7, .1 + .03 * Math.sin(this.clock * 6 + i)); } } if (show) continue;
       if (this.flash < .12) dot(at(o, base.map((v, j) => lerp(v, tip[j], .75))), 5 + this.flash * 40, .8 * (1 - this.flash / .12) ** 2);
+      // 转刀的光带：从现在的角度往回倒一点点，刀尖扫过的地方画淡淡一片，转得越快越亮
+      if (KIND[id].spin && this.act !== 'hit' && this.cur[s][7] > .5) { const w = this.vel[s][6], k = clamp((Math.abs(w) - 500) / 1500, 0, 1), H = this.M[s], J = this.trailI ||= new Float32Array(16), q = this.Q; if (k > .02) { q.set(this.cur[s]); let pa, pb; for (let i = 0; i <= 12; i++) { q[6] = this.cur[s][6] - clamp(w, -2600, 2600) * .062 * i / 12; this.item(J, H, q); const a = at(J, tip), z = at(J, base), b = a.map((v, e) => lerp(z[e], v, .5)), e = (1 - i / 12) ** 1.4 * k * clamp((-Math.max(a[2], b[2]) - 3) / 5, 0, 1); if (pa && e > .01) R.quad(...pb, ...b, ...a, ...pa, c, .3 * e, 1); pa = a; pb = b; } } }
       // 光带：把刚刚这 0.12 秒里刀走过的地方直接算出来，多高的帧率都是圆滑的一道弧
       if (this.act !== 'hit' || this.t > .42) continue; const N = 13, t0 = this.keys[1][0] + .012, wide = this.id === 'claw' ? .42 : .7, H = this.trailM ||= new Float32Array(16), J = this.trailI ||= new Float32Array(16); let pa, pb, pm;
       for (let i = 0; i <= N; i++) { const t = this.t - i / N * .12; if (t < t0) break; const q = this.pose(s, t, this.Q); this.place(s, q, H); this.item(J, H, q); const a = at(J, tip), b = at(J, base), m = a.map((v, e) => lerp(b[e], v, .62)); if (pa) { const go = Math.hypot(a[0] - pa[0], a[1] - pa[1], a[2] - pa[2]), k = (1 - i / N) ** 1.2 * clamp(go / .75 - .15, 0, 1) * clamp((.42 - this.t) / .1, 0, 1); if (k > .01) {

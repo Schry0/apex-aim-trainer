@@ -63,3 +63,6 @@ test('成绩存的是原文，换语言后照样能看懂；玩家自己写的�
 test('没选过语言时看浏览器的设置', () => {
   const g = (...a) => X.guessLang(a); assert.deepEqual([g('zh-CN'), g('zh'), g('zh-Hans-TW'), g('zh-SG'), g('zh-TW'), g('zh-Hant'), g('zh-HK'), g('zh-Hant-CN'), g('ja'), g('ja-JP'), g('en-GB'), g('de-DE', 'ja-JP', 'en'), g('fr'), g(), g('jam', 'engb')], ['zh', 'zh', 'zh', 'zh', 'tw', 'tw', 'tw', 'tw', 'ja', 'ja', 'en', 'ja', 'en', 'en', 'en']);
 });
+test('版本号：开始画面上的、更新日志最上面一条的、package.json 里的是同一个', () => {
+  const at = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), v = JSON.parse(at('package.json')).version, [, log] = /^## v(\d+\.\d+)，/m.exec(at('CHANGELOG.md')) || []; assert.match(v, /^\d+\.\d+\.0$/); assert.equal(log + '.0', v, '更新日志和 package.json'); assert.ok(at('index.html').includes(`VER = "${log}";`), '网页里的版本号不对，先 npm run build'); assert.ok(at('CHANGELOG.md').indexOf('## ') === at('CHANGELOG.md').indexOf('## v' + log), '最新的一条在最上面');
+});

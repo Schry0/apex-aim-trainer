@@ -57,5 +57,7 @@ function buildGun(w, optic) {
     const f = Math.min(X.muz[1] - 1.5, 20); foot(-.9, -.2, 1.1, sh - 1.35); foot(f - .2, f + .3, .34, sh - 1.5); for (const x of [-1, 1]) { const q = new Mesh(); q.prism([-.9, sh - 1.4, -.2, sh - 1.4, -.3, sh - .06, -.8, sh - .06], .2, blk, .03); for (let i = 0; i < q.v.length; i += 14) q.v[i] += x * .43; add(q); }
     m.prism([f - .2, sh - 1.6, f + .3, sh - 1.6, f + .15, sh - .28, f - .1, sh - .28], .17, blk, .03); m.prism([f - .1, sh - .28, f + .15, sh - .28, f + .12, sh, f - .07, sh], .15, red, .02);
   }
-  return { v: new Float32Array(m.v), sh, muz: X.muz, pistol: !!X.pistol, part, motion: K?.motion || X.motion, flash: K?.effects.flash ? hex(K.effects.flash) : null, eye: Q ? Q.eye : 13, num: Q?.num && [Q.num[0], sh + Q.num[1], Q.at + Q.num[2], Q.num[3]], back };
+  // 换弹时才出现的小东西：弹、装弹器、空弹壳。平时不画
+  for (const [k, L] of Object.entries(PROPS[w.id] || {})) { const q = forge(L.map(p => ({ ...p, group: k })), {})[k]; part[k] = [m.v.length / 14, q.v.length / 14]; add(q); }
+  return { id: w.id, v: new Float32Array(m.v), sh, muz: X.muz, pistol: !!X.pistol, part, motion: K?.motion || X.motion, flash: K?.effects.flash ? hex(K.effects.flash) : null, eye: Q ? Q.eye : 13, num: Q?.num && [Q.num[0], sh + Q.num[1], Q.at + Q.num[2], Q.num[3]], back };
 }

@@ -2,7 +2,7 @@
 // 源码里的文字都写简体中文，同时也是字典的键：$t('开火')，或者 $t`第 ${n} 发`，后一种的键是“第 {0} 发”。
 // 加文字时在 WORDS 里补一行 [简体, 繁體, English, 日本語]。漏了的会显示简体，测试会报出来。
 // {0|run|runs}：第 0 个数是 1 时用前一个，否则用后一个。键末尾的“#说明”用来区分同一个词的不同意思，不会显示。
-const GAME = 'Aimpex';          // 游戏的名字，四种语言都一样
+const GAME = 'Aimpex', VER = /*VERSION*/'0';          // 游戏的名字，四种语言都一样；版本号写在 package.json 里，拼网页时放进来，每次更新加一
 const LANGS = [{ v: 'zh', n: '简体中文', tag: 'zh-CN' }, { v: 'tw', n: '繁體中文', tag: 'zh-TW' }, { v: 'en', n: 'English', tag: 'en' }, { v: 'ja', n: '日本語', tag: 'ja' }];
 const WORDS = [
   ["滑铲跳", "滑行跳", "Slide jump", "スライディングジャンプ"],
@@ -672,6 +672,13 @@ const WORDS = [
   ["猛禽", "猛禽", "Raptor", "ラプター"],
   ["夜枭", "夜梟", "Night Owl", "ナイトオウル"],
   ["赤金", "赤金", "Red Gold", "赤金"],
+  ["激流掠食者", "激流掠食者", "Riptide Predator", "リップタイドプレデター"],
+  ["深紫", "深紫", "Deep Violet", "ディープバイオレット"],
+  ["血海", "血海", "Blood Tide", "ブラッドタイド"],
+  ["幽骨", "幽骨", "Ghost Bone", "ゴーストボーン"],
+  ["急救", "急救", "First Aid", "救急"],
+  ["霓虹", "霓虹", "Neon", "ネオン"],
+  ["军犬", "軍犬", "War Dog", "軍用犬"],
   ["密码核心", "密碼核心", "Cryptic Core", "クリプティックコア"],
   ["黑客", "駭客", "Hacker", "ハッカー"],
   ["警报", "警報", "Alert", "アラート"],
@@ -985,7 +992,7 @@ const WORDS = [
   ["全部恢复原版", "全部恢復原版", "Reset all", "すべて元に戻す"],
   ["换弹速度都恢复成原版了", "裝填速度都恢復成原版了", "All reload speeds are back to normal", "リロード速度をすべて元に戻しました"],
   ["平滑后坐力", "平滑後坐力", "Recoil smoothing", "リコイルスムージング"],
-  ["开枪时反着后坐力转视角，后坐力会变弱，×3 就是只剩三分之一；顺着转没有帮助。社区实测大约是 ×3。", "開槍時反著後坐力轉視角，後坐力會變弱，×3 就是只剩三分之一；順著轉沒有幫助。社群實測大約是 ×3。", "Turning against the recoil while you fire makes it weaker. At ×3, only a third is left. Turning with it doesn't help. Community tests put the game at about ×3.", "撃ちながら反動と逆に視点を動かすと、反動が弱まります。×3なら3分の1になります。同じ向きに動かしても効果はありません。コミュニティの検証では約×3です。"],
+  ["开枪时反着后坐力转视角，后坐力会变弱，×3 就是只剩三分之一；顺着转没有帮助。社区实测大约是 ×3，这里默认 2.1 倍。", "開槍時反著後坐力轉視角，後坐力會變弱，×3 就是只剩三分之一；順著轉沒有幫助。社群實測大約是 ×3，這裡預設 2.1 倍。", "Turning against the recoil while you fire makes it weaker. At ×3, only a third is left. Turning with it doesn't help. Community tests put the game at about ×3; the default here is ×2.1.", "撃ちながら反動と逆に視点を動かすと、反動が弱まります。×3なら3分の1になります。同じ向きに動かしても効果はありません。コミュニティの検証では約×3、ここの初期値は×2.1です。"],
   ["鼠标上没有查到实测，先和手柄用一样的。", "滑鼠上沒有查到實測，先和手把用一樣的。", "No tests were found for a mouse, so it uses the controller value for now.", "マウスでの検証は見つからなかったため、当面はコントローラーと同じ値を使います。"],
   ["平滑倍率", "平滑倍率", "Smoothing strength", "スムージング倍率"],
   ["后坐力剩 {0}%", "後坐力剩 {0}%", "{0}% recoil left", "反動は{0}%"],
@@ -1311,6 +1318,7 @@ const WORDS = [
   ["收起枪以后，按开火就是挥拳", "收起槍以後，按開火就是揮拳", "With your gun holstered, fire throws a punch", "銃をしまっているときは、射撃ボタンで殴ります"],
   ["近战，拿着枪也能打", "近戰，拿著槍也能打", "Melee, also with a gun out", "近接攻撃。銃を持っていても使えます"],
   ["检视，要先收起枪", "檢視，要先收起槍", "Inspect, with your gun holstered", "眺める。先に武器をしまいます"],
+  ["跑着的时候连着点检视，手里的东西会一直转", "跑著的時候連著點檢視，手裡的東西會一直轉", "Keep tapping it while you sprint, and it keeps spinning in your hand", "走りながら連打すると、手の中で回し続けます"],
   ["蹬墙跳怎么做", "蹬牆跳怎麼做", "How to wall bounce", "壁ジャンプのやり方"],
   ["朝着墙冲刺，离墙 7 米左右按下蹲滑铲，滑到 3.5 米左右按跳跃。训练里地上画了线：橙线滑铲，绿线起跳。", "朝著牆衝刺，離牆 7 公尺左右按蹲下滑行，滑到 3.5 公尺左右按跳躍。訓練裡地上畫了線：橘線滑行，綠線起跳。", "Sprint at the wall. Crouch to slide about 7 m away and jump at about 3.5 m. The drill has lines on the ground: slide at the orange one, jump at the green one.", "壁に向かってダッシュし、約7 m手前でしゃがんでスライディング、約3.5 m手前でジャンプします。シナリオでは地面に線があります。オレンジの線でスライディング、緑の線でジャンプです。"],
   ["起跳以后松开前推，人会自己飞到墙上。", "起跳以後鬆開前推，人會自己飛到牆上。", "Let go of forward once you are in the air. You will still reach the wall.", "ジャンプしたら前入力を離します。そのまま壁まで飛んでいきます。"],

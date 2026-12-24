@@ -87,7 +87,7 @@ const Pages = {
   // 平滑后坐力：几档固定的倍率，加上自己填的。“辅助瞄准”页和暂停里都是这一组，暂停里不放“平滑方式”
   smooth(few) {
     const S = App.S, when = (n, f) => UI.bind(n, () => { n.hidden = !f(); });
-    const a = UI.pick($t('平滑后坐力'), { k: 'smooth', opts: [[0, $t('关')], [1, '×2'], [3, '×2.5'], [2, '×3'], [4, $t('自定义')]].map(([v, n]) => ({ v, n })), ...bug(() => S, 'smoothRecoil'), d: $j([$t('开枪时反着后坐力转视角，后坐力会变弱，×3 就是只剩三分之一；顺着转没有帮助。社区实测大约是 ×3。'), $t('鼠标上没有查到实测，先和手柄用一样的。')]) });
+    const a = UI.pick($t('平滑后坐力'), { k: 'smooth', opts: [[0, $t('关')], [1, '×2'], [3, '×2.5'], [2, '×3'], [4, $t('自定义')]].map(([v, n]) => ({ v, n })), ...bug(() => S, 'smoothRecoil'), d: $j([$t('开枪时反着后坐力转视角，后坐力会变弱，×3 就是只剩三分之一；顺着转没有帮助。社区实测大约是 ×3，这里默认 2.1 倍。'), $t('鼠标上没有查到实测，先和手柄用一样的。')]) });
     const b = UI.range($t('平滑倍率'), { k: 'smul', min: 1, max: 10, step: .1, log: true, type: true, fine: true, fmt: decText, ...bug(() => S, 'smoothMul'), note: () => $t`后坐力剩 ${Math.round(100 / S.smoothMul)}%`, d: $t('倍率越大，反着推时后坐力越小；1 等于关掉。点一下数字可以直接输入，比如 2.25。') });
     const c = UI.pick($t('平滑方式'), { k: 'sway', opts: [{ v: 0, n: $t('减弱后坐力') }, { v: 1, n: $t('拉回更快') }], ...bug(() => S, 'smoothWay'), d: $t('减弱后坐力：反着推时每一枪都跳得小，视角快慢不变。拉回更快：每一枪照样跳，但是视角会快几倍把枪口拉回来，这是以前的做法。') });
     return [a, when(b, () => S.smoothRecoil === 4), !few && when(c, () => S.smoothRecoil > 0)].filter(Boolean);
@@ -363,7 +363,7 @@ const Pages = {
         R.push(el('div', 'pre', UI.btn($t('恢复默认颜色'), () => { S.skin[h.id] = [...h.c]; fresh(); }, 'sm', { k: 'skin0' })));
       }
       const go = UI.btn($t('去靶场试试'), () => { App.toRange(); App.play('heir'); }, 'pri', { id: 'go', k: 'go' }), g = id => UI.glyph(I.btnOf(id));
-      keys.replaceChildren(...[el('p', '', w('stow'), g('swap'), $t('收起枪（手柄按住不放），传家宝就拿在手里')), el('p', '', w('fire'), g('fire'), $t('收起枪以后，按开火就是挥拳')), el('p', '', w('melee'), g('melee'), $t('近战，拿着枪也能打')), h.c && el('p', '', w('look'), g('reload'), $t('检视，要先收起枪'))].filter(Boolean)); opts.replaceChildren(el('div', 'hd', el('h2', '', $t(h.n)), el('p', '', $t(h.d))), el('div', 'fillh', R, this.thin(show)), el('div', 'go', go)); UI.sync(); App.arm(); App.layout();
+      keys.replaceChildren(...[el('p', '', w('stow'), g('swap'), $t('收起枪（手柄按住不放），传家宝就拿在手里')), el('p', '', w('fire'), g('fire'), $t('收起枪以后，按开火就是挥拳')), el('p', '', w('melee'), g('melee'), $t('近战，拿着枪也能打')), el('p', '', w('look'), g('reload'), $t('检视，要先收起枪')), h.c && el('p', '', $t('跑着的时候连着点检视，手里的东西会一直转'))].filter(Boolean)); opts.replaceChildren(el('div', 'hd', el('h2', '', $t(h.n)), el('p', '', $t(h.d))), el('div', 'fillh', R, this.thin(show)), el('div', 'go', go)); UI.sync(); App.arm(); App.layout();
     };
     for (const h of HEIRS) { const b = el('button', 'f it' + (S.heir === h.id ? ' on' : ''), el('b', '', $t(h.n))); b.type = 'button'; b.dataset.k = 'h:' + h.id; if (S.heir === h.id) b.dataset.first = ''; b.addEventListener('focus', () => { if (S.heir === h.id) return; for (const x of list.querySelectorAll('.it.on')) { x.classList.remove('on'); delete x.dataset.first; } b.classList.add('on'); b.dataset.first = ''; S.heir = h.id; App.changed(); fill(); }); list.append(b); }
     fill(); App.showGun('heir');
@@ -542,7 +542,7 @@ const Pages = {
 const Panels = {
   title() {
     const n = $('title'), go = UI.btn('', () => App.go(), 'pri t-go', { k: 'start' }), menu = UI.btn('', () => App.toMenu(), 't-menu', { k: 'menu' }), vs = UI.btn($t('和朋友对战'), () => { App.toMenu(); App.tab('vs'); }, 't-menu', { k: 'vs' }), full = UI.btn('', () => App.toggleFull(), 't-menu', { k: 'full' }), now = el('div', 't-now'), say = el('p', 't-say'), keys = el('div', 't-keys'); go.dataset.first = '';
-    this.t = { go, menu, full, say, keys }; n.replaceChildren(el('claude-share'), el('div', 't-lang', LANGS.map((l, i) => { const b = UI.btn(l.n, () => App.setLang(l.v), i === COL ? 'on' : '', { k: 'lang:' + l.v }); b.lang = l.tag; b.setAttribute('aria-pressed', i === COL); return b; })), el('div', 't-gun'), el('div', 't-in', el('h2', '', GAME), now, el('div', 'acts', go, vs, menu, full), say, keys)); n.onclick = e => { if (!e.target.closest('button, claude-share')) App.go(); };
+    this.t = { go, menu, full, say, keys }; n.replaceChildren(el('claude-share'), el('div', 't-lang', LANGS.map((l, i) => { const b = UI.btn(l.n, () => App.setLang(l.v), i === COL ? 'on' : '', { k: 'lang:' + l.v }); b.lang = l.tag; b.setAttribute('aria-pressed', i === COL); return b; })), el('div', 't-gun'), el('div', 't-in', el('div', 't-top', el('h2', '', GAME), el('span', 't-ver', 'v' + VER)), now, el('div', 'acts', go, vs, menu, full), say, keys)); n.onclick = e => { if (!e.target.closest('button, claude-share')) App.go(); };
     UI.bind(now, () => { const s = App.selected(), o = App.optic(), p = (a, b) => el('p', '', el('b', '', a), el('span', '', ...b.split(' · ').flatMap((x, i) => [i ? ' · ' : '', el('span', 'nb', x)]))); now.replaceChildren(p(s.title, $r(s.cfg)), p($r(App.sname(o)), feel(o))); });
   },
   // 换了设备、连上手柄时更新文字
