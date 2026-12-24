@@ -185,6 +185,30 @@ body[data-dev=mouse] :is(.btn, .row, .it):focus-visible { box-shadow: inset 0 0 
 .show { display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; }
 .wpn, .cs, .show .help { background: rgba(29, 31, 34, .92); padding: 12px 16px; border: 0; }
 .wpn p { color: var(--mut); font-weight: 500; }
+.film { flex: none; border-top: 1px solid var(--line); background: rgba(19, 20, 23, .7); padding: 6px 14px 10px; }
+.film canvas { display: block; width: 100%; height: 150px; }
+.fl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 10px; margin-top: 4px; }
+.fn, .fk { display: grid; grid-auto-rows: 26px; align-items: center; }
+.fn span { display: flex; gap: 3px; justify-content: flex-end; font-size: 14px; }
+.ft { position: relative; }
+.fk > div { position: relative; height: 12px; background: var(--p2); }
+.fk i { position: absolute; top: 0; bottom: 0; min-width: 4px; background: #ffcf33; }
+.ph { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #fff; }
+.how { flex: none; list-style: none; counter-reset: how; }
+.how li { counter-increment: how; display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 5px 14px; border-top: 1px solid var(--line); font-weight: 500; }
+.how li::before { content: counter(how); flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--ink); color: var(--dark); font: 700 13px/20px "Barlow Condensed", sans-serif; text-align: center; }
+.how li.on { background: var(--p2); }
+.how li.on::before { background: #ffcf33; }
+.how .ks { margin-left: auto; display: flex; gap: 4px; flex: none; }
+.mvp .go { flex-wrap: wrap; }
+.mvp .go .best { flex: 1 1 84px; }
+.tips.lo { flex: none; border-top: 1px solid var(--line); display: none; }
+.rr .tbar { font-size: 16px; width: 100%; margin: 6px 0 2px; }
+.rr .tbar .m { opacity: .75; }
+.tips h3 { padding: 0; }
+.tips ul { display: grid; gap: 8px; padding-left: 18px; }
+.tips li { line-height: 1.5; }
+kbd.wd { white-space: nowrap; }
 .wpn dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 20px; margin-top: 10px; }
 dt { font-size: 14px; color: var(--mut); font-weight: 500; }
 .wpn dd { font-size: 19px; line-height: 1.3; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -492,13 +516,30 @@ body[data-dev=pad] .padonly { display: inline-flex; }
 .h-fps { right: 1.4em; top: 1.2em; font-size: .85em; opacity: .85; }
 .h-mb { left: 50%; top: calc(50% + 1.5em); transform: translateX(-50%); display: flex; align-items: center; gap: .45em; font-size: 1.1em; font-weight: 700; white-space: nowrap; }
 .h-mb kbd { background: #f3efe8; color: #17181b; text-shadow: none; }
+.h-tech { left: 50%; bottom: 5.2em; transform: translateX(-50%); display: grid; justify-items: center; gap: .5em; max-width: 60%; }
+.h-tech p { padding: .1em .8em; background: #ffcf33; color: #17181b; font-weight: 700; text-shadow: none; }
+.tk { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; }
+.tk > span { display: flex; align-items: center; gap: .35em; padding: .25em .7em; background: rgba(20, 21, 24, .72); opacity: .62; white-space: nowrap; }
+.tk > span.on { opacity: 1; background: rgba(20, 21, 24, .92); box-shadow: inset 0 -3px #ffcf33; }
+.tk b { font-weight: 600; }
+.tk kbd { text-shadow: none; }
+@media (max-height: 520px) { .tk > span:not(.on) { display: none; } .h-tech { bottom: 4.9em; gap: .3em; } }
+.tk kbd.dn { background: #ffcf33; color: #17181b; }
+.tbar { position: relative; width: 26em; max-width: 100%; height: .9em; background: rgba(20, 21, 24, .8); }
+.tbar i { position: absolute; top: 0; bottom: 0; }
+.tbar .z { background: #2f9a5f; }
+.tbar .n { width: 3px; margin-left: -1.5px; top: -.3em; bottom: -.3em; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .65); }
+.tbar .m { width: .7em; height: .7em; margin-left: -.35em; top: .1em; bottom: auto; background: #ff5747; transform: rotate(45deg); }
+.tbar .m.ok { background: #fff; border-radius: 50%; }
 .h-msg { left: 50%; top: 6.4em; transform: translateX(-50%); font-size: 1.25em; padding: .3em .9em; background: rgba(20, 21, 24, .8); white-space: nowrap; }
 .h-msg.in { animation: pop .16s ease-out; }
 @keyframes pop { from { opacity: 0; transform: translate(-50%, -6px); } }
 
 /* 九个页面的名字在窄一点的窗口里排紧一些 */
 @media (max-width: 1400px) { #menu > header { gap: 14px; } #tabs button { padding: 0 13px; font-size: 17px; } }
-@media (max-width: 1500px) { html[lang=ja] #tabs button { padding: 0 10px; font-size: 16px; } html[lang=ja] #padst { font-size: 13px; } }
+@media (max-width: 1420px) { html:is([lang=en], [lang=ja]) #padst span { display: none; } html:is([lang=en], [lang=ja]) #padst::before { margin: 0; } }
+@media (max-width: 1500px) { html[lang=en] #tabs button { padding: 0 13px; font-size: 17px; } }
+@media (max-width: 1700px) { html[lang=ja] #tabs button { padding: 0 10px; font-size: 16px; } html[lang=ja] #padst { font-size: 13px; } }
 @media (max-width: 1360px) { html[lang=ja] #tabs button { padding: 0 8px; font-size: 15px; } }
 @media (min-width: 900px) and (max-width: 1099px) { #tabs button { padding: 0 9px; font-size: 16px; } html[lang=ja] #tabs button { padding: 0 6px; font-size: 14px; } }
 /* ── 辅助瞄准的三块，放不下时第三块换到下一行 ── */
@@ -512,6 +553,9 @@ body[data-dev=pad] .padonly { display: inline-flex; }
   .page.train { grid-template-columns: 210px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
   .page.train .show { grid-column: 1 / -1; }
   .page.train .show .help { display: none; }
+  .page.train.mvp { grid-template-rows: minmax(0, 1fr); }
+  .page.train.mvp > .show { display: none; }
+  .tips.lo { display: block; }
   .wpn:not(.hk) > p, .wpn > .bt { display: none; }
   h1 { display: none; }
 }

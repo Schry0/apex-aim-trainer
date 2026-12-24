@@ -7,16 +7,27 @@ class Hud {
       el('div', 'h-left', T('name', 'b'), T('l1'), T('l2'), T('l3')),
       el('div', 'h-gun', el('div', 'h-am', T('ammo', 'b'), T('mag')), T('wpn'), T('alt'), T('bar', 'i')),
       el('div', 'h-bl', el('div', 'h-ctl', this.stick = el('canvas', 'h-stick'), this.sens = el('div', 'h-sens', T('sn', 'b'), T('sd'), T('sp'), T('sk'))), this.hpbox = el('div', 'h-hp', this.sh = el('div', 'h-sh'), el('div', 'h-hb', this.hp = el('i')))),
-      this.rec = el('div', 'h-rec', this.rcv = el('canvas'), T('rt')), this.beat = el('div', 'h-beat'), this.mbx = el('div', 'h-mb'), T('count', 'b'), T('clip', 'div'), T('fps'), T('msg', 'div'));
+      this.rec = el('div', 'h-rec', this.rcv = el('canvas'), T('rt')), this.beat = el('div', 'h-beat'), this.mbx = el('div', 'h-mb'), this.tec = el('div', 'h-tech'), T('count', 'b'), T('clip', 'div'), T('fps'), T('msg', 'div'));
     $('hud').append(this.root); this.pathKey = '';
   }
   set(k, v) { if (this.last[k] !== v) { this.last[k] = v; this[k].textContent = v; } }
   show(k, on) { const id = '_' + k; if (this.last[id] !== on) { this.last[id] = on; this[k].hidden = !on; } }
   start(run) {
     this.last = {}; const g = App.game, s = SCORE[run.spec.score]; this.set('name', run.title); for (const k of ['time', 'score', 'unit', 'l1', 'l2', 'l3', 'ammo', 'mag', 'wpn', 'alt', 'sn', 'sd', 'sp', 'count', 'clip', 'msg', 'fps', 'rt']) this.set(k, '');
-    this.mbOn = run.spec.score === 'mb'; this.wbOn = run.spec.score === 'wb'; this.combo = 0; this.gh = 100; this.gs = SHIELDS[g.shield].v; this.show('mbx', false); this.fire = run.spec.groups.some(q => q.fire > 0); this.show('hpbox', this.fire); this.guide = run.id === 'recoil' && App.T.guide; this.show('rec', this.guide); this.show('beat', false); this.barOf = null; this.show('clip', false); this.show('msg', false); this.show('fps', App.S.showFps); this.t = 0; this.sT = 1; this.device();
+    this.mbOn = run.spec.score === 'mb'; this.wbOn = run.spec.score === 'wb'; this.combo = 0; this.lesson(g, run); this.gh = 100; this.gs = SHIELDS[g.shield].v; this.show('mbx', false); this.fire = run.spec.groups.some(q => q.fire > 0); this.show('hpbox', this.fire); this.guide = run.id === 'recoil' && App.T.guide; this.show('rec', this.guide); this.show('beat', false); this.barOf = null; this.show('clip', false); this.show('msg', false); this.show('fps', App.S.showFps); this.t = 0; this.sT = 1; this.device();
     if (this.fire) { const n = Math.round(SHIELDS[g.shield].v / 25); this.sh.replaceChildren(...Array.from({ length: n }, () => el('i'))); this.sh.style.setProperty('--c', SHIELDS[g.shield].c); }
     this.clipT = 0; this.msgT = 0; this.countT = 0; if (this.mbOn && !g.elapsed) this.message(App.S.mb === 'off' ? $t('攀爬加速是关着的，在“设置”里打开') : $t`翻箱子时，括号碰到圆圈就按${App.input.mbName}`, 5000); if (this.wbOn && !g.elapsed) this.message($t('橙线滑铲，绿线起跳，松开前推，括号碰到圆圈（碰到墙）再按跳跃'), 5000);
+  }
+  // 身法练习：上面一排是分几步、现在该做哪一步，下面是时机条，竖线走进绿色就是该按的时候
+  lesson(g, run) {
+    const J = this.J = g.tech, d = J?.d; this.show('tec', false); this.tk = null; if (!J) return; this.steps = el('div', 'tk', d.how.map(([ks, t]) => { const K = ks.flatMap(k => UI.acts(k).map(n => [k, n])); const n = el('span', '', K.map(x => x[1]), el('b', '', $t(t))); n.K = K; return n; }));
+    this.tb = d.unit ? el('div', 'tbar', this.tz = el('i', 'z'), this.tm = el('i', 'm'), this.tn = el('i', 'n')) : null; this.tec.replaceChildren(...[run.watch && el('p', '', $t('示范中，按任意键换你来')), this.steps, this.tb].filter(Boolean)); this.tl = ''; this.mark = null; if (!run.watch && !g.elapsed && d.unit) this.message($t(d.how[0][1]), 2500);
+  }
+  teach(g, run) {
+    const J = this.J, on = !!J && (App.T.steps || run.watch); this.show('tec', on); if (!on) return; const o = App.input.out, B = J.bar; if (this.tk !== J.k) { this.tk = J.k; [...this.steps.children].forEach((n, i) => n.classList.toggle('on', i === J.k)); }
+    for (const n of this.steps.children) for (const [k, c] of n.K) { const dn = k === 'fwd' || k === 'run' ? o.ly > .5 : k === 'side' ? Math.abs(o.lx) > .5 : k === 'boost' ? o.boostHit : k === 'melee' ? o.meleeHit : k === 'tap' ? o.tap > 0 : !!o[k]; if (c.dn !== dn) { c.dn = dn; c.classList.toggle('dn', dn); } }
+    if (!this.tb) return; this.tb.hidden = !B; if (!B) return; const at = v => 100 * clamp((v - B.min) / (B.max - B.min), 0, 1), z = [at(B.lo).toFixed(1), (at(B.hi) - at(B.lo)).toFixed(1)].join(); if (z !== this.tl) { this.tl = z; const [a, w] = z.split(','); this.tz.style.left = a + '%'; this.tz.style.width = w + '%'; }
+    this.tn.hidden = B.now == null; if (B.now != null) this.tn.style.left = at(B.now).toFixed(1) + '%'; const m = J.last; if (m !== this.mark) { this.mark = m; if (m) { this.tm.style.left = at(m.at).toFixed(1) + '%'; this.tm.classList.toggle('ok', m.ok); } } this.tm.hidden = !m || J.t - m.t > 2.5;
   }
   // 横移压枪的提示：0 画面和声音，1 只有画面，2 只有声音，3 关。“横移压枪”用它自己的选项，别的项目看设置，暂停时改了马上生效
   get cue() { const r = App.run; return !r ? 3 : r.id === 'sway' ? r.T.cue : [3, 0, 1, 2][App.S.sway]; }
@@ -32,22 +43,24 @@ class Hud {
     else if (e.k === 'clip' && ['recoil', 'range', 'sway'].includes(App.run.id)) { const r = e.r, own = App.run.id === 'sway', b = (own || this.cue < 3) && r.beat.p != null ? r.beat : null, big = App.run.id !== 'range'; this.clip.replaceChildren(el('b', '', (own && b ? b.p : Math.round(r.acc * 100)) + '%'), b ? el('span', '', own ? $t('跟对节奏') : $t`跟对节奏 ${b.p}%`) : '', b && b.off != null ? el('span', '', offText(b.off)) : '', el('span', '', $t`${r.hits} / ${r.shots} 发命中`), big ? Chart.marks(el('canvas'), r, 190, 150) : ''); this.show('clip', true); this.clipT = big ? 6 : 3; }
     else if (e.k === 'hurt') this.flinch(e); else if (e.k === 'die') this.message($t`你被打倒了，对手还剩 ${e.left} 血`, 2000); else if (e.k === 'won') { if (App.run.id === 'duel') this.message(e.got ? $t`打赢了，挨了 ${e.got} 伤害` : $t('打赢了，一枪没挨'), 1500); }
     else if (e.k === 'mb') {
-      this.combo = e.ok ? this.combo + 1 : 0; const ms = Math.max(1, Math.round(Math.abs(e.by || 0) * 1000)); if (!this.mbOn) return;
+      this.combo = e.ok ? this.combo + 1 : 0; const ms = Math.max(1, Math.round(Math.abs(e.by || 0) * 1000)); if (!this.mbOn && !(App.game.sc.tech === 'surf' && !e.ok)) return;
       this.message(e.ok ? (this.combo > 1 ? $t`MB 成功，连续 ${this.combo} 次` : $t('MB 成功')) : e.by > 0 ? $t`按早了 ${ms} 毫秒` : $t`按晚了 ${ms} 毫秒`, 1300);
     }
     else if (e.k === 'kick') {
       this.combo = e.ok ? this.combo + 1 : 0; if (!this.wbOn) return; const up = (e.up / M).toFixed(1);
       this.message(e.ok ? (this.combo > 1 ? $t`蹬墙跳成功，弹到 ${up} 米，连续 ${this.combo} 次` : $t`蹬墙跳成功，弹到 ${up} 米`) : e.early ? $t`按早了 ${Math.max(1, Math.round(e.early * 1000))} 毫秒，碰到墙再按` : e.held ? $t('没松开前推，只往上，没有弹出去') : e.zone ? $t('太高了，往下落一点再按') : $t('太低了，弹不高，早一点贴上墙'), 1800);
     }
-    else if (e.k === 'top') this.combo = 0; else if (e.k === 'reach') this.message($t('被贴到了，扣 1 分'), 1200); else if (e.k === 'flee') this.message($t('跑掉了一个'), 1000); else if (e.k === 'ts') this.message($t`TS 转了 ${Math.round(e.a)}°，速度留下 ${Math.round(100 * e.v1 / Math.max(1, e.v0))}%`, 2200);
+    else if (e.k === 'tech') { const d = this.J.d; this.message(e.ok ? (e.row > 1 && d.id !== 'hop' ? $t`${d.good(e)}，连续 ${e.row} 次` : d.good(e)) : d.bad[e.why][0](e.by || 0), e.ok ? 1500 : 2200); }
+    else if (e.k === 'sg' && e.ok && App.game.sc.tech !== 'sg') this.message($t`超级滑翔。按这个间隔，在游戏里有 ${Math.round(e.odds * 100)}% 的机会成`, 2200);
+    else if (e.k === 'top') this.combo = 0; else if (e.k === 'reach') this.message($t('被贴到了，扣 1 分'), 1200); else if (e.k === 'flee') this.message($t('跑掉了一个'), 1000); else if (e.k === 'ts' && e.a >= 45 && App.game.sc.tech !== 'ts') this.message($t`TS 转了 ${Math.round(e.a)}°，速度留下 ${Math.round(100 * e.v1 / Math.max(1, e.v0))}%`, 2200);
   }
   // 自己被打中：血条晃一下；护甲碎了闪一下
   flinch(e) { if (!this.fire) return; const b = this.hpbox, S = App.S; if (!S.hurtFx) return; for (const c of ['hit', 'crk']) b.classList.remove(c); void b.offsetWidth; b.classList.add(e.broke ? 'crk' : 'hit'); }
   // MB 和蹬墙跳的文字：可以按的时候显示按哪个键，按早了说一声。圆圈和括号画在画面里
   boost(g) {
-    const S = App.S, m = App.fx.mb, left = g.pulling, able = S.mbUi !== 2 && (S.mb !== 'off' || m?.wall || this.wbOn), near = able && this.wbOn && !m && !(left > 0) ? g.closing : null;
-    const st = !able ? '' : m ? (m.k === 'early' ? 'early' : m.k === 'late' ? (this.mbOn ? 'late' : '') : m.k === 'bad' ? '' : m.wall ? 'wok' : 'ok') : S.mb !== 'off' && left > 0 && left <= MANTLE.win ? 'go' : near && near.left < .4 ? 'wall' : '', on = st && (S.mbUi === 0 || st === 'early' || st === 'late');
-    if (on && this.mbK !== st) { this.mbK = st; this.mbx.replaceChildren(...(st === 'early' ? [$t('按早了！')] : st === 'late' ? [$t('按晚了！')] : st === 'wall' ? [$t('碰到墙就按'), App.input.jumpHint] : st === 'wok' ? [App.input.jumpHint, $t('蹬墙')] : [App.input.mbHint, $t('加速')]).filter(Boolean)); } if (on) this.mbx.style.opacity = m ? 1 - smooth(.45, 1, Math.max(0, m.t)) : 1; this.show('mbx', !!on);
+    const S = App.S, m = App.fx.mb, left = g.pulling, tech = g.sc.tech, able = S.mbUi !== 2 && (S.mb !== 'off' || m?.wall || this.wbOn || tech === 'sg' || tech === 'fat'), near = able && (this.wbOn || tech === 'fat') && !m && !(left > 0) ? g.closing : null;
+    const st = !able ? '' : m ? (m.k === 'early' ? 'early' : m.k === 'late' ? (this.mbOn ? 'late' : '') : m.k === 'bad' ? '' : m.wall ? 'wok' : 'ok') : (S.mb !== 'off' || tech === 'sg') && left > 0 && left <= MANTLE.win ? (tech === 'sg' ? 'sg' : 'go') : near && near.left < .4 ? 'wall' : '', on = st && (S.mbUi === 0 || st === 'early' || st === 'late');
+    if (on && this.mbK !== st) { this.mbK = st; this.mbx.replaceChildren(...(st === 'early' ? [$t('按早了！')] : st === 'late' ? [$t('按晚了！')] : st === 'wall' ? [$t('碰到墙就按'), App.input.jumpHint] : st === 'wok' ? [App.input.jumpHint, $t('蹬墙')] : st === 'sg' ? [App.input.jumpHint, App.input.hintOf('crouch')] : [App.input.mbHint, $t('加速')]).filter(Boolean)); } if (on) this.mbx.style.opacity = m ? 1 - smooth(.45, 1, Math.max(0, m.t)) : 1; this.show('mbx', !!on);
   }
   update(dt, g, run) {
     const S = App.S, st = g.st, q = g.gun, sp = run.spec, sc = SCORE[sp.score]; this.t += dt; if (this.t > 1.5 && !this.told && App.sfx.muted && S.vol) { this.told = true; this.message($t('没有声音的话，用鼠标点一下画面'), 4500); }
@@ -55,7 +68,7 @@ class Hud {
     // 时间与分数
     const tm = sp.time ? g.left : g.elapsed, m = Math.floor(tm / 60); this.set('time', sp.time && tm < 10 ? tm.toFixed(1) : `${m}:${String(Math.floor(sp.time ? Math.ceil(tm) % 60 : tm % 60)).padStart(2, '0')}`); if (sp.time && Math.ceil(tm) % 60 === 0 && tm % 60 > 0) this.set('time', `${Math.ceil(tm / 60)}:00`); this.time.classList.toggle('low', !!sp.time && tm < 5 && g.count <= 0);
     const v = sp.score === 'time' ? `${st.kills} / ${sp.goal}` : g.score(); if (this.last.v !== v) { this.last.v = v; this.set('score', sc.pct ? `${v}%` : String(v)); this.set('unit', sp.score === 'time' ? $t('已打掉') : $t(sc.u, v)); }
-    const pc = (a, b) => (b ? Math.round(100 * a / b) + '%' : '—'); if (this.mbOn) { const q = st.mb; this.set('l1', $t`成功率 ${pc(q.ok, q.n)}`); this.set('l2', $t`按早 ${q.early}，按晚 ${q.late}，没按 ${q.miss}`); } else if (this.wbOn) { const q = st.wb; this.set('l1', $t`成功率 ${pc(q.ok, q.n + q.early)}`); this.set('l2', $t`按早 ${q.early}，太低 ${q.low}，太高 ${q.high}，没松前推 ${q.held}`); } else { this.set('l1', $t`命中率 ${pc(st.hits, st.shots)}`); this.set('l2', $t`准星停留 ${pc(st.onT, st.aimT)}`); } this.boost(g); const off = run.id === 'sway' ? Beat.sums(g.beat.sum).off : null; this.set('l3', this.wbOn ? (st.wb.top ? $t`最高弹到 ${(st.wb.top / M).toFixed(1)} 米` : '') : this.mbOn ? $t`命中率 ${pc(st.hits, st.shots)}` : off != null ? offText(off) : st.errN > 20 ? $t`平均偏差 ${(st.err / st.errN).toFixed(1)}°` : '');
+    const pc = (a, b) => (b ? Math.round(100 * a / b) + '%' : '—'); if (this.mbOn) { const q = st.mb; this.set('l1', $t`成功率 ${pc(q.ok, q.n)}`); this.set('l2', $t`按早 ${q.early}，按晚 ${q.late}，没按 ${q.miss}`); } else if (this.wbOn) { const q = st.wb; this.set('l1', $t`成功率 ${pc(q.ok, q.n + q.early)}`); this.set('l2', $t`按早 ${q.early}，太低 ${q.low}，太高 ${q.high}，没松前推 ${q.held}`); } else if (this.J?.d.unit) { const J = this.J; this.set('l1', $t`成功率 ${pc(J.ok, J.n)}`); this.set('l2', $t`连续 ${J.row} 次，最多 ${J.top} 次`); } else { this.set('l1', $t`命中率 ${pc(st.hits, st.shots)}`); this.set('l2', $t`准星停留 ${pc(st.onT, st.aimT)}`); } this.boost(g); this.teach(g, run); const off = run.id === 'sway' ? Beat.sums(g.beat.sum).off : null; this.set('l3', this.J?.d.unit ? (this.J.ok ? $t`最好 ${techSay(this.J.d, this.J.best)}` : '') : this.wbOn ? (st.wb.top ? $t`最高弹到 ${(st.wb.top / M).toFixed(1)} 米` : '') : this.mbOn ? $t`命中率 ${pc(st.hits, st.shots)}` : off != null ? offText(off) : st.errN > 20 ? $t`平均偏差 ${(st.err / st.errN).toFixed(1)}°` : '');
     // 枪
     if (!this.tp) this.set('ammo', String(q.ammo)); this.set('mag', `/ ${q.magMax}`); this.ammo.classList.toggle('low', q.ammo <= q.magMax * .25); this.set('wpn', g.away ? (S.heir === 'none' ? $t('武器已收起') : $t(HID[S.heir].n)) : $t(q.w.s) + ' · ' + $t(q.optic.s)); const o = g.slots[1 - g.cur]; this.set('alt', o ? $t(o.w.s) : ''); const rt = q.reloading ? clamp(q.t / q.dur, 0, 1) : 0, rw = Math.round(rt * 100); if (this.last.rw !== rw) { this.last.rw = rw; this.bar.style.width = rw + '%'; }
     // 当前灵敏度
@@ -66,7 +79,7 @@ class Hud {
       if (this.last.sw !== s || this.last.gs !== b) { this.last.sw = s; this.last.gs = b; for (let i = 0; i < n; i++) { const q = this.sh.children[i].style; q.setProperty('--f', seg(p.sh, i)); q.setProperty('--g', seg(this.gs, i)); } }
     }
     // 摇杆小图一秒画 60 次就够了，高帧率时省点时间
-    if (S.showStick && !this.kb && !this.tp && (this.sT += dt) > .0155) { this.sT %= .0155; this.sticks(g); } if (this.guide) this.recoil(g); if (this.eye) this.rhythm(g); else this.show('beat', false);
+    if (S.showStick && !this.kb && !this.tp && (this.sT += dt) > .0155) { this.sT %= .0155; this.sticks(g); } if (this.guide) this.recoil(g); if (this.eye && !this.J) this.rhythm(g); else this.show('beat', false);
     if (S.showFps && App.pace.fps) this.set('fps', App.pace.lv ? $t`${App.pace.fps} 帧 · 清晰度 ${Math.round(App.pace.q * 100)}%` : $t`${App.pace.fps} 帧`);
   }
   // 两个摇杆的位置、死角和转速

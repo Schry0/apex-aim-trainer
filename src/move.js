@@ -38,7 +38,8 @@ class Mover {
     }
     // 冲刺：按一下记 3 秒，往前推就跑（最多斜 45°）；开镜、开火或者停下来就作废
     if (inp.ads || (inp.fire && !this.away) || (p.moved && !m)) p.run = 0; p.moved = m > 0 && fy > -.5;
-    const on = fwd && p.run > 0; p.run = on ? 3 : Math.max(0, p.run - dt);
+    const on = fwd && p.run > 0; p.run = on ? 3 : Math.max(0, p.run - dt); this.ahead = m > 0 && fy > .3;
+    if (p.sg) { p.sg.t += dt; if (first && inp.crouchHit) this.glide(p.sg.at && inp.crouchAt ? inp.crouchAt - p.sg.at : p.sg.t * 1000); else if (p.sg.t > .15 || p.ground) { this.ev.push({ k: 'sg', ok: false, why: p.sg.pre ? 'first' : 'none' }); p.sg = null; } }
     p.slideCd -= dt; p.slowCd -= dt; p.hurtT += dt; p.jumpT += dt; p.landT += dt; p.airT += dt; p.topT += dt; p.bump += dt; p.kickT += dt; p.mtT += dt; p.mbT += dt;
     p.land = Math.max(0, p.land - dt * 5); if (p.mt) return this.mantle(dt, inp, m, wx, wz, first && live);
     if (p.wall && first && live && inp.jumpHit) this.kick(m, wx, wz);
@@ -55,6 +56,7 @@ class Mover {
     if (this.taps > 0) { this.taps--; this.turn(inp.tx, inp.ty, cy, sy); }
     if (p.wall) this.climb(dt, m, wx, wz);
     else if (!p.ground) thrust(p, wx, wz, MOVE.airV * sh * hs, MOVE.airA * dt);
+    else if (p.shoveT > 0 && !p.sliding) p.shoveT -= dt;          // 出拳被墙弹开的一小会儿，脚底没有摩擦
     else if (p.sliding) {
       // 滑铲时往前推没有用，往旁边推只能慢慢转向，往回推会刹住
       v = Math.hypot(p.vx, p.vz) || 1; const ux = p.vx / v, uz = p.vz / v, a = ux * wx + uz * wz, k = Math.max(0, a), qx = wx - ux * k, qz = wz - uz * k, l = Math.hypot(qx, qz);
@@ -68,26 +70,26 @@ class Mover {
     if (p.ground || p.y < p.base) p.base = p.y; if (p.ground) p.att = 1e9; if (live && (!p.ground || (inp.jump && m > 0))) this.reach(m, wx, wz, ix, iz);          // 按住跳靠近箱子，会直接翻上去
     p.eye = lerp(MOVE.eye, MOVE.eyeC, smooth(0, 1, p.crouch)); p.hands = !!p.wall || (!!p.mt && !p.mt.gun); if (p.kickT < .38) this.nod(dt, 4.5 * Math.sin(Math.PI * p.kickT / .38) ** 2, .93); else { const x = p.mbT / .15; this.nod(dt, x < 4 ? 3.5 * x * Math.exp(1 - x) * (1 - smooth(2, 4, x)) : 0, .2); }
     // 转向结束：告诉玩家这次 TS 转了多少、速度还剩多少
-    if (p.ts && (p.ground || p.jumpT > MOVE.tapT1)) { const t = p.ts; p.ts = null; if (t.n > 1 && Math.abs(t.a) >= 45) this.ev.push({ k: 'ts', a: Math.abs(t.a), v0: t.v, v1: Math.hypot(p.vx, p.vz) }); }
+    if (p.ts && (p.ground || p.jumpT > MOVE.tapT1)) { const t = p.ts; p.ts = null; if (t.n > 1) this.ev.push({ k: 'ts', a: Math.abs(t.a), v0: t.v, v1: Math.hypot(p.vx, p.vz) }); }
     if ((p.ground && !p.sliding && v > 40) || (p.wall && p.vy > 40)) { const b = Math.floor(p.bob); p.bob += dt / (p.wall ? .24 : low ? .45 : p.sprinting ? .275 : .4); if (Math.floor(p.bob) !== b) this.ev.push({ k: 'step', v: p.sprinting ? 1 : low ? .25 : .55 }); }
   }
   // 开始滑铲：离上一次滑铲超过 2 秒才有加速，加到 400 为止；本来就更快的不会变慢
   slide(mb) {
     const p = this.pl, hs = this.hs, v = Math.hypot(p.vx, p.vz); p.sliding = true; p.slideT = 0; p.boost = -1;
-    if (p.slideCd <= 0) { const to = Math.max(v, Math.min(v + MOVE.slideBoost, MOVE.slideCap) * hs), k = to / v; p.boost = to - v; p.vx *= k; p.vz *= k; } if (!mb) p.slideCd = MOVE.slideCd; this.ev.push({ k: 'slide' });
+    if (p.slideCd <= 0) { const to = Math.max(v, Math.min(v + MOVE.slideBoost, MOVE.slideCap) * hs), k = to / v; p.boost = to - v; p.vx *= k; p.vz *= k; } if (!mb) p.slideCd = MOVE.slideCd; p.shoveT = 0; this.ev.push({ k: 'slide', boost: p.boost, mb: !!mb });
   }
   jump(v) {
-    const p = this.pl, hs = this.hs, run = MOVE.sprint * hs, top = MOVE.slideV; let h = MOVE.jumpH, s = v;
+    const p = this.pl, hs = this.hs, run = MOVE.sprint * hs, top = MOVE.slideV, sl = p.sliding ? { t: p.slideT, boost: p.boost } : null, hop = p.ground ? p.landT : 9; let h = MOVE.jumpH, s = v;
     // 滑铲跳：跳早了会把滑铲加的速度收回去；时机对的话，出去的速度正好是 350，收着枪也一样
     if (p.sliding) { h = MOVE.slideH; if (p.boost >= 0) { if (p.slideT < MOVE.slideT && v >= top) s = v - p.boost; else if (v > top * .85 && v < top) s = top; } }
     // 刚落地 0.1 秒内又跳，超过冲刺速度的部分最多扣 100；连着跳会没力气，刚落地只有三成高度，0.75 秒后恢复
     if (p.ground && p.landT < MOVE.hopT && s > run) s = Math.max(run, s - MOVE.hopCut * hs); if (p.tired) h *= lerp(MOVE.tired, 1, clamp((p.landT - MOVE.tired0) / (MOVE.tired1 - MOVE.tired0), 0, 1));
-    if (s !== v) { p.vx *= s / v; p.vz *= s / v; } p.vy = Math.sqrt(2 * MOVE.g * h); p.ground = p.sliding = false; p.jumped = p.tired = true; p.jumpT = p.airT = this.jumpTry = 0; p.ts = { n: 0, a: 0, v: s }; if (p.duck) p.duck = p.crouchOn = false; this.ev.push({ k: 'jump' });
+    if (s !== v) { p.vx *= s / v; p.vz *= s / v; } p.vy = Math.sqrt(2 * MOVE.g * h); p.ground = p.sliding = false; p.jumped = p.tired = true; p.jumpT = p.airT = this.jumpTry = 0; p.ts = { n: 0, a: 0, v: s }; this.ev.push({ k: 'jump', sl, hop, v, out: s, h, low: p.crouchOn && !sl }); if (p.duck) p.duck = p.crouchOn = false;
   }
-  // 落地：按着下蹲、又落得够快，就直接滑铲。MB 以后不按下蹲也会滑，不过滑铲的加速在起飞时就用掉了
+  // 落地：按着下蹲、又落得够快，就直接滑铲。MB 以后不按下蹲也会滑，不过滑铲的加速在起飞时就用掉了；落地时没推着前，这一次滑铲不重新计时，过两秒又能加速（滑铲冲浪）
   touch(fl) {
     const p = this.pl, f = -p.vy, mb = p.mb; p.y = fl; p.vy = 0; p.ground = true; p.landT = 0; p.wall = null; p.mb = false; p.land = clamp((f * f / (2 * MOVE.g) - 10) / 60, 0, 1); if (f > 120) this.ev.push({ k: 'land' });
-    if ((p.crouchOn || mb) && f >= MOVE.slideFall && Math.hypot(p.vx, p.vz) >= MOVE.slideAir) this.slide(mb);
+    if ((p.crouchOn || mb) && f >= MOVE.slideFall && Math.hypot(p.vx, p.vz) >= MOVE.slideAir) this.slide(mb && !this.ahead);
   }
   // 键盘转向：跳起来以后 0.4 秒内新按下一个方向键，水平速度就往按键的方向转，快慢基本不变，前 0.2 秒力度最大。
   // 连着按“前”（一般用滚轮）同时转视角，就是 TS。(kx, ky) 是这时按着的所有方向键加起来；手柄没有这个机制
@@ -164,6 +166,12 @@ class Mover {
     p.crouch = clamp(p.crouch + (p.crouchOn ? dt / MOVE.duck : -dt / MOVE.stand), 0, 1); p.eye = lerp(MOVE.eye, MOVE.eyeC, smooth(0, 1, p.crouch)); p.sprinting = false;
     if (first) {
       // MB：最后 0.15 秒里按就算成，翻完的那一刻弹出去。按早了，这一次就不能再按了，翻完只会普通地跳一下
+      // 超级滑翔：先跳，隔一帧再蹲。两个键落在同一帧里时，按键的先后和间隔从时间戳看。跳跃键设成 MB 的话做不了，和游戏一样
+      const gap = inp.jumpAt && inp.crouchAt ? inp.crouchAt - inp.jumpAt : 0; if (inp.jumpHit && !t.hung && !t.arm && this.mbBy !== 'jump') {
+        if (left > K.win + 1e-4) { if (left < .4) this.ev.push({ k: 'sg', ok: false, why: 'early', by: left - K.win }); }
+        else if (!inp.crouchHit || gap >= 500 / this.fps) { const run = p.run > 0, pre = !!inp.crouch && !inp.crouchHit; this.crest(m, wx, wz, true); p.sg = { at: inp.jumpAt || 0, t: 0, run, pre }; if (inp.crouchHit) this.glide(gap); return; }
+        else if (!inp.boostHit) this.ev.push({ k: 'sg', ok: false, why: 'first', gap });
+      }
       if (inp.boostHit && !t.hung) { if (!t.arm && !t.early) { t.auto = true; if (left <= K.win + 1e-4) { t.arm = true; t.at = left; this.ev.push({ k: 'arm' }); } else { t.early = left - K.win; this.st.mb.early++; this.ev.push({ k: 'mb', ok: false, by: t.early }); } } }
       else if (inp.jumpHit) return t.p >= K.mid ? this.crest(m, wx, wz, true) : this.drop(CLIMB.out0, upTo(CLIMB.up0));
       else if (inp.crouchHit && (t.hung || t.p < K.mid)) return this.drop();
@@ -180,9 +188,14 @@ class Mover {
     // 往哪边推就往哪边弹，最多往回偏 45°
     if (m > 0 && k > -.71) { dx = wx; dz = wz; } if (t.arm) v = MOVE.sprint * hs + MANTLE.add; else if (m > 0 || jump) v = (p.run > 0 || jump ? MOVE.sprint : MOVE.walk * m) * hs;
     Object.assign(p, { x: t.x1, y: t.y1, z: t.z1, vx: dx * v, vy: 0, vz: dz * v, mt: null, mtT: 0, base: t.y1, att: 1e9, ground: true, jumped: false, tired: false, landT: 9, airT: 0 }); q.n++;
-    if (t.arm) { p.vy = upTo(MOVE.jumpH); p.ground = false; p.jumped = p.tired = p.mb = true; p.jumpT = 9; p.mbT = 0; p.slideCd = MOVE.slideCd; q.ok++; q.at += t.at; this.ev.push({ k: 'mb', ok: true, at: t.at, v }); }
+    if (t.arm) { p.vy = upTo(MOVE.jumpH); p.ground = false; p.jumped = p.tired = p.mb = true; p.jumpT = 9; p.mbT = 0; p.slideCd = MOVE.slideCd; q.ok++; q.at += t.at; this.ev.push({ k: 'mb', ok: true, at: t.at, v, side: Math.acos(clamp(-(dx * t.nx + dz * t.nz), -1, 1)) / DEG }); }
     else if (jump) { p.vy = upTo(MOVE.jumpH); p.ground = false; p.jumped = p.tired = true; p.jumpT = 0; p.ts = { n: 0, a: 0, v }; this.ev.push({ k: 'jump' }); }
     else { if (!t.hung) { q.miss++; p.topT = 0; } this.ev.push({ k: 'top' }); }
+  }
+  // 超级滑翔的第二下：两个键隔了 gap 毫秒。正好一帧最准，差半帧以内都算成；odds 是在游戏里成功的机会。成了就在空中吃到滑铲的加速
+  glide(gap) {
+    const p = this.pl, s = p.sg, F = 1000 / this.fps, q = gap / F, odds = q <= 0 ? 0 : q < 1 ? q : Math.max(0, 2 - q), cool = p.slideCd > 0, why = q <= 0 ? 'first' : !s.run ? 'walk' : cool ? 'cool' : q < .5 ? 'fast' : q > 1.5 ? 'slow' : ''; p.sg = null; let v = Math.hypot(p.vx, p.vz);
+    if (!why && v > 1) { const to = Math.max(v, Math.min(v + MOVE.slideBoost, MOVE.slideCap) * this.hs); p.vx *= to / v; p.vz *= to / v; v = to; p.slideCd = MOVE.slideCd; p.mbT = 0; } this.ev.push({ k: 'sg', ok: !why, why, gap, odds, v, f: F });
   }
   // 从边上松手：out 往外、up 往上弹多少
   drop(out = 0, up = 0) { const p = this.pl, t = p.mt; Object.assign(p, { x: t.x0, z: t.z0, vx: t.nx * out, vz: t.nz * out, vy: up, mt: null, mtT: 0, jumped: true, airT: 9, jumpT: 9 }); if (up) this.ev.push({ k: 'jump' }); }

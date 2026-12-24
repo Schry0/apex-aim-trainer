@@ -1,7 +1,7 @@
 // 创意工坊：只用手柄新建一个项目、在地图上放点位、保存、试玩、分享、导入
 import { chromium, open } from './pad.mjs'; import assert from 'node:assert/strict';
 const b = await chromium.launch(); const P = await open(b, { w: 1280, h: 720 }); await P.eval(() => { __AIM__.S.scale = 40; __AIM__.resize(); }); const go = async (k, dir = 13, max = 30) => { for (let i = 0; i <= max; i++) { if (await P.focus() === k) return; await P.tap(dir); } assert.fail('走不到 ' + k + '，停在 ' + await P.focus()); };
-await P.tap(5); await P.wait(80); assert.equal(await P.eval(() => __AIM__.page), 'work'); await go('wt:demo', 12, 3); await go('new', 15, 6); await P.tap(0); await P.wait(120); assert.ok(await P.eval(() => !!__AIM__.ed)); console.log('新项目名：', await P.eval(() => __AIM__.ed.s.name));
+await P.tap(5, 2); await P.wait(80); assert.equal(await P.eval(() => __AIM__.page), 'work'); await go('wt:demo', 12, 3); await go('new', 15, 6); await P.tap(0); await P.wait(120); assert.ok(await P.eval(() => !!__AIM__.ed)); console.log('新项目名：', await P.eval(() => __AIM__.ed.s.name));
 await P.shot('w-rule'); await P.tap(5); await P.wait(100); assert.equal(await P.eval(() => __AIM__.ed.tab), 'tgt'); await P.shot('w-tgt');
 // 靶子：数量加到 3，动作换一个，加一组
 await go('e:n'); await P.tap(15, 2); assert.equal(await P.eval(() => __AIM__.ed.g.n), 3); await go('e:ai'); await P.tap(15); await P.wait(80); console.log('动作：', await P.eval(() => __AIM__.ed.g.ai), '焦点仍在', await P.focus()); assert.equal(await P.focus(), 'e:ai');

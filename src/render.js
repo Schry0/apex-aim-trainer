@@ -250,7 +250,7 @@ class Renderer {
     for (let i = 1; i * M < top; i++) wrap(i * M - .7, i * M + .7, .15, s); for (let i = 0; i * M < top; i++) for (let x = x0 + (i % 2 ? .5 : 1) * 1.5 * M; x < x1 - 8; x += 1.5 * M) m.box(x - .7, i * M, z0 - .15, x + .7, Math.min(top, (i + 1) * M), z1 + .15, s);
     wrap(lo, hi, .3, g); for (const y of [lo, hi]) wrap(y - 1, y + 1, .45, e);
     // 地上两条线，画在朝着场地中间的那一面：橙线滑铲，绿线起跳
-    const s0 = z0 + z1 < 0 ? 1 : -1, z = s0 > 0 ? z1 : z0; for (const [d, c] of [[CLIMB.run[0], hex('#ff8a3d')], [CLIMB.run[1], e]]) { const at = z + s0 * (d + MOVE.hull); m.box(x0, 0, at - 2, x1, .3, at + 2, c); }
+    if (this.kick === 2) return; const s0 = z0 + z1 < 0 ? 1 : -1, z = s0 > 0 ? z1 : z0; for (const [d, c] of [[CLIMB.run[0], hex('#ff8a3d')], [CLIMB.run[1], e]]) { const at = z + s0 * (d + MOVE.hull); m.box(x0, 0, at - 2, x1, .3, at + 2, c); }
   }
   setCover(boxes, kick) {
     this.boxes = boxes; this.kick = kick; this.drop(this.cover); const m = new Mesh(), [a, b, c] = this.look.box.map(hex);
@@ -490,7 +490,7 @@ class Fx {
       if (e.broke) { this.crack = .7; this.shard = Array.from({ length: 30 }, () => ({ a: this.rng() * TAU, r: .62 + this.rng() * .3, v: .35 + this.rng() * .7, s: 10 + this.rng() * 26, w: (this.rng() - .5) * 9, o: this.rng() * TAU })); }
     } else if (e.k === 'die') { this.hurts.length = 0; this.eR = 1; this.eS = 0; }
     else if (e.k === 'kick') { this.mb = { k: e.ok ? 'ok' : e.early ? 'early' : 'bad', t: 0, d: e.early || 0, wall: true }; const p = g.pl; if (!e.early && S.particles) this.burst(p.x, p.y + 8, p.z, 16, 130, rgb('#cfc8ba'), 4.5, .45, 0, 260); }
-    else if (e.k === 'climb') { if (this.mb?.wall) this.mb = null; } else if (e.k === 'grab') this.mb = null; else if (e.k === 'arm') this.mb = { k: 'ok', t: -1 }; else if (e.k === 'mb') { if (e.ok) { this.mb = { k: 'ok', t: 0 }; this.rush = .6; if (S.particles) this.burst(g.pl.x, g.pl.y + 6, g.pl.z, 14, 150, rgb('#e9eef1'), 4, .4, 1, 60); } else this.mb = { k: e.by > 0 ? 'early' : 'late', t: 0, d: Math.max(0, e.by) }; }
+    else if (e.k === 'climb') { if (this.mb?.wall) this.mb = null; } else if (e.k === 'sg') { if (e.ok) { this.mb = { k: 'ok', t: 0 }; this.rush = .6; } else if (e.why === 'early') this.mb = { k: 'early', t: 0, d: e.by }; } else if (e.k === 'grab') this.mb = null; else if (e.k === 'arm') this.mb = { k: 'ok', t: -1 }; else if (e.k === 'mb') { if (e.ok) { this.mb = { k: 'ok', t: 0 }; this.rush = .6; if (S.particles) this.burst(g.pl.x, g.pl.y + 6, g.pl.z, 14, 150, rgb('#e9eef1'), 4, .4, 1, 60); } else this.mb = { k: e.by > 0 ? 'early' : 'late', t: 0, d: Math.max(0, e.by) }; }
     else if (e.k === 'pad' && S.particles) this.burst(e.x, 4, e.z, 12, 160, rgb(LOOK[S.scene].dust), 5, .5, 0, 300);
   }
   update(dt, g) {
@@ -578,7 +578,7 @@ class Fx {
   // MB 的时机：两边的括号往圆圈收，碰到圆圈就可以按了。按对了圆圈变绿，按早了变红、停在那里。
   // 蹬墙跳也用它：括号是离墙还有多远，圆圈的颜色是碰到墙时高度合不合适（只在“蹬墙跳”训练里画）
   timing(R, g, S, cx, cy, k) {
-    if (S.mbUi === 2) return; const M0 = this.mb, mb = S.mb !== 'off', left = mb ? g.pulling : -1, near = !M0 && !(left > 0) && g.sc.score === 'wb' ? g.closing : null, W = MANTLE.win, r = 9 * k, w = 2.2 * k, far = q => r + 290 * k * Math.max(0, q - W); if (M0 && !M0.wall && !mb) return; let c = WHITE3, a = 0, d = -1, fill = 0, ok = false, go = MB_GO;
+    if (S.mbUi === 2) return; const M0 = this.mb, tech = g.sc.tech, mb = S.mb !== 'off' || tech === 'sg', left = mb ? g.pulling : -1, near = !M0 && !(left > 0) && (g.sc.score === 'wb' || tech === 'fat') ? g.closing : null, W = MANTLE.win, r = 9 * k, w = 2.2 * k, far = q => r + 290 * k * Math.max(0, q - W); if (M0 && !M0.wall && !mb) return; let c = WHITE3, a = 0, d = -1, fill = 0, ok = false, go = MB_GO;
     if (M0) { a = 1 - smooth(.45, 1, Math.max(0, M0.t)); if (M0.k === 'ok') { c = MB_OK; ok = true; fill = 1; } else { c = MB_BAD; if (M0.k === 'early') d = Math.min(far(M0.d + W), 150 * k); } } else if (left > 0 && left < .5) { a = Math.min(1, (.5 - left) / .06); if (left > W) d = far(left); else fill = .85; } else if (near) { a = Math.min(1, (.5 - near.left) / .08); c = go = near.zone === 1 ? WB_GO : WB_NO; if (near.left > .015) d = far(near.left + W); else fill = .9; } else return;
     const ring = (r, w, c, a) => R.arc(cx, cy, r, 0, 360, w, c, a, 20); ring(r, w + 2.4 * k, BLACK, a * .4); if (fill) R.disc(cx, cy, r * 1.25, ok ? c : go, a * fill); ring(r, w, ok || !fill ? c : go, a);
     if (d >= 0) for (const s of [-1, 1]) { const b = 14 * k, x = cx + s * (d - b + w), m = s > 0 ? 0 : 180; R.arc(x, cy, b, m - 58, m + 58, w + 2.4 * k, BLACK, a * .4, 8); R.arc(x, cy, b, m - 58, m + 58, w, c, a, 8); }

@@ -293,7 +293,7 @@ class Game extends Mover {
     this.shield = spec.shield >= 0 ? spec.shield : T.shield;
     const [sx, sz, sy] = spec.start; this.home = { x: sx * M, z: -sz * M, yaw: sy };
     this.pl = { x: this.home.x, y: 0, z: this.home.z, vx: 0, vy: 0, vz: 0, yaw: sy, pitch: 0, eye: MOVE.eye, crouch: 0, ground: true, sprinting: false, run: 0, moved: false, sliding: false, slideT: 0, slideCd: 0, boost: -1, crouchOn: false, duck: false, jumped: false, tired: false, jumpT: 9, landT: 9, airT: 9, ts: null, hp: 100, sh: SHIELDS[this.shield].v, slowCd: 0, hurtT: 9, bob: 0, land: 0,
-      mt: null, wall: null, base: 0, att: 1e9, bump: 9, mtT: 9, mbT: 9, topT: 9, kickT: 9, mb: false, hands: false, dip: 0, tip: 0, got: 0 };          // mt 正在翻的边；wall 正在爬的墙；base 能爬的范围从哪算起；att 上次抓墙的高度；bump 上次撞墙到现在多久；mb 是 MB 弹出去还没落地；dip、tip 镜头往下点和侧倾几度；hands 手没空拿枪
+      mt: null, wall: null, base: 0, att: 1e9, bump: 9, mtT: 9, mbT: 9, topT: 9, kickT: 9, mb: false, hands: false, dip: 0, tip: 0, got: 0, sg: null, shoveT: 0 };          // mt 正在翻的边；wall 正在爬的墙；base 能爬的范围从哪算起；att 上次抓墙的高度；bump 上次撞墙到现在多久；mb 是 MB 弹出去还没落地；dip、tip 镜头往下点和侧倾几度；hands 手没空拿枪
     this.cover = spec.boxes.map(boxOf); this.boxes = WALLS.concat(this.cover); this.pl.y = this.pl.base = this.floorAt(this.pl.x, this.pl.z, 1e6);
     this.shots = []; this.eshots = []; this.aa = { t: null, w: 0, on: false, e: 9, f: 0, dy: 0, dp: 0, R: 0, d: 0 }; this.over = false; this.on = false; this.elapsed = 0;
     this.st = { shots: 0, hits: 0, heads: 0, dmg: 0, kills: 0, deaths: 0, reach: 0, missed: 0, ttk: [], react: [], onT: 0, aimT: 0, mags: [], errN: 0, err: 0, lagN: 0, lag: 0, errY: 0, mb: { n: 0, ok: 0, early: 0, late: 0, miss: 0, at: 0 }, wb: { n: 0, ok: 0, early: 0, low: 0, high: 0, held: 0, up: 0, top: 0 }, got: 0 };
@@ -305,7 +305,11 @@ class Game extends Mover {
     this.targets = []; for (const g of spec.groups) for (let i = 0; i < g.n; i++) this.targets.push(new Target(g, this.targets.length));
     this.targets.forEach((t, i) => { this.place(t); if (t.g.ai === 'air') t.waitUp = i * .8 + .1; });
     this.sens = resolveSens(S, this.gun.optic);
+    // 身法练习的裁判；超级滑翔按多少帧算
+    this.tech = spec.tech ? new Tech(spec.tech, this) : null; this.fps = T.fps || 60;
   }
+  // MB 用哪个键。练超级滑翔时跳跃键不能是 MB，临时换成下蹲键
+  get mbBy() { return this.sc.tech === 'sg' && this.S.mb === 'jump' ? 'crouch' : this.S.mb; }
   arm(w, lvl, o) { const g = new Gun(w, lvl, o, this.rng); g.rel = relOf(this.T, w.id); return g; }
   opticFor(w, id) { const a = optsOf(w); return OPTICS[a.includes(id) ? id : a[a.length - 1] < id ? a[a.length - 1] : 0]; }
   setOptic(id) { const g = this.gun, o = this.opticFor(g.w, id); g.optic = o; g.fov = gunFov(g.w, o); return o; }
@@ -363,14 +367,16 @@ class Game extends Mover {
     this.sens = resolveSens(this.S, this.gun.optic);
     // 自动开火：准星压在靶子上就当按着开火键，移开一眨眼（0.06 秒）才算松手，后坐力抖一下不会断。冲刺、收着枪、换枪、爬墙和翻越时不开
     const pl = this.pl; this.onT = this.on || inp.auto && this.lead() ? .06 : Math.max(0, (this.onT || 0) - frameDt); this.auto = !!inp.auto && this.onT > 0 && !(this.count > 0) && !pl.sprinting && !pl.hands && !this.away && this.swapTo < 0;
-    const mdx = (inp.mdx || 0) / n, mdy = (inp.mdy || 0) / n;
+    if (this.mbBy !== this.S.mb) inp.boostHit = inp.crouchHit; const mdx = (inp.mdx || 0) / n, mdy = (inp.mdy || 0) / n;
     const gk = inp.gx || inp.gy ? 1 / n : 0;
+    if (this.tech && !this.ev.length) this.tech.at = 0;
     for (let i = 0; i < n; i++) this.step(dt, inp, mdx, mdy, i === 0, gk);
     if (this.count > 0) { this.on = false; return; }
     this.elapsed += frameDt; this.on = this.crosshairOn(); this.st.aimT += frameDt; if (this.on) this.st.onT += frameDt;
     if (inp.fire || this.auto) this.measure(frameDt);
     if (this.dur) { this.left -= frameDt; if (this.left <= 0) { this.left = 0; this.finish(true); } }
     if (!this.over && this.sc.goal && this.st.kills >= this.sc.goal) this.finish(true);
+    if (!this.over && this.tech?.done) this.finish(true);
     if (!this.over && this.targets.every(t => t.gone)) this.finish(true);
   }
   // 开火时准星离目标中线有多远，是落后还是超前
@@ -422,7 +428,7 @@ class Game extends Mover {
     this.recoil.step(dt, gun.z);
     this.view.yaw = pl.yaw + this.recoil.y; this.view.pitch = clamp(pl.pitch + this.recoil.p - pl.dip, -89, 89);
     // 3 枪械与弹道
-    this.updateGun(dt, inp, live, first); this.beat.step(this, dt, inp.lx);
+    this.updateGun(dt, inp, live, first); this.beat.step(this, dt, inp.lx); if (this.tech && live) this.tech.step(this, dt, inp);          // 裁判最后看，这一步里发生的事才都看得到
     this.flyShots(dt); if (this.eshots.length) this.flyEnemy(dt);
   }
   tall(t, prev) { return t.kind === 'ball' ? t.r * 2 : (72 - 25 * (prev ? t.pc : t.crouch)) * t.size; }
@@ -628,8 +634,13 @@ class Game extends Mover {
     } else s = Math.max(0, 2 * MEL.step * clamp(inp.ly, 0, 1) * left / MEL.time ** 2 - Math.max(0, p.vx * ux + p.vz * uz));
     if (walk && s) { p.x += ux * s * dt; p.z += uz * s * dt; this.collide(p, MOVE.hull, p.y); }
   }
+  // 对着墙出拳：离墙不太近也不太远，人会被弹开一下。跳起来出拳的话，落地还带着速度，马上按下蹲就能滑出去（出拳加速）；站在地上只退半步。弹多快没有查到，是估计的
+  knock() {
+    const p = this.pl, w = !p.mt && !p.wall && this.wallAt(MEL.gap[1] + 20, .8); if (!w) return; const near = w.d < MEL.gap[0], far = w.d > MEL.gap[1]; if (near || far) { this.ev.push({ k: 'knock', why: near ? 'near' : 'far' }); return; }
+    const m = this.mel, into = Math.min(0, p.vx * w.nx + p.vz * w.nz); p.vx += (MEL.wall - into) * w.nx; p.vz += (MEL.wall - into) * w.nz; p.shoveT = p.ground ? 0 : MEL.wallT; p.tired = true; m.go = false; this.ev.push({ k: 'knock', ok: true });
+  }
   punch() {
-    const p = this.pl, m = this.mel, ey = p.y + p.eye, t = this.near(MEL.reach, MEL.cone); m.hit = true; if (!t) return;
+    const p = this.pl, m = this.mel, ey = p.y + p.eye, t = this.near(MEL.reach, MEL.cone); m.hit = true; if (!t) return this.knock();
     // 打中：两个人都往后弹开，视角停一下，扑的动作到这里结束
     const dx = t.x - p.x, dz = t.z - p.z, l = Math.hypot(dx, dz) || 1; if (m.go) { m.go = false; m.stun = MEL.stun; m.push = { x: -dx / l * MEL.push / 2, z: -dz / l * MEL.push / 2, t: MEL.pushT }; } if (t.kind === 'man' && !['smooth', 'air', 'valk', 'jets', 'tower'].includes(t.g.ai)) { t.kx = dx / l * MEL.push; t.kz = dz / l * MEL.push; t.kT = MEL.pushT; }
     const y = clamp(ey + Math.tan(this.view.pitch * DEG) * 40, this.feet(t) + 8, this.feet(t) + this.tall(t) - 6); this.damage(t, 1, { dm: { b: MEL.dmg, h: MEL.dmg, l: MEL.dmg }, id: ++this.shotId, t: 0, x: t.x + (p.x - t.x) * .15, y, z: t.z + (p.z - t.z) * .15, mel: true });
@@ -685,6 +696,6 @@ class Game extends Mover {
   score() {
     const s = this.st, c = this.sc, pen = c.miss * Math.max(0, s.shots - s.hits), pct = (a, b) => (b > 0 ? Math.round(1000 * a / b) / 10 : 0);
     // 扣分最多扣到 0
-    switch (c.score) { case 'dmg': return Math.max(0, s.dmg - pen); case 'hit': return Math.max(0, s.hits - pen); case 'head': return Math.max(0, s.heads - pen); case 'track': return pct(s.onT, s.aimT); case 'acc': return pct(s.hits, s.shots); case 'beat': return Beat.sums(this.beat.sum).p ?? 0; case 'mb': return s.mb.ok; case 'wb': return s.wb.ok; case 'time': return Math.round(this.elapsed * 100) / 100; default: return Math.max(0, s.kills - s.reach - pen); }
+    switch (c.score) { case 'dmg': return Math.max(0, s.dmg - pen); case 'hit': return Math.max(0, s.hits - pen); case 'head': return Math.max(0, s.heads - pen); case 'track': return pct(s.onT, s.aimT); case 'acc': return pct(s.hits, s.shots); case 'beat': return Beat.sums(this.beat.sum).p ?? 0; case 'mb': return s.mb.ok; case 'wb': return s.wb.ok; case 'mv': return this.tech?.ok ?? 0; case 'time': return Math.round(this.elapsed * 100) / 100; default: return Math.max(0, s.kills - s.reach - pen); }
   }
 }

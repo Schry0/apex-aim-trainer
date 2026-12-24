@@ -92,12 +92,23 @@ const UI = {
     if (side) { if (h.parentNode !== d) d.append(h); } else if (r.nextSibling !== h) r.after(h); h.hidden = false; h.replaceChildren(side ? el('b', '', r._t) : '', el('p', '', r._d));
   },
   glyph(i) { return el('kbd', 'g g' + i, App.input.glyph(i)); },
+  // 身法里的一步按哪里：现在用的设备上的键帽、图标，摇杆和视角没有键，用字写
+  acts(k) {
+    const I = App.input, kb = App.kb, tp = App.tp, w = t => el('kbd', 'wd', t), hint = id => (tp ? el('kbd', '', tIcon(id)) : kb ? I.cap(id) : I.btnOf(id) === 10 ? w($t('按下左摇杆')) : I.btnOf(id) === 11 ? w($t('按下右摇杆')) : UI.glyph(I.btnOf(id)));
+    if (k === 'free') return []; if (k === 'run') return [...this.acts('fwd'), ...(I.S[kb ? 'kSprint' : tp ? 'tSprint' : 'autoSprint'] || tp ? [] : [hint('sprint')])]; if (k === 'fwd') return [kb ? I.cap('fwd') : w(tp ? $t('摇杆 ↑') : $t('左摇杆 ↑'))]; if (k === 'side') return kb ? [I.cap('left'), I.cap('right')] : [w(tp ? $t('摇杆 ←→') : $t('左摇杆 ←→'))]; if (k === 'look') return [w(kb ? $t('鼠标') : tp ? $t('滑动视角') : $t('右摇杆 ←→'))];
+    if (k === 'tap') { const c = I.S.keys.fwd.find(c => /^Wheel/.test(c)); return [c ? el('kbd', '', keyText(c)) : I.cap('fwd')]; } if (k === 'boost') { const m = I.S.mb; return [m === 'key' && kb ? I.cap('boost') : hint(m === 'crouch' ? 'crouch' : 'jump')]; } return [hint(k)];
+  },
   hints(list) { const n = $('hints'); n.replaceChildren(...list.map(([k, t]) => el('span', '', [k].flat().map(x => (typeof x === 'number' ? this.glyph(x) : el('kbd', '', x))), t))); },
 };
 
 // ── 小图：转速曲线、趋势线。颜色已用色盲与对比度校验过 ──
 const C_ADS = '#f0564a', C_HIP = '#3f97e8', wide = (s, px) => [...s].reduce((a, c) => a + px * (c > '\u2e80' ? 1 : .4), 0);          // 大概的字宽，各种语言的标签长短不一样
 const Chart = {
+  // 身法：一条时机条，每个点是一次。圆的是做成的，红的菱形是没做成的
+  strip(J) {
+    const { min, lo, hi, max } = J.bar, at = v => 100 * clamp((v - min) / (max - min), 0, 1) + '%', z = el('i', 'z'); z.style.left = at(lo); z.style.width = 100 * (Math.min(hi, max) - lo) / (max - min) + '%';
+    return el('div', 'tbar', z, J.marks.slice(-80).map(([v, ok]) => { const m = el('i', ok ? 'm ok' : 'm'); m.style.left = at(v); return m; }));
+  },
   // 横轴摇杆推动百分比，纵轴左右转速（度/秒）
   curve(node, get) {
     const s = svg('svg', { role: 'img', 'aria-label': $t('摇杆推动量与转速的关系') }), tip = el('div', 'tip'); tip.hidden = true; node.append(s, tip); let W = 0, H = 0, A = null, hover = -1; const L = 44, B = 26, Tp = 12, Rr = Math.max(46, 12 + Math.max(wide($t('腰射'), 15), wide($t('开镜'), 15)));

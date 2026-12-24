@@ -101,7 +101,7 @@ const SKINS = [
 const TINTS = ['#f4f2ee', '#c9ced4', '#7d848c', '#33363c', '#17181b', '#8d1f1f', '#ff3b30', '#ff7a2e', '#e0b548', '#ffe14d', '#4dff8a', '#1f7a4a', '#45c8ff', '#2b4f9e', '#8a4dff', '#e87fb4', '#b98650', '#5a3a22', '#2f6fa8', '#45e0c8', '#e07b39'];
 // 近战。伤害 30 是公开数据；够得着 60、吸附再加 60、左右 30 度、扑过去 0.35 秒、没人时往前一步 60、打中以后视角停 0.25 秒、把人推开每秒 350，都是游戏早期脚本里的数值；dur（多久能打下一下）和 hit（多久打到）是估计的
 // 距离是到对方身体表面（英寸）。stop 扑到多近停；back：拿着枪近战时，从这里开始把枪举回来；soon：快打完时按的，算下一下
-const MEL = { dur: .62, back: .44, hit: .17, dmg: 30, reach: 60, cone: 34, pull: 120, turn: 30, time: .35, step: 60, stop: 26, stun: .25, push: 350, pushT: .25, soon: .15 };
+const MEL = { dur: .62, back: .44, hit: .17, dmg: 30, reach: 60, cone: 34, pull: 120, turn: 30, time: .35, step: 60, stop: 26, stun: .25, push: 350, pushT: .25, soon: .15, wall: 235, wallT: .22, gap: [3, 40] };
 // 换弹速度的倍数，玩家给每把枪单独调的，没调过就是 1
 const REL = { min: .2, max: 5, step: .05 }, relOf = (T, id) => T.rel?.[id] ?? 1;
 
@@ -133,7 +133,7 @@ const MOVE = {
 // 蹬墙跳看脚比起跳的地面高多少：mini 以下弹不高（up0），green 以内弹得最好，再高就只往外弹。out、out0、keep 是往外的速度：正常、mini、按着前不放。
 // green 里最高点总是 peak；蹬的位置高过 knee 以后，每高 1 就少 lose。蹬以前在往下掉的话，按下落速度的平方乘 fall（mini 是 fall0）扣掉。照 8 次蹬墙的 120 帧录像量的，误差在 1% 以内。
 // run 是“蹬墙跳”训练地上画的两条线：离墙多远按下蹲、多远起跳。录像里是 288 和 157，起跳线画近一点更容易成，弹得几乎一样高
-const CLIMB = { v: 100, v0: 200, v1: 50, acc: 500, side: 100, h: 100, top: 147, end: 28, hold: 1, view: .7, slow: [450, 50], drop: 128, mini: 19, green: 47, out: 258, out0: 188, keep: 57, up0: 28.21, peak: 128.5, knee: 30.5, lose: 2.4, fall: 1.9, fall0: .85, run: [280, 138] };
+const CLIMB = { v: 100, v0: 200, v1: 50, acc: 500, side: 258, h: 100, top: 147, end: 28, hold: 1, view: .7, slow: [450, 50], drop: 128, mini: 19, green: 47, out: 258, out0: 188, keep: 57, up0: 28.21, peak: 128.5, knee: 30.5, lose: 2.4, fall: 1.9, fall0: .85, run: [280, 138] };
 const wallUp = (z, v, mini) => { const C = CLIMB, h = mini ? C.up0 : C.peak - z - C.lose * Math.max(0, z - C.knee); return Math.sqrt(Math.max(0, 2 * MOVE.g * h - (mini ? C.fall0 : C.fall) * Math.min(0, v) ** 2)); };
 // 翻越：够得着多高（跳着、爬着）；四种动作按眼睛比边缘高多少分：低 10 以上、差不多、高 10 以上、高 30 以上。dur 是整个动作的秒数，from 是从动作的哪里开始，go 是往前挪多少，
 // lift 是每过一成时间升到几成高，nod 是镜头往下点几度。这些是照 120 帧的游戏录像一帧一帧量的。win 是 MB 的时机：最后 0.15 秒；add 是 MB 加的速度；low 是手里还能拿着枪的高度

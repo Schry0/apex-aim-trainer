@@ -64,11 +64,11 @@ class Touch {
   // 左摇杆。往上推过头就锁定奔跑：松手以后一直跑，再碰一下摇杆就停
   steer(p) { const R = 46 * this.at.stick.k, x = (p.x - p.ox) / R, y = (p.y - p.oy) / R, f = 1 / Math.max(1, Math.hypot(x, y)); this.mx = x * f; this.my = y * f; p.lock = this.S.tRun && y < -1.75 && Math.abs(x) < -y * .6; }
   press(p) {
-    const I = this.I, S = this.S, id = p.b.id, on = a => { p.a.push(a); I.tb.add(a); I.thit.add(a); }; this.el?.classList && this.n[id].classList.add('dn');
+    const I = this.I, S = this.S, id = p.b.id, on = a => { p.a.push(a); I.tb.add(a); I.thit.add(a); I.when[a] = performance.now(); }; this.el?.classList && this.n[id].classList.add('dn');
     if (id === 'fire' || id === 'fire2') { if (S.tOne && !I.adsOn) on('ads'); on('fire'); }
     // 瞄准：点一下切换，或者按住；两种都行的时候，按得短是切换，按得久就松手关镜
     else if (id === 'ads') { if (I.adsOn || S.tZoom === 'tap') I.thit.add('zoom'); else { on('ads'); p.mix = S.tZoom === 'mix'; } }
-    else if (id === 'crouch') { if (S.tDuck) on('crouch'); else I.thit.add('duck'); }
+    else if (id === 'crouch') { if (S.tDuck) on('crouch'); else { I.thit.add('duck'); I.when.duck = performance.now(); } }
     // 武器卡：点另一把是换枪，点手上这把是收起来
     else if (id === 'w1' || id === 'w2') { const g = App.game; I.thit.add(g && !g.away && g.swapTo < 0 && g.cur === +(id === 'w2') ? 'stow' : id); }
     else on(id);

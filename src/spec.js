@@ -20,7 +20,7 @@ const SCORES = [
   { id: 'dmg', n: '总伤害', u: '伤害' }, { id: 'kill', n: '击倒数', u: '击倒' }, { id: 'hit', n: '命中数', u: '命中' }, { id: 'head', n: '爆头数', u: '爆头' },
   { id: 'track', n: '准星停留率', u: '停留率', pct: true }, { id: 'acc', n: '命中率', u: '命中率', pct: true }, { id: 'time', n: '完成用时', u: '用时', low: true },
   { id: 'mb', n: 'MB 次数', u: '次 MB' }, { id: 'wb', n: '蹬墙跳次数', u: '次蹬墙' },
-  { id: 'beat', n: '节奏准确率', u: '节奏', pct: true, own: true },                     // 只有自带的“横移压枪”用，编辑器里不列
+  { id: 'beat', n: '节奏准确率', u: '节奏', pct: true, own: true }, { id: 'mv', n: '成功次数', u: '次成功', own: true },          // 只有自带的“横移压枪”和身法练习用，编辑器里不列
 ];
 const SCORE = Object.fromEntries(SCORES.map(s => [s.id, s]));
 const FIREBACK = [{ n: '不还击' }, { n: '手生', react: .6, aim: .28, err: 24 }, { n: '普通', react: .45, aim: .18, err: 16 }, { n: '很准', react: .32, aim: .11, err: 10 }];

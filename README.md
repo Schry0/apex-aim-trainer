@@ -21,6 +21,7 @@
 - 手机的陀螺仪也能瞄准：转动手机微调准星，和手指滑动一起用。从屏幕边上往里滑也不会再退出网页。
 - 辅助瞄准单独一页，手柄一块，键盘鼠标一块。跟随的强度按官方公布的下调比例和游戏文件里的数字做，减速另外调。键鼠也能打开和手柄一样的辅助瞄准。
 - 移动按游戏的参数做：起步、急停、滑铲跳、连跳、爬墙、翻越。键鼠能做 TS（空中转弯）。
+- 身法练习单独一页，十一个动作：滑铲跳、滑铲连跳、空中转弯、TS、MB、滑铲冲浪、超级滑翔、蹬墙跳、原地蹬墙跳、爬墙横跑、出拳加速。每个都有动图、分步提示和时机条，能先看示范，能慢放，做错了会说差在哪。
 - MB（攀爬加速）：翻箱子、翻墙快翻完时再按一下，整个人弹出去。时机、速度和轨迹是照 120 帧的游戏录像一帧一帧量的，有专门的训练。
 - 蹬墙跳：冲到墙上再按一下跳，整个人往后上方弹出去。照八次蹬墙的录像量的，弹起的速度误差在 2% 以内，也有专门的训练。
 - 1v1 有受击反馈：从哪边打来的、打在护甲上还是身上、护甲碎了没有，看屏幕边缘、听声音、感觉手柄震动都能知道。
@@ -36,7 +37,7 @@
 - 手套：八副运动手套，款式和配色参考 CS 的运动手套，有迈阿密风云、夜行衣、超导体、潘多拉之盒、树篱迷宫、双栖、欧米伽、猩红头巾，也能自己配花纹和颜色。手指一节一节照着握把收拢，不会穿进枪和刀里。
 - 枪械皮肤：19 把枪照着游戏里的外形和配色重新搭过。R-99 有一款带刀刃的神话皮肤“猛禽”，三套配色，枪口火光、弹道、击倒特效跟着变。皮肤文件可以自己做，也可以让 AI 做，在网页里直接导入。
 - 瞄具照着游戏里开镜的样子做：1 倍、2 倍、3 倍、2 到 4 倍各有各的外形和分划，3 倍镜上能看到剩几发子弹。准星能自定义：七种形状，长短、粗细、空隙、颜色都能调，旁边实时预览。
-- 14 个训练项目，19 把枪，每把枪的换弹速度都能自己调，手柄、键鼠和触屏的成绩分开记。枪的数值来自 B 站 UP 主“老葛你又在打电动”的 31 赛季数据表。
+- 12 个训练项目，11 个身法练习，19 把枪，每把枪的换弹速度都能自己调，手柄、键鼠和触屏的成绩分开记。枪的数值来自 B 站 UP 主“老葛你又在打电动”的 31 赛季数据表。
 - 创意工坊：玩家可以自己做练枪项目，用分享码交换。
 - 界面有简体中文、繁體中文、English、日本語，随时能换。
 
@@ -131,6 +132,31 @@ MB（攀爬加速，手柄和键鼠都能做）：
 
 先玩“蹬墙跳”这个训练：地上画了线，橙线滑铲，绿线起跳。屏幕正中的括号是离墙还有多远，碰到圆圈就是碰到墙；圆圈是绿的说明高度正好，橙的说明太高或太低。墙上有一条绿带，平视时准星落在里面，高度也是正好。打完会告诉你按早了几次、太高太低几次、有没有忘了松开前推。其他地方够高的墙也能蹬，只是没有提示。
 
+### 练身法
+
+打开“身法”，左边选动作。中间的动图是示范真的做了一遍录下来的：上面看人怎么走，下面看每个键什么时候按、按多久，数字和下面的步骤是对应的。
+
+- 点“看示范”，它会在场地里一直做给你看，按过的键会亮。按任意键就换你来做。
+- 开始练习以后，屏幕下面写着现在该做哪一步。时机条上的竖线走进绿色，就是该按的时候。熟了可以把“分步提示”关掉。
+- 做不出来就把“慢放”调到 75% 或者 50%，先练按键的顺序和节奏。不同速度的成绩分开记。
+- 每做一次都会说成没成、差多少。打完有成功率、最常见的几种失误，和每一次按在哪。
+
+| 动作 | 怎么做 | 什么算成 |
+| --- | --- | --- |
+| 滑铲跳 | 冲刺，滑铲，等速度降下来再跳 | 滑到比 350 慢，或者滑满 0.24 秒，跳出去不丢速度 |
+| 滑铲连跳 | 空中按住下蹲，脚一碰地就跳 | 落地 0.1 秒以内起跳 |
+| 空中转弯 | 跳起来松开前推，推左右，视角跟着转 | 一跳转 35° 以上 |
+| TS 急转 | 滑铲跳以后连着滚“前”，同时转视角，只有键盘能做 | 转 60° 以上，速度留下六成 |
+| MB 身法 | 翻箱子，快翻完时再按一次 | 翻完前 0.15 秒以内 |
+| 滑铲冲浪 | MB 以后松开前推滑着落地，再跳，再滑着落地 | 第二次落地离 MB 超过 2 秒，又加速一次 |
+| 超级滑翔 | 冲刺翻箱子，快翻完时跳，隔一帧下蹲 | 两个键的间隔和一帧差不到半帧 |
+| 蹬墙跳 | 滑铲跳到墙上，松开前推，碰到墙再跳 | 蹬的位置离地 0.5 到 1.2 米 |
+| 原地蹬墙跳 | 贴着墙跳一下，落地马上再跳，抓住墙再跳 | 第二跳是“跳累”的矮跳，蹬的高度对 |
+| 爬墙横跑 | 斜着跳上墙，往旁边推 | 贴着墙跑 3 米以上 |
+| 出拳加速 | 离墙一步跳起来，下落时对着墙出拳，被弹开马上下蹲 | 弹开 0.2 秒左右滑铲 |
+
+超级滑翔要隔正好一帧，所以“按多少帧算”要填你在游戏里的帧数：60 帧时一帧是 16.7 毫秒，144 帧只有 6.9 毫秒。键盘看的是浏览器收到按键的时刻，手柄每 4 毫秒看一次。在游戏里，MB 用跳跃键的话做不了超级滑翔，这个练习会临时按下蹲键来算，不改你的设置。
+
 受击反馈：对手会还击的项目里都有。屏幕边缘的效果和画面晃动可以在“设置 → 被打中时”里调弱或关掉。被打中时准星不会动，和现在的游戏一样。
 
 键鼠改键：打开“键鼠 → 按键”，点一下键帽，再按新的键。
@@ -220,6 +246,7 @@ npm test
 | `src/move.js` | 玩家的移动：走跑、急停、滑铲、跳跃、空中转弯、爬墙、蹬墙跳、翻越、MB |
 | `src/sim.js` | 视角、目标补偿、后坐力、射击、靶子的行为 |
 | `src/beat.js` | 横移压枪：该往哪边走，跟得准不准 |
+| `src/tech.js`、`src/film.js` | 身法练习：每个动作的步骤、场地、示范、判定；动图 |
 | `src/pace.js` | 量显示器的刷新率、数帧数、帧率不够时降清晰度 |
 | `src/input.js` | 手柄和键鼠输入、键鼠的动作清单和改键、震动 |
 | `src/touch.js` | 触屏：按钮的位置、手指分工、滑动转多少度、自己摆按钮 |
@@ -340,6 +367,15 @@ Chrome 和 Edge 能读到鼠标的原始数据，不受系统的“鼠标加速�
 
 用录像里的位置和速度重新跳一遍：滑铲起跳 0.433 秒碰到墙（录像 0.446 秒），最高 109（录像 110）；站着起跳 0.650 秒碰到墙（录像 0.654 秒），最高 79（录像 80）。
 
+### 超级滑翔、滑铲冲浪、出拳加速
+
+做法和时机照 [Apex Movement Wiki](https://apexmovement.tech/wiki)：
+
+- 超级滑翔：翻越最后 0.15 秒里跳，隔一帧下蹲，在空中吃到滑铲的加速。拿着枪是 400，收着枪是 460；连同往上的 290 合起来是 544，wiki 量的是 540 左右。和滑铲共用 2 秒的冷却。成功的机会按间隔算：正好一帧是 100%，差半帧是 50%，差一帧以上是 0，一半以上算做成。
+- 滑铲冲浪：MB 落地时没推着前，这一次滑铲不重新计时，所以从 MB 起飞算起过 2 秒，下一次滑铲又能加速。推着前落地就从头算。
+- 出拳加速：离墙 0.1 到 1 米，在空中对着墙出拳，人往后弹开，落地时还带着速度，马上按下蹲就能滑出去。站在地上出拳只退半步。
+- 爬墙横跑：横着最快 258，不往上爬的话最多贴 1 秒。
+
 ## 辅助瞄准怎么算
 
 | 内容 | 这里 | 依据 |
@@ -435,6 +471,7 @@ Chrome 和 Edge 能读到鼠标的原始数据，不受系统的“鼠标加速�
 - 拳击手套、苦无、能量阅读器的动作没有找到能逐帧看的录像，是照文字介绍和原画里的机械结构自己编的，和游戏里的不完全一样。
 - 手套的花纹是照着面料的分布和配色自己画的，和 CS 里的不完全一样。换弹时左手不会离开护木去拿弹匣。
 - 近战每下 30 点伤害是查到的。够得着多远、扑过去的距离（1.5 米）、角度（左右 30 度）和时间（0.35 秒）、打中以后视角停 0.25 秒、把人推开的速度，用的是早期版本的游戏脚本；现在的版本有没有改过，没有查到。出手的快慢（0.62 秒一下）是估计的。
+- 出拳加速把人弹开多快（235）、离墙多近才算，没有查到数值，是估计的。超级滑翔差半帧以内算成，是自己定的线。
 - 掏枪、收枪、上膛的动作是自己编的，时间按数据表里的掏枪、收枪和射速来。
 - 枪的模型照着游戏里的外形和配色自己搭，细节不一样。皮肤“猛禽”和六种击倒特效也是自己做的，只是照着游戏里那款的主题。
 - 认不出的手柄，按老式手柄、安卓手柄和 Linux 下的 Xbox 手柄三种常见顺序来猜，没有用这些手柄实际试过。
@@ -465,6 +502,7 @@ Chrome 和 Edge 能读到鼠标的原始数据，不受系统的“鼠标加速�
 - 武器：[老葛你又在打电动的 31 赛季数据表](https://docs.qq.com/sheet/DVHRMRG9Jdm5Udm10?tab=000149)（2026 年 12 月 10 日版，枪的数值以它为准）、[Apex Wiki](https://apexlegends.wiki.gg/wiki/Weapon)、[Cipher 补丁说明](https://www.ea.com/games/apex-legends/news/cipher-patch-notes)、[Marked 补丁说明](https://www.ea.com/games/apex-legends/apex-legends/news/marked-patch-notes)、[28.1 设计说明](https://www.ea.com/games/apex-legends/apex-legends/news/28-1-designers-notes)、[Showdown 补丁说明](https://www.ea.com/games/apex-legends/news/showdown-patch-notes)、[Shockwave 补丁说明](https://www.ea.com/games/apex-legends/apex-legends/news/shockwave-patch-notes)、[2026 年 12 月 9 日的更新](https://patched.gg/games/apex-legends/apex-legends-latest-update-12092026)
 - 弹道方向和横移节奏：[apexrecoilstrafing.com](https://apexrecoilstrafing.com/)（RaVeN_ShP，31 赛季）、[横移节奏文档](https://docs.google.com/document/d/1olISc98UQ2ucUlvm3pGEt5sqG7Qf4LC7I2HnmTOB7w4/edit)（ahn99）。只用了每把枪换边的时间，代码是自己写的。RE-45 开火前的 0.4 秒预热也来自那里
 - 移动和 TS：[R5 player var list（ilses 整理的游戏参数）](https://docs.google.com/document/d/1EwLZ5gqTQRE_Zjc5CvUCiSZeOSrzESn4HIwZoZzY0bM/edit)、apexmovement.tech 的[速度汇总](https://apexmovement.tech/wiki/articles/Wiki%20help%3EVelocities%20collected%20in%20one%20place)、[时间汇总](https://apexmovement.tech/wiki/articles/Wiki%20help%3ETimings%20collected%20in%20one%20place)、[地面移动](https://apexmovement.tech/wiki/tech/General%20Tech%3EFundamentals%3EGround%3EFundamental%20Ground%20Movement%20article)、[滑铲](https://apexmovement.tech/wiki/tech/General_Tech%3EFundamentals%3ESlide%3EFundamental_Slide_Tech_Article)、[空中](https://apexmovement.tech/wiki/tech/General%20Tech%3EFundamentals%3EAir%3EFundamental%20Air%20Movement%20article)和[空中转向](https://apexmovement.tech/wiki/tech/General%20Tech%3ELurch%20Tech%3EBasic%20Lurch%20Tech%3EBasic%20Lurch%20Tech%20article)、[Apex Wiki 的移动页](https://apexlegends.wiki.gg/wiki/Movement)、[游戏控制台变量](https://github.com/240hz/ApexConfigs/blob/master/cvar.txt)、[Titanfall 2 移动分析](https://github.com/Basilm9/TitanFall2Movment)、[Titanfall 2 角色参数](https://github.com/Syampuuh/Titanfall2)。只参考了数值和规则，代码是自己写的
+- 身法练习：apexmovement.tech 的 [滑铲和滑铲跳](https://apexmovement.tech/wiki/tech/General%20Tech%3EFundamentals%3ESlide%3EFundamental%20Slide%20Tech%20Article)、[空中转弯](https://apexmovement.tech/wiki/tech/General%20Tech%3EFundamentals%3EAir%3EFundamental%20Air%20Tech%20article)、[TS](https://apexmovement.tech/wiki/tech/General%20Tech%3ELurch%20Tech%3EBasic%20Lurch%20Tech%3EBasic%20Lurch%20Tech%20article)、[超级滑翔](https://apexmovement.tech/wiki/tech/General%20Tech%3EMantle%20Tech%3ESuperglide%3ESuperglide%20article)、[爬墙](https://apexmovement.tech/wiki/tech/General%20Tech%3EWall%20Tech%3EClimb%20Fundamentals%3EClimb%20Fundamentals)、[出拳加速](https://apexmovement.tech/wiki/tech/General%20Tech%3EWall%20Tech%3EAdditional%20Wall%20Tech%3EAdditional%20Wall%20Tech%20article)
 - 爬墙、翻越、MB 和蹬墙跳：apexmovement.tech 的 [Wallbounce](https://apexmovement.tech/wiki/tech/General%20Tech%3EWall%20Tech%3EWallbounce%3EWallbounce%20article)、[Mantle boost](https://apexmovement.tech/wiki/tech/General%20Tech%3EMantle%20Tech%3EMantle%20boost%3EMantle%20boost%20entry)（文字和录像，录像作者 Mokeysniper）、[Amped 补丁说明](https://www.ea.com/games/apex-legends/apex-legends/news/amped-patch-notes)、[27 赛季中文介绍](https://news.17173.com/content/11052025/175416591.shtml)、上面的游戏参数和 Titanfall 2 移动分析
 - 被打中时准星不抖：[Shockwave 补丁说明](https://www.ea.com/games/apex-legends/apex-legends/news/shockwave-patch-notes)
 - 起飞和跳伞塔：[Apex Wiki 的瓦尔基里](https://apexlegends.wiki.gg/wiki/Valkyrie)和[跳伞塔](https://apexlegends.wiki.gg/wiki/Jump_Tower)、上面的速度汇总
