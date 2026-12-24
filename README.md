@@ -68,7 +68,7 @@
 - 按钮不顺手就去“触屏 → 按钮和操作 → 调整按钮的位置”，拖着走，每个按钮的大小也能单独改。
 - 想要最像手柄的手感，把“转视角的方式”换成“右摇杆”：右边也当摇杆用，灵敏度、曲线、死角、41bug 都用“手柄”页里的。
 - 辅助瞄准的算法和手柄一样，手指按在右边就有。Apex 手游的开发者说过手游的辅助瞄准比 PC 上强一点，没有公布数字，所以默认用主机那一档（0.6），能改。
-- 陀螺仪在“触屏 → 灵敏度”里打开，可以只在开镜时用，也可以一直开。打开以后，下面有个小窗口能马上试。灵敏度 100% 是手机转几度、视角就转几度，默认 200%；压枪觉得要倒很多，就调高“上下的比例”。iPhone 和 iPad 第一次会问要不要允许使用动作传感器，点“允许”。
+- 陀螺仪在“触屏 → 灵敏度”里打开，可以只在开镜时用，也可以一直开。打开以后，下面有个小窗口能马上试。灵敏度 100% 是手机转几度、视角就转几度，默认 200%；压枪觉得要倒很多，就调高“上下的比例”。左右和上下要是换了位置，就打开“左右和上下对调”；方向反了，用两个“反转”。iPhone 和 iPad 第一次会问要不要允许使用动作传感器，点“允许”。
 - 安卓会自动全屏。iPhone 的浏览器不让网页全屏；iPad 的浏览器全屏时，手指往下一滑就会退出来，网页拦不住，所以用触屏玩的时候不会自动全屏。这两种都建议在分享菜单里点“添加到主屏幕”，从主屏幕打开就是全屏。那里的设置是单独存的，用设置分享码带过去。
 - 连上手柄也能玩，按一下手柄就换过去，手指一碰又换回来。
 
@@ -405,7 +405,7 @@ Chrome 和 Edge 能读到鼠标的原始数据，不受系统的“鼠标加速�
 - 五个场景是自己设计的，不是 Apex 里的地图。自动开火是练习用的辅助，什么时候开、什么时候停是自己定的规则。
 - 自动选画质靠显卡的名字猜，有的浏览器不给完整的名字，猜得不对就自己选。每一档在真的手机和显卡上能跑多少帧，没有逐台试过。
 - 陀螺仪的选项（关、开镜时、一直开，上下单独调，可以反转）和 Apex 手游一样，默认的 200% 是自己定的。准星只跟屏幕的左右转和上下倾，像方向盘那样转没有用。比每秒 2 度还慢的转动会打折，手抖不会带着准星晃。
-- 陀螺仪和返回手势是用浏览器自带的模拟测的，没有在真的手机上逐台试过。
+- 陀螺仪和返回手势是用浏览器自带的模拟测的，没有在真的手机上逐台试过。苹果的浏览器横着打开网页时，会一直说手机是竖着的，左右和上下就对调了，所以还会对照画面的宽高和重力的方向来判断手机是怎么拿的。
 - 触屏的灵敏度是自己定的：100% 时手指滑过一个像素转 0.3°，开镜按视野折算以后再乘 80%。Apex 手游已经停运，没有查到它的数值。按钮的位置是照着介绍文章摆的，不是逐个像素对的。
 - 键鼠的辅助瞄准照搬手柄的算法。鼠标停下 0.15 秒、也没按移动键，就算松手。
 - 大招起飞时中间怎么加速，坐跳伞塔时跳下来再挂上去的时间，是估计的。大招的 150 米和 6.5 秒、绳子的速度是查到的。
@@ -452,7 +452,7 @@ Chrome 和 Edge 能读到鼠标的原始数据，不受系统的“鼠标加速�
 - 视野和画面比例：[视野数值的含义](https://note.com/matoapex/n/nda6a2565ea80)、[拉伸和黑边](https://note.com/matoapex/n/ne33599f2c2c7)、[启动项汇总](https://apexmovement.tech/wiki/articles/Setup%20&%20Hardware%3ELaunch%20commands)、[启动项工具](https://megaweed.github.io/APEX-launch-option-tool/)、[拉伸分辨率](https://tier1settings.com/apex-legends-stretched-resolution-guide/)、[视野系数讨论](https://mouse-sensitivity.com/forums/topic/6892-apex-110-fov-multiplier-155-vs-1571429)
 - 键位的名字和命令：[游戏文件里的动作清单](https://github.com/Mauler125/scripts_r5)、两份玩家公开的 `settings.cfg`（[一](https://github.com/240hz/ApexConfigs)、[二](https://github.com/isaacyakl/yak-apex-legends-autoexec)）
 - Apex 手游的操作设置：[设置项一览](https://gamingonphone.com/guides/apex-legends-mobile-best-settings-guide/)、[移动和瞄准的设置](https://playerassist.com/apex-legends-mobile-best-gameplay-settings/)、[三指布局](https://www.pocketgamer.com/apex-legends-mobile/apex-legends-mobile-best-3-finger-control-layout/)、[开发者谈辅助瞄准](https://www.gamerbraves.com/apex-legends-mobile-with-jordan-patz-and-myke-hoff-the-essence-of-the-game-at-your-fingertips/)
-- 手机的陀螺仪：[Apex 手游的陀螺仪设置](https://gamingonphone.com/guides/apex-legends-mobile-guide-how-to-enable-and-customize-gyroscope)、[陀螺仪就是鼠标](http://gyrowiki.jibbsmart.com/blog:good-gyro-controls-part-1:the-gyro-is-a-mouse)和[几种算法的比较](http://gyrowiki.jibbsmart.com/blog:player-space-gyro-and-alternatives-explained)（GyroWiki）、[浏览器的动作传感器标准](https://www.w3.org/TR/orientation-event/)
+- 手机的陀螺仪：[Apex 手游的陀螺仪设置](https://gamingonphone.com/guides/apex-legends-mobile-guide-how-to-enable-and-customize-gyroscope)、[陀螺仪就是鼠标](http://gyrowiki.jibbsmart.com/blog:good-gyro-controls-part-1:the-gyro-is-a-mouse)和[几种算法的比较](http://gyrowiki.jibbsmart.com/blog:player-space-gyro-and-alternatives-explained)（GyroWiki）、[浏览器的动作传感器标准](https://www.w3.org/TR/orientation-event/)、[苹果浏览器说错手机方向的故障](https://bugs.webkit.org/show_bug.cgi?id=315120)、[苹果浏览器读陀螺仪的源码](https://github.com/WebKit/WebKit/blob/main/Source/WebCore/platform/ios/WebCoreMotionManager.mm)
 - 手机的手势：[苹果的浏览器怎么拦左右边的滑动](https://pqina.nl/blog/blocking-navigation-gestures-on-ios-13-4)、[iPad 下滑退出全屏是故意的](https://bugs.webkit.org/show_bug.cgi?id=264215)、[浏览器返回时会跳过哪些历史](https://chromium.googlesource.com/chromium/src/+/main/docs/history_manipulation_intervention.md)、[引导式访问](https://support.apple.com/zh-cn/111795)、[安卓的导航方式](https://support.google.com/android/answer/9079644?hl=zh-CN)
 - 全屏时把 Esc 留给页面：[Keyboard Lock](https://developer.chrome.com/blog/keyboard-lock-pointer-lock-permission)
 

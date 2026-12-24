@@ -14,6 +14,19 @@ test('手机怎么转，准星就往哪走：两种横法、竖着拿，绕屏�
   win.orientation = 0; [x, y] = spin(make().G, [0, -20, 0], 1); near(x, 20, .5, '竖着拿往右转'); [x, y] = spin(make().G, [20, 0, 0], 1); near(y, 20, .5); win.orientation = 180; [x, y] = spin(make().G, [0, 20, 0], 1); near(x, 20, .5); win.orientation = 90;
   [x, y] = spin(make({ gInvX: true, gInvY: true, gVert: 150 }).G, [-20, -20, 0], 1); near(x, -20, .5); near(y, -30, .8, '反转，上下 1.5 倍');
 });
+test('浏览器说错了方向也不怕：苹果横着打开网页时会说手机是竖着的，看画面宽高和重力改过来；天生横着的平板、平放、侧躺都对', () => {
+  // ax 是手机横轴朝上几成：左边朝下（orientation 90）是 1，反过来是 −1。苹果报的重力和安卓正好相反
+  const old = win.orientation, wide = { innerWidth: 844, innerHeight: 390 }, go = (o, size, ios, up, rate) => { Object.assign(win, size, { orientation: o }); const { G } = make(); G.ios = ios; const s = ios ? -9.8 : 9.8; let x = 0, y = 0, now = 5000; for (let i = 0; i < 60; i++) { G.motion({ alpha: rate[0], beta: rate[1], gamma: rate[2] }, 1000 + i * 1000 / 60, up && { x: up[0] * s, y: up[1] * s, z: 3 * Math.sign(s) }); const [a, b] = G.turn(1 / 60, now += 1000 / 60); x += a; y += b; } return [Math.round(x), Math.round(y), G.lean]; }, k = [18, 20];
+  const is = (r, sx, sy, lean, m) => { const f = (v, s) => (s ? v * s >= k[0] && v * s <= k[1] : v === 0); assert.ok(f(r[0], sx) && f(r[1], sy) && (Math.abs(r[2] - lean) % 360 === 0), `${m}：${r}`); };
+  // 往右转手机、上沿往前倒（往下压），横着拿的两种方向。浏览器说对了和说成 0，结果都一样
+  for (const ios of [true, false]) for (const said of [90, 0, undefined]) { is(go(said, wide, ios, [.8, 0], [-20, 0, 0]), 1, 0, 90, `${ios} ${said} 右转`); is(go(said, wide, ios, [.8, .1], [0, 20, 0]), 0, -1, 90, `${ios} ${said} 往下压`); }
+  for (const ios of [true, false]) for (const said of [-90, 0, 180]) { is(go(said, wide, ios, [-.8, 0], [20, 0, 0]), 1, 0, -90, `${ios} ${said} 反着拿右转`); is(go(said, wide, ios, [-.8, 0], [0, -20, 0]), 0, -1, -90, `${ios} ${said} 反着拿往下压`); }
+  // 苹果：手机平放、人侧躺着，重力看不出来，按最常见的拿法；浏览器说得对就听浏览器的
+  is(go(0, wide, true, [.1, .1], [-20, 0, 0]), 1, 0, 90, '平放'); is(go(0, wide, true, null, [0, 20, 0]), 0, -1, 90, '没有重力'); is(go(0, wide, true, [0, .9], [-20, 0, 0]), 1, 0, 90, '侧躺'); is(go(-90, wide, true, [0, .9], [20, 0, 0]), 1, 0, -90, '侧躺，浏览器说对了');
+  // 天生横着的平板：横着时说 0 是对的，手机的横轴就是屏幕的横轴；竖过来说 90
+  is(go(0, { innerWidth: 1280, innerHeight: 800 }, false, [0, .8], [0, -20, 0]), 1, 0, 0, '横屏平板右转'); is(go(0, { innerWidth: 1280, innerHeight: 800 }, false, [.05, .1], [-20, 0, 0]), 0, -1, 0, '横屏平板平放'); is(go(90, { innerWidth: 800, innerHeight: 1280 }, false, [.8, 0], [-20, 0, 0]), 1, 0, 90, '横屏平板竖着拿'); is(go(0, { innerWidth: 390, innerHeight: 844 }, true, [0, .8], [0, -20, 0]), 1, 0, 0, '手机竖着拿');
+  delete win.innerWidth; delete win.innerHeight; win.orientation = old; const s = make({ gSwap: true }).G; const [x, y] = spin(s, [-20, 0, 0], 1); near(x, 0, .01, '对调以后，左右转变成上下'); near(y, 20, .5); const [a, b] = spin(make({ gSwap: true, gInvX: true, gVert: 150 }).G, [0, -20, 0], 1); near(a, -20, .5, '反转按对调以后的左右算'); near(b, 0, .01);
+});
 test('帧率高低、数据快慢都一样；手抖打折；没人取的时候不会攒着跳一下；坏数据不算', () => {
   const at = fps => spin(make().G, [-30, 0, 0], 1, fps)[0]; for (const f of [30, 120, 240]) near(at(f), at(60), 1, f + ' 帧，最多差两次数据'); near(spin(make().G, [-1, 0, 0], 2)[0], 1, .05, '每秒 1 度只算一半'); near(spin(make().G, [-X.GYRO.tight, 0, 0], 2)[0], 4, .1);
   const { G } = make(); G.turn(.016, 1000); for (let i = 0; i < 60; i++) G.motion({ alpha: -90, beta: 0, gamma: 0 }, 1000 + i * 16); assert.deepEqual(G.turn(.016, 2000), [0, 0], '暂停一秒回来'); G.motion({ alpha: -90, beta: 0, gamma: 0 }, 9000); near(Math.abs(G.x), 90 * .016, 1e-9, '隔很久才来的，只算一次的量'); const L = make().G; for (let i = 0; i < 11; i++) L.motion({ alpha: -30, beta: 0, gamma: 0 }, 1000 + i * 100); near(L.x, 30, 1e-9, '电脑慢，一秒只来十次，转的角度也不少');

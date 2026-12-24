@@ -16,8 +16,8 @@ const S_DEF = {
   // tZoom 瞄准键：tap 点一下切换，hold 按住，mix 两种都行。tDuck 下蹲要一直按着；tOne 开火时自动开镜；tFix 摇杆不跟着手指；tRun 往上推过头锁定奔跑；tLeft 左边也放一个开火键；tDrag 按着按钮也能拖动转视角；tPos 自己摆过的按钮 [横, 竖, 大小]
   tMode: 'swipe', tSens: 100, tAds: 80, tPer: false, tMul: [80, 80, 80, 80], tFire: 100, tAcc: 0, tSmooth: 1, tZoom: 'mix', tDuck: false, tOne: false, tSprint: true, tFix: false, tRun: true, tLeft: true, tDrag: true, tVib: false, tFull: true, tSize: 100, tAlpha: 75, tPos: {},
   taaPreset: 1, taaCustom: 60, taaSlow: 35, taaRot: true, taaWhen: 0,
-  // 陀螺仪：off 关，ads 只在开镜时，on 一直开。gSens 是百分比，100 就是手机转几度视角转几度；gAds 一直开的时候，开镜以后再乘；gVert 上下是左右的百分之几
-  gyro: 'off', gSens: 200, gAds: 100, gVert: 100, gInvX: false, gInvY: false,
+  // 陀螺仪：off 关，ads 只在开镜时，on 一直开。gSens 是百分比，100 就是手机转几度视角转几度；gAds 一直开的时候，开镜以后再乘；gVert 上下是左右的百分之几；gSwap 左右和上下对调
+  gyro: 'off', gSens: 200, gAds: 100, gVert: 100, gInvX: false, gInvY: false, gSwap: false,
   // 自动开火：手柄、键鼠、触屏各一个开关
   afPad: false, afKb: false, afTp: false,
   // 被打中时：hurtFx 屏幕边缘的效果，hurtMove 画面侧倾，都是 0 关、1 弱、2 正常
@@ -65,7 +65,7 @@ function cleanT(raw) { const t = fit(T_DEF, raw); if (!Object.hasOwn(WBYID, t.we
 
 // ── 设置分享码：只装和默认不同的，换一台设备贴进去就和这里一样 ──
 // 和这台设备的性能有关的设置：云端存档和分享码都不带走，手机不能用上电脑选的极致
-const HERE = ['gfx', 'auto0', 'scale', 'autoRes', 'div'];
+const HERE = ['gfx', 'auto0', 'scale', 'autoRes', 'div', 'gSwap'];
 // 分享码还不带：手柄校准（换个浏览器顺序就可能不一样）、上次用的设备、提醒过什么、语言、昵称
 const STAY = [...HERE, 'cal', 'last', 'told', 'welcomed', 'lang', 'nick'];
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);

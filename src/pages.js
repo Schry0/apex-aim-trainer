@@ -128,7 +128,7 @@ const Pages = {
     const S = App.S, G = App.gyro, num = { step: 10, type: true, fine: true, log: true, fmt: v => v + '%' }, turn = z => () => Math.round(10 * gyroMul(S, OPTICS[1].fov, z)) + '°', when = (n, f) => UI.bind(n, () => { n.hidden = !f(); }), on = () => S.gyro !== 'off', all = () => S.gyro === 'on', how = $t('转动手机，准星就跟着动，适合微调和压枪，和手指滑动可以一起用。');
     const R = [UI.pick($t('陀螺仪瞄准'), { k: 'gyro', opts: [{ v: 'off', n: $t('关'), d: how }, { v: 'ads', n: $t('开镜时'), d: $j([how, $t('不开镜的时候不动。')]) }, { v: 'on', n: $t('一直开'), d: how }], get: () => S.gyro, set: v => { S.gyro = v; if (on()) G.start(); else G.stop(); App.changed(); UI.sync(); } }),
       when(UI.range($t('陀螺仪灵敏度'), { k: 'gsens', min: 10, max: 1000, ...num, ...bug(() => S, 'gSens'), note: () => (all() ? turn(0) : turn(1))(), d: $t('100% 时，手机转多少度，视角就转多少度。右边是手机转 10 度时，视角转的角度。') }), on)];
-    if (quick) return R; return [...R, when(UI.range($t('开镜倍率'), { k: 'gads', min: 10, max: 300, ...num, step: 5, ...bug(() => S, 'gAds'), note: turn(1), d: $t('开镜以后再乘的百分比。100% 时，准星附近的手感和不开镜一样。') }), all), when(UI.range($t('上下的比例'), { k: 'gvert', min: 30, max: 300, ...num, step: 5, ...bug(() => S, 'gVert'), d: $t('上下转得是左右的百分之几。压枪觉得要倒很多，就调高。') }), on), when(UI.toggle($t('左右反转'), { k: 'ginvx', ...bug(() => S, 'gInvX') }), on), when(UI.toggle($t('上下反转'), { k: 'ginvy', ...bug(() => S, 'gInvY') }), on)];
+    if (quick) return R; return [...R, when(UI.range($t('开镜倍率'), { k: 'gads', min: 10, max: 300, ...num, step: 5, ...bug(() => S, 'gAds'), note: turn(1), d: $t('开镜以后再乘的百分比。100% 时，准星附近的手感和不开镜一样。') }), all), when(UI.range($t('上下的比例'), { k: 'gvert', min: 30, max: 300, ...num, step: 5, ...bug(() => S, 'gVert'), d: $t('上下转得是左右的百分之几。压枪觉得要倒很多，就调高。') }), on), when(UI.toggle($t('左右和上下对调'), { k: 'gswap', ...bug(() => S, 'gSwap'), d: $t('手机往下压，准星却往左右走，就打开。') }), on), when(UI.toggle($t('左右反转'), { k: 'ginvx', ...bug(() => S, 'gInvX') }), on), when(UI.toggle($t('上下反转'), { k: 'ginvy', ...bug(() => S, 'gInvY') }), on)];
   },
   // 不用开局就能试，就放在开关下面：准星跟着手机动，慢慢回到中间
   tiltTest() {
@@ -137,7 +137,7 @@ const Pages = {
     App.live = () => {
       const now = performance.now(), dt = Math.min(.1, (now - t) / 1000); t = now; if (n.hidden) return; const [dx, dy] = G.turn(dt), k = gyroMul(S, OPTICS[1].fov, S.gyro === 'ads' ? 1 : 0), e = Math.exp(-dt / 1.6); x = clamp((x + dx * k) * e, -30, 30); y = clamp((y + dy * k) * e, -14, 14); dot.style.transform = `translate(${(x / 30 * box.clientWidth / 2).toFixed(1)}px, ${(-y / 14 * 55).toFixed(1)}px)`;
       let s = G.state; if (s === 'none' && now - since < 1500) s = 'wait'; if (s === was) return; was = s; ask.hidden = s !== 'ask' && s !== 'no'; say.className = s === 'no' || s === 'none' ? 'bad' : 'sm';
-      say.textContent = { ok: $t('转动手机，准星跟着动就是好了。方向反了，就打开“左右反转”或者“上下反转”。'), ask: $t('先点下面的按钮，允许网页使用动作传感器。'), no: $t('没有允许使用动作传感器。把浏览器从后台划掉，重新打开这个网页，再点“允许”。'), none: $t('没收到陀螺仪的数据。这台设备可能没有陀螺仪，或者这个窗口不让网页用：在浏览器里直接打开网址再试。'), wait: $t('正在等陀螺仪的数据…') }[s];
+      say.textContent = { ok: $t('左右转手机，准星左右走；往下压，准星往下走，就是好了。不对的话，用下面的对调和反转改过来。'), ask: $t('先点下面的按钮，允许网页使用动作传感器。'), no: $t('没有允许使用动作传感器。把浏览器从后台划掉，重新打开这个网页，再点“允许”。'), none: $t('没收到陀螺仪的数据。这台设备可能没有陀螺仪，或者这个窗口不让网页用：在浏览器里直接打开网址再试。'), wait: $t('正在等陀螺仪的数据…') }[s];
     }; return n;
   },
   // 系统的手势网页管不了，告诉玩家在哪里关

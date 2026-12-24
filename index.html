@@ -1288,9 +1288,11 @@ const WORDS = [
   ["100% 时，手机转多少度，视角就转多少度。右边是手机转 10 度时，视角转的角度。", "100% 時，手機轉多少度，視角就轉多少度。右邊是手機轉 10 度時，視角轉的角度。", "At 100%, the view turns exactly as far as the phone does. The number on the right is how far the view turns when you turn the phone 10°.", "100%では、スマホを傾けた角度と同じだけ視点が動きます。右の数字は、スマホを10度傾けたときに視点が動く角度です。"],
   ["上下的比例", "上下的比例", "Vertical scale", "上下の割合"],
   ["上下转得是左右的百分之几。压枪觉得要倒很多，就调高。", "上下轉得是左右的百分之幾。壓槍覺得要倒很多，就調高。", "How fast it moves up and down compared with left and right. Raise it if you have to tilt a lot to control recoil.", "左右に対する上下の速さです。リコイル制御で大きく傾けないといけないときは上げてください。"],
+  ["左右和上下对调", "左右和上下對調", "Swap horizontal and vertical", "左右と上下を入れ替え"],
+  ["手机往下压，准星却往左右走，就打开。", "手機往下壓，準心卻往左右走，就打開。", "Turn this on if tilting the phone down moves the crosshair sideways.", "スマホを下に傾けたのに照準が左右に動くときは、オンにしてください。"],
   ["左右反转", "左右反轉", "Invert horizontal", "視点の左右反転"],
   ["允许使用动作传感器", "允許使用動作感應器", "Allow motion access", "モーションセンサーを許可"],
-  ["转动手机，准星跟着动就是好了。方向反了，就打开“左右反转”或者“上下反转”。", "轉動手機，準心跟著動就是好了。方向反了，就打開「左右反轉」或者「上下反轉」。", "Tilt the phone. If the crosshair follows, it's working. If a direction feels backwards, turn on the matching invert option.", "スマホを傾けて、照準がついてくれば準備完了です。向きが逆のときは、左右または上下の反転をオンにしてください。"],
+  ["左右转手机，准星左右走；往下压，准星往下走，就是好了。不对的话，用下面的对调和反转改过来。", "左右轉手機，準心左右走；往下壓，準心往下走，就是好了。不對的話，用下面的對調和反轉改過來。", "Turn the phone left or right and the crosshair should move sideways. Tilt it down and the crosshair should drop. If not, fix it with the swap and invert options below.", "スマホを左右に向けると照準も左右に、下に傾けると下に動けば準備完了です。違うときは、下の入れ替えと反転で直してください。"],
   ["先点下面的按钮，允许网页使用动作传感器。", "先點下面的按鈕，允許網頁使用動作感應器。", "Tap the button below to let this page use the motion sensors.", "下のボタンを押して、このページにモーションセンサーの使用を許可してください。"],
   ["没有允许使用动作传感器。把浏览器从后台划掉，重新打开这个网页，再点“允许”。", "沒有允許使用動作感應器。把瀏覽器從背景關掉，重新打開這個網頁，再點「允許」。", "Motion access wasn't allowed. Close the browser completely, open this page again and choose Allow.", "モーションセンサーが許可されていません。ブラウザを完全に終了してからこのページを開き直し、「許可」を選んでください。"],
   ["没收到陀螺仪的数据。这台设备可能没有陀螺仪，或者这个窗口不让网页用：在浏览器里直接打开网址再试。", "沒收到陀螺儀的資料。這台裝置可能沒有陀螺儀，或者這個視窗不讓網頁用：在瀏覽器裡直接打開網址再試。", "No gyro data. This device may not have a gyro, or this window may block it. Try opening the page directly in your browser.", "ジャイロのデータが届きません。この端末にジャイロがないか、この画面では使えない可能性があります。ブラウザで直接ページを開いて試してください。"],
@@ -5194,9 +5196,16 @@ class Touch {
 // tight：比这慢的转动要打折，手抖就不会带着准星晃（度每秒）。ease：把一格一格来的数据匀开（秒）
 const GYRO = { tight: 2, ease: .016 };
 class Gyro {
-  constructor(input) { this.S = input.S; this.x = this.y = this.v = 0; this.t = 0; this.got = false; this.no = false; this.on = false; this.used = -1e9; this.hear = e => this.motion(e.rotationRate, e.timeStamp); input.gyro = this; }
-  // 手机从竖着拿往左倒了几度：横着拿是 90 或者 −90
-  get lean() { const w = typeof window === 'undefined' ? null : window.orientation; return Number.isFinite(w) ? w : (typeof screen !== 'undefined' && screen.orientation?.angle) || 0; }
+  constructor(input) { this.S = input.S; this.x = this.y = this.v = 0; this.t = 0; this.got = false; this.no = false; this.on = false; this.used = -1e9; this.ios = IOS; this.up = [0, 0]; this.was = 90; this.lean = 0; this.look = -1e9; this.hear = e => this.motion(e.rotationRate, e.timeStamp, e.accelerationIncludingGravity); input.gyro = this; }
+  // 手机从竖着拿往左倒了几度：横着拿是 90 或者 −90。手机的轴怎么换算成屏幕的轴全靠它，差了 90 度，左右和上下就会对调。
+  // 不能只听浏览器说的：苹果有个没修好的故障（WebKit 315120），横着打开网页时，它一直说手机是竖着的。所以和画面的宽高对一下，对得上才信；
+  // 对不上就看重力往哪边。有的平板天生是横着的，横着拿时说 0 是对的，看重力也分得出来
+  posture() {
+    const W = typeof window === 'undefined' ? {} : window, said = [W.orientation, typeof screen === 'undefined' ? null : screen.orientation?.angle].filter(Number.isFinite).map(wrap180); if (!(W.innerWidth > 0)) return said[0] || 0;
+    const wide = W.innerWidth > W.innerHeight, fit = a => (Math.abs(a) === 90) === wide, ok = said.find(fit); if (ok != null) return this.was = ok;
+    const [x, y] = this.up, a = Math.hypot(x, y) > 3 ? Math.round(Math.atan2(x, y) / DEG / 90) * 90 : null; if (a != null && (fit(a) || (!this.ios && said.some(b => Math.abs(b - a) % 360 === 0)))) return this.was = a;
+    return !this.ios && said.length ? said[0] : !wide ? 0 : Math.abs(this.was) === 90 ? this.was : 90;          // 手机平放着，重力看不出来：苹果就按上一次的，没有上一次就当成左边朝下
+  }
   // 开始听。苹果要先问玩家同不同意，而且只能在手指刚点过的时候问：这时返回一个 Promise，问完再接着走；不用问就返回 null
   start() {
     const D = globalThis.DeviceMotionEvent; this.want = true; if (this.on || !D) return null; if (this.busy) return this.busy; const go = () => { if (this.on || !this.want) return; this.on = true; this.drop(); addEventListener('devicemotion', this.hear); };
@@ -5204,15 +5213,18 @@ class Gyro {
     return this.busy = Promise.resolve(p).then(r => r, () => '').then(r => { this.busy = null; this.ok = r === 'granted'; this.no = r === 'denied' || (!r && this.no); if (this.ok) go(); });          // 不是手指点的，问都不让问，那就等下一次点
   }
   stop() { this.want = false; if (this.on) { this.on = false; removeEventListener('devicemotion', this.hear); } this.drop(); }
-  drop() { this.x = this.y = this.v = 0; this.t = 0; }
+  drop() { this.x = this.y = this.v = 0; this.t = 0; this.look = -1e9; }
   // 收到一次角速度。两次之间隔多久看事件的时间：interval 的单位各家浏览器不一样，不能用。隔得太久的（切出去过），只算一次的量
-  motion(r, t) {
-    if (!r || r.alpha == null || r.beta == null) return; this.got = true; const gap = this.t ? (t - this.t) / 1000 : 0, dt = gap > .5 ? .016 : Math.max(0, gap); this.t = t;
+  motion(r, t, g) {
+    // 重力：安卓报的是朝上的方向，苹果报的是朝下的。慢慢跟，手晃一下不算
+    const gap = this.t ? (t - this.t) / 1000 : 0; if (Number.isFinite(g?.x) && Number.isFinite(g?.y)) { const s = this.ios ? -1 : 1, k = this.t ? 1 - Math.exp(-Math.max(0, gap) / .2) : 1; this.up[0] += (g.x * s - this.up[0]) * k; this.up[1] += (g.y * s - this.up[1]) * k; }
+    if (!r || r.alpha == null || r.beta == null) return; this.got = true; if (Math.abs(t - this.look) > 250) { this.look = t; this.lean = this.posture(); }
+    const dt = gap > .5 ? .016 : Math.max(0, gap); this.t = t;
     const a = this.lean * DEG, c = Math.cos(a), s = Math.sin(a), X = r.alpha * c - r.beta * s, Y = r.alpha * s + r.beta * c, v = this.v = Math.hypot(X, Y), k = Math.min(1, v / GYRO.tight) * dt; this.x -= Y * k; this.y += X * k;
   }
   // 这一帧手机转了几度：往右、往上是正。停了一会儿没人取，攒着的就不要了，不会一下子跳过去
   turn(dt, now = performance.now()) {
-    if (now - this.used > 400) this.x = this.y = 0; this.used = now; const S = this.S, k = 1 - Math.exp(-dt / GYRO.ease), x = this.x * k, y = this.y * k; this.x -= x; this.y -= y; return [S.gInvX ? -x : x, (S.gInvY ? -y : y) * S.gVert / 100];
+    if (now - this.used > 400) this.x = this.y = 0; this.used = now; const S = this.S, k = 1 - Math.exp(-dt / GYRO.ease), x = this.x * k, y = this.y * k; this.x -= x; this.y -= y; const [a, b] = S.gSwap ? [y, x] : [x, y]; return [S.gInvX ? -a : a, (S.gInvY ? -b : b) * S.gVert / 100];
   }
   // 现在的情况：ok 收到数据了，no 玩家没同意，none 没有陀螺仪或者窗口不让用，ask 还没问过，wait 正在问
   get state() { return this.got ? 'ok' : this.busy ? 'wait' : this.no ? 'no' : typeof globalThis.DeviceMotionEvent === 'undefined' ? 'none' : globalThis.DeviceMotionEvent.requestPermission && !this.ok ? 'ask' : 'none'; }
@@ -5340,8 +5352,8 @@ const S_DEF = {
   // tZoom 瞄准键：tap 点一下切换，hold 按住，mix 两种都行。tDuck 下蹲要一直按着；tOne 开火时自动开镜；tFix 摇杆不跟着手指；tRun 往上推过头锁定奔跑；tLeft 左边也放一个开火键；tDrag 按着按钮也能拖动转视角；tPos 自己摆过的按钮 [横, 竖, 大小]
   tMode: 'swipe', tSens: 100, tAds: 80, tPer: false, tMul: [80, 80, 80, 80], tFire: 100, tAcc: 0, tSmooth: 1, tZoom: 'mix', tDuck: false, tOne: false, tSprint: true, tFix: false, tRun: true, tLeft: true, tDrag: true, tVib: false, tFull: true, tSize: 100, tAlpha: 75, tPos: {},
   taaPreset: 1, taaCustom: 60, taaSlow: 35, taaRot: true, taaWhen: 0,
-  // 陀螺仪：off 关，ads 只在开镜时，on 一直开。gSens 是百分比，100 就是手机转几度视角转几度；gAds 一直开的时候，开镜以后再乘；gVert 上下是左右的百分之几
-  gyro: 'off', gSens: 200, gAds: 100, gVert: 100, gInvX: false, gInvY: false,
+  // 陀螺仪：off 关，ads 只在开镜时，on 一直开。gSens 是百分比，100 就是手机转几度视角转几度；gAds 一直开的时候，开镜以后再乘；gVert 上下是左右的百分之几；gSwap 左右和上下对调
+  gyro: 'off', gSens: 200, gAds: 100, gVert: 100, gInvX: false, gInvY: false, gSwap: false,
   // 自动开火：手柄、键鼠、触屏各一个开关
   afPad: false, afKb: false, afTp: false,
   // 被打中时：hurtFx 屏幕边缘的效果，hurtMove 画面侧倾，都是 0 关、1 弱、2 正常
@@ -5389,7 +5401,7 @@ function cleanT(raw) { const t = fit(T_DEF, raw); if (!Object.hasOwn(WBYID, t.we
 
 // ── 设置分享码：只装和默认不同的，换一台设备贴进去就和这里一样 ──
 // 和这台设备的性能有关的设置：云端存档和分享码都不带走，手机不能用上电脑选的极致
-const HERE = ['gfx', 'auto0', 'scale', 'autoRes', 'div'];
+const HERE = ['gfx', 'auto0', 'scale', 'autoRes', 'div', 'gSwap'];
 // 分享码还不带：手柄校准（换个浏览器顺序就可能不一样）、上次用的设备、提醒过什么、语言、昵称
 const STAY = [...HERE, 'cal', 'last', 'told', 'welcomed', 'lang', 'nick'];
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -5903,7 +5915,7 @@ const Pages = {
     const S = App.S, G = App.gyro, num = { step: 10, type: true, fine: true, log: true, fmt: v => v + '%' }, turn = z => () => Math.round(10 * gyroMul(S, OPTICS[1].fov, z)) + '°', when = (n, f) => UI.bind(n, () => { n.hidden = !f(); }), on = () => S.gyro !== 'off', all = () => S.gyro === 'on', how = $t('转动手机，准星就跟着动，适合微调和压枪，和手指滑动可以一起用。');
     const R = [UI.pick($t('陀螺仪瞄准'), { k: 'gyro', opts: [{ v: 'off', n: $t('关'), d: how }, { v: 'ads', n: $t('开镜时'), d: $j([how, $t('不开镜的时候不动。')]) }, { v: 'on', n: $t('一直开'), d: how }], get: () => S.gyro, set: v => { S.gyro = v; if (on()) G.start(); else G.stop(); App.changed(); UI.sync(); } }),
       when(UI.range($t('陀螺仪灵敏度'), { k: 'gsens', min: 10, max: 1000, ...num, ...bug(() => S, 'gSens'), note: () => (all() ? turn(0) : turn(1))(), d: $t('100% 时，手机转多少度，视角就转多少度。右边是手机转 10 度时，视角转的角度。') }), on)];
-    if (quick) return R; return [...R, when(UI.range($t('开镜倍率'), { k: 'gads', min: 10, max: 300, ...num, step: 5, ...bug(() => S, 'gAds'), note: turn(1), d: $t('开镜以后再乘的百分比。100% 时，准星附近的手感和不开镜一样。') }), all), when(UI.range($t('上下的比例'), { k: 'gvert', min: 30, max: 300, ...num, step: 5, ...bug(() => S, 'gVert'), d: $t('上下转得是左右的百分之几。压枪觉得要倒很多，就调高。') }), on), when(UI.toggle($t('左右反转'), { k: 'ginvx', ...bug(() => S, 'gInvX') }), on), when(UI.toggle($t('上下反转'), { k: 'ginvy', ...bug(() => S, 'gInvY') }), on)];
+    if (quick) return R; return [...R, when(UI.range($t('开镜倍率'), { k: 'gads', min: 10, max: 300, ...num, step: 5, ...bug(() => S, 'gAds'), note: turn(1), d: $t('开镜以后再乘的百分比。100% 时，准星附近的手感和不开镜一样。') }), all), when(UI.range($t('上下的比例'), { k: 'gvert', min: 30, max: 300, ...num, step: 5, ...bug(() => S, 'gVert'), d: $t('上下转得是左右的百分之几。压枪觉得要倒很多，就调高。') }), on), when(UI.toggle($t('左右和上下对调'), { k: 'gswap', ...bug(() => S, 'gSwap'), d: $t('手机往下压，准星却往左右走，就打开。') }), on), when(UI.toggle($t('左右反转'), { k: 'ginvx', ...bug(() => S, 'gInvX') }), on), when(UI.toggle($t('上下反转'), { k: 'ginvy', ...bug(() => S, 'gInvY') }), on)];
   },
   // 不用开局就能试，就放在开关下面：准星跟着手机动，慢慢回到中间
   tiltTest() {
@@ -5912,7 +5924,7 @@ const Pages = {
     App.live = () => {
       const now = performance.now(), dt = Math.min(.1, (now - t) / 1000); t = now; if (n.hidden) return; const [dx, dy] = G.turn(dt), k = gyroMul(S, OPTICS[1].fov, S.gyro === 'ads' ? 1 : 0), e = Math.exp(-dt / 1.6); x = clamp((x + dx * k) * e, -30, 30); y = clamp((y + dy * k) * e, -14, 14); dot.style.transform = `translate(${(x / 30 * box.clientWidth / 2).toFixed(1)}px, ${(-y / 14 * 55).toFixed(1)}px)`;
       let s = G.state; if (s === 'none' && now - since < 1500) s = 'wait'; if (s === was) return; was = s; ask.hidden = s !== 'ask' && s !== 'no'; say.className = s === 'no' || s === 'none' ? 'bad' : 'sm';
-      say.textContent = { ok: $t('转动手机，准星跟着动就是好了。方向反了，就打开“左右反转”或者“上下反转”。'), ask: $t('先点下面的按钮，允许网页使用动作传感器。'), no: $t('没有允许使用动作传感器。把浏览器从后台划掉，重新打开这个网页，再点“允许”。'), none: $t('没收到陀螺仪的数据。这台设备可能没有陀螺仪，或者这个窗口不让网页用：在浏览器里直接打开网址再试。'), wait: $t('正在等陀螺仪的数据…') }[s];
+      say.textContent = { ok: $t('左右转手机，准星左右走；往下压，准星往下走，就是好了。不对的话，用下面的对调和反转改过来。'), ask: $t('先点下面的按钮，允许网页使用动作传感器。'), no: $t('没有允许使用动作传感器。把浏览器从后台划掉，重新打开这个网页，再点“允许”。'), none: $t('没收到陀螺仪的数据。这台设备可能没有陀螺仪，或者这个窗口不让网页用：在浏览器里直接打开网址再试。'), wait: $t('正在等陀螺仪的数据…') }[s];
     }; return n;
   },
   // 系统的手势网页管不了，告诉玩家在哪里关
