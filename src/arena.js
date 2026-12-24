@@ -2,7 +2,7 @@
 // 自带的地图在仓库的 maps 文件夹里，一个文件一张，拼网页的时候放进来。别人做的也能导入，开房间的人把地图发给大家
 // 坐标单位是米：地图正中是 (0, 0)，x 往右，z 往前。A 队在后面（z 是负的），B 队在对面
 const AR = { w: [20, 72], l: [20, 100], boxes: 90, h: [.2, 8], at: 48, fence: 5.2, edge: 1.2, text: 40000 };          // 宽、长、最多几个箱子、多高；地图正中在场地前方 48 米；围墙多高；出生点离围墙至少多远
-const HUES = { crate: '#c9863f', metal: '#8b98a6', dark: '#4d5662', light: '#dfe3e6', wall: '', red: '#c4473d', blue: '#3f78c4', green: '#5d9a5a', yellow: '#d9b343' };
+const HUES = { crate: '#c9863f', metal: '#8b98a6', dark: '#4d5662', light: '#dfe3e6', wall: '', red: '#c4473d', blue: '#3f78c4', green: '#5d9a5a', yellow: '#d9b343', tree: '#5b4332' };
 const boxed = (b, x, z, r) => Math.abs(x - b.x) < b.w / 2 + r && Math.abs(z - b.z) < b.d / 2 + r;
 // 写一半，另一半自动放：turn 是转 180 度，flip 是前后翻过来。正中间自己和自己重合的不重复放
 const twin = (m, x, z) => (m.mirror === 'turn' ? [-x, -z] : [x, -z]);
@@ -31,7 +31,7 @@ function vetArena(raw) {
   const S = .5, nx = Math.ceil(size[0] / S), nz = Math.ceil(size[1] / S), ok = (i, j) => { const x = (i + .5) * S - X, z = (j + .5) * S - Z; return Math.abs(x) < X - .4 && Math.abs(z) < Z - .4 && !all.some(b => b.h > .45 && boxed(b, x, z, .42)); }, at = ([x, z]) => [clamp(Math.floor((x + X) / S), 0, nx - 1), clamp(Math.floor((z + Z) / S), 0, nz - 1)], seen2 = new Uint8Array(nx * nz), Q = [at(A[0])]; seen2[Q[0][1] * nx + Q[0][0]] = 1; for (let k = 0; k < Q.length; k++) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const i = Q[k][0] + a, j = Q[k][1] + b; if (i >= 0 && j >= 0 && i < nx && j < nz && !seen2[j * nx + i] && ok(i, j)) { seen2[j * nx + i] = 1; Q.push([i, j]); } }
   if ([...A, ...B, ...D].some(p => { const [i, j] = at(p); return !seen2[j * nx + i]; })) bad.push($t('有的出生点走不到，被箱子围住了。路至少留 1 米宽')); return { map, bad, note };
 }
-const ARENAS = (/*MAPS*/[]).map(([id, raw]) => ({ id, ...vetArena(raw).map }));
+const ARENAS = (/*MAPS*/[]).map(([id, raw]) => ({ id, ...vetArena(raw).map })).sort((a, b) => a.size[0] * a.size[1] - b.size[0] * b.size[1]);          // 小的排前面
 // 从上往下看的小图。me 是自己在哪一队，自己那边蓝、对面红
 function drawArena(cv, m, me = 0) {
   const k = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth || 260, H = cv.clientHeight || 200; cv.width = Math.round(W * k); cv.height = Math.round(H * k); const x = cv.getContext('2d'); x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, W, H); if (!m) return; const turn = m.size[1] > m.size[0] && W > H, s = turn ? Math.min((W - 16) / m.size[1], (H - 16) / m.size[0]) : Math.min((W - 16) / m.size[0], (H - 16) / m.size[1]), P = (a, b) => (turn ? [W / 2 + b * s, H / 2 + a * s] : [W / 2 + a * s, H / 2 - b * s]), R = (a, b, w, d, c) => { const [p, q] = P(a, b), [u, v] = turn ? [d, w] : [w, d]; x.fillStyle = c; x.fillRect(p - u * s / 2, q - v * s / 2, u * s, v * s); };
@@ -87,14 +87,19 @@ class Rival extends Target {
 const WREACH = { smg: .74, ar: 1, lmg: 1.08, mm: 1.16, sg: .96, pi: .46 };
 const MATE = '#2f9bff', NOINP = { lx: 0, ly: 0, rx: 0, ry: 0, fire: false, ads: false };          // 队友的颜色；倒下以后按什么都没用
 
+// 把地图装进一局里：箱子上色；四周的围墙爬不上去，靠自己这边的涂蓝条，靠对面的涂红条。s 是自己在哪头
+function fitArena(G, m, s) {
+  const X = m.size[0] / 2, Z = m.size[1] / 2, at = AR.at, mk = (x0, z0, x1, z1, c) => [x0 * M, 0, -(at + z1) * M, x1 * M, AR.fence * M, -(at + z0) * M, c], all = fullArena(m); G.fence = [mk(-X - 1, -Z - 1, X + 1, -Z, s > 0 ? 'blue' : 'red'), mk(-X - 1, Z, X + 1, Z + 1, s > 0 ? 'red' : 'blue'), mk(-X - 1, -Z, -X, Z, 'fence'), mk(X, -Z, X + 1, Z, 'fence')];
+  G.cover.forEach((b, i) => { b[6] = all[i].c; }); G.boxes = G.fence.concat(G.cover); G.paint = G.cover.concat(G.fence); G.yard = [-X * M + 18, -(at + Z) * M + 18, X * M - 18, -(at - Z) * M - 18];
+}
+// 打人机也能用对战的地图：训练项目不变，场地换成这张图，两边站在 1v1 的出生点
+function onArena(spec, m) { const [x, z, yaw] = spawnOf(m, 0, 0, true); return { ...spec, boxes: fullArena(m).map(b => [b.x, b.z + AR.at, b.w, b.d, b.h]), start: [x, z + AR.at, yaw], arena: m }; }
 // ── 对战的那一局。自己怎么走、怎么开枪都在自己电脑上算，所以手感和练枪时一样；打没打中由开枪的人说了算，扣多少血听裁判的 ──
 class Arena extends Game {
   constructor(S, T, room, seed) {
     const set = room.set, map = room.map, me = room.mine, [x, z, yaw] = spawnOf(map, me.team, 0, set.n === 1), all = fullArena(map), at = AR.at;
     super(S, T, { ...SPEC0, name: map.name, time: 0, goal: 0, walk: true, lvl: 3, shield: set.shield, weapon: set.gun, boxes: all.map(b => [b.x, b.z + at, b.w, b.d, b.h]), groups: [], start: [x, z + at, yaw], vs: true }, seed);
-    // 围墙：爬不上去，靠自己这边的涂蓝条，靠对面的涂红条
-    const X = map.size[0] / 2, Z = map.size[1] / 2, mk = (x0, z0, x1, z1, c) => [x0 * M, 0, -(at + z1) * M, x1 * M, AR.fence * M, -(at + z0) * M, c], s = me.team ? -1 : 1; this.fence = [mk(-X - 1, -Z - 1, X + 1, -Z, s > 0 ? 'blue' : 'red'), mk(-X - 1, Z, X + 1, Z + 1, s > 0 ? 'red' : 'blue'), mk(-X - 1, -Z, -X, Z, 'fence'), mk(X, -Z, X + 1, Z, 'fence')];
-    this.cover.forEach((b, i) => { b[6] = all[i].c; }); this.boxes = this.fence.concat(this.cover); this.paint = this.cover.concat(this.fence); Object.assign(this, { room, net: true, map, mates: [], men: new Map(), hits: [], hn: 0, shotN: 0, dead: null, sendAt: 0, clk: null, feed: [], hide: null }); this.crowd();
+    fitArena(this, map, me.team ? -1 : 1); Object.assign(this, { room, net: true, map, mates: [], men: new Map(), hits: [], hn: 0, shotN: 0, dead: null, sendAt: 0, clk: null, feed: [], hide: null }); this.crowd();
   }
   // 名单变了：谁是对手，谁是队友
   crowd() {

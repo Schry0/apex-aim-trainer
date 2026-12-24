@@ -291,8 +291,10 @@ class Renderer {
   setCover(boxes, kick) {
     this.boxes = boxes; this.kick = kick; this.drop(this.cover); const m = new Mesh(), [a, b, c] = this.look.box.map(hex);
     for (const q of boxes) {
-      // q[6] 是颜色，只有对战地图的箱子有。围墙不整面涂，只涂腰上一条
-      const h = q[4], cap = Math.min(5, h * .2), k = q[6] && HUES[q[6]] !== '' && q[6] !== 'fence' ? hex(HUES[q[6]] || q[6]) : null, wall = h > 190, own = k && !wall, A = own ? k : a, B = own ? k.map(v => v + (1 - v) * .28) : b, C = own ? k.map(v => v * .45) : c; if (k && wall) m.box(q[0] - .4, 88, q[2] - .4, q[3] + .4, 106, q[5] + .4, k);
+      // 树：树干是箱子那么大，挡人挡子弹；树冠只是样子，三层，越往上越小
+      if (q[6] === 'tree') { const x = (q[0] + q[3]) / 2, z = (q[2] + q[5]) / 2, H = q[4]; m.box(q[0], 0, q[2], q[3], H, q[5], hex(HUES.tree)); for (const [y0, y1, r, c] of [[.6, .8, 66, '#3c6638'], [.76, .95, 50, '#4a7a41'], [.91, 1.12, 31, '#5d9150']]) m.box(x - r, H * y0, z - r, x + r, H * y1, z + r, hex(c)); continue; }
+      // q[6] 是颜色，只有对战地图的箱子有。围墙不整面涂，只涂腰上一条；写成 #rrggbb 的再高也整面涂
+      const h = q[4], cap = Math.min(5, h * .2), k = q[6] && HUES[q[6]] !== '' && q[6] !== 'fence' ? hex(HUES[q[6]] || q[6]) : null, wall = h > 190 && q[6]?.[0] !== '#', own = k && !wall, A = own ? k : a, B = own ? k.map(v => v + (1 - v) * .28) : b, C = own ? k.map(v => v * .45) : c; if (k && wall) m.box(q[0] - .4, 88, q[2] - .4, q[3] + .4, 106, q[5] + .4, k);
       m.box(q[0], 0, q[2], q[3], h - cap, q[5], A); m.box(q[0] - .8, h - cap, q[2] - .8, q[3] + .8, h, q[5] + .8, B); if (h > 60) m.box(q[0] - .3, h - cap - 5, q[2] - .3, q[3] + .3, h - cap - 2.4, q[5] + .3, C); if (kick && h > 140) this.brick(m, q, h - cap); }
     this.cover = m.v.length ? this.vbo(new Float32Array(m.v)) : null; this.dim(boxes);
   }
@@ -412,7 +414,7 @@ class Renderer {
     if (!this.Z) { gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR); if (n) { gl.useProgram(this.C.p); gl.bindVertexArray(this.capVao); gl.uniform1f(this.C.u.uMode, 2); gl.drawArraysInstanced(gl.TRIANGLES, 0, this.capN, n); } if (this.menN) { gl.useProgram(this.B.p); gl.uniform1f(this.B.u.uMode, 2); this.men3(this.B); } if (this.cover) { gl.useProgram(this.L.p); gl.uniform1f(this.L.u.uMode, 2); gl.bindVertexArray(this.cover.a); gl.drawArrays(gl.TRIANGLES, 0, this.cover.n); } gl.disable(gl.STENCIL_TEST); }
     // 墙脚的暗、地面距离标记、弹孔、粒子、弹道
     gl.polygonOffset(-2, -6); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); this.qp = Qw; gl.useProgram(Qw.p); gl.uniform1i(Qw.u.uT, 0); gl.uniformMatrix4fv(Qw.u.uVP, false, this.VP); if (this.shadeM) { gl.bindVertexArray(this.shadeM.a); gl.drawArrays(gl.TRIANGLES, 0, this.shadeM.n); }
-    if (!fr.game?.net) for (const d of [10, 20, 30, 40, 50, 75, 100]) for (const s of [-1, 1]) { const t = d + 'm', h = 46 + d * .7, W = this.textW(t, h); let x = s * (210 + d * 3) - W / 2; const z = -d * M - 8; for (const ch of t) { const g = this.gly[ch], w = g[4] * h; this.quad(x, .5, z, x + w, .5, z, x + w, .5, z - h * 1.5, x, .5, z - h * 1.5, K.mark, K.mark[3], 0, g); x += w; } }
+    if (!fr.game?.map) for (const d of [10, 20, 30, 40, 50, 75, 100]) for (const s of [-1, 1]) { const t = d + 'm', h = 46 + d * .7, W = this.textW(t, h); let x = s * (210 + d * 3) - W / 2; const z = -d * M - 8; for (const ch of t) { const g = this.gly[ch], w = g[4] * h; this.quad(x, .5, z, x + w, .5, z, x + w, .5, z - h * 1.5, x, .5, z - h * 1.5, K.mark, K.mark[3], 0, g); x += w; } }
     fr.fx.world(this, fr); this.flush(this.VP); gl.disable(gl.POLYGON_OFFSET_FILL);
     // 枪
     const mel = fr.vm?.mel, wear = fr.vm?.show === 'hand', show = fr.vm?.show === 'heir' || wear, melee = mel && this.blade && (wear ? this.glove : show ? this.blade.item : fr.game && (mel.on || mel.grip));
@@ -562,7 +564,7 @@ class Fx {
     // 跳伞塔的绳子；大招升空拖出来的两条尾迹，越往下越淡
     for (const [x, z] of g.ropes) this.beam(R, x, z, 2, LIFT.top + 40, 1.1, ROPE, .85, .85, 1, 0);
     for (const t of g.targets) if (t.alive && t.fly && t.g.ai === 'valk') { const y = t.y + 34 * t.size, L = Math.min(y - t.ay, 40 + t.vy * .7), q = 5.5 * t.size; for (const s of [-1, 1]) this.beam(R, t.x + r[0] * s * q, t.z + r[2] * s * q, y - L, y, 2.6, JET, 0, .8, 6, 1); }
-    const z = g.gun.z, f = R.f, mx = 4.4 * (1 - z), my = -4.2 * (1 - .55 * z);
+    if (g.down) omenDraw(R, g); const z = g.gun.z, f = R.f, mx = 4.4 * (1 - z), my = -4.2 * (1 - .55 * z);
     for (const s of g.shots) this.tracer(R, s, r[0] * mx + u[0] * my, r[1] * mx + u[1] * my, r[2] * mx + u[2] * my, rgb(WORN[s.w.id]?.effects.tracer || AMMO[s.w.am].c), 30, z); for (const s of g.eshots) this.tracer(R, s, 0, 0, 0, s.ally ? LEFT : ENEMY, 0, 0);
   }
   // 方块和羽毛：不是圆点，有自己的朝向。羽毛是一头尖的长片，翻着落
@@ -600,7 +602,7 @@ class Fx {
     if (S.showAA && g.aa.t && g.aa.w > 0) { const a = g.aa, t = a.t, feet = g.feet(t), H = g.tall(t), dx = t.x - g.pl.x, dz = t.z - g.pl.z, d = Math.hypot(dx, dz), rx = -dz / d * a.R, rz = dx / d * a.R, c = a.on ? rgb('#5fe08a') : WHITE3, P = []; for (const [s, y] of [[-1, feet - a.R * .3], [1, feet - a.R * .3], [1, feet + H + a.R * .3], [-1, feet + H + a.R * .3]]) { const p = R.project(t.x + rx * s, y, t.z + rz * s); if (!p) break; P.push([p[0], p[1]]); } if (P.length === 4) for (let i = 0; i < 4; i++) { const p = P[i], n = P[(i + 1) % 4], b = P[(i + 3) % 4]; R.line(p[0], p[1], lerp(p[0], n[0], .22), lerp(p[1], n[1], .22), 1.6 * k, c, .85); R.line(p[0], p[1], lerp(p[0], b[0], .22), lerp(p[1], b[1], .22), 1.6 * k, c, .85); } }
     // 腰射准星：张开程度就是真实扩散
     const hip = 1 - smooth(.35, .8, z), eg = R.look.edge || .35;
-    if (hip > 0 && !g.dead && g.swapTo < 0 && !g.away && g.mel.t >= MEL.dur && !(g.pl.mt && S.mb !== 'off' && S.mbUi < 2)) {          // 翻的时候正中画的是 MB 的圆圈，不和准星叠在一起
+    if (hip > 0 && !g.dead && !g.down && g.swapTo < 0 && !g.away && g.mel.t >= MEL.dur && !(g.pl.mt && S.mb !== 'off' && S.mbUi < 2)) {          // 翻的时候正中画的是 MB 的圆圈，不和准星叠在一起
       const a = hip * (g.pl.sprinting ? .3 : .95);
       const u = !(S.csKind && S.csPel) && (q.pellets || (z > .35 && q.w.shat)); if (u) { const m = u.s / 512 * (q.w.dual ? lerp(1, u.ads, q.z) : 1); for (const p of u.p) R.disc(cx + p[0] * m * px, cy - p[1] * m * px, 3.4 * k, BLACK, a * Math.max(.5, eg)); for (const p of u.p) R.disc(cx + p[0] * m * px, cy - p[1] * m * px, 2.6 * k, col, a); }
       else drawCross(R, cx, cy, S, T(q.spread(g.pl) / 2), k, a, eg);

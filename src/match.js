@@ -2,7 +2,7 @@
 const WEBSITE = 'https://schry0.github.io/apex-aim-trainer/', DEVN = { pad: '手柄', kb: '键鼠', touch: '触屏' }, WHY = { none: '没有找到这个房间。核对一下房间码，再问问开房间的人是不是还开着网页。', nat: '找到了房间，但是两台电脑连不上。换一个人开房间，或者有一方换成手机热点再试。开着 VPN 的先关掉。', off: '连不上帮忙找房间的服务。看看网络，过一会儿再试。', old: '两边的版本不一样。都刷新一下网页再试。', full: '房间满了。', stop: '', lost: '和主机的连接断了。', closed: '主机关掉了房间。', kick: '你被请出了房间。' };
 // 能不能联机：有的窗口（比如聊天旁边的预览）不让网页往外连
 const canLink = () => typeof RTCPeerConnection === 'function' && !!globalThis.crypto?.subtle && !/claude/.test(location.hostname);
-const arenaOf = id => ARENAS.find(m => m.id === id) || App.maps3.find(m => m.id === id) || ARENAS[0];
+const arenaOf = id => ARENAS.find(m => m.id === id) || App.maps3.find(m => m.id === id) || ARENAS.find(m => m.id === 'yard') || ARENAS[0];
 // 网络好不好：0 好，1 有点差，2 很差
 const netBad = (ms, loss) => (ms > 160 || loss >= 6 ? 2 : ms > 90 || loss >= 2 ? 1 : 0);
 const teamName = (R, t) => (t === R.mine?.team ? $t('我方') : $t('对方'));

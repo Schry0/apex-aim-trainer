@@ -49,7 +49,7 @@ map_tool.py                 检查和出图工具，只要 Python、numpy、Pill
     at     中心的位置 [x, z]
     size   [左右多宽, 前后多深]，都至少 0.3
     h      多高，0.2 到 8。箱子都是从地面往上长的，不能悬空，也不能斜着放
-    color  crate 橙色木箱、metal 灰色金属、dark 深灰、light 浅色、wall 场景的墙色、red、blue、green、yellow，或者 "#rrggbb"
+    color  crate 橙色木箱、metal 灰色金属、dark 深灰、light 浅色、wall 场景的墙色、red、blue、green、yellow、tree（一棵树：箱子是树干，树冠只是样子，不挡子弹，高 4 到 6 米），或者 "#rrggbb"
     note   随便写备注
 
 

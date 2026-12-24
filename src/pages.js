@@ -55,16 +55,18 @@ const Pages = {
       const s = App.selected(), sp = s.spec, b = s.b, has = k => b?.opts.includes(k), top = () => has('rank') && !!RANKS[T.rank].camp, R = [], V = [], VK = [], more = (k, ...L) => { V.push(...L); if (k) VK.push(k); }; const wl = () => App.selected().spec;
       if (!sp.weapon) R.push(Pages.weapon($t('武器'), 'weapon', b?.guns), Pages.optic($t('瞄具'), 'weapon', 'optic', sp)), more('weapon2', Pages.weapon($t('副武器'), 'weapon2')); else R.push(Pages.fixed($t('武器'), $t`${$t(WBYID[sp.weapon].n)}（项目指定）`));
       if (sp.weapon && sp.optic < 0) R.push(Pages.optic($t('瞄具'), null, 'optic', sp));
-      if (b?.dist) R.push(UI.range($t('距离'), { min: b.dist[0], max: b.dist[1], step: 1, get: () => T.dist[b.id], set: v => { T.dist[b.id] = v; App.changed(); }, fmt: v => $t`${top() ? Math.max(10, v) : v} 米` }));
+      if (has('place')) R.push(UI.pick($t('地图'), { k: 'place', cycle: true, opts: () => [{ v: '', n: $t('空地'), d: $t('原来的场地。天榜猎杀那一档会放好箱子。') }, ...App.arenas.map(m => ({ v: m.id, n: $t(m.name), d: m.about ? $t(m.about) : '' }))], get: () => (App.arenas.some(m => m.id === T.place) ? T.place : ''), set: v => { T.place = v; App.changed(); } }));
+      if (has('gap')) R.push(UI.pick($t('距离'), { k: 'gap', opts: GAPS.map((g, v) => ({ v, n: $t(g.n), d: g.d ? $t(g.d) : '' })), ...bug(() => T, 'gap') }));
+      if (b?.dist) { const n = UI.range(has('gap') ? $t('隔多远') : $t('距离'), { k: 'dist', min: b.dist[0], max: b.dist[1], step: 1, get: () => T.dist[b.id], set: v => { T.dist[b.id] = v; App.changed(); }, fmt: v => $t`${top() ? Math.max(10, v) : v} 米` }); R.push(n); if (has('gap')) { const s = UI.pick($t('范围'), { k: 'span', opts: SPANS.map((q, v) => ({ v, n: $t(q.n), d: $t`从 ${gapOf({ ...T, gap: 1, span: v })[0]} 米到 ${gapOf({ ...T, gap: 1, span: v })[1]} 米` })), ...bug(() => T, 'span') }); R.push(s); UI.bind(n, () => { n.hidden = T.gap > 0; s.hidden = !T.gap; }); } }
       if (has('diff')) R.push(UI.pick($t('靶子难度'), { opts: DIFF.map((d, i) => ({ v: i, n: $t(d.n) })), ...bug(() => T, 'diff'), d: has('acts') ? $t('越难，变向越突然。') : $t('越难，变向越突然，下蹲、起跳、滑铲越多。') }));
       if (has('acts')) more('acts', UI.toggle($t('加入下蹲、起跳、滑铲'), { k: 'acts', ...bug(() => T, 'acts'), d: $t('关着的时候靶子只左右横移，专心练跟枪。打开以后，难度越高蹲跳滑铲越多，成绩分开记。') }));
-      if (has('rank')) R.push(UI.pick($t('对手段位'), { k: 'rank', opts: RANKS.map((r, i) => ({ v: i, n: $t(r.n), c: r.c, d: r.camp ? $t`子弹大约有 ${Math.round(r.acc * 100)}% 会打中你。它会找掩体：只露半个身子打几枪就缩回去，换一边再探出来。你换弹、残血或者半天不露头，它会冲上来。场地固定放着箱子，你也能躲。` : $t`子弹大约有 ${Math.round(r.acc * 100)}% 会打中你，${r.react.toFixed(2)} 秒反应过来，会 ${Object.keys(r.ways).length} 种走位。段位越高，枪越准，走位越多变。` })), ...bug(() => T, 'rank') }));
+      if (has('rank')) R.push(UI.pick($t('对手段位'), { k: 'rank', opts: RANKS.map((r, i) => ({ v: i, n: $t(r.n), c: r.c, cls: r.camp ? 'apex' : '', d: r.camp ? $t`子弹大约有 ${Math.round(r.acc * 100)}% 会打中你。它会找掩体：只露半个身子打几枪就缩回去，换一边再探出来。你换弹、残血或者半天不露头，它会冲上来。场地固定放着箱子，你也能躲。` : $t`子弹大约有 ${Math.round(r.acc * 100)}% 会打中你，${r.react.toFixed(2)} 秒反应过来，会 ${Object.keys(r.ways).length} 种走位。段位越高，枪越准，走位越多变。` })), ...bug(() => T, 'rank') }));
       if (has('body')) more('body', UI.pick($t('体型'), { k: 'body', opts: KINDS.map(b => ({ v: b.id, n: $t(b.n), d: $t(b.d) })), ...bug(() => T, 'body') }));
       if (has('fly')) R.push(UI.pick($t('怎么飞'), { k: 'fly', opts: FLY.map((n, i) => ({ v: i, n: $t(n) })), ...bug(() => T, 'fly'), d: $t('大招直上 150 米，越来越快。喷气背包每秒升 11 米，会左右变向，油用完就落地。') }));
       if (has('shield')) more('shield', UI.pick($t('靶子护甲'), { opts: SHIELDS.map((d, i) => ({ v: i, n: $t(d.n.replace('甲', '')), c: d.c })), ...bug(() => T, 'shield') }));
       if (has('dur')) R.push(this.dur());
       if (sp.lvl < 0) more('lvl', UI.pick($t('配件'), { opts: [$t('无'), $t('白'), $t('蓝'), $t('紫')].map((n, i) => ({ v: i, n })), ...bug(() => T, 'lvl'), d: $t('弹匣、枪托和枪管或激光一起换。影响弹匣容量、换弹、开镜速度和后坐力。') }));
-      if (has('fire')) more('fireback', UI.toggle($t('对手还击'), { ...bug(() => T, 'fireback'), d: $t('你被打中时，准星周围会指出从哪边打来的，屏幕边缘会亮。效果的强弱在“设置”里调。') })); if (has('box')) more('box', (n => UI.bind(n, () => { n.hidden = top(); }))(UI.toggle($t('场地放箱子'), { k: 'box', ...bug(() => T, 'box'), d: $t('可以躲，也可以翻过去做 MB。有箱子的成绩单独算。') }))); if (has('move')) more('rangeMove', UI.toggle($t('加入移动靶'), bug(() => T, 'rangeMove'))); if (has('guide')) R.push(UI.toggle($t('显示压枪方向'), { ...bug(() => T, 'guide'), d: $t('左侧小图：线是不压枪时子弹会走的路，蓝色一段往左偏，黄色一段往右偏。红点是当前这一发，文字告诉你往哪压。') }));
+      if (has('fire')) more('fireback', UI.toggle($t('对手还击'), { ...bug(() => T, 'fireback'), d: $t('你被打中时，准星周围会指出从哪边打来的，屏幕边缘会亮。效果的强弱在“设置”里调。') })); if (has('box')) more('box', (n => UI.bind(n, () => { n.hidden = top() || !!T.place; }))(UI.toggle($t('场地放箱子'), { k: 'box', ...bug(() => T, 'box'), d: $t('可以躲，也可以翻过去做 MB。有箱子的成绩单独算。') }))); if (has('move')) more('rangeMove', UI.toggle($t('加入移动靶'), bug(() => T, 'rangeMove'))); if (has('guide')) R.push(UI.toggle($t('显示压枪方向'), { ...bug(() => T, 'guide'), d: $t('左侧小图：线是不压枪时子弹会走的路，蓝色一段往左偏，黄色一段往右偏。红点是当前这一发，文字告诉你往哪压。') }));
       if (has('pace')) R.push(...Pages.pace()); if (has('cue')) R.push(Pages.cue(true)); else if (RHYTHM[s.w.id]) more('', Pages.cue());
       if (!sp.inf && !b?.mag) more('infinite', UI.toggle($t('不用换弹'), { ...bug(() => T, 'infinite'), d: $t('打空自动补满。') }));
       if (!sp.inf) more('rel', Pages.reload(() => App.selected().w, () => b?.mag || !T.infinite)); more('', Pages.scene());
@@ -90,7 +92,7 @@ const Pages = {
   // 平滑后坐力：几档固定的倍率，加上自己填的。“辅助瞄准”页和暂停里都是这一组。“平滑方式”收在高级控制里
   smooth() {
     const S = App.S, when = (n, f) => UI.bind(n, () => { n.hidden = !f(); });
-    const a = UI.pick($t('平滑后坐力'), { k: 'smooth', opts: [[0, $t('关')], [1, '×2'], [3, '×2.5'], [2, '×3'], [4, $t('自定义')]].map(([v, n]) => ({ v, n })), ...bug(() => S, 'smoothRecoil'), d: $j([$t('开枪时反着后坐力转视角，后坐力会变弱，×3 就是只剩三分之一；顺着转没有帮助。社区实测大约是 ×3，这里默认 2.1 倍。'), $t('鼠标上没有查到实测，先和手柄用一样的。')]) });
+    const a = UI.pick($t('平滑后坐力'), { k: 'smooth', opts: [[0, $t('关')], [1, '×2'], [5, '×2.1'], [3, '×2.5'], [2, '×3'], [4, $t('自定义')]].map(([v, n]) => ({ v, n })), ...bug(() => S, 'smoothRecoil'), d: $j([$t('开枪时反着后坐力转视角，后坐力会变弱，×3 就是只剩三分之一；顺着转没有帮助。社区实测大约是 ×3，这里默认 2.1 倍。'), $t('鼠标上没有查到实测，先和手柄用一样的。')]) });
     const b = UI.range($t('平滑倍率'), { k: 'smul', min: 1, max: 10, step: .1, log: true, type: true, fine: true, fmt: decText, ...bug(() => S, 'smoothMul'), note: () => $t`后坐力剩 ${Math.round(100 / S.smoothMul)}%`, d: $t('倍率越大，反着推时后坐力越小；1 等于关掉。点一下数字可以直接输入，比如 2.25。') });
     return [a, when(b, () => S.smoothRecoil === 4)];
   },
@@ -134,7 +136,7 @@ const Pages = {
       { id: 'btn', n: $t('按键'), say: () => $t(BTN_SETS.find(b => b.id === S.btn).n), f: (m, side) => { this.buttons(m); this.padLive(side); } },
       { id: 'stick', n: $t('摇杆和扳机'), say: () => $t(STICKS[S.stick].n) + ' · ' + (S.rumble ? $t`震动 ${S.rumble}%` : $t('不震动')), f: (m, side) => { this.sticks(m); this.padLive(side); } },
       { id: 'rate', n: $t('回报率'), d: $t('手柄每秒把新数据发给网页多少次。'), say: () => this.rateSay(App.rate.raw.avg || App.rate.pad.avg), f: (m, side) => this.ratePad(m, side) },
-      { id: 'aim', n: $t('辅助瞄准'), say: () => this.aidSay(false), f: (m, side) => { m.append(...this.aid(false)); side.append(...this.aidBoth('h3')); } },
+      { id: 'aim', n: $t('辅助瞄准'), say: () => this.aidSay(false), f: (m, side) => { m.append(...this.aid(false, true)); side.append(...this.aidBoth('h3')); } },
     ]);
   },
   kb(p) {
@@ -142,7 +144,7 @@ const Pages = {
       { id: 'sens', n: $t('灵敏度'), say: () => $r(mouseName(S, o)), f: (m, side) => { this.mouse(m, side); return this.tryOut(true, $t('去靶场试手感')); } },
       { id: 'keys', n: $t('按键#键鼠'), d: $t('点一下键帽，再按新的键。键盘、鼠标键、滚轮都可以，一个动作最多三个键。'), say: () => { const n = KEYS.filter(a => a.k.length && !S.keys[a.id].length).length, m = KEYS.filter(a => String(a.k) !== String(S.keys[a.id])).length; return n ? $t`${n} 个动作没有键` : m ? $t`改了 ${m} 个` : $t('默认'); }, f: (m, side) => { this.binds(m, side); return this.tryOut(true, $t('去靶场试试')); } },
       { id: 'rate', n: $t('回报率'), d: $t('鼠标和键盘每秒把新数据发给网页多少次。'), say: () => this.rateSay(App.rate.mouse.avg), f: (m, side) => this.rateKb(m, side) },
-      { id: 'aim', n: $t('辅助瞄准'), say: () => this.aidSay(true), f: (m, side) => { m.append(...this.aid(true)); side.append(...this.aidBoth('h3')); } },
+      { id: 'aim', n: $t('辅助瞄准'), say: () => this.aidSay(true), f: (m, side) => { m.append(...this.aid(true, true)); side.append(...this.aidBoth('h3')); } },
     ]);
   },
   // ── 回报率 ──
@@ -175,7 +177,7 @@ const Pages = {
     const S = App.S, o = OPTICS[1]; this.device(p, [
       { id: 'sens', n: $t('灵敏度'), say: () => $r(touchName(S, o)), f: (m, side) => { this.swipe(m, side); return this.tryOut('tp', $t('去靶场试手感')); } },
       { id: 'btn', n: $t('按钮和操作'), say: () => (Object.keys(S.tPos).length ? $t('自己摆的位置') : $t('默认位置')), f: (m, side) => { this.taps(m, side); return this.tryOut('tp', $t('去靶场试试')); } },
-      { id: 'aim', n: $t('辅助瞄准'), say: () => this.aidSay('tp'), f: (m, side) => { m.append(...this.aid('tp')); side.append(...this.aidBoth('h3')); } },
+      { id: 'aim', n: $t('辅助瞄准'), say: () => this.aidSay('tp'), f: (m, side) => { m.append(...this.aid('tp', true)); side.append(...this.aidBoth('h3')); } },
     ]);
   },
   swipe(main, side) {
@@ -271,18 +273,20 @@ const Pages = {
   },
   // ── 辅助瞄准：手柄一块，键盘鼠标一块，数值各存各的；右边一块是两边共用的。手柄页、键鼠页里也有自己那一块 ──
   aim(p) {
-    const both = el('aside', 'side both', this.aidBoth('h2')), a = this.area(false, () => this.aidSay(false)), dk = TOUCH ? 'tp' : true, b = this.area(dk, () => this.aidSay(dk)); p.className = 'page tri'; App.showGun(false); for (const [n, kb] of [[a, false], [b, dk]]) { n.classList.remove('dock'); n.append(...this.aid(kb)); n.querySelector('.f').dataset.first = ''; } p.append(a, b, both);
+    const both = el('aside', 'side both', this.aidBoth('h2', true)), a = this.area(false, () => this.aidSay(false)), dk = TOUCH ? 'tp' : true, b = this.area(dk, () => this.aidSay(dk)); p.className = 'page tri'; App.showGun(false); for (const [n, kb] of [[a, false], [b, dk]]) { n.classList.remove('dock'); n.append(...this.aid(kb)); n.querySelector('.f').dataset.first = ''; } p.append(a, b, both);
   },
-  aidSay(kb) { const a = aidOf(App.S, kb); return a.rot > 0 ? $t`强度 ${a.rot.toFixed(2)}` : a.slow > 0 ? $t('只有减速') : $t('没有开'); },
-  aidBoth(h) { const S = App.S; return [h && el(h, '', $t('两边共用')), el('div', 'rows', this.smooth(), UI.toggle($t('近战吸附'), { ...bug(() => S, 'lunge'), d: $t('近战时，前面三米左右有人就扑上去，视角也会转过去，和游戏里一样。') })), UI.fold('both', el('div', 'rows', this.smoothWay(), UI.toggle($t('显示作用范围'), { ...bug(() => S, 'showAA'), d: $t('在目标周围画出辅瞄生效的框。范围大小是近似值。') })), ['smoothWay', 'showAA'])].filter(Boolean); },
-  aid(kb) {
-    const S = App.S, q = AID(kb).slice(0, -2), tp = kb === 'tp', on = () => tp || !kb || S.kaa, any = () => on() && S[q + 'aaPreset'] !== 5, show = (n, f) => UI.bind(n, () => { n.hidden = !f(); }), more = (...L) => UI.fold((q || 'pad') + '-aim', el('div', 'rows', V, L.filter(Boolean)), [...['aaRot', 'aaSlow', 'aaWhen'].map(k => q + k), ...(kb ? [] : ['aaMin', 'aaWide'])]);
+  aidSay(kb) { const S = App.S, a = aidOf(S, kb), m = smoothOf(S); return (a.rot > 0 ? $t`强度 ${a.rot.toFixed(2)}` : a.slow > 0 ? $t('只有减速') : $t('没有开')) + (m > 1 ? ' · ' + $t`平滑 ×${m}` : ''); },
+  // all：手柄和键鼠并排的那一页，平滑后坐力两边共用，放在这一栏
+  aidBoth(h, all) { const S = App.S; return [h && el(h, '', $t('两边共用')), el('div', 'rows', all && this.smooth(), UI.toggle($t('近战吸附'), { ...bug(() => S, 'lunge'), d: $t('近战时，前面三米左右有人就扑上去，视角也会转过去，和游戏里一样。') })), UI.fold('both', el('div', 'rows', all && this.smoothWay(), UI.toggle($t('显示作用范围'), { ...bug(() => S, 'showAA'), d: $t('在目标周围画出辅瞄生效的框。范围大小是近似值。') })), all ? ['smoothWay', 'showAA'] : ['showAA'])].filter(Boolean); },
+  // lone 是手柄、键鼠、触屏自己那一页：平滑后坐力也放在这里
+  aid(kb, lone) {
+    const S = App.S, q = AID(kb).slice(0, -2), tp = kb === 'tp', on = () => tp || !kb || S.kaa, any = () => on() && S[q + 'aaPreset'] !== 5, show = (n, f) => UI.bind(n, () => { n.hidden = !f(); }), more = (...L) => UI.fold((q || 'pad') + '-aim', el('div', 'rows', V, L.filter(Boolean)), [...['aaRot', 'aaSlow', 'aaWhen'].map(k => q + k), ...(kb ? [] : ['aaMin', 'aaWide']), ...(lone ? ['smoothWay'] : [])]);
     const R = [
       show(UI.pick($t('强度'), { k: q + 'aap', opts: aaOpts(true), ...bug(() => S, q + 'aaPreset') }), on), show(UI.range($t('自定义强度'), { k: q + 'aac', min: 0, max: 100, step: 1, ...bug(() => S, q + 'aaCustom'), fmt: v => (v / 100).toFixed(2) }), () => on() && S[q + 'aaPreset'] === 4)], V = [
       show(UI.toggle($t('旋转跟随'), { k: q + 'aar', ...bug(() => S, q + 'aaRot'), d: tp ? $t('目标和你有相对移动时，镜头按强度自动跟一部分。手指按在右边不动也有，两只手都离开就没有。') : kb ? $t('目标和你有相对移动时，镜头按强度自动跟一部分。鼠标停下、也没按移动键，就没有。') : $t('目标和你有相对移动时，镜头按强度自动跟一部分。手离开两个摇杆就没有。') }), any),
       show(UI.range($t('减速'), { k: q + 'aas', min: 0, max: 80, step: 1, ...bug(() => S, q + 'aaSlow'), fmt: v => (v ? v + '%' : $t('关')), d: tp ? $t('准星在目标附近时，滑动会变慢多少。') : kb ? $t('准星在目标附近时，鼠标移动会变慢多少。') : $t('准星在目标附近时，转速慢掉多少。推满摇杆的额外转速也会停掉。官方下调的只是跟随，这一项各平台一样；35% 是从同一个引擎的游戏里查到的。') }), any),
       show(UI.pick($t('什么时候有'), { k: q + 'aaw', opts: AA_WHEN.map((n, i) => ({ v: i, n: $t(n) })), ...bug(() => S, q + 'aaWhen') }), any),
-      !kb && show(UI.range($t('推多少才触发'), { k: 'aam', min: 0, max: 30, step: 1, ...bug(() => S, 'aaMin'), fmt: v => v + '%', d: $t('今年 7 月的更新以后，两个摇杆都推得太轻就没有辅助。官方没有公布数字，10% 是估计的。0 是更新以前的样子。') }), any)].filter(Boolean);
+      !kb && show(UI.range($t('推多少才触发'), { k: 'aam', min: 0, max: 30, step: 1, ...bug(() => S, 'aaMin'), fmt: v => v + '%', d: $t('今年 7 月的更新以后，两个摇杆都推得太轻就没有辅助。官方没有公布数字，10% 是估计的。0 是更新以前的样子。') }), any)].filter(Boolean); if (lone) { R.push(...this.smooth()); V.push(this.smoothWay()); }
     if (tp) return [el('div', 'rows', R), more(), el('p', 'sm in', $t('算法和手柄一样。Apex 手游的开发者说过，手游的辅助瞄准比 PC 上强一点，但是没有公布数字，所以默认用主机那一档。'))];
     if (kb) return [el('div', 'rows', UI.toggle($t('键鼠也用辅助瞄准'), { k: 'kaa', ...bug(() => S, 'kaa'), d: $t('打开以后，键鼠也有和手柄一样的减速和跟随，强度可以单独调。') }), R), more(), el('p', 'sm in', $t('Apex 里键鼠没有辅助瞄准，这是给练习用的。开着打的成绩单独一组，不和没开的混在一起比。'))];
     return [el('div', 'rows', S.sensMode === 'alc' && UI.toggle($t('目标补偿'), { k: 'alcaa', get: () => S.alc.aa, set: v => { S.alc.aa = v; App.changed(); }, d: $t('自定义视角控制里的开关。关掉以后，下面几项都不起作用。') }), R), more(S.sensMode === 'bug' && UI.toggle($t('加宽目标补偿范围'), { ...bug(() => S, 'aaWide'), d: $t('有玩家说 bug 灵敏度的辅瞄范围更大，没有找到证据，默认关闭。') })), el('p', 'sm in', $t('就是游戏里的“目标补偿”。'))];
