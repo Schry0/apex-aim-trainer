@@ -51,19 +51,19 @@ const Pages = {
     const mine = App.store.mine; if (mine.length) list.append(el('h3', '', $t('我的项目'))); for (const m of mine) list.append(it(m.id, nameOf(m.spec), '', T.map === m.id, () => { T.map = m.id; }));
     const demo = SAMPLES.find(s => s.id === T.map); if (demo) list.append(el('h3', '', $t('工坊示例')), it(demo.id, nameOf(demo), '', true, () => { T.map = demo.id; }));
     const fill = () => {
-      const s = App.selected(), sp = s.spec, b = s.b, has = k => b?.opts.includes(k), R = []; const wl = () => App.selected().spec;
+      const s = App.selected(), sp = s.spec, b = s.b, has = k => b?.opts.includes(k), top = () => has('rank') && !!RANKS[T.rank].camp, R = []; const wl = () => App.selected().spec;
       if (!sp.weapon) R.push(Pages.weapon($t('武器'), 'weapon', b?.guns), Pages.optic($t('瞄具'), 'weapon', 'optic', sp), Pages.weapon($t('副武器'), 'weapon2')); else R.push(Pages.fixed($t('武器'), $t`${$t(WBYID[sp.weapon].n)}（项目指定）`));
       if (sp.weapon && sp.optic < 0) R.push(Pages.optic($t('瞄具'), null, 'optic', sp));
-      if (b?.dist) R.push(UI.range($t('距离'), { min: b.dist[0], max: b.dist[1], step: 1, get: () => T.dist[b.id], set: v => { T.dist[b.id] = v; App.changed(); }, fmt: v => $t`${v} 米` }));
+      if (b?.dist) R.push(UI.range($t('距离'), { min: b.dist[0], max: b.dist[1], step: 1, get: () => T.dist[b.id], set: v => { T.dist[b.id] = v; App.changed(); }, fmt: v => $t`${top() ? Math.max(10, v) : v} 米` }));
       if (has('diff')) R.push(UI.pick($t('靶子难度'), { opts: DIFF.map((d, i) => ({ v: i, n: $t(d.n) })), ...bug(() => T, 'diff'), d: has('acts') ? $t('越难，变向越突然。') : $t('越难，变向越突然，下蹲、起跳、滑铲越多。') }));
       if (has('acts')) R.push(UI.toggle($t('加入下蹲、起跳、滑铲'), { k: 'acts', ...bug(() => T, 'acts'), d: $t('关着的时候靶子只左右横移，专心练跟枪。打开以后，难度越高蹲跳滑铲越多，成绩分开记。') }));
-      if (has('rank')) R.push(UI.pick($t('对手段位'), { k: 'rank', opts: RANKS.map((r, i) => ({ v: i, n: $t(r.n), c: r.c, d: $t`子弹大约有 ${Math.round(r.acc * 100)}% 会打中你，${r.react.toFixed(2)} 秒反应过来，会 ${Object.keys(r.ways).length} 种走位。段位越高，枪越准，走位越多变。` })), ...bug(() => T, 'rank') }));
+      if (has('rank')) R.push(UI.pick($t('对手段位'), { k: 'rank', opts: RANKS.map((r, i) => ({ v: i, n: $t(r.n), c: r.c, d: r.camp ? $t`子弹大约有 ${Math.round(r.acc * 100)}% 会打中你。它会找掩体：只露半个身子打几枪就缩回去，换一边再探出来。你换弹、残血或者半天不露头，它会冲上来。场地固定放着箱子，你也能躲。` : $t`子弹大约有 ${Math.round(r.acc * 100)}% 会打中你，${r.react.toFixed(2)} 秒反应过来，会 ${Object.keys(r.ways).length} 种走位。段位越高，枪越准，走位越多变。` })), ...bug(() => T, 'rank') }));
       if (has('body')) R.push(UI.pick($t('体型'), { k: 'body', opts: KINDS.map(b => ({ v: b.id, n: $t(b.n), d: $t(b.d) })), ...bug(() => T, 'body') }));
       if (has('fly')) R.push(UI.pick($t('怎么飞'), { k: 'fly', opts: FLY.map((n, i) => ({ v: i, n: $t(n) })), ...bug(() => T, 'fly'), d: $t('大招直上 150 米，越来越快。喷气背包每秒升 11 米，会左右变向，油用完就落地。') }));
       if (has('shield')) R.push(UI.pick($t('靶子护甲'), { opts: SHIELDS.map((d, i) => ({ v: i, n: $t(d.n.replace('甲', '')), c: d.c })), ...bug(() => T, 'shield') }));
       if (has('dur')) R.push(this.dur());
       if (sp.lvl < 0) R.push(UI.pick($t('配件'), { opts: [$t('无'), $t('白'), $t('蓝'), $t('紫')].map((n, i) => ({ v: i, n })), ...bug(() => T, 'lvl'), d: $t('弹匣、枪托和枪管或激光一起换。影响弹匣容量、换弹、开镜速度和后坐力。') }));
-            if (has('fire')) R.push(UI.toggle($t('对手还击'), { ...bug(() => T, 'fireback'), d: $t('你被打中时，准星周围会指出从哪边打来的，屏幕边缘会亮。效果的强弱在“设置”里调。') })); if (has('box')) R.push(UI.toggle($t('场地放箱子'), { k: 'box', ...bug(() => T, 'box'), d: $t('可以躲，也可以翻过去做 MB。有箱子的成绩单独算。') })); if (has('move')) R.push(UI.toggle($t('加入移动靶'), bug(() => T, 'rangeMove'))); if (has('guide')) R.push(UI.toggle($t('显示压枪方向'), { ...bug(() => T, 'guide'), d: $t('左侧小图：线是不压枪时子弹会走的路，蓝色一段往左偏，黄色一段往右偏。红点是当前这一发，文字告诉你往哪压。') }));
+            if (has('fire')) R.push(UI.toggle($t('对手还击'), { ...bug(() => T, 'fireback'), d: $t('你被打中时，准星周围会指出从哪边打来的，屏幕边缘会亮。效果的强弱在“设置”里调。') })); if (has('box')) R.push((n => UI.bind(n, () => { n.hidden = top(); }))(UI.toggle($t('场地放箱子'), { k: 'box', ...bug(() => T, 'box'), d: $t('可以躲，也可以翻过去做 MB。有箱子的成绩单独算。') }))); if (has('move')) R.push(UI.toggle($t('加入移动靶'), bug(() => T, 'rangeMove'))); if (has('guide')) R.push(UI.toggle($t('显示压枪方向'), { ...bug(() => T, 'guide'), d: $t('左侧小图：线是不压枪时子弹会走的路，蓝色一段往左偏，黄色一段往右偏。红点是当前这一发，文字告诉你往哪压。') }));
       if (has('pace')) R.push(...Pages.pace()); if (has('cue')) R.push(Pages.cue(true)); else if (RHYTHM[s.w.id]) R.push(Pages.cue());
       if (!sp.inf && !b?.mag) R.push(UI.toggle($t('不用换弹'), { ...bug(() => T, 'infinite'), d: $t('打空自动补满。') }));
       if (!sp.inf) R.push(Pages.reload(() => App.selected().w, () => b?.mag || !T.infinite)); R.push(Pages.scene());

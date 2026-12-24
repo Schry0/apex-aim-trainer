@@ -215,7 +215,7 @@ test('瞄准机器人：越准分越高；1v1 能分出胜负；近战跟枪命�
 
 // 1v1 的八个段位：命中率和写的一样，不管玩家站着、左右晃还是边晃边蹲；段位越高走位越多变，不会跑出场地
 test('1v1 段位：猎杀者打中你七成左右，往下一档比一档低；走位一档比一档多变', () => {
-  const rows = []; let prev = null; for (const [i, K] of X.RANKS.entries()) {
+  const rows = []; let prev = null; for (const [i, K] of X.RANKS.slice(0, 8).entries()) {          // 第九档天榜猎杀在 camp.test.mjs 里
     const acc = [], move = [0, 0, 0, 0, new Set()]; for (const [k, how] of [t => 0, (t, m) => { if (t > m.at) { m.d = -m.d; m.at = t + .35 + m.r() * .55; } return m.d; }, (t, m) => { if (t > m.at) { m.d = -m.d; m.at = t + .15 + m.r() * .4; m.c = m.r() < .4; } return m.d; }].entries()) {
       const sp = X.cleanSpec(X.BUILTIN.find(b => b.id === 'duel').make({ d: [14, 10, 25][k], dur: 60, rank: i, shield: 3, fireback: true })); sp.time = 0; const g = new X.Game(S0, { ...T0 }, sp, 11 + k), t = g.targets[0], m = { at: 0, d: 1, r: X.makeRng(5) }; g.count = 0; let last = 0;
       for (let n = 0; n < 45 * 90; n++) { const lx = how(n / 90, m); g.update(1 / 90, { ...I0, lx, crouch: !!m.c }); g.ev.length = 0; g.pl.hp = 100; const y = t.yaw * Math.PI / 180, u = Math.sign(Math.round((t.vx * Math.cos(y) + t.vz * Math.sin(y)) / 60)); if (u && last && u !== last) move[0]++; if (u) last = u; if (!t.ground) move[1]++; if (t.crouch > .5) move[2]++; if (t.slide > 0) move[3]++; move[4].add(t.way); assert.ok(Number.isFinite(t.x + t.y + t.z) && Math.hypot(t.x - g.pl.x, t.z - g.pl.z) < 60 * 39.37, K.n + ' 跑到哪去了'); }

@@ -534,6 +534,7 @@ class Game extends Mover {
   // 段位对手：每隔一小会儿从自己会的动作里挑一个。t.way 是现在在做什么，t.dir 是往哪边（面朝玩家的左右），t.fwd 是往前往后，t.gas 是跑几成（1 是走，1.7 是冲刺）
   //   side 换边横移，stop 突然站住，duck 横移时连蹲，jig 左右快速抖，hop 跳起来换方向，slide 滑铲，leap 滑铲接跳，push 冲上来，back 往后撤，loop 绕着你跑一大圈
   foe(t, dt, K, d, ux, uz) {
+    if (K.camp && t.kind === 'man') { const r = camp(this, t, dt, K, d); if (r) return r; }          // 天榜猎杀：靠掩体打，写在 camp.js 里
     const g = t.g, D = t.D, R = (a, b) => this.R(a, b), pro = K.air > 1, v = Math.hypot(t.vx, t.vz), hurt = t.hitT < .3 && t.hitT < t.sinceHit; t.sinceHit = t.hitT; t.dirT -= dt; t.duckT -= dt; t.dodged -= dt;
     // 起跳：和玩家一样会“跳累”，刚落地接着跳就跳不高
     const up = () => { t.vy = Math.sqrt(2 * MOVE.g * MOVE.jumpH * lerp(MOVE.tired, 1, clamp((this.now - (t.landed ?? -9) - MOVE.tired0) / (MOVE.tired1 - MOVE.tired0), 0, 1))); t.ground = false; };
@@ -574,16 +575,17 @@ class Game extends Mover {
   // 还击：先有反应时间，瞄准点总是慢半拍，所以横移能躲掉一部分子弹。段位对手会照着你现在的速度提前瞄，匀速走躲不掉，突然变向的那一下才会打空
   enemyFire(t, dt) {
     const p = this.pl, K = t.g.ai === 'duel' ? RANKS[t.g.rank] : null, f = K || FIREBACK[t.g.fire], w = WBYID.r301, ball = t.kind === 'ball', J = t.rig?.J, F = t.rig?.F, mx = ball ? t.x : J[48] + F[6] * 21, my = ball ? t.y : J[49] + F[7] * 21, mz = ball ? t.z : J[50] + F[8] * 21;
+    const [ox, oy, oz] = K?.camp && J ? [J[9], J[10] + 3, J[11]] : [mx, my, mz];          // 从哪看、子弹从哪出去：靠掩体打的和玩家一样从眼睛出去，枪口还在箱子后面也打得到
     if (t.gunT == null) { t.gunT = -f.react - this.rng() * .25; t.ammo = K ? w.mag[K.lvl] : 21; t.tx = p.x + this.R(-40, 40); t.ty = p.y + 45; t.tz = p.z; t.err = K ? 0 : f.err * 2; t.wob = [0, 0]; t.gx = p.vx; t.gz = p.vz; t.losT = 0; t.los = false; }
-    t.losT -= dt; if (t.losT <= 0) { t.losT = .1; const v = !this.cover.some(b => segBox(mx, my, mz, p.x - mx, p.y + p.eye - 6 - my, p.z - mz, b) <= 1); if (v && !t.los) t.gunT = Math.min(t.gunT, -f.react * .7); t.los = v; }
+    t.losT -= dt; if (t.losT <= 0) { t.losT = .1; const v = !this.cover.some(b => segBox(ox, oy, oz, p.x - ox, p.y + p.eye - 6 - oy, p.z - oz, b) <= 1); if (v && !t.los) t.gunT = Math.min(t.gunT, -f.react * .7); t.los = v; }
     const k = 1 - Math.exp(-dt / (K ? K.lag : f.aim)); t.tx += (p.x - t.tx) * k; t.ty += (p.y + p.eye * .72 - t.ty) * k; t.tz += (p.z - t.tz) * k; if (K) { const e = 1 - Math.exp(-dt / (K.lag * 1.3)); t.gx += (p.vx - t.gx) * e; t.gz += (p.vz - t.gz) * e; } if (!K) t.err += (f.err - t.err) * (1 - Math.exp(-dt * 1.4)); else for (const i of [0, 1]) t.wob[i] += -t.wob[i] * dt / .16 + (this.rng() + this.rng() + this.rng() - 1.5) * 2 * Math.sqrt(2 * dt / .16);          // 手会慢慢飘，不是每一发都各偏各的
     if (t.ammo <= 0) { t.gunT += dt; if (t.gunT > w.re[0]) { t.gunT = 0; t.ammo = K ? w.mag[K.lvl] : 21; } return; }
     if (!t.los) { t.gunT = Math.min(t.gunT, 0); return; }
     t.gunT += dt;
     while (t.gunT > 0 && t.ammo > 0) {
       t.gunT -= 1 / w.rof; t.ammo--; if (t.ammo % 9 === 0) t.gunT -= K ? this.R(...K.rest) : this.R(.15, .5);
-      const q = K ? this.foeErr[t.g.rank] ??= 9 / (1 - Math.sqrt(1 - K.acc)) : t.err * (.5 + t.D / 1200), W = K ? t.wob : [0, 0], z = K ? .55 : 1, lead = K ? K.lag + Math.hypot(p.x - mx, p.z - mz) / w.v : 0, tz = t.tz + (K ? t.gz * lead : 0), ax = t.tx + (K ? t.gx * lead : 0) + (W[0] * .5 + (this.rng() + this.rng() - 1) * z) * q, ay = t.ty + (W[1] * .3 + (this.rng() + this.rng() - 1) * z * (K ? .7 : 1)) * q, l = Math.hypot(ax - mx, ay - my, tz - mz) || 1, v = w.v / l;
-      this.eshots.push({ x: mx, y: my, z: mz, px: mx, py: my, pz: mz, sx: mx, sy: my, sz: mz, vx: (ax - mx) * v, vy: (ay - my) * v, vz: (tz - mz) * v, t: 0, from: t }); this.ev.push({ k: 'eshot', x: mx, y: my, z: mz });
+      const q = K ? this.foeErr[t.g.rank] ??= 9 / (1 - Math.sqrt(1 - K.acc)) : t.err * (.5 + t.D / 1200), W = K ? t.wob : [0, 0], z = K ? .55 : 1, lead = K ? K.lag + Math.hypot(p.x - mx, p.z - mz) / w.v : 0, tz = t.tz + (K ? t.gz * lead : 0), ax = t.tx + (K ? t.gx * lead : 0) + (W[0] * .5 + (this.rng() + this.rng() - 1) * z) * q, ay = t.ty + (W[1] * .3 + (this.rng() + this.rng() - 1) * z * (K ? .7 : 1)) * q, l = Math.hypot(ax - ox, ay - oy, tz - oz) || 1, v = w.v / l;
+      this.eshots.push({ x: ox, y: oy, z: oz, px: ox, py: oy, pz: oz, sx: mx, sy: my, sz: mz, vx: (ax - ox) * v, vy: (ay - oy) * v, vz: (tz - oz) * v, t: 0, from: t }); this.ev.push({ k: 'eshot', x: mx, y: my, z: mz });
     }
     if (t.ammo <= 0) t.gunT = 0;
   }
