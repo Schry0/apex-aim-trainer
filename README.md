@@ -24,6 +24,7 @@
 - 身法练习单独一页，十一个动作：滑铲跳、滑铲连跳、空中转弯、TS、MB、滑铲冲浪、超级滑翔、蹬墙跳、原地蹬墙跳、爬墙横跑、出拳加速。每个都有动图、分步提示和时机条，能先看示范，能慢放，做错了会说差在哪。
 - MB（攀爬加速）：翻箱子、翻墙快翻完时再按一下，整个人弹出去。时机、速度和轨迹是照 120 帧的游戏录像一帧一帧量的，有专门的训练。
 - 蹬墙跳：冲到墙上再按一下跳，整个人往后上方弹出去。照八次蹬墙的录像量的，弹起的速度误差在 2% 以内，也有专门的训练。
+- 人形靶有五种体型：标准、小个子、高个子、宽身板、大块头，大小照着 Apex 传奇的五档体型，也可以混着来。看到哪就是打到哪。跑动、急停、变向、下蹲、滑铲、起跳落地之间都有过渡，脚踩在地上不打滑，被打倒会往后倒下。
 - 1v1 有受击反馈：从哪边打来的、打在护甲上还是身上、护甲碎了没有，看屏幕边缘、听声音、感觉手柄震动都能知道。
 - 五个场景：峡谷、雪山、云上花园、霓虹夜城、训练室，随时能换。只换样子，靶子和场地大小不变，成绩照样能比。
 - 四档画质：流畅、均衡、高清、极致，从老手机到独立显卡都能玩。默认按显卡自动选。画质、场景、视野、全屏和帧率都在“画质”这一页里，调了马上就能在旁边看到。
@@ -36,7 +37,7 @@
 - 空摘：瓦尔基里开大招起飞、敌人坐跳伞塔上升，趁没飞走打下来。
 - 传家宝：棒球棍、爪子刀、双刀、机器人的拳击手套、恶灵的苦无、电妹的能量阅读器，每一把都能换颜色，都有自己的连招、检视动作和声音。跳跃、落地、蹬墙时手跟着身体晃。
 - 手套：八副运动手套，款式和配色参考 CS 的运动手套，有迈阿密风云、夜行衣、超导体、潘多拉之盒、树篱迷宫、双栖、欧米伽、猩红头巾，也能自己配花纹和颜色。手指一节一节照着握把收拢，不会穿进枪和刀里。
-- 枪械皮肤：19 把枪照着游戏里的外形和配色重新搭过。三款神话皮肤：R-99 带刀刃的“猛禽”，R-301 的“虚空裂隙”，C.A.R. 的“众神印记”，每款有三四套配色，身上有会动的零件，枪口火光、弹道、击倒特效跟着变。皮肤文件可以自己做，也可以让 AI 做，在网页里直接导入。
+- 枪械皮肤：19 把枪照着游戏里的外形和配色重新搭过。五款神话皮肤：R-99 带刀刃的“猛禽”，R-301 的“虚空裂隙”，C.A.R. 的“众神印记”，电能的“密码核心”，平行步枪的“拆弹专家”，每款有三四套配色，身上有会动的零件，枪口火光、弹道、击倒特效跟着变。皮肤文件可以自己做，也可以让 AI 做，在网页里直接导入。
 - 瞄具照着游戏里开镜的样子做：1 倍、2 倍、3 倍、2 到 4 倍各有各的外形和分划，3 倍镜上能看到剩几发子弹。准星能自定义：七种形状，长短、粗细、空隙、颜色都能调，旁边实时预览。
 - 12 个训练项目，11 个身法练习，19 把枪，每把枪的换弹速度都能自己调，手柄、键鼠和触屏的成绩分开记。枪的数值来自 B 站 UP 主“老葛你又在打电动”的 31 赛季数据表。
 - 创意工坊：玩家可以自己做练枪项目，用分享码交换。
@@ -254,6 +255,7 @@ npm test
 | `src/data.js` | 灵敏度表、武器、瞄具、护甲、后坐力数值 |
 | `src/spec.js` | 练枪项目的格式、检查和分享码 |
 | `src/move.js` | 玩家的移动：走跑、急停、滑铲、跳跃、空中转弯、爬墙、蹬墙跳、翻越、MB |
+| `src/body.js` | 人的骨架、步子和动作，五种体型的大小，打得中的范围 |
 | `src/sim.js` | 视角、目标补偿、后坐力、射击、靶子的行为 |
 | `src/beat.js` | 横移压枪：该往哪边走，跟得准不准 |
 | `src/tech.js`、`src/film.js` | 身法练习：每个动作的步骤、场地、示范、判定；动图 |
@@ -268,6 +270,7 @@ npm test
 | `kit/`、`skins/` | 给别人做枪械皮肤用的工具：提示词、检查和出图、预览网页，还有做好的皮肤 |
 | `src/store.js` | 本地存储、设置分享码、在线工坊、`profile.cfg` 和 `settings.cfg` 导入 |
 | `src/render.js`、`src/guns.js` | WebGL2 画面和枪械模型 |
+| `src/suit.js` | 人的外形：五种体型各自的衣服、护甲和头盔，远处用的精简版 |
 | `src/scenes.js` | 五个场景：光线、天空、地面、岩石、场地边上的东西 |
 | `src/hands.js`、`src/gloves.js` | 手的骨头、皮肤和握法，手套的花纹 |
 | `src/heirs.js`、`src/melee.js` | 传家宝的模型，传家宝的动作和特效 |
@@ -468,7 +471,8 @@ Chrome 和 Edge 能读到鼠标的原始数据，不受系统的“鼠标加速�
 - 30-30 固定按满伤害算。
 - TS 的时间，2019 年的参数是 0.5 秒，现在的资料写 0.4 秒，这里用 0.4 秒。玩家自己不能坐滑索。
 - 拿着枪做 MB 的速度。录像里手上拿的都是传家宝，拿枪的按冲刺速度加 150 推算，是 410。
-- 翻越时多长时间用哪种动作，规则参考了 Titanfall 2 的引擎分析，时间用 Apex 的参数，和录像差不到 0.03 秒。只有箱子能爬、能蹬，场地四周的岩壁不行。SG（superglide）没有做。
+- 翻越时多长时间用哪种动作，规则参考了 Titanfall 2 的引擎分析，时间用 Apex 的参数，和录像差不到 0.03 秒。只有箱子能爬、能蹬，场地四周的岩壁不行。
+- 五种体型的大小按玩家在头几个赛季量的数据来，后来官方改过几次，现在的数字没有查到；高矮是看着宣传图估的。动作是自己写的，不是游戏里的。
 - 被打中时屏幕边缘的光、碎片、心跳和声音是自己做的，和游戏里的不一样。对手中枪的停顿和倒地也是。
 - 平滑后坐力的强度，按社区实测的大约三分之一（×3），可以改成 ×2、×2.5，或者自己填 1 到 10。这是手柄上的实测，鼠标先用同样的数值。游戏内部怎么算没有公开：这里是反着后坐力转视角时，后坐力变弱，已经跳上去的部分用大约 0.15 秒慢慢收回来。“拉回更快”是以前的做法，后坐力照样跳，视角快几倍把枪口拉回来。
 - 42bug 的 1.8 和 43bug 的 1.0 是按转速折算的起点。
@@ -484,7 +488,7 @@ Chrome 和 Edge 能读到鼠标的原始数据，不受系统的“鼠标加速�
 - 近战每下 30 点伤害是查到的。够得着多远、扑过去的距离（1.5 米）、角度（左右 30 度）和时间（0.35 秒）、打中以后视角停 0.25 秒、把人推开的速度，用的是早期版本的游戏脚本；现在的版本有没有改过，没有查到。出手的快慢（0.62 秒一下）是估计的。
 - 出拳加速把人弹开多快（235）、离墙多近才算，没有查到数值，是估计的。超级滑翔差半帧以内算成，是自己定的线。
 - 掏枪、收枪、上膛的动作是自己编的，时间按数据表里的掏枪、收枪和射速来。
-- 枪的模型照着游戏里的外形和配色自己搭，细节不一样。皮肤“猛禽”“虚空裂隙”“众神印记”和六种击倒特效也是自己做的，只是照着游戏里那款的主题。
+- 枪的模型照着游戏里的外形和配色自己搭，细节不一样。五款神话皮肤和六种击倒特效也是自己做的，只是照着游戏里那款的主题。
 - 认不出的手柄，按老式手柄、安卓手柄和 Linux 下的 Xbox 手柄三种常见顺序来猜，没有用这些手柄实际试过。
 
 ## 在线工坊
@@ -517,6 +521,7 @@ Chrome 和 Edge 能读到鼠标的原始数据，不受系统的“鼠标加速�
 - 爬墙、翻越、MB 和蹬墙跳：apexmovement.tech 的 [Wallbounce](https://apexmovement.tech/wiki/tech/General%20Tech%3EWall%20Tech%3EWallbounce%3EWallbounce%20article)、[Mantle boost](https://apexmovement.tech/wiki/tech/General%20Tech%3EMantle%20Tech%3EMantle%20boost%3EMantle%20boost%20entry)（文字和录像，录像作者 Mokeysniper）、[Amped 补丁说明](https://www.ea.com/games/apex-legends/apex-legends/news/amped-patch-notes)、[27 赛季中文介绍](https://news.17173.com/content/11052025/175416591.shtml)、上面的游戏参数和 Titanfall 2 移动分析
 - 被打中时准星不抖：[Shockwave 补丁说明](https://www.ea.com/games/apex-legends/apex-legends/news/shockwave-patch-notes)
 - 起飞和跳伞塔：[Apex Wiki 的瓦尔基里](https://apexlegends.wiki.gg/wiki/Valkyrie)和[跳伞塔](https://apexlegends.wiki.gg/wiki/Jump_Tower)、上面的速度汇总
+- 体型的大小：玩家量的传奇命中范围（平方厘米），[GamesRadar](https://www.gamesradar.com/uk/apex-legends-hitboxes/) 和 [Dexerto](https://dexerto.com/apex-legends/all-apex-legends-hitbox-sizes-and-how-revenant-compares-1326319) 转载：恶灵 33，命脉 37，班加罗尔 44，侵蚀 68，直布罗陀 79。标准体型当 44
 - 传家宝和近战：[Grand Slam Bat](https://www.ea.com/games/apex-legends/news/galactic-games-event)、[Raptor's Claw 的配色](https://dexerto.com/apex-legends/apex-legends-adding-new-karambit-knife-heirloom-with-colorful-variations-2969701)、[Death Duet](https://www.ea.com/games/apex-legends/apex-legends/news/supersonic-event)、[Apex Wiki 的传家宝](https://apexlegends.wiki.gg/wiki/Heirloom)（拳击手套、苦无、能量阅读器的样子和原画）、[少见的动作](https://esports.gg/news/apex-legends/the-best-and-rarest-apex-legends-heirloom-animations/)、[能量阅读器的屏幕](https://www.gamespot.com/articles/apex-legends-wattson-can-apparently-play-games-on-her-heirloom/1100-6498778/)、[默认按键](https://apexlegends.wiki.gg/wiki/Controls)。只参考了是哪几种武器和配色的思路，模型和动作是自己做的
 - Edge 的鼠标手势：[微软问答](https://learn.microsoft.com/en-us/answers/questions/1304696/how-to-turn-off-right-click-drag-on-microsoft-edge)、[按网站关闭](https://www.neowin.net/news/microsoft-edge-will-let-you-disable-mouse-gestures-on-specific-websites/)
 - 目标补偿：[Shockwave 补丁说明](https://www.ea.com/games/apex-legends/apex-legends/news/shockwave-patch-notes)、[对局参数表](https://github.com/Mauler125/r5sdk/blob/p4sync/src/resource/playlist/playlists_r5_patch.txt)和[武器文件](https://github.com/Mauler125/scripts_r5)（第 3 赛季）、[2026 年 8 月的官方说明](https://apexranked.com/apex-legends-aim-assist-nerf-anti-cheat)（转载）、[辅助瞄准规格汇总](https://apex-workbook.com/assist.html)、[Titanfall 2 的辅助瞄准配置](https://github.com/Syampuuh/Titanfall2/tree/master/cfg/aimassist)和[变量分析](https://github.com/ht1580/titanfall2-aim-assist-scale)、[辅助瞄准机制](https://forum.gamer.com.tw/C.php?bsn=36072&snA=15992)

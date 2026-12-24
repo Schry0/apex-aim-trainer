@@ -209,46 +209,11 @@ class Gun {
 }
 
 // 从身体中间到表面多远
-const girth = t => (t.kind === 'ball' ? t.r : 16 * t.size);
-// ── 人形靶的骨架：渲染和命中判定用同一套胶囊体，看到哪就是打到哪 ──
-// 每个胶囊 8 个数：ax ay az bx by bz r 组（0 头 1 身体 2 腿）
-const PARTS = 11;
-function pose(t, out) {
-  const q = t.size, c = t.crouch, dn = 18 * c, s = Math.sin(t.phase), k = Math.cos(t.phase), sp = t.fly ? 0 : clamp(Math.hypot(t.vx, t.vz) / 170, 0, 1.3), air = t.ground ? 0 : 1;
-  const cy = Math.cos(t.yaw * DEG), sy = Math.sin(t.yaw * DEG), px = t.x, py = t.y, pz = t.z;
-  // 局部坐标：lx 右、ly 上、lz 前 → 世界
-  let n = 0;
-  const put = (ax, ay, az, bx, by, bz, r, g) => {
-    out[n++] = px + (ax * cy + az * sy) * q; out[n++] = py + ay * q; out[n++] = pz + (ax * sy - az * cy) * q;
-    out[n++] = px + (bx * cy + bz * sy) * q; out[n++] = py + by * q; out[n++] = pz + (bx * sy - bz * cy) * q; out[n++] = r * q; out[n++] = g;
-  };
-  // 腿的摆动方向跟着实际移动方向走（横移时左右迈步）
-  const vl = sp > .02 ? Math.hypot(t.vx, t.vz) : 1, mx = sp > .02 ? (t.vx * cy + t.vz * sy) / vl : 0, mz = sp > .02 ? (t.vx * sy - t.vz * cy) / vl : 1;
-  const st = 10 * sp * (1 - c * .4), lean = 2 * c, hip = 35 - dn, bob = Math.abs(k) * 1.2 * sp * (1 - air);
-  const fx = s * st * mx, fz = s * st * mz, up1 = Math.max(0, k) * 7 * sp + air * 6, up2 = Math.max(0, -k) * 7 * sp + air * 2;
-  put(0, 63.5 - dn + bob, 1 + lean, 0, 65.5 - dn + bob, 1 + lean, 5.2, 0);                       // 头
-  put(0, 43 - dn + bob, lean * .5, 0, 53 - dn + bob, lean, 8.4, 1);                             // 胸
-  put(0, hip + bob, 0, 0, 41 - dn + bob, lean * .3, 7.4, 1);                                   // 腰
-  const gp = t.grip || 0, ey = lerp(43 - dn + bob, 62, gp), hy = lerp(45 - dn + bob, 75, gp), hz = lerp(13 + lean, 7, gp), ez = lerp(4 + lean, 5, gp);
-  put(-9.5, 53 - dn + bob, lean, -11.5, ey, ez, 3.1, 1); put(-11.5, ey, ez, lerp(-4, -1.5, gp), hy, hz, 2.6, 1);   // 左臂
-  put(9.5, 53 - dn + bob, lean, 11.5, ey, ez, 3.1, 1); put(11.5, ey, ez, lerp(4, 1.5, gp), hy + 5 * gp, hz, 2.6, 1);       // 右臂
-  const kx = 2 * c, kz = 5 + 9 * c;
-  put(-4, hip, 0, -4.6 - kx + fx * .5, 19 - 5 * c + up1 * .6, fz * .5 + kz * .5, 4.2, 2); put(-4.6 - kx + fx * .5, 19 - 5 * c + up1 * .6, fz * .5 + kz * .5, -4.8 + fx, 3.2 + up1, fz - 1, 3.2, 2);
-  put(4, hip, 0, 4.6 + kx - fx * .5, 19 - 5 * c + up2 * .6, -fz * .5 + kz * .5, 4.2, 2); put(4.6 + kx - fx * .5, 19 - 5 * c + up2 * .6, -fz * .5 + kz * .5, 4.8 - fx, 3.2 + up2, -fz - 1, 3.2, 2);
-  // 中枪时上身往后一顿，越往上晃得越多。只有会还击的对手才有
-  if (t.jx || t.jz) for (let i = 0; i < n; i += 8) for (const j of [0, 3]) { const f = clamp(((out[i + j + 1] - py) / q - 30) / 30, 0, 1.15); out[i + j] += t.jx * f; out[i + j + 2] += t.jz * f; }
-  return PARTS;
-}
-// 倒地：整个人绕着脚往后倒。k 从 0 到 1，(fx, fz) 是倒的方向
-function topple(t, k) {
-  const a = 86 * DEG * k * k * (3 - 2 * k), c = Math.cos(a), s = Math.sin(a), o = t.caps, [fx, fz] = t.fall;
-  for (let i = 0; i < t.n * 8; i += 8) for (const j of [0, 3]) { const d = (o[i + j] - t.x) * fx + (o[i + j + 2] - t.z) * fz, h = o[i + j + 1] - t.y, e = d * c + h * s - d; o[i + j] += e * fx; o[i + j + 2] += e * fz; o[i + j + 1] = t.y + Math.max(o[i + 6], h * c - d * s); }
-}
-
+const girth = t => (t.kind === 'ball' ? t.r : 16 * t.size * t.b.w);
 class Target {
   constructor(g, i) {
     const man = g.shape === 'man';
-    Object.assign(this, { g, i, kind: man ? 'man' : 'ball', part: g.shape === 'head' ? 0 : 1, size: g.size, r: (g.shape === 'head' ? 5.2 : 9) * g.size, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, px: 0, py: 0, pz: 0, pc: 0, yaw: 180, crouch: 0, wantC: 0, slide: 0, phase: 0, ground: true, dir: 0, dirT: 0, fwd: 0, pt: null, home: 0, D: 0, ax: 0, az: 0, a: i * 2.4, shIdx: g.shield, hpMax: g.hp, shMax: SHIELDS[g.shield].v, hp: g.hp, sh: 0, alive: false, gone: false, deadT: 0, waitT: 0, age: 0, hitT: 9, crackT: 9, reveal: 0, firstHit: -1, stage: 0, side: 1, n: 0, gunT: null, fly: false, up: 0, grip: 0, rope: null, jx: 0, jz: 0, fall: null });
+    Object.assign(this, { g, i, kind: man ? 'man' : 'ball', part: g.shape === 'head' ? 0 : 1, size: g.size, r: (g.shape === 'head' ? 5.2 : 9) * g.size, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, px: 0, py: 0, pz: 0, pc: 0, yaw: 180, crouch: 0, wantC: 0, slide: 0, b: BODY[g.body] || BODIES[0], rig: man ? new Rig() : null, aim: 0, look: 0, ground: true, dir: 0, dirT: 0, fwd: 0, pt: null, home: 0, D: 0, ax: 0, az: 0, a: i * 2.4, shIdx: g.shield, hpMax: g.hp, shMax: SHIELDS[g.shield].v, hp: g.hp, sh: 0, alive: false, gone: false, deadT: 0, waitT: 0, age: 0, hitT: 9, crackT: 9, reveal: 0, firstHit: -1, stage: 0, side: 1, n: 0, gunT: null, fly: false, up: 0, grip: 0, rope: null, jx: 0, jz: 0 });
     this.caps = new Float32Array(PARTS * 8);
   }
   build() {
@@ -302,7 +267,7 @@ class Game extends Mover {
     this.slots = [this.arm(w1, lvl, op(w1, T.optic))]; if (!spec.weapon && w2) this.slots.push(this.arm(w2, lvl, op(w2, T.optic2)));
     this.cur = 0; this.swapTo = -1; this.swapT = 0; this.dur = spec.time; this.left = spec.time; this.count = spec.time || spec.goal ? 3 : 0;
     this.ropes = spec.groups.filter(g => g.ai === 'tower').flatMap(g => g.pts.map(p => [p[0] * M, -p[1] * M]));
-    this.targets = []; for (const g of spec.groups) for (let i = 0; i < g.n; i++) this.targets.push(new Target(g, this.targets.length));
+    this.fallen = []; this.targets = []; for (const g of spec.groups) for (let i = 0; i < g.n; i++) this.targets.push(new Target(g, this.targets.length));
     this.targets.forEach((t, i) => { this.place(t); if (t.g.ai === 'air') t.waitUp = i * .8 + .1; });
     this.sens = resolveSens(S, this.gun.optic);
     // 身法练习的裁判；超级滑翔按多少帧算
@@ -340,7 +305,7 @@ class Game extends Mover {
       t.x = clamp(t.x, -1440, 1440); t.z = clamp(t.z, -4440, 640);
     }
     t.y = man ? this.floorAt(t.x, t.z, 1e6) : Math.max(t.r + 1, (g.h + this.R(-g.hv, g.hv)) * M);
-    Object.assign(t, { vx: 0, vy: 0, vz: 0, crouch: 0, wantC: 0, slide: 0, ground: true, dirT: g.ai === 'peek' ? this.R(g.a, g.b) * .6 : 0, dir: 0, fwd: 0, age: 0, alive: true, stage: 0, ax: t.x, ay: t.y, az: t.z, born: this.now, gunT: null, waitUp: 0, deadT: 0, slotY: t.y, fly: false, up: 0, grip: 0, jx: 0, jz: 0, fall: null, kT: 0, off: false });
+    Object.assign(t, { vx: 0, vy: 0, vz: 0, crouch: 0, wantC: 0, slide: 0, ground: true, dirT: g.ai === 'peek' ? this.R(g.a, g.b) * .6 : 0, dir: 0, fwd: 0, age: 0, alive: true, stage: 0, ax: t.x, ay: t.y, az: t.z, born: this.now, gunT: null, waitUp: 0, deadT: 0, slotY: t.y, fly: false, up: 0, grip: 0, jx: 0, jz: 0, kT: 0, off: false });
     t.home = Math.atan2(t.x - p.x, -(t.z - p.z)) / DEG; t.D = Math.hypot(t.x - p.x, t.z - p.z); t.rx = Math.cos(t.home * DEG); t.rz = Math.sin(t.home * DEG);
     if (g.ai === 'orbit') t.dir = this.rng() < .5 ? 1 : -1;
     if (g.ai === 'patrol') t.dir = this.rng() < .5 ? 1 : -1;
@@ -348,7 +313,7 @@ class Game extends Mover {
     if (g.ai === 'valk' || g.ai === 'jets') t.dirT = this.R(g.a, g.b);
     // 跳伞塔：绳子在选好的位置，人从旁边几米外跑过来
     if (g.ai === 'tower') { if (!g.pts.length) { if (!t.rope) this.ropes.push(t.rope = [0, 0]); t.rope[0] = t.ax; t.rope[1] = t.az; } const a = this.rng() * TAU, q = this.R(2.5, 4) * M; t.x = clamp(t.ax + Math.cos(a) * q, -1440, 1440); t.z = clamp(t.az + Math.sin(a) * q, -4440, 640); t.dirT = this.R(g.a, g.b); }
-    t.refill(); if (man) t.yaw = this.faceYaw(t); t.build(); t.still();
+    t.refill(); if (man) { if (g.body === 'mix') t.b = BODIES[Math.floor(this.rng() * BODIES.length)]; t.aim = g.fire ? 1 : 0; t.yaw = this.faceYaw(t); t.rig.reset(t); } t.build(); t.still();
   }
   toPad(t) {
     const p = this.sc.walk ? this.pl : this.home; t.side = this.rng() < .5 ? -1 : 1;
@@ -370,7 +335,7 @@ class Game extends Mover {
     if (this.mbBy !== this.S.mb) inp.boostHit = inp.crouchHit; const mdx = (inp.mdx || 0) / n, mdy = (inp.mdy || 0) / n;
     const gk = inp.gx || inp.gy ? 1 / n : 0;
     if (this.tech && !this.ev.length) this.tech.at = 0;
-    for (let i = 0; i < n; i++) this.step(dt, inp, mdx, mdy, i === 0, gk);
+    for (let i = 0; i < n; i++) { this.fine = i === n - 1 || this.shots.length > 0; this.step(dt, inp, mdx, mdy, i === 0, gk); } this.rest(frameDt);
     if (this.count > 0) { this.on = false; return; }
     this.elapsed += frameDt; this.on = this.crosshairOn(); this.st.aimT += frameDt; if (this.on) this.st.onT += frameDt;
     if (inp.fire || this.auto) this.measure(frameDt);
@@ -431,10 +396,10 @@ class Game extends Mover {
     this.updateGun(dt, inp, live, first); this.beat.step(this, dt, inp.lx); if (this.tech && live) this.tech.step(this, dt, inp);          // 裁判最后看，这一步里发生的事才都看得到
     this.flyShots(dt); if (this.eshots.length) this.flyEnemy(dt);
   }
-  tall(t, prev) { return t.kind === 'ball' ? t.r * 2 : (72 - 25 * (prev ? t.pc : t.crouch)) * t.size; }
+  tall(t, prev) { return t.kind === 'ball' ? t.r * 2 : (72 - 25 * (prev ? t.pc : t.crouch)) * t.size * t.b.h; }
   feet(t, prev) { const y = prev ? t.py : t.y; return t.kind === 'ball' ? y - t.r : y; }
   // 辅助瞄准的作用范围：以角色碰撞体（半宽 16、高 72）为底，随距离略微放大。游戏没公开尺寸，这里是近似值
-  bubble(t, d) { return ((t.kind === 'ball' ? t.r + 4 : 16 * t.size) + d * Math.tan(.6 * DEG)) * (this.S.aaWide && this.S.sensMode === 'bug' ? 1.6 : 1); }
+  bubble(t, d) { return ((t.kind === 'ball' ? t.r + 4 : 16 * t.size * t.b.w) + d * Math.tan(.6 * DEG)) * (this.S.aaWide && this.S.sensMode === 'bug' ? 1.6 : 1); }
   scan(ex, ey, ez, yaw, pitch) {
     const aa = this.aa; aa.t = null; aa.w = 0; aa.e = 9;
     for (const t of this.targets) {
@@ -465,7 +430,7 @@ class Game extends Mover {
   moveTarget(t, dt) {
     const p = this.pl, g = t.g, man = t.kind === 'man', sp = MOVE.walk * g.speed; t.hitT += dt; t.age += dt; t.crackT += dt; t.fresh = false; if (t.reveal > 0) t.reveal -= dt;
     if (!t.alive) {
-      if (t.gone) return; t.deadT += dt; if (t.fall) { t.crouch = Math.min(1, t.crouch + dt / .3); t.vx = t.vz = 0; t.jx = t.jz = 0; t.build(); topple(t, clamp(t.deadT / .5, 0, 1)); } if (g.wait < 0) { if (t.deadT > .3) t.gone = true; return; }
+      if (t.gone) return; t.deadT += dt; if (g.wait < 0) { if (t.deadT > .3) t.gone = true; return; }
       if (t.deadT >= g.wait) { this.place(t); t.fresh = true; if (g.fire) { p.hp = 100; p.sh = SHIELDS[this.shield].v; } this.ev.push({ k: 'spawn', t }); } return;
     }
     if (g.life > 0 && t.age > g.life) { this.st.missed++; t.alive = false; t.deadT = 0; return; }
@@ -495,7 +460,7 @@ class Game extends Mover {
       t.x = X; t.z = Z; if (!man) t.y = Math.max(t.r + 2, (g.h + g.hv * Math.sin(a * 1.13 + t.i)) * M); free = false;
     } else if (g.ai === 'air') {
       if (t.waitUp > 0) { t.waitUp -= dt; if (t.waitUp <= 0) { t.vy = this.R(430, 560); const air = 2 * t.vy / MOVE.g, v = t.span / air * g.speed, a = this.home.yaw * DEG; t.vx = Math.cos(a) * v * t.side; t.vz = Math.sin(a) * v * t.side; t.ground = false; this.ev.push({ k: 'pad', x: t.x, y: 0, z: t.z }); } }
-      else if (t.ground) { this.toPad(t); t.fresh = true; }
+      else if (t.ground) { this.toPad(t); t.fresh = true; t.rig?.reset(t); }
       wx = t.vx; wz = t.vz;
     } else if (g.ai === 'rush') {
       t.dirT -= dt; if (t.dirT <= 0) { t.dir = this.rng() < .5 ? 1 : -1; t.dirT = this.R(g.a, g.b); if (man && t.ground && this.rng() * 100 < g.jump) { t.vy = MOVE.jumpV; t.ground = false; } }
@@ -552,17 +517,19 @@ class Game extends Mover {
       if (!t.ground || t.y > fl + 1) { t.vy -= MOVE.g * dt; t.y += t.vy * dt; t.ground = false; if (t.y <= fl && t.vy <= 0) { t.y = fl; t.vy = 0; t.ground = true; } } else t.y = fl;
     }
     if (man) {
-      t.crouch = clamp(t.crouch + (t.wantC ? dt / .16 : -dt / .18), 0, 1); t.phase += Math.hypot(t.vx, t.vz) * dt * .062;
+      t.crouch = clamp(t.crouch + (t.wantC ? dt / .16 : -dt / .18), 0, 1); t.look = Math.atan2(p.y + p.eye - t.y - 62 * t.size * t.b.h, d) / DEG;
       if (g.ai !== 'still') t.yaw += wrap180(this.faceYaw(t) - t.yaw) * (1 - Math.exp(-dt * 12));
     }
     if (t.jx || t.jz) { const k = Math.exp(-dt / .07); t.jx *= k; t.jz *= k; if (Math.abs(t.jx) + Math.abs(t.jz) < .02) t.jx = t.jz = 0; }
-    t.build(); if (g.fire) this.enemyFire(t, dt);
+    if (man) t.rig.step(t, dt); if (this.fine) t.build(); if (g.fire) this.enemyFire(t, dt);
   }
+  // 被打倒的人往后倒下去，躺一会儿再淡掉。只是样子，不挡子弹
+  rest(dt) { const L = this.fallen; for (let i = L.length - 1; i >= 0; i--) { const o = L[i]; o.deadT += dt; o.hitT += dt; if (o.deadT > LIE.end) { L.splice(i, 1); continue; } lay(o); } }
   // 飞到顶、跑掉了
   flee(t) { this.st.missed++; t.alive = false; t.deadT = 0; this.ev.push({ k: 'flee', t }); }
   // 还击：先有反应时间，瞄准点总是慢半拍，所以横移能躲掉一部分子弹
   enemyFire(t, dt) {
-    const p = this.pl, f = FIREBACK[t.g.fire], w = WBYID.r301, c = t.caps, ball = t.kind === 'ball', mx = ball ? t.x : (c[35] + c[51]) / 2, my = ball ? t.y : c[36] + 2, mz = ball ? t.z : (c[37] + c[53]) / 2;
+    const p = this.pl, f = FIREBACK[t.g.fire], w = WBYID.r301, ball = t.kind === 'ball', J = t.rig?.J, F = t.rig?.F, mx = ball ? t.x : J[48] + F[6] * 21, my = ball ? t.y : J[49] + F[7] * 21, mz = ball ? t.z : J[50] + F[8] * 21;
     if (t.gunT == null) { t.gunT = -f.react - this.rng() * .25; t.ammo = 21; t.tx = p.x + this.R(-40, 40); t.ty = p.y + 45; t.tz = p.z; t.err = f.err * 2; t.losT = 0; t.los = false; }
     t.losT -= dt; if (t.losT <= 0) { t.losT = .1; const v = !this.cover.some(b => segBox(mx, my, mz, p.x - mx, p.y + p.eye - 6 - my, p.z - mz, b) <= 1); if (v && !t.los) t.gunT = Math.min(t.gunT, -f.react * .7); t.los = v; }
     const k = 1 - Math.exp(-dt / f.aim); t.tx += (p.x - t.tx) * k; t.ty += (p.y + p.eye * .72 - t.ty) * k; t.tz += (p.z - t.tz) * k; t.err += (f.err - t.err) * (1 - Math.exp(-dt * 1.4));
@@ -684,7 +651,8 @@ class Game extends Mover {
     let d = part === 0 ? w.h : part === 2 ? w.l : w.b; if (sc.only && part !== 0) d = 0; else if (sc.one) d = t.hp + t.sh;
     if (t.firstHit < 0 && d) t.firstHit = this.now - s.t;
     const a = Math.min(t.sh, d), tier = t.sh > 0 ? t.shIdx : -1, broke = t.sh > 0 && a >= t.sh, real = Math.min(d, t.sh + t.hp); t.sh -= a; t.hp -= d - a; t.hitT = 0; t.reveal = 4; if (broke) t.crackT = 0; st.dmg += sc.one ? 0 : real;
-    const foe = t.g.fire > 0 && t.kind === 'man', kill = t.hp <= 0; if ((foe || (s.mel && t.kind === 'man')) && d) { const x = s.vx ?? t.x - this.pl.x, z = s.vz ?? t.z - this.pl.z, l = Math.hypot(x, z) || 1, j = part === 0 ? 3 : part === 2 ? .8 : 2; t.jx += x / l * j; t.jz += z / l * j; const q = Math.hypot(t.jx, t.jz); if (q > 4) { t.jx *= 4 / q; t.jz *= 4 / q; } if (kill && foe) t.fall = [x / l, z / l]; }
+    const foe = t.g.fire > 0 && t.kind === 'man', kill = t.hp <= 0; if ((foe || (s.mel && t.kind === 'man')) && d) { const x = s.vx ?? t.x - this.pl.x, z = s.vz ?? t.z - this.pl.z, l = Math.hypot(x, z) || 1, j = part === 0 ? 3 : part === 2 ? .8 : 2; t.jx += x / l * j; t.jz += z / l * j; const q = Math.hypot(t.jx, t.jz); if (q > 4) { t.jx *= 4 / q; t.jz *= 4 / q; } }
+    if (kill && t.kind === 'man') { const x = s.vx ?? t.x - this.pl.x, z = s.vz ?? t.z - this.pl.z, l = Math.hypot(x, z) || 1; if (this.fallen.length > 7) this.fallen.shift(); this.fallen.push({ ...t, caps: t.caps.slice(), rig: t.rig, fall: [x / l, z / l], deadT: 0, alive: false, hitT: 0 }); t.rig = new Rig(); }
     this.ev.push({ k: 'hit', t, d, head: part === 0, leg: part === 2, tier, broke, kill, mel: !!s.mel, x: s.x, y: s.y, z: s.z, id: s.id });
     if (kill) {
       if (t.g.fire) { this.ev.push({ k: 'won', got: this.pl.got }); this.pl.got = 0; }

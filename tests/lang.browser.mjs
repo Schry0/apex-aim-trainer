@@ -1,6 +1,6 @@
 // 语言包实测：用英文把每个页面、窗口、提示都打开一遍，看有没有漏翻的中文；换语言马上生效；成绩和项目名跟着语言走
 import { chromium, open, FAKE } from './pad.mjs'; import assert from 'node:assert/strict'; import { readFileSync, writeFileSync } from 'node:fs';
-const { sum4, WORDS } = new Function(['lang', 'data', 'spec'].map(f => readFileSync(new URL(`../src/${f}.js`, import.meta.url), 'utf8')).join('\n') + ';return{sum4,WORDS}')(), say = (k, l) => WORDS.find(r => r[0] === k)[['zh', 'tw', 'en', 'ja'].indexOf(l)];
+const { sum4, WORDS } = new Function(['lang', 'data', 'body', 'spec'].map(f => readFileSync(new URL(`../src/${f}.js`, import.meta.url), 'utf8')).join('\n') + ';return{sum4,WORDS}')(), say = (k, l) => WORDS.find(r => r[0] === k)[['zh', 'tw', 'en', 'ja'].indexOf(l)];
 const b = await chromium.launch(), only = process.argv[2], end = async P => { assert.deepEqual(P.errors, []); assert.deepEqual(P.net, []); await P.context.close(); };
 // 收集画面上的所有文字，包括给读屏软件的说明、提示条、画布上写的字。带 lang 的（语言按钮）本来就是别的语言，跳过
 const SPY = () => {

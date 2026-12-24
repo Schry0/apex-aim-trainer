@@ -1,7 +1,7 @@
 // 身法练习：每个示范自己都做得成（各种帧率），每一种做错的原因都认得出来，数值和游戏一样。node --test tests/tech.test.mjs
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
 const S0 = new Function('return ' + /export const S0 = (\{.*\});/.exec(readFileSync(new URL('./sim.test.mjs', import.meta.url), 'utf8'))[1])();
-const src = ['lang', 'data', 'spec', 'move', 'sim', 'beat', 'tech'].map(f => readFileSync(new URL(`../src/${f}.js`, import.meta.url), 'utf8')).join('\n'), X = new Function(src + ';return{Game,TECHS,Actor,BID,BUILTIN,cleanSpec,SPEC0,M,MOVE,MEL,MANTLE,slideZone,filmOf,wrap180,LEVELS,SCORES}')();
+const src = ['lang', 'data', 'body', 'spec', 'move', 'sim', 'beat', 'tech'].map(f => readFileSync(new URL(`../src/${f}.js`, import.meta.url), 'utf8')).join('\n'), X = new Function(src + ';return{Game,TECHS,Actor,BID,BUILTIN,cleanSpec,SPEC0,M,MOVE,MEL,MANTLE,slideZone,filmOf,wrap180,LEVELS,SCORES}')();
 const T0 = { weapon: 'r301', weapon2: 'wingman', optic: 1, optic2: 1, lvl: 3, shield: 3, infinite: false, dur: 60, high: 3, fps: 60, dist: {}, rel: {} }, I0 = { lx: 0, ly: 0, rx: 0, ry: 0, fire: false, ads: false, pad: true };
 const make = (id, T = {}, S = {}) => { const d = X.BID[id], t = { ...T0, ...T }, g = new X.Game({ ...S0, mb: 'crouch', ...S }, t, Object.assign(X.cleanSpec({ ...X.SPEC0, ...d.make(t), name: d.n }), { tech: id }), 7); g.count = 0; return g; };
 const near = (a, b, e, m = '') => assert.ok(Math.abs(a - b) <= e, `${m} ${a}，应该是 ${b}`), show = (g, sec, fps, on) => { const A = new X.Actor(g.tech.d), o = {}; for (let i = 0; i < sec * fps; i++) { A.play(o, g, 1 / fps); g.update(1 / fps, o); on?.(g, o); g.ev.length = 0; } return g; };

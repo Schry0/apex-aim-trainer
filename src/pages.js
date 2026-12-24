@@ -56,6 +56,7 @@ const Pages = {
       if (sp.weapon && sp.optic < 0) R.push(Pages.optic($t('瞄具'), null, 'optic', sp));
       if (b?.dist) R.push(UI.range($t('距离'), { min: b.dist[0], max: b.dist[1], step: 1, get: () => T.dist[b.id], set: v => { T.dist[b.id] = v; App.changed(); }, fmt: v => $t`${v} 米` }));
       if (has('diff')) R.push(UI.pick($t('靶子难度'), { opts: DIFF.map((d, i) => ({ v: i, n: $t(d.n) })), ...bug(() => T, 'diff'), d: $t('越难，变向越突然，下蹲、起跳、滑铲越多。') }));
+      if (has('body')) R.push(UI.pick($t('体型'), { k: 'body', opts: KINDS.map(b => ({ v: b.id, n: $t(b.n), d: $t(b.d) })), ...bug(() => T, 'body') }));
       if (has('fly')) R.push(UI.pick($t('怎么飞'), { k: 'fly', opts: FLY.map((n, i) => ({ v: i, n: $t(n) })), ...bug(() => T, 'fly'), d: $t('大招直上 150 米，越来越快。喷气背包每秒升 11 米，会左右变向，油用完就落地。') }));
       if (has('shield')) R.push(UI.pick($t('靶子护甲'), { opts: SHIELDS.map((d, i) => ({ v: i, n: $t(d.n.replace('甲', '')), c: d.c })), ...bug(() => T, 'shield') }));
       if (has('dur')) R.push(this.dur());

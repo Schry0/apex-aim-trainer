@@ -137,6 +137,28 @@ void main(){
 #endif
  q+=mix(t,vec3(1),.10)*pow(1.-nv,2.6)*vF.y*.9;q=mix(q,vec3(1.6,1.5,1.35),vF.x);o=fin(fogc(q,vP));
 }`,
+  // 人：带骨头的网格。每个点跟着一根或两根骨头走。远处看不清细节，上半身的衣服和枪（far）慢慢变回主色，免得颜色被打碎，靶子变得难认
+  manV: `#version 300 es
+layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec2 aC;layout(location=3) in vec3 aB;
+uniform mat4 uVP;uniform vec4 uB[54];uniform vec3 uL;uniform float uMode;out vec3 vP,vN,vO;flat out float vG;out float vA;
+void main(){int i=int(aB.x)*3,j=int(aB.y)*3;float w=aB.z;vec4 a=uB[i]*w+uB[j]*(1.-w),b=uB[i+1]*w+uB[j+1]*(1.-w),c=uB[i+2]*w+uB[j+2]*(1.-w),q=vec4(aP,1.);vec3 p=vec3(dot(a,q),dot(b,q),dot(c,q));
+ if(uMode>1.5&&uMode<2.5){p-=uL*(max(p.y-.4,0.)/uL.y);p.y=.4;}vP=p;vN=vec3(dot(a.xyz,aN),dot(b.xyz,aN),dot(c.xyz,aN));vO=aP;vG=aC.x;vA=aC.y;gl_Position=uVP*vec4(p,1.);}`,
+  manF: `#version 300 es
+@common
+in vec3 vP,vN,vO;flat in float vG;in float vA;uniform vec3 uTint;uniform vec4 uF;uniform float uMode,uPop;out vec4 o;
+void main(){
+ if(uF.w<.999&&h2(gl_FragCoord.xy*.73)>uF.w)discard;
+ if(uMode>1.5){o=vec4(.02,.02,.04,1.)*.46;return;}
+ vec3 n=normalize(vN),v=normalize(uEye-vP),t=mix(lin(uTint),vec3(.16,.17,.19),uF.z),c,e=vec3(0.);float nv=dot(n,v),g=.34,m=0.;if(nv<-.2){n=-n;nv=-nv;}nv=max(nv,0.);int k=int(vG+.5);bool gun=k>7;if(gun)k-=8;
+ if(k==0)c=t;else if(k==1){c=vec3(.030,.034,.042);g=.16;}else if(k==2){c=vec3(.082,.090,.106);g=.28;}else if(k==3){c=vec3(.30,.32,.35);g=.62;m=1.;}else if(k==4){c=vec3(.006,.008,.013);g=.95;}else if(k==5)c=vec3(.66,.64,.60);else if(k==6){c=t*.4;e=mix(t,vec3(1.),.45)*1.5*(1.-uF.z);}else{c=vec3(.017,.018,.021);g=.22;}
+ if(k!=4&&k!=6){float far=smoothstep(480.,1300.,length(uEye-vP));c=mix(c,t,far*(gun?.72:.9*smoothstep(36.,40.,vO.y)*(1.-smoothstep(57.,60.,vO.y))));}
+ c*=mix(.62,1.,clamp(vA,0.,1.));c=mix(c,c*1.55+.02,clamp((vA-1.)*3.2,0.,1.)*.6);
+ float l=max(dot(n,uL),0.)*shade(vP,n);vec3 a=max(mix(uGnd,uSky,n.y*.5+.5)*1.15,vec3(uPop)),q=c*(1.-m*.6)*(a+uSun*l*.86);
+#if Q>0
+ vec3 r=reflect(-v,n),F0=mix(vec3(.04),c,m);vec3 F=F0+(1.-F0)*pow(1.-nv,5.);q+=(uSun*glint(n,uL,v,g)*l+skyb(vec3(r.x,abs(r.y),r.z))*g)*F*(m>.5?.9:1.);
+#endif
+ q+=mix(t,vec3(1),.10)*pow(1.-nv,2.6)*uF.y*(k==4?.35:.7);q=mix(q+e,vec3(1.6,1.5,1.35),uF.x);o=fin(fogc(q,vP));
+}`,
   skyV: `#version 300 es
 uniform vec3 uF,uR,uU;out vec3 d;void main(){vec2 p=vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.;d=uF+uR*p.x+uU*p.y;gl_Position=vec4(p,1.,1.);}`,
   skyF: `#version 300 es
@@ -220,17 +242,26 @@ class Renderer {
   kit(id, q) {
     const key = id + q, have = this.kits.get(key); if (have) return have; const gl = this.gl, hd = q > 2 && !!this.flt, head = `#version 300 es\n#define Q ${q}\n#define SC ${SCENES.findIndex(s => s.id === id)}\n#define TEX ${GFX[q].sh || 1}.\n`, part = { '@lin': GLSL.lin, '@common': GLSL.common, '@sky': SKYGL[id], '@dirt': DIRTGL[id], '@rock': ROCKGL[id], '@wall': WALLGL[id] || '' };
     const src = (s, h) => { for (const k in part) s = s.replace(k, () => part[k]); return s.replace('#version 300 es\n', () => head + (h ? '#define HDR\n' : '')); }, sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; };
-    const L = { L: ['worldV', 'worldF'], W: ['gunV', 'gunF'], C: ['capV', 'capF'], Y: ['skyV', 'skyF'], H: ['handV', 'handF'], Q: ['quadV', 'quadF'], ...(GFX[q].sh && { Z: ['dropV', 'dropF'], ZC: ['capV', 'dropF'] }), ...(hd && { QH: ['quadV', 'quadH'], D: ['fullV', 'downF'], U: ['fullV', 'upF'], F: ['fullV', 'mixF'] }) }, K = { hd };
+    const L = { L: ['worldV', 'worldF'], W: ['gunV', 'gunF'], C: ['capV', 'capF'], B: ['manV', 'manF'], Y: ['skyV', 'skyF'], H: ['handV', 'handF'], Q: ['quadV', 'quadF'], ...(GFX[q].sh && { Z: ['dropV', 'dropF'], ZC: ['capV', 'dropF'], ZB: ['manV', 'dropF'] }), ...(hd && { QH: ['quadV', 'quadH'], D: ['fullV', 'downF'], U: ['fullV', 'upF'], F: ['fullV', 'mixF'] }) }, K = { hd };
     for (const k in L) { const [v, f] = L[k], p = gl.createProgram(), a = sh(gl.VERTEX_SHADER, src(k === 'H' ? GLSL[v].replace(/BX|BY|BW|BH/g, k => FLATBOX[['BX', 'BY', 'BW', 'BH'].indexOf(k)].toFixed(3)) : GLSL[v], false)), b = sh(gl.FRAGMENT_SHADER, src(GLSL[f], hd && k !== 'Q' && k !== 'F')); gl.attachShader(p, a); gl.attachShader(p, b); gl.linkProgram(p); K[k] = { p, a, b, u: {} }; }
     for (const k in L) { const { p, a, b, u } = K[k]; if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(k + ': ' + (gl.getShaderInfoLog(a) || gl.getShaderInfoLog(b) || gl.getProgramInfoLog(p))); for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) || 0; i < n; i++) { const x = gl.getActiveUniform(p, i); u[x.name] = gl.getUniformLocation(p, x.name); } gl.deleteShader(a); gl.deleteShader(b); } this.kits.set(key, K); return K;
   }
   // 换场景、换画质。这块显卡编不过的画质就自动低一档
   dress(id, q) {
-    q = Math.min(q, this.top); if (this.sid === id && this.q === q) return; let K; for (;;) try { K = this.kit(id, q); break; } catch (e) { if (!q) throw e; console.warn(e); this.top = --q; } Object.assign(this, { Z: null, ZC: null, QH: null, D: null, U: null, F: null }, K); this.look = LOOK[id]; const lv = Math.min(q, 2), gl = this.gl;
+    q = Math.min(q, this.top); if (this.sid === id && this.q === q) return; let K; for (;;) try { K = this.kit(id, q); break; } catch (e) { if (!q) throw e; console.warn(e); this.top = --q; } Object.assign(this, { Z: null, ZC: null, ZB: null, QH: null, D: null, U: null, F: null }, K); this.look = LOOK[id]; const lv = Math.min(q, 2), gl = this.gl;
     if (this.landKey !== id + lv) { this.landKey = id + lv; this.drop(this.land); this.drop(this.near); const m = new Site(20), n = BUILDS[id](m, lv); this.land = this.vbo(new Float32Array(m.v)); this.near = n?.v.length ? this.vbo(new Float32Array(n.v)) : null; }
     const s = GFX[q].sh; if (s && this.shSize !== s) { const t = this.shTex ||= gl.createTexture(); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, s, s, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]]) gl.texParameteri(gl.TEXTURE_2D, k, v); this.shFbo ||= gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, this.shFbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, t, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.activeTexture(gl.TEXTURE0); this.shSize = s; }
     if (!K.hd) this.unstage(); this.sid = id; this.q = q; this.setCover(this.boxes, this.kick);
   }
+  // 一种体型一份网格，用到的时候才做
+  suit(b, lo) {
+    const id = b.id + (lo ? '-' : ''), have = (this.suits ||= {})[id]; if (have) return have; const gl = this.gl, m = suitOf(b, lo), a = gl.createVertexArray(); gl.bindVertexArray(a); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, m.V, gl.STATIC_DRAW); [[0, 3, 0], [1, 3, 3], [2, 2, 6], [3, 3, 8]].forEach(([l, n, o]) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 44, o * 4); }); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.I, gl.STATIC_DRAW); gl.bindVertexArray(null); return this.suits[id] = { a, n: m.I.length, rest: m.rest };
+  }
+  // 把这一帧要画的人记下来：骨头算一次，画影子和画人都用
+  crowd(L, S) {
+    const M = this.men ||= []; let n = 0; for (const t of L) { const f = shown(t); if (f <= 0) continue; const m = M[n++] ||= { B: new Float32Array(BONES * 12), F: [0, 0, 0, 0] }, far = Math.hypot(t.x - this.e[0], t.z - this.e[2]) / M * Math.tan(this.fov * DEG / 2) * 1.8, near = far < 20; m.suit = this.suit(t.b, this.q < 1 || far > (this.q < 2 ? 9 : 26)); m.tint = t.tint; bones(t, m.B, m.suit.rest); m.F[0] = Math.max(0, 1 - t.hitT / .06) * (t.fall ? .4 : .26) * S.flash; m.F[1] = near ? .95 : .7; m.F[2] = t.fall ? smooth(.1, .6, t.deadT) * .75 : 0; m.F[3] = f; } this.menN = n;
+  }
+  men3(P, tint) { const gl = this.gl, u = P.u; let was = null; for (let i = 0; i < this.menN; i++) { const m = this.men[i]; if (was !== m.suit) { gl.bindVertexArray(m.suit.a); was = m.suit; } gl.uniform4fv(u['uB[0]'], m.B); if (u.uF) gl.uniform4fv(u.uF, m.F); if (tint && u.uTint) gl.uniform3fv(u.uTint, m.tint ? rgb(m.tint) : tint); gl.drawElements(gl.TRIANGLES, m.suit.n, gl.UNSIGNED_SHORT, 0); } }
   // 皮肤网格算一次，画面丢了再回来时重新传给显卡就行
   skin() {
     if (this.hand) return this.hand; const gl = this.gl, m = SKINMESH.m ||= skinMesh(), a = gl.createVertexArray(); gl.bindVertexArray(a); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, m.V, gl.STATIC_DRAW); [[0, 3, 0], [1, 3, 3], [2, 3, 6], [3, 4, 9], [4, 4, 13], [5, 1, 17]].forEach(([l, n, o]) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 72, o * 4); }); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.Q, gl.STATIC_DRAW); gl.bindVertexArray(null); return this.hand = { a, n: m.Q.length };
@@ -336,16 +367,16 @@ class Renderer {
     const gl = this.gl, L = this.look.L, E = 1180, D = 3600, s = this.shSize, x = unit([L[2], 0, -L[0]]), y = [L[1] * x[2] - L[2] * x[1], L[2] * x[0] - L[0] * x[2], L[0] * x[1] - L[1] * x[0]], h = Math.hypot(this.f[0], this.f[2]) || 1, c = [this.e[0] + this.f[0] / h * 780, 0, this.e[2] + this.f[2] / h * 780], dot = a => a[0] * c[0] + a[1] * c[1] + a[2] * c[2], g = 2 * E / s, cx = Math.round(dot(x) / g) * g, cy = Math.round(dot(y) / g) * g, m = this.LM;
     for (let i = 0; i < 3; i++) { m[i * 4] = x[i] / E; m[i * 4 + 1] = y[i] / E; m[i * 4 + 2] = -L[i] / D; m[i * 4 + 3] = 0; } m[12] = -cx / E; m[13] = -cy / E; m[14] = dot(L) / D; m[15] = 1;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.shFbo); gl.viewport(0, 0, s, s); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.6, 4); gl.useProgram(this.Z.p); gl.uniformMatrix4fv(this.Z.u.uVP, false, m); for (const q of [this.cover, this.near]) if (q) { gl.bindVertexArray(q.a); gl.drawArrays(gl.TRIANGLES, 0, q.n); }
-    if (n) { gl.useProgram(this.ZC.p); gl.uniformMatrix4fv(this.ZC.u.uVP, false, m); gl.uniform1f(this.ZC.u.uMode ?? null, 0); gl.bindVertexArray(this.capVao); gl.drawArraysInstanced(gl.TRIANGLES, 0, this.capN, n); } gl.disable(gl.POLYGON_OFFSET_FILL); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.shTex); gl.activeTexture(gl.TEXTURE0);
+    if (n) { gl.useProgram(this.ZC.p); gl.uniformMatrix4fv(this.ZC.u.uVP, false, m); gl.uniform1f(this.ZC.u.uMode ?? null, 0); gl.bindVertexArray(this.capVao); gl.drawArraysInstanced(gl.TRIANGLES, 0, this.capN, n); } if (this.menN) { gl.useProgram(this.ZB.p); gl.uniformMatrix4fv(this.ZB.u.uVP, false, m); gl.uniform1f(this.ZB.u.uMode ?? null, 0); this.men3(this.ZB); } gl.disable(gl.POLYGON_OFFSET_FILL); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.shTex); gl.activeTexture(gl.TEXTURE0);
   }
 
   // fr: { v 相机, targets, tint, fx, vm 枪, S, shift, game, pull 压枪方向 }
   draw(fr) {
     const gl = this.gl, { u, r, f, e } = this, K = this.look; if (gl.isContextLost()) return; this.camera(fr.v, fr.shift); gl.depthMask(true); gl.colorMask(true, true, true, true); gl.stencilMask(255); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE); gl.disable(gl.STENCIL_TEST);
     // 靶子实例
-    let n = 0; const I = this.inst, S = fr.S;
+    let n = 0; const I = this.inst, S = fr.S, men = fr.targets.filter(t => t.kind === 'man' && (t.alive || t.fall)); if (fr.game?.fallen?.length) men.push(...fr.game.fallen); this.crowd(men, S);
     for (const t of fr.targets) {
-      const fade = t.alive ? Math.min(1, t.age / .12 + .2) : t.fall ? clamp((1.02 - t.deadT) / .25, 0, 1) : clamp(1 - t.deadT / .22, 0, 1); if (fade <= 0 || t.gone) continue; const near = Math.hypot(t.x - e[0], t.z - e[2]) < 20 * M, fl = t.alive ? Math.max(0, 1 - t.hitT / .06) * .26 * S.flash : t.fall ? Math.max(0, 1 - t.deadT / .1) * .4 * S.flash : .4 * S.flash, rim = near ? .95 : .55;
+      if (t.kind === 'man') continue; const fade = shown(t); if (fade <= 0) continue; const near = Math.hypot(t.x - e[0], t.z - e[2]) < 20 * M, fl = t.alive ? Math.max(0, 1 - t.hitT / .06) * .26 * S.flash : .4 * S.flash, rim = near ? .95 : .55;
       for (let i = 0; i < t.n; i++) { const c = t.caps, a = i * 8, k = n++ * 12, ball = t.kind === 'ball'; I[k] = c[a]; I[k + 1] = c[a + 1]; I[k + 2] = c[a + 2]; I[k + 3] = c[a + 6]; I[k + 4] = c[a + 3]; I[k + 5] = c[a + 4]; I[k + 6] = c[a + 5]; I[k + 7] = ball ? 3 : c[a + 7]; I[k + 8] = fl; I[k + 9] = rim; I[k + 10] = t.yaw * DEG; I[k + 11] = fade; }
     }
     // 跳伞塔：地上的底座，顶上的气球
@@ -357,11 +388,12 @@ class Renderer {
     // 地形与掩体
     this.light(this.L); gl.uniformMatrix4fv(this.L.u.uVP, false, this.VP); gl.uniform1f(this.L.u.uMode, 0); for (const m of [this.cover, this.near, this.land]) if (m) { gl.bindVertexArray(m.a); gl.drawArrays(gl.TRIANGLES, 0, m.n); }
     if (n) { this.light(this.C); gl.uniformMatrix4fv(this.C.u.uVP, false, this.VP); gl.uniform3fv(this.C.u.uTint, rgb(S.tint)); gl.uniform1f(this.C.u.uMode, 0); gl.bindVertexArray(this.capVao); gl.drawArraysInstanced(gl.TRIANGLES, 0, this.capN, n); }
+    if (this.menN) { this.light(this.B); gl.uniformMatrix4fv(this.B.u.uVP, false, this.VP); gl.uniform1f(this.B.u.uMode, 0); this.men3(this.B, rgb(S.tint)); }
     // 天空最后画：只有没被挡住的像素要算，高帧率时省下不少显卡时间
     const th = Math.tan(this.fov * DEG / 2), tw = th * this.asp; this.light(this.Y); gl.depthMask(false); gl.uniform3f(this.Y.u.uF, f[0] - r[0] * tw * this.shift, f[1] - r[1] * tw * this.shift, f[2] - r[2] * tw * this.shift); gl.uniform3f(this.Y.u.uR, r[0] * tw, r[1] * tw, r[2] * tw); gl.uniform3f(this.Y.u.uU, u[0] * th, u[1] * th, u[2] * th); gl.bindVertexArray(this.qVao); gl.drawArrays(gl.TRIANGLES, 0, 3);
     // 没有影子贴图的画质，把影子压平了贴在地上，用模板缓冲避免重叠处变黑
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -2);
-    if (!this.Z) { gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR); if (n) { gl.useProgram(this.C.p); gl.bindVertexArray(this.capVao); gl.uniform1f(this.C.u.uMode, 2); gl.drawArraysInstanced(gl.TRIANGLES, 0, this.capN, n); } if (this.cover) { gl.useProgram(this.L.p); gl.uniform1f(this.L.u.uMode, 2); gl.bindVertexArray(this.cover.a); gl.drawArrays(gl.TRIANGLES, 0, this.cover.n); } gl.disable(gl.STENCIL_TEST); }
+    if (!this.Z) { gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR); if (n) { gl.useProgram(this.C.p); gl.bindVertexArray(this.capVao); gl.uniform1f(this.C.u.uMode, 2); gl.drawArraysInstanced(gl.TRIANGLES, 0, this.capN, n); } if (this.menN) { gl.useProgram(this.B.p); gl.uniform1f(this.B.u.uMode, 2); this.men3(this.B); } if (this.cover) { gl.useProgram(this.L.p); gl.uniform1f(this.L.u.uMode, 2); gl.bindVertexArray(this.cover.a); gl.drawArrays(gl.TRIANGLES, 0, this.cover.n); } gl.disable(gl.STENCIL_TEST); }
     // 墙脚的暗、地面距离标记、弹孔、粒子、弹道
     gl.polygonOffset(-2, -6); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); this.qp = Qw; gl.useProgram(Qw.p); gl.uniform1i(Qw.u.uT, 0); gl.uniformMatrix4fv(Qw.u.uVP, false, this.VP); if (this.shadeM) { gl.bindVertexArray(this.shadeM.a); gl.drawArrays(gl.TRIANGLES, 0, this.shadeM.n); }
     for (const d of [10, 20, 30, 40, 50, 75, 100]) for (const s of [-1, 1]) { const t = d + 'm', h = 46 + d * .7, W = this.textW(t, h); let x = s * (210 + d * 3) - W / 2; const z = -d * M - 8; for (const ch of t) { const g = this.gly[ch], w = g[4] * h; this.quad(x, .5, z, x + w, .5, z, x + w, .5, z - h * 1.5, x, .5, z - h * 1.5, K.mark, K.mark[3], 0, g); x += w; } }
@@ -381,6 +413,8 @@ class Renderer {
     gl.disable(gl.DEPTH_TEST); this.O.fill(0); this.O[0] = 2 / this.w; this.O[5] = -2 / this.h; this.O[10] = 1; this.O[12] = -1; this.O[13] = 1; this.O[15] = 1; if (fr.game) fr.fx.screen(this, fr); this.flush(this.O);
   }
 }
+// 看得见几成：刚出现时淡入，倒下以后躺一会儿再淡掉
+const shown = t => (t.gone ? 0 : t.alive ? Math.min(1, t.age / .12 + .2) : t.fall ? clamp((LIE.end - t.deadT) / (LIE.end - LIE.hold), 0, 1) : clamp(1 - t.deadT / .22, 0, 1));
 const WHITE = [2 / 1024, 2 / 128, 6 / 1024, 6 / 128], WHITE3 = [1, 1, 1], BLACK = [0, 0, 0], OUTLINE = [[-1, 0], [1, 0], [0, -1], [0, 1]];
 
 // ── 手里的枪：位置、后坐动画、摆动 ──
@@ -542,7 +576,7 @@ class Fx {
   screen(R, fr) {
     const g = fr.game, S = fr.S, k = fr.k, cx = R.w * (.5 + R.shift / 2), cy = R.h / 2, q = g.gun, z = q.w.dual ? 0 : q.z, px = R.pxDeg, col = rgb(S.cross), ref = rgb(S.reticle), T = d => Math.tan(d * DEG) * px;
     // 血条：被打中后显示几秒
-    for (const t of g.targets) if (t.alive && t.reveal > 0) { const p = R.project(t.x, (t.kind === 'man' ? t.y + (78 - 25 * t.crouch) * t.size : t.y + t.r + 6), t.z); if (!p) continue; const w = clamp(4200 / p[2] * 9 * (R.h / 1080), 34 * k, 92 * k), h = Math.max(2 * k, w * .065), a = clamp(t.reveal, 0, 1) * .95, x = p[0] - w / 2, y = p[1] - h * 2.6; if (t.shMax) { const n = Math.round(t.shMax / 25), c = rgb(SHIELDS[t.shIdx].c); for (let i = 0; i < n; i++) { const s = clamp((t.sh - i * 25) / 25, 0, 1), W = w / n; R.rect(x + i * W + .5, y - h * 1.35, W - 1, h, BLACK, a * .55); if (s) R.rect(x + i * W + .5, y - h * 1.35, (W - 1) * s, h, c, a); } } R.rect(x, y, w, h, BLACK, a * .55); R.rect(x, y, w * clamp(t.hp / t.hpMax, 0, 1), h, WHITE3, a); }
+    for (const t of g.targets) if (t.alive && t.reveal > 0) { const p = R.project(t.x, (t.kind === 'man' ? t.y + (78 - 25 * t.crouch) * t.size * t.b.h : t.y + t.r + 6), t.z); if (!p) continue; const w = clamp(4200 / p[2] * 9 * (R.h / 1080), 34 * k, 92 * k), h = Math.max(2 * k, w * .065), a = clamp(t.reveal, 0, 1) * .95, x = p[0] - w / 2, y = p[1] - h * 2.6; if (t.shMax) { const n = Math.round(t.shMax / 25), c = rgb(SHIELDS[t.shIdx].c); for (let i = 0; i < n; i++) { const s = clamp((t.sh - i * 25) / 25, 0, 1), W = w / n; R.rect(x + i * W + .5, y - h * 1.35, W - 1, h, BLACK, a * .55); if (s) R.rect(x + i * W + .5, y - h * 1.35, (W - 1) * s, h, c, a); } } R.rect(x, y, w, h, BLACK, a * .55); R.rect(x, y, w * clamp(t.hp / t.hpMax, 0, 1), h, WHITE3, a); }
     // 辅助瞄准范围
     if (S.showAA && g.aa.t && g.aa.w > 0) { const a = g.aa, t = a.t, feet = g.feet(t), H = g.tall(t), dx = t.x - g.pl.x, dz = t.z - g.pl.z, d = Math.hypot(dx, dz), rx = -dz / d * a.R, rz = dx / d * a.R, c = a.on ? rgb('#5fe08a') : WHITE3, P = []; for (const [s, y] of [[-1, feet - a.R * .3], [1, feet - a.R * .3], [1, feet + H + a.R * .3], [-1, feet + H + a.R * .3]]) { const p = R.project(t.x + rx * s, y, t.z + rz * s); if (!p) break; P.push([p[0], p[1]]); } if (P.length === 4) for (let i = 0; i < 4; i++) { const p = P[i], n = P[(i + 1) % 4], b = P[(i + 3) % 4]; R.line(p[0], p[1], lerp(p[0], n[0], .22), lerp(p[1], n[1], .22), 1.6 * k, c, .85); R.line(p[0], p[1], lerp(p[0], b[0], .22), lerp(p[1], b[1], .22), 1.6 * k, c, .85); } }
     // 腰射准星：张开程度就是真实扩散
