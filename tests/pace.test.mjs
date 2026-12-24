@@ -32,3 +32,13 @@ test('不是显卡的问题：降了没用就改回来，不再试；画面已�
   const P = new Pace(); P.hz = 144; screen(P, 144, 12, { play: true, tune: true, cost: () => 11 }); assert.deepEqual([P.lv, P.stuck], [0, true]); P.reset(); assert.deepEqual([P.lv, P.stuck, P.q], [0, false, 1]);
   const Q = new Pace(); Q.hz = 144; screen(Q, 144, 12, { play: true, tune: true, px: .6, cost: q => 40 * q * q }); assert.equal(Q.lv, 0); const R = new Pace(); R.hz = 144; screen(R, 144, 12, { play: true, tune: true, px: 1, cost: q => 60 * q * q }); assert.equal(R.q, .6, '一倍屏最多降到六成');
 });
+// ── 解放帧率的循环：假的时钟、消息和定时器，一步一步走 ──
+const loop = (cap, { late = 0, cost = .6 } = {}) => {
+  let now = 0, frames = 0, sleeps = 0, due = 0, stop = false, q = []; const at = (t, f) => { q.push([t, f]); q.sort((a, b) => a[0] - b[0]); };
+  const P = new Function('performance', 'setTimeout', 'MessageChannel', 'navigator', 'matchMedia', readFileSync(new URL('../src/pace.js', import.meta.url), 'utf8') + ';return Pump')({ now: () => now }, (f, ms) => { sleeps++; at(now + ms + late, f); }, class { constructor() { this.port1 = {}; this.port2 = { postMessage: () => at(now + .02, () => this.port1.onmessage()) }; } }, {}, () => ({}));
+  const gap = 1000 / cap, p = new P(() => { if (stop) return -1; const left = due - now; if (left > .05) return Math.min(left, gap); due = left < -gap ? now + gap : due + gap; now += cost; frames++; return 0; }); p.start(); p.start();
+  const go = until => { while (q.length && now < until) { const [t, f] = q.shift(); now = Math.max(now, t); f(); } }; go(3000); const n = frames, s = sleeps; go(4000); const last = frames - n; stop = true; go(5000); return { fps: last, sleeps: sleeps - s, on: p.on, left: q.length };
+};
+test('解放帧率：到上限就等着，不多不少；定时器准的时候会睡一会儿省电', () => { for (const cap of [120, 144, 240, 300]) { const r = loop(cap); assert.ok(Math.abs(r.fps - cap) <= 2, `${cap} → ${r.fps}`); assert.ok(r.sleeps > cap * .8, '睡了 ' + r.sleeps); } assert.ok(Math.abs(loop(500, { cost: .3 }).fps - 500) <= 4); });
+test('解放帧率：定时器总是叫晚的电脑，发现以后就不用它，帧数照样稳', () => { for (const cap of [120, 300]) { const r = loop(cap, { late: 4 }); assert.ok(Math.abs(r.fps - cap) <= 2, `${cap} → ${r.fps}`); assert.equal(r.sleeps, 0); } });
+test('解放帧率：画得比上限慢就一帧接一帧，不追着补；说停就停，不留东西', () => { const r = loop(300, { cost: 8 }); assert.ok(r.fps > 118 && r.fps < 126, String(r.fps)); assert.equal(r.on, false); assert.equal(r.left, 0); });

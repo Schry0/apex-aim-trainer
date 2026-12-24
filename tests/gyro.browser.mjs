@@ -32,4 +32,5 @@ js.push(async () => { // 苹果的故障：横着打开网页，浏览器却一�
 js.push(async () => { // 没有陀螺仪的：等一会儿就说明；电脑上不出现
   const P = await phone({ s: { gyro: 'on' }, pre: 'delete window.DeviceMotionEvent;' }); await play(P); await until(P, () => /没收到陀螺仪的数据/.test(document.querySelector('.h-msg').textContent)); await P.eval(() => { __AIM__.pause(); __AIM__.quit(); __AIM__.tab('tp', 'sens'); }); await until(P, () => /没收到陀螺仪的数据/.test(document.querySelector('.gtest p').textContent)); await end(P); const Q = await open(b, { w: 1280, h: 720, web: true, welcomed: false, init: `localStorage.setItem('aim.s', JSON.stringify({ welcomed: true, lang: 'zh', gyro: 'on', gfx: 0, scale: 40 }))` }); await Q.eval(() => { __AIM__.play(); }); await Q.frames(2); assert.equal(await Q.eval(() => __AIM__.gyro.on), false, '手柄玩的时候不听'); await end(Q); console.log('没有陀螺仪会说明；手柄玩的时候不管');
 });
-await Promise.all(js.map(f => f().catch(e => { process.exitCode = 1; console.log(e.stack || e); }))); if (!process.exitCode) console.log('通过'); await b.close();
+// 一起开太多页面的话，浏览器会漏送传感器的数据，所以两项两项地来
+const lane = async () => { for (let f; (f = js.shift());) await f().catch(e => { process.exitCode = 1; console.log(e.stack || e); }); }; await Promise.all([lane(), lane()]); if (!process.exitCode) console.log('通过'); await b.close();

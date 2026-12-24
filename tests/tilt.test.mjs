@@ -28,7 +28,7 @@ test('浏览器说错了方向也不怕：苹果横着打开网页时会说手�
   delete win.innerWidth; delete win.innerHeight; win.orientation = old; const s = make({ gSwap: true }).G; const [x, y] = spin(s, [-20, 0, 0], 1); near(x, 0, .01, '对调以后，左右转变成上下'); near(y, 20, .5); const [a, b] = spin(make({ gSwap: true, gInvX: true, gVert: 150 }).G, [0, -20, 0], 1); near(a, -20, .5, '反转按对调以后的左右算'); near(b, 0, .01);
 });
 test('帧率高低、数据快慢都一样；手抖打折；没人取的时候不会攒着跳一下；坏数据不算', () => {
-  const at = fps => spin(make().G, [-30, 0, 0], 1, fps)[0]; for (const f of [30, 120, 240]) near(at(f), at(60), 1, f + ' 帧，最多差两次数据'); near(spin(make().G, [-1, 0, 0], 2)[0], 1, .05, '每秒 1 度只算一半'); near(spin(make().G, [-X.GYRO.tight, 0, 0], 2)[0], 4, .1);
+  const at = fps => spin(make().G, [-30, 0, 0], 1, fps)[0]; for (const f of [30, 120, 240, 1000]) near(at(f), at(60), 1, f + ' 帧，最多差两次数据'); near(spin(make().G, [-1, 0, 0], 2)[0], 1, .05, '每秒 1 度只算一半'); near(spin(make().G, [-X.GYRO.tight, 0, 0], 2)[0], 4, .1);
   const { G } = make(); G.turn(.016, 1000); for (let i = 0; i < 60; i++) G.motion({ alpha: -90, beta: 0, gamma: 0 }, 1000 + i * 16); assert.deepEqual(G.turn(.016, 2000), [0, 0], '暂停一秒回来'); G.motion({ alpha: -90, beta: 0, gamma: 0 }, 9000); near(Math.abs(G.x), 90 * .016, 1e-9, '隔很久才来的，只算一次的量'); const L = make().G; for (let i = 0; i < 11; i++) L.motion({ alpha: -30, beta: 0, gamma: 0 }, 1000 + i * 100); near(L.x, 30, 1e-9, '电脑慢，一秒只来十次，转的角度也不少');
   const H = make().G; H.motion(null, 1); H.motion({ alpha: null, beta: null, gamma: null }, 2); assert.equal(H.got, false); assert.notEqual(H.state, 'ok'); H.motion({ alpha: 0, beta: 0, gamma: 0 }, 3); assert.equal(H.state, 'ok');
 });

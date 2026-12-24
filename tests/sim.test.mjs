@@ -32,7 +32,7 @@ test('1–8 档腰射与开镜转速、线性/传统曲线、死区', () => {
   const g = game({ curve: 4, dzLook: 0 }); run(g, .1, { rx: .49 }); near(g.look.yaw, 240 * .5, .01, '线性半推'); run(g, .1, { rx: .1 }); near(g.look.yaw, 240 * .1 / .98, .01, '无死区小幅'); const h = game(); run(h, .1, { rx: .149 }); assert.equal(h.look.yaw, 0);
 });
 test('射速：30 到 360 帧都等于标称射速', () => {
-  for (const w of X.WEAPONS.filter(w => w.mode === 'auto')) for (const fps of [30, 60, 144, 240, 360]) {
+  for (const w of X.WEAPONS.filter(w => w.mode === 'auto')) for (const fps of [30, 60, 144, 240, 360, 500, 1000]) {
     const g = game({}, { weapon: w.id, infinite: true }); g.slots[0].magMax = g.slots[0].ammo = 1e6; run(g, 1.5, { ads: true }, fps); if (w.spin) run(g, w.spin + .01, { ads: true, fire: true }, fps); const s0 = g.st.shots; run(g, 10, { ads: true, fire: true }, fps); near(g.st.shots - s0, 10 * X.rofOf(w, 3), 1.01, `${w.n} @${fps}`);
   }
 });
@@ -209,13 +209,17 @@ test('瞄准机器人：越准分越高；1v1 能分出胜负；近战跟枪命�
   const d = [4, 5, 6, 7].map(k => bot(B.duel.make({ ...T, d: 14 }), good, k).st).reduce((q, s) => [q[0] + s.kills, q[1] + s.deaths], [0, 0]); console.log(`   1v1 四局：击倒 ${d[0]}，阵亡 ${d[1]}`); assert.ok(d[0] > 8 && d[1] > 0);
 });
 
-// ── 帧率：60 帧和 360 帧手感一样 ──
-const FPS = [60, 75, 120, 144, 165, 240, 360], alike = (n, f, tol) => { const v = FPS.map(f), lo = Math.min(...v), hi = Math.max(...v); assert.ok(hi - lo <= tol, `${n}：${v.map(x => +x.toFixed(3))}`); return v; };
-test('帧率不影响手感：转动、开镜、走路、后坐力、压枪在 60 到 360 帧都一样', () => {
+// ── 帧率：60 帧和 1000 帧手感一样 ──
+const FPS = [60, 75, 120, 144, 165, 240, 360, 500, 1000], alike = (n, f, tol) => { const v = FPS.map(f), lo = Math.min(...v), hi = Math.max(...v); assert.ok(hi - lo <= tol, `${n}：${v.map(x => +x.toFixed(3))}`); return v; };
+test('帧率不影响手感：转动、开镜、走路、后坐力、压枪在 60 到 1000 帧都一样', () => {
   alike('推满横转 1 秒', fps => { const g = game({ sensMode: 'bug', curve: 4 }); run(g, 1, { ads: true }, fps); const y = g.pl.yaw; run(g, 1, { ads: true, rx: 1 }, fps); return X.wrap180(g.pl.yaw - y); }, .4); alike('推一半 1 秒', fps => { const g = game({ curve: 4 }); run(g, 1, {}, fps); const y = g.pl.yaw; run(g, 1, { rx: .5 }, fps); return X.wrap180(g.pl.yaw - y); }, .3);
   alike('开镜开到一半要多久（秒）', fps => { const g = game(); run(g, 1, {}, fps); let t = 0; while (g.gun.z < .5) { g.update(1 / fps, { ...I0, ads: true }); t += 1 / fps; } return t; }, 1 / 60); alike('冲刺 2 秒走多远（米）', fps => { const g = game({ autoSprint: true }); run(g, 2, { ly: 1 }, fps); return -g.pl.z / X.M; }, .15);
   alike('滑铲 1 秒走多远（米）', fps => { const g = game(); run(g, 1.6, FAST, fps); const z = g.pl.z; once(g, { ly: 1, crouch: true, crouchHit: true }, fps); run(g, 1 - 1 / fps, { ly: 1, crouch: true }, fps); return (z - g.pl.z) / X.M; }, .08); alike('滑铲跳的速度', fps => slideJump(.25, fps)[2], 1); alike('TS 转多少度', fps => strafe(90, .25, 25, { fps })[0], 9); alike('TS 留下多少速度（%）', fps => strafe(90, .25, 25, { fps })[1] * 100, 2);
   alike('不压枪连射 1 秒，枪口跳多高', fps => { const g = game({}, { infinite: true }, undefined, 3); run(g, 1, { ads: true }, fps); g.rng = () => .5; g.recoil.rng = () => .5; run(g, 1, { ads: true, fire: true }, fps); return g.recoil.p; }, .45); alike('往下压 1 秒', fps => { const g = game({ smoothRecoil: 2 }, { infinite: true }, undefined, 3); run(g, 1, { ads: true }, fps); g.recoil.rng = () => .5; const p = g.pl.pitch; run(g, 1, { ads: true, fire: true, ry: -.6 }, fps); return g.pl.pitch - p; }, .5);
+});
+test('帧率不影响辅助瞄准：靶子横着走，摇杆轻推，准星被带着转多少，60 到 1000 帧都一样；键鼠的也是', () => {
+  const drag = (S, inp, count) => fps => { const g = game(S, { optic: 1 }, { walk: false, groups: [{ ...X.GROUP0, ai: 'still', near: 12, far: 12 }] }), t = g.targets[0]; run(g, .6, { ads: true }, fps); g.pl.yaw = Math.atan2(t.x - g.pl.x, -(t.z - g.pl.z)) * 180 / Math.PI; g.pl.pitch = -2; const y = g.pl.yaw; g.moveTarget = (q, dt) => { q.x += 90 * dt; q.build(); }; run(g, .5, { ads: true, ...inp, ...(count && { mdx: count / fps }) }, fps); return g.pl.yaw - y; };
+  const pad = alike('手柄', drag({}, { rx: .3 }), .35); assert.ok(pad[0] > drag({ aaPreset: 5 }, { rx: .3 })(240) + .3, '确实帮着转了'); alike('键鼠', drag({ kaa: true }, { pad: false }, 60), .5);
 });
 test('帧率不影响成绩统计：平均偏差、落后和超前的份数按时间算', () => {
   const sp = { groups: [{ ...X.GROUP0, ai: 'still', pts: [[0, 12]] }] }, at = fps => { const g = game({}, { infinite: true }, sp); run(g, .5, {}, fps); g.pl.yaw = 3; const t = g.targets[0], x = t.x; let s = 0; for (let i = 0; i < 4 * fps; i++) { s += 1 / fps; t.x = x + Math.sin(s * 3) * 60; g.update(1 / fps, { ...I0, fire: true }); } return g.st; };
@@ -374,7 +378,7 @@ test('翻的时候不能开镜；矮箱子手里还拿着枪能腰射，爬高�
   const g = crate(43); run(g, 1.2, { ads: true }); assert.equal(g.gun.z, 1); once(g, { ly: 1, jumpHit: true, ads: true }); until(g, { ly: 1, ads: true }, g => g.pl.mt); run(g, .22, { ly: 1, ads: true, fire: true }); assert.ok(g.pl.mt && !g.pl.hands); assert.ok(g.gun.z < .3, '镜收起来了 ' + g.gun.z); assert.ok(g.st.shots > 0, '能开枪');
   const h = crate(220); run(h, 1.2); once(h, { ly: 1, jumpHit: true }); until(h, { ly: 1 }, g => g.pl.wall); run(h, .3, { ly: 1, fire: true }); assert.ok(h.pl.hands); assert.equal(h.st.shots, 0, '爬墙时打不了枪');
 });
-test('MB 和帧率无关：30 到 360 帧，速度、高度、翻多久都一样', () => { const R = [30, 60, 144, 240, 360].map(fps => { const g = crate(67), r = vault(g, { lead: .09, fps }); return [r.T, r.v, r.y + flight(g).top - 67]; }); for (const r of R) { near(r[0], R[3][0], .036); near(r[1], 410, 1); near(r[2], 56, 1); } });
+test('MB 和帧率无关：30 到 1000 帧，速度、高度、翻多久都一样', () => { const R = [30, 60, 144, 240, 360, 500, 1000].map(fps => { const g = crate(67), r = vault(g, { lead: .09, fps }); return [r.T, r.v, r.y + flight(g).top - 67]; }); for (const r of R) { near(r[0], R[3][0], .036); near(r[1], 410, 1); near(r[2], 56, 1); } });
 test('在箱子堆里乱跑乱跳：不会卡进箱子、掉到地下、跑出场地', () => {
   const r = X.makeRng(77); let n = 0, ok = 0; for (let k = 0; k < 40; k++) {
     const boxes = Array.from({ length: 14 }, () => [r() * 16 - 8, r() * 16 - 4, 1 + r() * 4, .5 + r() * 3, .3 + r() * 6]), g = game({ autoSprint: true }, {}, { groups: far, boxes }, k + 1), p = g.pl; let inp = {};

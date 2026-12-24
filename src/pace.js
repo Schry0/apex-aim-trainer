@@ -1,5 +1,5 @@
 // ───────────────────────── 帧率：量显示器的刷新率、数帧数、帧率不够时降清晰度 ─────────────────────────
-// 浏览器在每次屏幕刷新时最多让网页画一帧，所以帧率的上限就是显示器的刷新率：144 赫兹的屏幕就是 144 帧
+// 平时屏幕刷新一次画一帧，所以帧率的上限就是显示器的刷新率：144 赫兹的屏幕就是 144 帧。“解放帧率”打开以后不等屏幕，由下面的 Pump 一帧接一帧地叫
 const HZ = [60, 75, 90, 100, 120, 144, 165, 170, 175, 180, 200, 240, 280, 300, 320, 360, 380, 390, 480, 500, 540], SHARP = [1, .85, .72, .6, .5];
 // 靠近常见刷新率就取整（59.94 → 60，143.9 → 144），否则照实显示
 const snapHz = v => { let b = Math.round(v); for (const h of HZ) if (Math.abs(v - h) < h * .025 && (!HZ.includes(b) || Math.abs(v - h) < Math.abs(v - b))) b = h; return b; };
@@ -33,6 +33,19 @@ class Pace {
     if (o && low && this.fps < o.fps * 1.06) { this.stuck = true; this.lv = o.lv; return true; }
     if (!low) { this.bad = 0; return false; } if (this.stuck || !SHARP[this.lv + 1] || px * SHARP[this.lv + 1] < .55 || ++this.bad < 3) return false;
     this.bad = 0; this.rest = 1; this.old = { fps: this.fps, lv: this.lv }; this.lv++; return true;
+  }
+}
+
+// 解放帧率：画完一帧马上接着画下一帧，和游戏里关掉垂直同步一样。
+// 靠给自己发消息来接着跑：消息排在已经等着的事情后面，按键、点击、屏幕刷新都不会被挤掉；定时器不行，套几层以后浏览器最少隔 4 毫秒才叫一次。
+// f 画一帧，返回离下一帧还要等几毫秒，负数就是停。要等得久就用定时器睡一会儿，省点电。有的电脑定时器叫得晚（比如笔记本用电池的时候），帧数会忽高忽低：发现晚了就十秒不用它
+class Pump {
+  constructor(f) { this.f = f; this.on = false; this.slip = this.awake = 0; const c = this.c = new MessageChannel(); c.port1.onmessage = () => this.go(); }
+  start() { if (this.on) return; this.on = true; this.next(); }
+  next() { this.c.port2.postMessage(0); }
+  go() {
+    const left = this.f(); if (left < 0) { this.on = false; return; } if (left < 2 || performance.now() < this.awake) return this.next();
+    const ms = Math.floor(left - .8), due = performance.now() + ms; setTimeout(() => { const now = performance.now(); this.slip += (Math.max(0, now - due) - this.slip) * .15; if (this.slip > .9) { this.slip = 0; this.awake = now + 10000; } this.go(); }, ms);
   }
 }
 

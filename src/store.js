@@ -30,8 +30,8 @@ const S_DEF = {
   // 画面。asp 是对局画面的比例，bars 为真时比例不同就留黑边，否则拉伸铺满
   // gfx：auto 是自动选，0 到 3 是 GFX 里的第几档；auto0 是自动选出来的结果；scene 是哪个场景
   gfx: 'auto', auto0: -1, scene: 'canyon', fov: 110, asp: 'win', bars: false, scale: 100, particles: true, flash: 1, dmgNum: 0, tint: '#ff4a36', cross: '#ffffff', reticle: '#ff4a36', ...CROSS0, rtKind: 0, rtSize: 100, rtDrop: true, showAA: false, showStick: true, showHz: false, showFps: true,
-  // 全屏与帧率：div 是每几次屏幕刷新画一帧
-  full: false, div: 1, autoRes: true,
+  // 全屏与帧率：div 是每几次屏幕刷新画一帧；free 是解放帧率，不等屏幕刷新，cap 是这时候最高多少帧，0 是不限
+  full: false, div: 1, autoRes: true, free: false, cap: 300,
   // 声音
   vol: 70, volShot: 70, volHit: 100, volUi: 60,
   // 界面语言：auto 是没选过，跟着浏览器走
@@ -53,7 +53,7 @@ function cleanS(raw) {
   for (const k of ['aaSlow', 'kaaSlow']) if (raw?.[k] === false) s[k] = 0;          // 以前是开关，关着的就是 0
   // 以前全屏能用键盘 F 打开，挨着 WASD 很容易误按，还会记住。换成新按键以后，旧存档里的全屏先关掉一次
   if (raw && typeof raw === 'object' && !Object.hasOwn(raw, 'kaa')) s.full = false;
-  if (!Object.hasOwn(ASPECT, s.asp)) s.asp = 'win'; s.gfx = [0, 1, 2, 3].includes(raw?.gfx) ? raw.gfx : 'auto'; s.auto0 = [0, 1, 2, 3].includes(s.auto0) ? s.auto0 : -1; if (!SCENES.some(x => x.id === s.scene)) s.scene = 'canyon';
+  if (!Object.hasOwn(ASPECT, s.asp)) s.asp = 'win'; s.gfx = [0, 1, 2, 3].includes(raw?.gfx) ? raw.gfx : 'auto'; s.auto0 = [0, 1, 2, 3].includes(s.auto0) ? s.auto0 : -1; if (!SCENES.some(x => x.id === s.scene)) s.scene = 'canyon'; if (!CAPS.includes(s.cap)) s.cap = 300;
   s.smoothMul = r3(s.smoothMul); s.mouse = r3(s.mouse); s.mouseAds = r3(s.mouseAds); s.mouseMul = s.mouseMul.map(v => r3(clamp(v, ...S_RANGE.mouseAds))); if (s.last !== 'kb' && s.last !== 'touch') s.last = 'pad';
   s.tMul = s.tMul.map(v => clamp(Math.round(v), ...S_RANGE.tAds)); if (!['swipe', 'stick'].includes(s.tMode)) s.tMode = 'swipe'; if (!['tap', 'hold', 'mix'].includes(s.tZoom)) s.tZoom = 'mix'; if (!['off', 'ads', 'on'].includes(s.gyro)) s.gyro = 'off'; const spot = raw?.tPos; s.tPos = Object.fromEntries(TBTN.filter(b => Array.isArray(spot?.[b.id]) && spot[b.id].length === 3 && spot[b.id].every(Number.isFinite)).map(b => { const [x, y, k] = spot[b.id]; return [b.id, [clamp(x, -2000, 2000), clamp(y, 0, 2000), clamp(k, .6, 1.8)]]; }));
   if (!Object.hasOwn(HID, s.heir)) s.heir = S_DEF.heir; if (!Object.hasOwn(GID, s.glove)) s.glove = S_DEF.glove; s.own = OWN.map((c, i) => (i ? (/^#[0-9a-f]{6}$/i.test(s.own?.[i]) ? s.own[i].toLowerCase() : c) : CLOTHS.some(q => q[0] === s.own?.[0]) ? s.own[0] : c)); for (const k in s.skin) s.skin[k] = s.skin[k].map((c, i) => (/^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : S_DEF.skin[k][i]));
@@ -69,7 +69,7 @@ function cleanT(raw) { const t = fit(T_DEF, raw); if (BID[t.id]?.mv) { t.mv = t.
 
 // ── 设置分享码：只装和默认不同的，换一台设备贴进去就和这里一样 ──
 // 和这台设备的性能有关的设置：云端存档和分享码都不带走，手机不能用上电脑选的极致
-const HERE = ['gfx', 'auto0', 'scale', 'autoRes', 'div', 'gSwap'];
+const HERE = ['gfx', 'auto0', 'scale', 'autoRes', 'div', 'free', 'cap', 'gSwap'];
 // 分享码还不带：手柄校准（换个浏览器顺序就可能不一样）、上次用的设备、提醒过什么、语言、昵称
 const STAY = [...HERE, 'cal', 'last', 'told', 'welcomed', 'lang', 'nick'];
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);

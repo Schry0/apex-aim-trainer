@@ -67,7 +67,7 @@ const CAL = [['把左摇杆推到最右', 'a0'], ['把左摇杆推到最下', 'a
 const NIL = [0, 0];
 class Input {
   constructor(S, cv) {
-    this.S = S; this.pad = null; this.b = new Float32Array(17); this.on = new Uint8Array(17); this.was = new Uint8Array(17); this.ax = [0, 0, 0, 0]; this.keys = new Set(); this.khit = new Set(); this.mdx = this.mdy = 0; this.dev = 'none'; this.blockedPads = false; this.seen = {}; this.nav = []; this.rep = {}; this.adsOn = false; this.quiet = 0; this.drift = [0, 0]; this.locked = false; this.own = false; this.escAt = -1e9; this.usedAt = 0; this.px = 1; this.wn = { WheelUp: 0, WheelDown: 0 }; this.wa = 0; this.wt = -1e9; this.rb = false; this.rd = this.rm = 0; this.clean = false; this.side = 0; this.fab = this.fxy = false; this.tb = new Set(); this.thit = new Set(); this.when = {}; this.bw = new Float64Array(17);          // tb、thit：触屏上按着的、刚按下的动作
+    this.S = S; this.pad = null; this.b = new Float32Array(17); this.on = new Uint8Array(17); this.was = new Uint8Array(17); this.ax = [0, 0, 0, 0]; this.keys = new Set(); this.khit = new Set(); this.mdx = this.mdy = 0; this.dev = 'none'; this.blockedPads = false; this.seen = {}; this.nav = []; this.rep = {}; this.adsOn = false; this.quiet = 0; this.drift = [0, 0]; this.locked = false; this.own = false; this.escAt = -1e9; this.usedAt = 0; this.px = 1; this.wn = { WheelUp: 0, WheelDown: 0 }; this.wa = 0; this.wt = -1e9; this.rb = false; this.rd = this.rm = 0; this.clean = false; this.side = 0; this.fab = this.fxy = false; this.eager = this.eagerOk = false; this.tb = new Set(); this.thit = new Set(); this.when = {}; this.bw = new Float64Array(17);          // tb、thit：触屏上按着的、刚按下的动作
    
     this.out = { lx: 0, ly: 0, rx: 0, ry: 0, fire: false, ads: false, crouch: false, duckHit: false, swap: false, slotHit: 0, sprintHit: false, jump: false, jumpHit: false, boostHit: false, crouchHit: false, reloadHit: false, meleeHit: false, lookHit: false, swapHit: false, stowHit: false, tap: 0, tx: 0, ty: 0, mdx: 0, mdy: 0, gx: 0, gy: 0, pad: false, touch: false, hold: false, auto: false };
     addEventListener('gamepadconnected', e => { this.fresh = e.gamepad.index; }); addEventListener('gamepaddisconnected', e => { if (this.pad && e.gamepad.index === this.pad.index) this.lost = true; });
@@ -85,7 +85,7 @@ class Input {
     const lift = e => { this.keys.delete('Mouse' + e.button); if (e.button === 2 && this.rd > 60) this.clean = true; };
     // 最后一段：右键没收到松开，再动鼠标时却已经没按着了，就是被别的程序拿走了。浏览器自己会补发没有移动量、也不带按键的假事件，所以要连着三次真的移动才算
     const move = e => {
-      const x = e.movementX || 0, y = e.movementY || 0, d = Math.abs(x) + Math.abs(y); if (!d || (e.type === 'mousemove' && e.timeStamp === this.mt)) return; if (e.type === 'pointermove') { this.mt = e.timeStamp; this.ptr = true; } this.mdx += x; this.mdy += y; this.dev = 'kb';
+      const x = e.movementX || 0, y = e.movementY || 0, d = Math.abs(x) + Math.abs(y); if (!d || (e.type === 'mousemove' && e.timeStamp === this.mt)) return; if (e.type === 'pointermove') { this.mt = e.timeStamp; this.ptr = true; } if (!this.eager || !this.eagerOk) { this.mdx += x; this.mdy += y; } this.dev = 'kb';
       if (this.keys.has('Mouse2')) { if (e.buttons & 2) { this.rd += d; this.rm = 0; } else if (this.rb && ++this.rm > 2) { this.keys.delete('Mouse2'); this.clean = false; this.onSteal?.(); } }
     };
     W.addEventListener('pointerdown', e => { if (!own(e)) return; press(e); if (this.ptr) eat(e); }, true); W.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') return; lift(e); side(e); if (this.locked && this.ptr) eat(e); }, true);
@@ -93,6 +93,12 @@ class Input {
     W.addEventListener('mousedown', e => { if (this.locked) { press(e); eat(e); } }, true); W.addEventListener('mouseup', e => { lift(e); side(e); if (this.locked) eat(e); }, true); W.addEventListener('mousemove', e => { if (this.locked) move(e); }, true);
     for (const k of ['auxclick', 'contextmenu']) W.addEventListener(k, e => { if (this.locked) eat(e); else if (this.playing) e.preventDefault(); }, true);
     W.addEventListener('wheel', e => { if (!this.locked && !this.playing) { const s = Math.sign(e.deltaY); if (s && s !== this.ws) { this.ws = s; this.onWheel?.(); } return; } e.preventDefault(); if (!this.locked && this.dev !== 'kb') return; const n = this.notch(e); if (n) { this.dev = 'kb'; const w = n < 0 ? 'WheelUp' : 'WheelDown'; if (!this.wn[w]) this.when[w] = e.timeStamp; this.wn[w] += Math.abs(n); } }, { passive: false });
+  }
+  // 解放帧率时，鼠标的移动一到就算进去。平时浏览器把移动攒到屏幕刷新时才给一次，多画的帧里就没有新东西。
+  // 只有 Chrome、Edge 这样有 pointerrawupdate 的浏览器可以。普通的移动事件还照收，用来看右键有没有被抢走，只是不再算移动量
+  rush(on) {
+    if (!!on === this.eager || (on && !('onpointerrawupdate' in window))) return; this.eager = !!on; this.eagerOk = false; const f = this.fe ||= e => { if (!this.locked || e.pointerType !== 'mouse') return; const x = e.movementX || 0, y = e.movementY || 0; if (!x && !y) return; this.eagerOk = this.ptr = true; this.mdx += x; this.mdy += y; this.dev = 'kb'; };
+    for (const w of [window, this.den?.ownerDocument.defaultView]) if (w) w[on ? 'addEventListener' : 'removeEventListener']('pointerrawupdate', f, { capture: true, passive: true });
   }
   // 锁鼠标的地方：页面里一个看不见的小框架。锁住以后，鼠标的消息只送给被锁的元素，外面网页上的“鼠标手势”扩展一点都收不到。
   // 有的扩展连小框架里也装监听：先 open 把它们清空，再装我们自己的，排在前面的说了算。只在 Chrome 和 Edge 里用，别的浏览器没有试过

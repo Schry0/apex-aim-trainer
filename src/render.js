@@ -217,9 +217,9 @@ const SKINMESH = {}, TIER = ['#ff5747', '#e9eef1', '#38a3ff', '#b45cff', '#ff404
 const RGB = {}; const rgb = s => RGB[s] ||= hex(s);
 
 class Renderer {
-  // aa 要不要抗锯齿；q 是第几档画质，也可以是看了显卡再决定的函数
-  constructor(cv, aa = true, id = 'canyon', q = 1) {
-    this.cv = cv; const gl = this.gl = cv.getContext('webgl2', { alpha: false, antialias: aa, stencil: true, depth: true, powerPreference: 'high-performance' }); if (!gl) throw new Error('webgl');
+  // aa 要不要抗锯齿；q 是第几档画质，也可以是看了显卡再决定的函数。fast 是画完就直接送到屏幕，不等网页的下一次刷新：Windows 上的 Chrome 和 Edge 有这条路（浏览器源码 d3d_image_backing.cc 的 PresentSwapChain）
+  constructor(cv, aa = true, id = 'canyon', q = 1, fast = false) {
+    this.cv = cv; this.sync = []; const gl = this.gl = cv.getContext('webgl2', { alpha: false, antialias: aa, stencil: true, depth: true, powerPreference: 'high-performance', desynchronized: fast }); if (!gl) throw new Error('webgl');
     this.flt = gl.getExtension('EXT_color_buffer_float') ? gl.R11F_G11F_B10F : gl.getExtension('EXT_color_buffer_half_float') ? gl.RGBA16F : 0; gl.getExtension('KHR_parallel_shader_compile'); this.kits = new Map(); this.top = 3; this.q = -1; this.boxes = []; this.cover = this.shadeM = null; this.gunMesh = null; this.gunKey = '';
     // 胶囊体网格 + 实例缓冲
     const D = [], seg = 16, rings = []; for (let i = 0; i <= 5; i++) rings.push([Math.PI - i / 5 * Math.PI / 2, 0]); for (let i = 0; i <= 5; i++) rings.push([Math.PI / 2 - i / 5 * Math.PI / 2, 1]);
@@ -233,6 +233,9 @@ class Renderer {
     this.P = new Float32Array(16); this.V = new Float32Array(16); this.VP = new Float32Array(16); this.G = new Float32Array(16); this.M = new Float32Array(16); this.O = new Float32Array(16); this.LM = new Float32Array(16); this.IV = new Float32Array(9);
     this.f = [0, 0, -1]; this.r = [1, 0, 0]; this.u = [0, 1, 0]; this.e = [0, 60, 0]; this.pt = [0, 0, 0]; this.gl3 = [0, 1, 0]; this.dress(id, typeof q === 'function' ? q(gl) : q);
   }
+  // 解放帧率时，每画完一帧在显卡那头插一个记号。显卡还没画完就先别画新的：让它排队的话帧数会高一点，但是画面从按下到出来反而更久
+  mark() { const gl = this.gl, s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); if (s) this.sync.push(s); gl.flush(); }
+  get busy() { const gl = this.gl, Q = this.sync; while (Q.length && (gl.isContextLost() || gl.getSyncParameter(Q[0], gl.SYNC_STATUS) === gl.SIGNALED)) gl.deleteSync(Q.shift()); return Q.length > 0; }
   quadPtr() { const gl = this.gl; [[0, 3, 0], [1, 2, 12], [2, 4, 20]].forEach(([l, n, o]) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 36, o); }); }
   vbo(data) {
     const gl = this.gl, a = gl.createVertexArray(), b = gl.createBuffer(); gl.bindVertexArray(a); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
