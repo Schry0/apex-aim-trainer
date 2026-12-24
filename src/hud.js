@@ -7,13 +7,13 @@ class Hud {
       el('div', 'h-left', T('name', 'b'), T('l1'), T('l2'), T('l3')),
       el('div', 'h-gun', el('div', 'h-am', T('ammo', 'b'), T('mag')), T('wpn'), T('alt'), T('bar', 'i')),
       el('div', 'h-bl', el('div', 'h-ctl', this.stick = el('canvas', 'h-stick'), this.sens = el('div', 'h-sens', T('sn', 'b'), T('sd'), T('sp'), T('sk'))), this.hpbox = el('div', 'h-hp', this.sh = el('div', 'h-sh'), el('div', 'h-hb', this.hp = el('i')))),
-      this.rec = el('div', 'h-rec', this.rcv = el('canvas'), T('rt')), this.beat = el('div', 'h-beat'), this.mbx = el('div', 'h-mb'), this.tec = el('div', 'h-tech'), T('count', 'b'), T('clip', 'div'), T('fps'), this.pfm = el('div', 'h-perf', T('pf1', 'div'), this.pfc = el('canvas')), T('msg', 'div'));
+      this.rec = el('div', 'h-rec', this.rcv = el('canvas'), T('rt')), this.beat = el('div', 'h-beat'), this.mbx = el('div', 'h-mb'), this.tec = el('div', 'h-tech'), this.grab = el('div', 'h-take'), T('count', 'b'), T('clip', 'div'), T('fps'), this.pfm = el('div', 'h-perf', T('pf1', 'div'), this.pfc = el('canvas')), T('msg', 'div'));
     $('hud').append(this.root); this.pathKey = '';
   }
   set(k, v) { if (this.last[k] !== v) { this.last[k] = v; this[k].textContent = v; } }
   show(k, on) { const id = '_' + k; if (this.last[id] !== on) { this.last[id] = on; this[k].hidden = !on; } }
   start(run) {
-    this.last = {}; const g = App.game, s = SCORE[run.spec.score]; this.set('name', run.title); for (const k of ['time', 'score', 'unit', 'l1', 'l2', 'l3', 'ammo', 'mag', 'wpn', 'alt', 'sn', 'sd', 'sp', 'count', 'clip', 'msg', 'fps', 'rt']) this.set(k, '');
+    this.grab.hidden = true; this.last = {}; const g = App.game, s = SCORE[run.spec.score]; this.set('name', run.title); for (const k of ['time', 'score', 'unit', 'l1', 'l2', 'l3', 'ammo', 'mag', 'wpn', 'alt', 'sn', 'sd', 'sp', 'count', 'clip', 'msg', 'fps', 'rt']) this.set(k, '');
     this.mbOn = run.spec.score === 'mb'; this.wbOn = run.spec.score === 'wb'; this.combo = 0; this.lesson(g, run); this.gh = 100; this.gs = SHIELDS[g.shield].v; this.show('mbx', false); this.fire = !!run.vs || run.spec.groups.some(q => q.fire > 0); $('hud').classList.toggle('vs', !!run.vs); this.show('hpbox', this.fire); this.guide = run.id === 'recoil' && App.T.guide; this.show('rec', this.guide); this.show('beat', false); this.barOf = null; this.show('clip', false); this.show('msg', false); this.show('fps', App.S.showFps || App.S.showHz); this.t = 0; this.sT = 1; this.device();
     if (this.fire) { const n = Math.round(SHIELDS[g.shield].v / 25); this.sh.replaceChildren(...Array.from({ length: n }, () => el('i'))); this.sh.style.setProperty('--c', SHIELDS[g.shield].c); }
     this.clipT = 0; this.msgT = 0; this.countT = 0; if (this.mbOn && !g.elapsed) this.message(App.S.mb === 'off' ? $t('攀爬加速是关着的，在“设置”里打开') : $t`翻箱子时，括号碰到圆圈就按${App.input.mbName}`, 5000); if (this.wbOn && !g.elapsed) this.message($t('橙线滑铲，绿线起跳，松开前推，括号碰到圆圈（碰到墙）再按跳跃'), 5000);
@@ -62,7 +62,15 @@ class Hud {
     const st = !able ? '' : m ? (m.k === 'early' ? 'early' : m.k === 'late' ? (this.mbOn ? 'late' : '') : m.k === 'bad' ? '' : m.wall ? 'wok' : 'ok') : (S.mb !== 'off' || tech === 'sg') && left > 0 && left <= MANTLE.win ? (tech === 'sg' ? 'sg' : 'go') : near && near.left < .4 ? 'wall' : '', on = st && (S.mbUi === 0 || st === 'early' || st === 'late');
     if (on && this.mbK !== st) { this.mbK = st; this.mbx.replaceChildren(...(st === 'early' ? [$t('按早了！')] : st === 'late' ? [$t('按晚了！')] : st === 'wall' ? [$t('碰到墙就按'), App.input.jumpHint] : st === 'wok' ? [App.input.jumpHint, $t('蹬墙')] : st === 'sg' ? [App.input.jumpHint, App.input.hintOf('crouch')] : [App.input.mbHint, $t('加速')]).filter(Boolean)); } if (on) this.mbx.style.opacity = m ? 1 - smooth(.45, 1, Math.max(0, m.t)) : 1; this.show('mbx', !!on);
   }
+  // 枪架前面的提示：按哪里，换成哪一把
+  atRack() {
+    const q = App.stand?.hot, I = App.input, k = q ? [q.id, App.kb, App.tp, I.face, String(I.S.keys.use), I.btnOf('reload')].join() : ''; if (this.last.tk === k) return; this.last.tk = k; this.grab.hidden = !q; if (!q) return; const w = WBYID[q.id];
+    this.grab.replaceChildren(App.kb ? I.cap(I.S.keys.use.length ? 'use' : 'reload') : App.tp ? el('kbd', '', tIcon('reload')) : UI.glyph(I.btnOf('reload')), el('span', '', el('b', '', $t`换成 ${$t(w.n)}`), el('small', '', $t(CLS[w.c].n))));
+  }
+  // 触屏：直接点这条提示也能拿
+  tap(x, y) { const q = App.stand?.hot, r = !this.grab.hidden && q && this.grab.getBoundingClientRect(); if (!r || x < r.left - 10 || x > r.right + 10 || y < r.top - 8 || y > r.bottom + 8) return false; if (App.game.swapTo < 0) App.take(q.id); return true; }
   update(dt, g, run) {
+    this.atRack();
     if (run.vs) App.board.update(dt, g); const S = App.S, st = g.st, q = g.gun, sp = run.spec, sc = SCORE[sp.score]; this.t += dt; if (this.t > 1.5 && !this.told && App.sfx.muted && S.vol) { this.told = true; this.message($t('没有声音的话，用鼠标点一下画面'), 4500); }
     if (this.countT > 0 && (this.countT -= dt) <= 0) this.show('count', false); if (this.msgT > 0 && (this.msgT -= dt) <= 0) this.show('msg', false); if (this.clipT > 0 && (this.clipT -= dt) <= 0) this.show('clip', false);
     // 时间与分数

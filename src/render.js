@@ -264,7 +264,7 @@ class Renderer {
   }
   // 把这一帧要画的人记下来：骨头算一次，画影子和画人都用
   crowd(L, S) {
-    const M = this.men ||= []; let n = 0; for (const t of L) { const f = shown(t); if (f <= 0) continue; const m = M[n++] ||= { B: new Float32Array(BONES * 12), F: [0, 0, 0, 0] }, far = Math.hypot(t.x - this.e[0], t.z - this.e[2]) / M * Math.tan(this.fov * DEG / 2) * 1.8, near = far < 20; m.suit = this.suit(t.b, this.q < 1 || far > (this.q < 2 ? 9 : 26)); m.tint = t.tint; bones(t, m.B, m.suit.rest); m.F[0] = Math.max(0, 1 - t.hitT / .06) * (t.fall ? .4 : .26) * S.flash; m.F[1] = near ? .95 : .7; m.F[2] = t.fall ? smooth(.1, .6, t.deadT) * .75 : 0; m.F[3] = f; } this.menN = n;
+    const M = this.men ||= []; let n = 0; for (const t of L) { const f = shown(t); if (f <= 0) continue; const m = M[n++] ||= { B: new Float32Array(BONES * 12), F: [0, 0, 0, 0] }, far = Math.hypot(t.x - this.e[0], t.z - this.e[2]) / M * Math.tan(this.fov * DEG / 2) * 1.8, near = far < 20; m.suit = this.suit(t.b, this.q < 1 || far > (this.q < 2 ? 9 : 26)); m.tint = t.tint; bones(t, m.B, m.suit.rest); m.F[0] = Math.max(0, 1 - t.hitT / HITFX[S.hitFx].last) * glowOf(S) * (t.fall ? 1.5 : 1); m.F[1] = near ? .95 : .7; m.F[2] = t.fall ? smooth(.1, .6, t.deadT) * .75 : 0; m.F[3] = f; } this.menN = n;
   }
   men3(P, tint) { const gl = this.gl, u = P.u; let was = null; for (let i = 0; i < this.menN; i++) { const m = this.men[i]; if (was !== m.suit) { gl.bindVertexArray(m.suit.a); was = m.suit; } gl.uniform4fv(u['uB[0]'], m.B); if (u.uF) gl.uniform4fv(u.uF, m.F); if (tint && u.uTint) gl.uniform3fv(u.uTint, m.tint ? rgb(m.tint) : tint); gl.drawElements(gl.TRIANGLES, m.suit.n, gl.UNSIGNED_SHORT, 0); } }
   // 皮肤网格算一次，画面丢了再回来时重新传给显卡就行
@@ -391,7 +391,7 @@ class Renderer {
     // 靶子实例
     let n = 0; const I = this.inst, S = fr.S, men = fr.targets.filter(t => t.kind === 'man' && (t.alive || t.fall)); if (fr.game?.fallen?.length) men.push(...fr.game.fallen); this.crowd(men, S);
     for (const t of fr.targets) {
-      if (t.kind === 'man') continue; const fade = shown(t); if (fade <= 0) continue; const near = Math.hypot(t.x - e[0], t.z - e[2]) < 20 * M, fl = t.alive ? Math.max(0, 1 - t.hitT / .06) * .26 * S.flash : .4 * S.flash, rim = near ? .95 : .55;
+      if (t.kind === 'man') continue; const fade = shown(t); if (fade <= 0) continue; const near = Math.hypot(t.x - e[0], t.z - e[2]) < 20 * M, fl = t.alive ? Math.max(0, 1 - t.hitT / HITFX[S.hitFx].last) * glowOf(S) : glowOf(S) * 1.5, rim = near ? .95 : .55;
       for (let i = 0; i < t.n; i++) { const c = t.caps, a = i * 8, k = n++ * 12, ball = t.kind === 'ball'; I[k] = c[a]; I[k + 1] = c[a + 1]; I[k + 2] = c[a + 2]; I[k + 3] = c[a + 6]; I[k + 4] = c[a + 3]; I[k + 5] = c[a + 4]; I[k + 6] = c[a + 5]; I[k + 7] = ball ? 3 : c[a + 7]; I[k + 8] = fl; I[k + 9] = rim; I[k + 10] = t.yaw * DEG; I[k + 11] = fade; }
     }
     // 跳伞塔：地上的底座，顶上的气球
@@ -404,6 +404,7 @@ class Renderer {
     this.light(this.L); gl.uniformMatrix4fv(this.L.u.uVP, false, this.VP); gl.uniform1f(this.L.u.uMode, 0); for (const m of [this.cover, this.near, this.land]) if (m) { gl.bindVertexArray(m.a); gl.drawArrays(gl.TRIANGLES, 0, m.n); }
     if (n) { this.light(this.C); gl.uniformMatrix4fv(this.C.u.uVP, false, this.VP); gl.uniform3fv(this.C.u.uTint, rgb(S.tint)); gl.uniform1f(this.C.u.uMode, 0); gl.bindVertexArray(this.capVao); gl.drawArraysInstanced(gl.TRIANGLES, 0, this.capN, n); }
     if (this.menN) { this.light(this.B); gl.uniformMatrix4fv(this.B.u.uVP, false, this.VP); gl.uniform1f(this.B.u.uMode, 0); this.men3(this.B, rgb(S.tint)); }
+    fr.stand?.draw(this);
     // 天空最后画：只有没被挡住的像素要算，高帧率时省下不少显卡时间
     const th = Math.tan(this.fov * DEG / 2), tw = th * this.asp; this.light(this.Y); gl.depthMask(false); gl.uniform3f(this.Y.u.uF, f[0] - r[0] * tw * this.shift, f[1] - r[1] * tw * this.shift, f[2] - r[2] * tw * this.shift); gl.uniform3f(this.Y.u.uR, r[0] * tw, r[1] * tw, r[2] * tw); gl.uniform3f(this.Y.u.uU, u[0] * th, u[1] * th, u[2] * th); gl.bindVertexArray(this.qVao); gl.drawArrays(gl.TRIANGLES, 0, 3);
     // 没有影子贴图的画质，把影子压平了贴在地上，用模板缓冲避免重叠处变黑
@@ -429,6 +430,8 @@ class Renderer {
   }
 }
 // 看得见几成：刚出现时淡入，倒下以后躺一会儿再淡掉
+// 靶子挨打那一下闪多亮。系统里选了“减少动态效果”的，减一半
+const glowOf = S => HITFX[S.hitFx].glow * (calm.matches ? .5 : 1);
 const shown = t => (t.gone ? 0 : t.alive ? Math.min(1, t.age / .12 + .2) : t.fall ? clamp((LIE.end - t.deadT) / (LIE.end - LIE.hold), 0, 1) : clamp(1 - t.deadT / .22, 0, 1));
 const WHITE = [2 / 1024, 2 / 128, 6 / 1024, 6 / 128], WHITE3 = [1, 1, 1], BLACK = [0, 0, 0], OUTLINE = [[-1, 0], [1, 0], [0, -1], [0, 1]];
 
@@ -526,7 +529,7 @@ class Fx {
   }
   event(e, g, S) {
     if (e.k === 'hit') {
-      const col = rgb(e.head ? HEAD : tierHex(e.tier)); this.hit.t = 0; this.hit.c = e.kill ? rgb('#ff4b3a') : col; this.hit.k = e.kill ? 1 : 0; this.hit.h = e.head;
+      const col = rgb(e.head ? HEAD : tierHex(e.tier)); Object.assign(this.hit, { t: 0, c: e.kill ? rgb('#ff4b3a') : e.broke ? rgb(tierHex(e.tier)) : col, kill: e.kill, head: e.head, broke: e.broke, x: e.d > 0 });
       if (e.d > 0) { const last = this.nums.at(-1); if (last && last.id === e.id && last.o === e.t) { last.v += e.d; last.h ||= e.head; if (e.tier < 0) last.r = -1; } else this.nums.push({ id: e.id, o: e.t, v: e.d, h: e.head, r: e.tier, t: 0, x: e.x, y: e.y, z: e.z, sx: 14 + this.rng() * 26, sy: -8 - this.rng() * 22 }); if (this.nums.length > 60) this.nums.shift();
         const s = this.stack.get(e.t); if (s && s.t < 1.1 && !s.k) { s.v += e.d; s.t = 0; s.h = e.head; s.r = e.tier; s.k = e.kill; s.b = 0; } else this.stack.set(e.t, { v: e.d, t: 0, h: e.head, r: e.tier, k: e.kill, b: 0 }); }
       if (S.particles) { this.burst(e.x, e.y, e.z, 4, 120, col, 1.5, .22, 1, 300); if (e.broke) this.burst(e.x, e.y, e.z, 22, 260, rgb(tierHex(e.tier)), 2.4, .45, 1, 420); if (e.kill) { const y = e.t.kind === 'man' ? e.t.y + 44 * e.t.size : e.t.y, k = !e.mel && WORN[g.gun.w.id]?.effects.kill; if (k && k !== 'none') this.finish(k, e.t.x, y, e.t.z); else this.burst(e.t.x, y, e.t.z, 26, 210, rgb(S.tint), 3, .5, 0, 380); } }
@@ -619,10 +622,10 @@ class Fx {
       if (q.reloading) { if (b.back) way(b.back, .75, WHITE3); } else { way(b.dir, b.live ? .95 : .6); if (b.live && b.next && b.in < .3) way(b.next, .7 * (1 - b.in / .3)); }
     }
     // 命中标记
-    const h = this.hit, life = h.k ? .34 : .17; if (h.t < life) { const a = 1 - (h.t / life) ** 2, o = (h.k ? 9 : 7) * k + h.t * 26 * k, l = (h.k ? 11 : 8) * k; for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { R.line(cx + x * o, cy + y * o, cx + x * (o + l), cy + y * (o + l), 4 * k, BLACK, a * .35); R.line(cx + x * o, cy + y * o, cx + x * (o + l), cy + y * (o + l), 2.2 * k, h.c, a); } }
+    drawHit(R, cx, cy, this.hit, HITFX[fr.S.hitFx], k);
     // 伤害数字
-    if (S.dmgNum === 0 || S.dmgNum === 2) for (const [t, s] of this.stack) { const p = R.project(t.x, t.kind === 'man' ? t.y + 58 * t.size : t.y, t.z); if (!p) continue; const a = clamp((1.5 - s.t) / .35, 0, 1), sz = (30 + 9 * Math.max(0, 1 - s.b / .09)) * k, off = clamp(26 * t.size * px / p[2], 16 * k, 130 * k); R.label(String(s.v), p[0] + off, p[1], sz, rgb(s.h ? HEAD : tierHex(s.r)), a, 0); }
-    if (S.dmgNum === 1 || S.dmgNum === 2) for (const n of this.nums) { const p = R.project(n.x, n.y, n.z); if (!p) continue; const e = 1 - (1 - n.t / .75) ** 3; R.label(String(n.v), p[0] + (n.sx + e * 20) * k * (S.dmgNum === 2 ? -1 : 1), p[1] + (n.sy - e * 46) * k, (n.h ? 27 : 23) * k, rgb(n.h ? HEAD : tierHex(n.r)), clamp((.75 - n.t) / .3, 0, 1)); }
+    if (S.dmgNum === 0 || S.dmgNum === 2) for (const [t, s] of this.stack) { const p = R.project(t.x, t.kind === 'man' ? t.y + 58 * t.size : t.y, t.z); if (!p) continue; const a = clamp((1.5 - s.t) / .35, 0, 1), sz = (30 + 9 * Math.max(0, 1 - s.b / .09)) * k * HITFX[S.hitFx].num, off = clamp(26 * t.size * px / p[2], 16 * k, 130 * k); R.label(String(s.v), p[0] + off, p[1], sz, rgb(s.h ? HEAD : tierHex(s.r)), a, 0); }
+    if (S.dmgNum === 1 || S.dmgNum === 2) for (const n of this.nums) { const p = R.project(n.x, n.y, n.z); if (!p) continue; const e = 1 - (1 - n.t / .75) ** 3; R.label(String(n.v), p[0] + (n.sx + e * 20) * k * (S.dmgNum === 2 ? -1 : 1), p[1] + (n.sy - e * 46) * k, (n.h ? 27 : 23) * k * HITFX[S.hitFx].num, rgb(n.h ? HEAD : tierHex(n.r)), clamp((.75 - n.t) / .3, 0, 1)); }
     this.timing(R, g, S, cx, cy, k); this.wound(R, g, S, cx, cy, k);
   }
   // MB 的时机：两边的括号往圆圈收，碰到圆圈就可以按了。按对了圆圈变绿，按早了变红、停在那里。

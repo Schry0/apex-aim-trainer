@@ -17,6 +17,26 @@ function drawCross(P, cx, cy, S, s, k, a, edge) {
   const L = crossOf(S, s, k), b = Math.max(1, k), c = rgb(S.cross), e = S.csKind ? S.csEdge / 100 : edge; if (S.csKind) a *= S.csAlpha / 95;
   for (const [o, col, A] of [[b, BLACK, a * e], [0, c, Math.min(1, a)]]) if (A > .01) for (const q of L) { if (q.t === 'r') P.rect(Math.round(cx + q.x) - o, Math.round(cy + q.y) - o, q.w + 2 * o, q.h + 2 * o, col, A); else if (q.t === 'l') P.line(cx + q.x0, cy + q.y0, cx + q.x1, cy + q.y1, q.w + 2 * o, col, A); else if (q.t === 'o') P.arc(cx, cy, q.r, 0, 360, q.w + 2 * o, col, A, 40); else { const e = o * .6, B = o ? A * .7 : A, n = Math.max(3, Math.round(q.r * 2)); if (q.sq || q.r < 2.4) P.rect(Math.round(cx - n / 2) - e, Math.round(cy - n / 2) - e, n + 2 * e, n + 2 * e, col, B); else P.pie(cx, cy, q.r + e, col, B); } }
 }
+// ── 命中反馈 ──
+// 几档强弱。k 标记多大，w 多粗，t 停多久（秒）；glow 靶子闪多亮、多久；vol 声音几倍；buzz 手柄震多少；num 伤害数字几倍；ring 碎甲和击倒时有没有往外扩的一圈
+const HITFX = [
+  { n: '关', k: 0, w: 0, t: 0, glow: 0, last: .06, vol: 1, buzz: 0, num: 1, ring: false },
+  { n: '弱', k: 1, w: 1, t: .17, glow: .26, last: .06, vol: 1, buzz: 0, num: 1, ring: false },
+  { n: '标准', k: 1.35, w: 1.5, t: .23, glow: .46, last: .085, vol: 1.2, buzz: .5, num: 1.12, ring: true },
+  { n: '强', k: 1.75, w: 2, t: .28, glow: .68, last: .11, vol: 1.45, buzz: .8, num: 1.28, ring: true },
+  { n: '最强', k: 2.3, w: 2.6, t: .34, glow: .95, last: .14, vol: 1.7, buzz: 1, num: 1.45, ring: true },
+];
+// 准星周围的命中标记。h 是这一下：c 颜色、kill 击倒、head 爆头、broke 碎甲、t 过了多久（秒）；k 是界面缩放。
+// 四条斜线都有；爆头换成金色，外面再加四个小尖；碎甲外面有一圈裂开的护甲；击倒是红的，更大、停得更久，再加一圈往外扩的光
+function drawHit(P, cx, cy, h, Q, k) {
+  if (!Q.k) return; const big = h.kill ? 1.35 : h.broke ? 1.15 : 1, life = Q.t * (h.kill ? 1.9 : h.broke ? 1.4 : 1); if (h.t >= life) return;
+  const u = h.t / life, a = 1 - u * u, pop = 1 + .35 * Math.max(0, 1 - h.t / .05) * (Q.k > 1 ? 1 : 0), o = (7 * Q.k * big * pop + h.t * 26) * k, l = 8 * Q.k * big * k, w = 2.2 * Q.w * k * (h.kill ? 1.2 : 1), X = (x, y, r0, r1, W, c, A) => { P.line(cx + x * r0, cy + y * r0, cx + x * r1, cy + y * r1, W + 1.8 * k, BLACK, A * .4); P.line(cx + x * r0, cy + y * r0, cx + x * r1, cy + y * r1, W, c, A); };
+  for (const x of [-1, 1]) for (const y of [-1, 1]) X(x, y, o, o + l, w, h.c, a);
+  if (!Q.ring) return; const r = (o + l) * 1.42;
+  if (h.head && !h.kill) for (const [x, y] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) X(x, y, r + 1 * k, r + (4 + 3 * Q.k) * k, w * .9, h.c, a * .95);
+  if (h.broke && !h.kill) for (let i = 0; i < 6; i++) P.arc(cx, cy, r * (1 + u * .55), i * 60 + 8, i * 60 + 52, w * 1.1, h.c, a * .9, 8);
+  if (h.kill) P.arc(cx, cy, r * (.85 + u * 1.1), 0, 360, w * (1.3 - u * .8), h.c, a * .85, 40);
+}
 // 开镜的分划。id 是瞄具，U 是画面高度的 1/1080，drops 是下坠刻度 [往下多少, 半宽]
 function drawReticle(P, id, cx, cy, S, k, U, a, drops) {
   const z = S.rtSize / 100, kind = S.rtKind; if (id === 'iron') return; k *= z; U *= z;

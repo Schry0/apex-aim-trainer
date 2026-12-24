@@ -282,6 +282,8 @@ class Game extends Mover {
   setOptic(id) { const g = this.gun, o = this.opticFor(g.w, id); g.optic = o; g.fov = gunFov(g.w, o); return o; }
   get gun() { return this.slots[this.cur]; }
   setWeapon(id, opt) { const w = WBYID[id], g = this.slots[this.cur] = this.arm(w, this.gun.lvl, this.opticFor(w, opt)); this.recoil.reset(); this.clip = { shots: 0, hits: 0, marks: [] }; this.swapTo = -1; this.away = false; return g; }
+  // 从枪架上拿：换掉手里这一把，像刚掏出来一样
+  takeGun(id, opt) { this.endClip(this.gun); const g = this.setWeapon(id, opt); this.holdT = -1e9; g.draw(); g.z = 0; g.cont = false; this.ev.push({ k: 'draw' }); return g; }
   R(a, b) { return a + (b - a) * this.rng(); }
   faceYaw(t) { return Math.atan2(this.pl.x - t.x, -(this.pl.z - t.z)) / DEG; }
 

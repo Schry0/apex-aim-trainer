@@ -94,7 +94,7 @@ class Touch {
     root.append(this.lk = el('div', 'tb lk', tIcon('run')));
     // 事件都在 window 上收：哪怕按钮这一层还没显示，手指一碰画面也能接过来
     const own = e => App.mode === 'play' && e.pointerType !== 'mouse' && !App.wait && !App.tall, on = (k, f) => addEventListener(k, f, { passive: false });
-    on('pointerdown', e => { if (!own(e)) return; this.I.dev = 'touch'; if (App.board?.tap(e.clientX, e.clientY)) return; this.down(e.pointerId, e.clientX, e.clientY, e.timeStamp); }); on('pointermove', e => { if (this.P.has(e.pointerId)) this.move(e.pointerId, e.clientX, e.clientY); });
+    on('pointerdown', e => { if (!own(e)) return; this.I.dev = 'touch'; if (App.board?.tap(e.clientX, e.clientY) || App.hud?.tap(e.clientX, e.clientY)) return; this.down(e.pointerId, e.clientX, e.clientY, e.timeStamp); }); on('pointermove', e => { if (this.P.has(e.pointerId)) this.move(e.pointerId, e.clientX, e.clientY); });
     for (const k of ['pointerup', 'pointercancel']) on(k, e => { this.up(e.pointerId, e.timeStamp, k === 'pointercancel'); if (App.refull && k === 'pointerup' && App.mode === 'play') { App.refull = false; App.enter(); } });
     // 不让浏览器自己滚动、放大、下拉刷新、从边上滑返回。苹果的浏览器在菜单里也会从边上翻页，那里只拦空白的地方，点按钮、滑列表不受影响
     for (const k of ['touchstart', 'touchmove']) on(k, e => { const x = e.touches?.[0]?.clientX ?? 99; if (e.cancelable && !e.target.closest?.('button') && (App.mode === 'play' || (IOS && k === 'touchstart' && (x < 22 || x > innerWidth - 22) && !e.target.closest('input, textarea, summary, .row, .it')))) e.preventDefault(); }); on('gesturestart', e => { if (App.mode === 'play') e.preventDefault(); });
