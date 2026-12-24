@@ -1,6 +1,6 @@
 // ───────────────────────── 主程序：状态、主循环、开局与结算 ─────────────────────────
 const App = {
-  store: new Store(), pace: new Pace(), mode: 'menu', page: 'train', game: null, run: null, ed: null, live: null, tick: null, grab: null, grabKey: null, cal: null, cat: { pad: 'sens', kb: 'sens', tp: 'sens' }, raw: null, wait: false, fsAt: -1e9, fsKeep: -1e9,
+  store: new Store(), pace: new Pace(), mode: 'menu', page: 'train', game: null, run: null, ed: null, live: null, tick: null, grab: null, grabKey: null, cal: null, cat: { pad: 'sens', kb: 'sens', tp: 'sens', pix: 'q' }, raw: null, wait: false, fsAt: -1e9, fsKeep: -1e9,
   get S() { return this.store.S; }, get T() { return this.store.T; },
   // 菜单里哪个是确定：平常是第 0 个。用 Switch 图标时总是右边那个键，A、B 对调以后右边的键正好就是第 0 个
   okBtn() { return this.input.face === 'ns' && !this.input.flip.ab ? 1 : 0; }, noBtn() { return 1 - this.okBtn(); },
@@ -27,7 +27,7 @@ const App = {
   setup(r) { const T = structuredClone(this.T); if (r.b) { T.weapon = this.fitGun(r.b, T.weapon); if (r.b.mag) T.infinite = false; } return T; },
   fitOptic(w, i) { const a = optsOf(w); return OPTICS[a.includes(i) ? i : Math.min(i, a.at(-1))]; },
   optic() { return this.selected().o; },
-  changed() { this.store.saveS(); this.resens(); },
+  changed() { this.seen = ''; this.store.saveS(); this.resens(); },
   // 一局里换了灵敏度：还没开枪就按新的记成绩，开过枪这一局就不参与对比
   resens() { const r = this.run, g = this.game; if (!r || !g || g.over || this.mode === 'menu') return; const q = this.sig(); if (r.sig === q) return; r.sig = q; if (g.st.shots) r.mixed = true; else r.sens = this.sname(g.slots[0].optic); },
   sig() { return this.game.slots.map(q => this.sname(q.optic)).join('|') + (this.kb && kbAid(this.S) ? '|' + JSON.stringify(aidOf(this.S, true)) : '') + (this.af ? '|af' : ''); },
@@ -52,7 +52,7 @@ const App = {
 
   // ── 菜单 ──
   // 灵敏度分在“手柄”和“键鼠”两页里：tab('sens') 去现在用的那一边。sub 是那一页里的哪一类
-  tab(k, sub) { if (k === 'look') k = this.lookAt || 'gun'; if (LOOKS.some(x => x[0] === k)) this.lookAt = k; if (k === 'sens') { k = sub || (this.kb ? 'kb' : this.tp ? 'tp' : 'pad'); sub = 'sens'; } if (this.cat[k] && sub) this.cat[k] = sub; if (this.cat[k] || k === 'aim') { this.sensDev = k === 'aim' ? sub || (this.kb ? 'kb' : this.tp ? 'tp' : 'pad') : k; if (!this.S.welcomed) { this.S.welcomed = true; this.store.saveS(); } } if (k === 'set') this.pace.measure(performance.now() + 200); this.page = k; $('tabs').querySelectorAll('button').forEach(b => { const on = b.dataset.t === tabOf(k); b.classList.toggle('on', on); b.setAttribute('aria-selected', on); if (on) b.scrollIntoView({ block: 'nearest', inline: 'center' }); }); this.render(); },
+  tab(k, sub) { if (k === 'look') k = this.lookAt || 'gun'; if (LOOKS.some(x => x[0] === k)) this.lookAt = k; if (k === 'sens') { k = sub || (this.kb ? 'kb' : this.tp ? 'tp' : 'pad'); sub = 'sens'; } if (this.cat[k] && sub) this.cat[k] = sub; if ((this.cat[k] && k !== 'pix') || k === 'aim') { this.sensDev = k === 'aim' ? sub || (this.kb ? 'kb' : this.tp ? 'tp' : 'pad') : k; if (!this.S.welcomed) { this.S.welcomed = true; this.store.saveS(); } } if (k === 'pix') this.pace.measure(performance.now() + 200); this.seen = ''; this.page = k; $('tabs').querySelectorAll('button').forEach(b => { const on = b.dataset.t === tabOf(k); b.classList.toggle('on', on); b.setAttribute('aria-selected', on); if (on) b.scrollIntoView({ block: 'nearest', inline: 'center' }); }); this.render(); },
   render(keep) {
     if (this.ed) return; if (this.said !== this.S.lang) { this.words(); if (this.titled) { Panels.title(); UI.first(); } } const p = $('page'), k = keep && UI.cur()?.dataset.k, y = keep ? [...p.children].map(c => c.scrollTop) : [], top = keep ? p.scrollTop : 0; this.live = this.tick = this.onPadChange = this.onCloud = this.onPace = null; this.gyro.stop(); p.replaceChildren(); Pages[this.page](p); const h = el('div', 'help'), dock = p.querySelector('.side, .show, .dock'); h.hidden = true; h.dock = dock; (dock || p).append(h);
     if (keep) { [...p.children].forEach((c, i) => { c.scrollTop = y[i] || 0; }); p.scrollTop = top; } else p.scrollTop = 0; UI.sync(); if (UI.top === $('menu')) { const n = k && [...p.querySelectorAll('.f')].find(e => e.dataset.k === k); UI.focus(n || p.querySelector('[data-now] [data-first]') || p.querySelector('[data-first]') || p.querySelector('.f')); } this.hint(); this.layout();
@@ -224,8 +224,8 @@ const App = {
     } I.lost = false; I.end();
   },
   draw() {
-    // 量刷新率时不画，但画面大小或场景刚变过的要先画一次，免得还留着上一个画面
-    const R = this.R, Z = this.size; if (this.pace.blind && this.seen === this.mode && R.w === Z[0] && R.h === Z[1]) return; this.seen = this.mode; R.resize(...Z); const S = this.S, g = this.mode === 'menu' ? null : this.game, a = 70 * fovScale(S.fov); const v = this.cam; if (g) { v.x = g.pl.x; v.y = g.pl.y + g.pl.eye - g.pl.land * 3 - this.vm.dip * 6; v.z = g.pl.z; v.yaw = g.view.yaw; v.pitch = g.view.pitch; v.roll = this.vm.roll; v.fov = vfov(lerp(a * (1 + .1 * smooth(0, 1, this.vm.wide)), g.gun.fov * fovScale(S.fov), g.gun.z)); } else { const t = this.t0 / 1000, m = calm.matches ? 0 : 1; v.x = 0; v.y = 74; v.z = 30; v.yaw = -4 + Math.sin(t * .07) * 5 * m; v.pitch = 2.5; v.roll = 0; v.fov = 52; }
+    // 量刷新率时不画，但画面大小、页面或设置刚变过的要先画一次（seen 清空），免得还留着上一个画面
+    const R = this.R, Z = this.size; if (this.pace.blind && this.seen === this.mode && R.w === Z[0] && R.h === Z[1]) return; this.seen = this.mode; R.resize(...Z); const S = this.S, g = this.mode === 'menu' ? null : this.game, a = 70 * fovScale(S.fov); const v = this.cam; if (g) { v.x = g.pl.x; v.y = g.pl.y + g.pl.eye - g.pl.land * 3 - this.vm.dip * 6; v.z = g.pl.z; v.yaw = g.view.yaw; v.pitch = g.view.pitch; v.roll = this.vm.roll; v.fov = vfov(lerp(a * (1 + .1 * smooth(0, 1, this.vm.wide)), g.gun.fov * fovScale(S.fov), g.gun.z)); } else { const t = this.t0 / 1000, m = calm.matches ? 0 : 1; v.x = 0; v.y = 74; v.z = 30; v.yaw = -4 + Math.sin(t * .07) * 5 * m; v.pitch = 2.5; v.roll = 0; v.fov = this.page === 'pix' && this.cat.pix === 'view' && !this.titled ? vfov(a) : 52; }
     const f = this.fr; f.targets = g ? g.targets : this.demo.targets; f.game = g; f.vm = g || this.gunIn ? this.vm : null; f.shift = g ? 0 : this.sx || 0; f.S = S; f.k = this.k; f.pull = g && this.hud.guide ? this.hud.pull : null; f.sway = g && this.hud.eye ? g.beat : null; this.R.draw(f);
   },
 

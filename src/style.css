@@ -258,6 +258,7 @@ body[data-dev=pad] .tints:focus .sg button.on, body[data-dev=kb] .tints:focus .s
 .own.on { box-shadow: 0 0 0 2px var(--p1), 0 0 0 4px var(--ink); }
 .hk { display: grid; gap: 8px; }
 .hk p { display: flex; align-items: center; color: var(--ink); }
+.hk .say { display: block; padding: 0; border: 0; }
 .thin { display: none; padding: 4px 14px 14px; font-size: 14px; }
 
 /* ── 图表和表格 ── */
