@@ -9,7 +9,9 @@ class Radar {
   start(on) { this.on = on; this.N.clear(); this.pins.replaceChildren(); this.log.replaceChildren(); this.pins.hidden = this.log.hidden = !on; this.t = 0; this.em = 0; this.last = ''; this.sz = App.S.radar; this.box.hidden = !on || !App.S.radar; $('hud').style.setProperty('--rd', RADAR.size[App.S.radar]); }
   // 自己这一队的某个人：名字和颜色
   who(id) { const R = App.room; return [R?.P.get(id)?.name || '?', !R || id === R.me ? '#ffffff' : crewOf(R.P, id)]; }
-  line(id, t, c) { const [n, k] = this.who(id), p = el('p', '', el('b', '', n), el('span', '', t)); p.style.setProperty('--c', c); p.firstChild.style.color = k; p.t = 4; this.log.append(p); while (this.log.children.length > 3) this.log.firstChild.remove(); }
+  line(id, t, c) { const [n, k] = this.who(id), p = el('p', '', el('b', '', n), el('span', '', t)); p.style.setProperty('--c', c); p.firstChild.style.color = k; p.t = 4; this.log.append(p); while (this.log.children.length > 5) this.log.firstChild.remove(); }
+  // 别人打的字也在这里，留得久一点
+  say(q) { const p = Talk.row(q); p.style.setProperty('--c', q.team ? '#6db4ff' : 'rgba(243,239,232,.55)'); p.className = 'sy'; p.t = CHAT.show; this.log.append(p); while (this.log.children.length > 5) this.log.firstChild.remove(); }
   event(e) { if (e.k === 'ping' && !e.mine) this.line(e.by, $t(PINGS[e.t].s), PINGS[e.t].c); else if (e.k === 'gotit' && !e.mine) this.line(e.by, $t('收到'), '#6fd08c'); }
   update(dt, g) {
     if (!this.on) return; for (const p of [...this.log.children]) if ((p.t -= dt) <= 0) p.remove(); const S = App.S; if (this.sz !== S.radar) { this.sz = S.radar; this.box.hidden = !S.radar; $('hud').style.setProperty('--rd', RADAR.size[S.radar]); } if (!S.radar) return; this.t -= dt; if (this.t > 0) return; this.t = RADAR.tick; this.paint(g);

@@ -177,6 +177,7 @@ class Rig {
       const hold = 10.4 * q, rx = Math.cos(p), rz = Math.sin(p); K[27] = K[k] - gx * 1.2 * q; K[28] = K[k + 1] - 1.4 * q; K[29] = K[k + 2] - gz * 1.2 * q; K[18] = K[k] + gx * hold - rx * .6 * q; K[19] = K[k + 1] + gy * hold - .9 * q; K[20] = K[k + 2] + gz * hold - rz * .6 * q;
       // 换弹：左手在弹匣和腰上的弹药包之间来回，一趟一秒左右
       if (ld > .01) { const m = .5 - .5 * Math.cos(Math.max(0, lt - .12) * TAU / 1.05), a = [K[k] + gx * 5 * q - rx * 1.5 * q, K[k + 1] + gy * 5 * q - 4.2 * q, K[k + 2] + gz * 5 * q - rz * 1.5 * q], b = [px + ux * 2 * H - cc * 7.5 * W + cs * 3 * H, y0 + 2 * H, pz + uz * 2 * H - cs * 7.5 * W - cc * 3 * H]; for (let i = 0; i < 3; i++) K[18 + i] += (lerp(a[i], b[i], m) - K[18 + i]) * ld; } }
+    if (t.bare > .001 && gp < 1) bareArms(t, J, t.bare * (1 - gp), px, y0, pz, ux, uy, uz, cc, cs, H, W, A, sw, run, on, lk);
     if (gp) for (const [i, g, e] of [[18, -1, 0], [27, 1, 5]]) { const x = px + cc * 1.5 * g * W + cs * 7 * H, y = y0 + (39.5 + e) * H, z = pz + cs * 1.5 * g * W - cc * 7 * H; J[i] += (x - J[i]) * gp; J[i + 1] += (y - J[i + 1]) * gp; J[i + 2] += (z - J[i + 2]) * gp; }
     this.gu = null; this.hy = this.hp = this.hr = 0; if (act) { mimic(this, act, px, y0, pz, ux, uy, uz, cc, cs, H, W, A, q); this.hy = act.g('head') * aw; this.hp = act.g('head', 1) * aw; this.hr = act.g('head', 2) * aw; }
     for (const [i, g] of [[12, -1], [21, 1]]) { let r = g * .8, u = lerp(-.75, .2, gp), f = -.25; if (act) { const k = g < 0 ? 'le' : 're'; r = lerp(r, act.g(k), aw); u = lerp(u, act.g(k, 1), aw); f = lerp(f, act.g(k, 2), aw); } fold(J, i + 3, J[i], J[i + 1], J[i + 2], i + 6, 11 * A, 11.4 * A, cc * r + cs * f, u, cs * r - cc * f, this.N, g < 0 ? 0 : 3, km); }
@@ -193,6 +194,15 @@ class Rig {
     }
     F[0] = hc; F[1] = hs; F[2] = cc; F[3] = cs; F[4] = lk; F[9] = ux; F[10] = uy; F[11] = uz; return J;
   }
+}
+// 没端着枪的两只手在哪：[右, 上, 前]，胸口的坐标，先右手后左手。站着的时候松松地放着，跑起来前后摆；挥出去是从右上往左下抡，两只手都有东西的轮流来
+const BARE = { none: [[8.4, 2.6, 5], [8.4, 2.6, 4.2]], bat: [[8.2, 6.6, 8.6], [8.6, 3, 4.4]], claw: [[8.8, 9.6, 10.6], [8.6, 3.4, 4.8]], kunai: [[8.8, 9.6, 10.6], [8.6, 3.4, 4.8]], twin: [[9.6, 7.4, 9], [9.6, 7.4, 9]], glove: [[6.6, 11, 9.6], [6.4, 11.6, 11]], reader: [[5.6, 10.4, 11.4], [8.4, 3.4, 4.6]] };
+const JAB = [[0, 0, 0, 0], [.1, 3.4, 6.4, -3.4], [.2, -7, .6, 8.6], [.29, -11, -4, 5], [.5, 0, 0, 0]], JABT = .5;
+// 正挥着：往外伸了几成
+const jabOf = t => { const u = t.jab ?? 9; return u >= JABT ? 0 : smooth(.05, .16, u) * (1 - smooth(.28, JABT, u)); };
+function bareArms(t, J, w, px, y0, pz, ux, uy, uz, cc, cs, H, W, A, sw, run, on, lk) {
+  const P = BARE[t.mel?.[0]] || BARE.none, u = t.jab ?? 9; let j = null; if (u < JABT) { let i = 1; while (JAB[i][0] < u) i++; const a = JAB[i - 1], b = JAB[i], k = smooth(a[0], b[0], u); j = [1, 2, 3].map(n => lerp(a[n], b[n], k)); } const both = t.mel && KIND[t.mel[0]].two, turn = both && (t.jabN || 0) % 2 === 0;
+  for (const s of [0, 1]) { const g = s ? -1 : 1, i = s ? 18 : 27, z = sw * g, hit = j && s === +turn ? j : null, m = hit ? .25 : 1; let r = P[s][0], h = P[s][1] + lk * .04, f = P[s][2]; r = lerp(r, 7.4, run * .7); h += (on * .5 * z + run * (2.4 + 3.6 * Math.max(0, z))) * m; f = lerp(f, 4.6, run) + (on * 1.6 * z + run * 6.4 * z) * m; if (hit) { r += hit[0]; h += hit[1]; f += hit[2]; } r *= g; const X = [px + ux * h * H + cc * r * W + cs * f * A, y0 + uy * h * H, pz + uz * h * H + cs * r * W - cc * f * A]; for (let n = 0; n < 3; n++) J[i + n] = lerp(J[i + n], X[n], w); }
 }
 // 每根骨头现在的位置和朝向，给显卡用：三行四列，一根 12 个数。rest 是站直时骨头从哪开始
 const AX = new Float32Array(9);

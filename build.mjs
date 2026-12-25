@@ -1,7 +1,7 @@
 // 把 src/ 里的源码、样式和字体拼成一个可以单独打开的 index.html
 import { createHash } from 'node:crypto'; import { readFileSync, readdirSync, writeFileSync } from 'node:fs'; import { pathToFileURL } from 'node:url';
 const at = p => new URL(p, import.meta.url), src = f => readFileSync(at('src/' + f), 'utf8');
-export const ORDER = ['lang', 'data', 'ease', 'body', 'spec', 'move', 'nav', 'camp', 'sim', 'beat', 'tech', 'guns', 'hands', 'grips', 'forge', 'models', 'sights', 'skins', 'gloves', 'heirs', 'melee', 'items', 'acts', 'load', 'dress', 'scenes', 'suit', 'rack', 'carry', 'render', 'cross', 'omen', 'taunt', 'finish', 'pace', 'perf', 'input', 'rate', 'touch', 'gyro', 'stay', 'audio', 'voice', 'store', 'gear', 'guide', 'arena', 'net', 'wire', 'hop', 'room', 'serve', 'ui', 'film', 'squad', 'radar', 'hud', 'pages', 'bag', 'workshop', 'match', 'main'];
+export const ORDER = ['lang', 'data', 'ease', 'body', 'spec', 'move', 'nav', 'camp', 'sim', 'beat', 'tech', 'guns', 'hands', 'grips', 'forge', 'models', 'sights', 'skins', 'gloves', 'heirs', 'melee', 'items', 'acts', 'load', 'dress', 'scenes', 'suit', 'rack', 'carry', 'render', 'cross', 'omen', 'taunt', 'finish', 'pace', 'perf', 'input', 'rate', 'touch', 'gyro', 'stay', 'audio', 'voice', 'store', 'gear', 'guide', 'arena', 'net', 'wire', 'hop', 'room', 'serve', 'ui', 'film', 'squad', 'radar', 'talk', 'hud', 'pages', 'bag', 'workshop', 'match', 'main'];
 // 官方服务器把网页里的脚本读出来，这一行前面的（不碰画面的）拿去当裁判，见 server/main.mjs
 export const CORE = '/*── 下面是界面 ──*/\n';
 // 更新日志直接从 CHANGELOG.md 来：[版本号, 日期, [[小标题, [一条一条的说明]], …]]，最新的在最前面

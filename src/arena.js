@@ -122,7 +122,7 @@ class Rival extends Target {
     // 新的还没到：先照着刚才的速度往前猜，最多猜 0.07 秒，再不来就慢慢停下，不是一下子定住
     const g = this.dry = b ? 0 : Math.max(0, this.T - a.u) / 1000, over = Math.max(0, g - .07), slow = Math.exp(-over / .06), far = Math.min(g, .07) + .06 * (1 - slow), up = a.f & FL.ground ? 0 : Math.min(far, .05), P = this.raw, X = path('x', 'vx') + a.vx * far, Y = Math.max(Math.min(0, a.y), path('y', 'vy') + a.vy * up - MOVE.g / 2 * up * up), Z = path('z', 'vz') + a.vz * far, vx = mix('vx') * slow, vy = mix('vy'), vz = mix('vz') * slow;
     this.glide(P, X, Y, Z, vx, vy, vz, dt); this.vy = vy; this.yaw = b && !b.cut ? a.yaw + wrap180(b.yaw - a.yaw) * k : a.yaw; this.look = mix('pitch'); { const m = P && !this.cut ? dt / .12 : 1; this.crouch += clamp(mix('c') - this.crouch, -m, m); }          // 蹲下、站起来也不会一下子到位
-    const f = a.f; this.ground = !!(f & FL.ground); this.slide = f & FL.slide ? 1 : 0; this.fly = false; this.grip = toward(this.grip, f & (FL.wall | FL.mantle) ? .8 : 0, dt, .06); this.aim = f & FL.sprint || f & FL.reload ? 0 : f & FL.ads ? 1 : .55; this.loadT = f & FL.reload ? (this.loadT || 0) + dt : 0; this.load = toward(this.load || 0, f & FL.reload ? 1 : 0, dt, .07); this.gunL = WREACH[WEAPONS[a.w]?.c] || 1; this.wid = a.w; if (this.cut) { this.cut = false; this.fresh = true; this.rig.reset(this); } return out;
+    const f = a.f; this.ground = !!(f & FL.ground); this.slide = f & FL.slide ? 1 : 0; this.fly = false; this.grip = toward(this.grip, f & (FL.wall | FL.mantle) ? .8 : 0, dt, .06); this.aim = f & FL.sprint || f & FL.reload ? 0 : f & FL.ads ? 1 : .55; this.loadT = f & FL.reload ? (this.loadT || 0) + dt : 0; this.load = toward(this.load || 0, f & FL.reload ? 1 : 0, dt, .07); this.gunL = WREACH[WEAPONS[a.w]?.c] || 1; this.wid = a.w; this.jab = (this.jab ?? 9) + dt; if (out?.hits) { this.jab = 0; this.jabN = (this.jabN || 0) + out.hits; } this.bare = toward(this.bare || 0, f & FL.away || this.jab < JABT ? 1 : 0, dt, .06); if (this.cut) { this.cut = false; this.fresh = true; this.rig.reset(this); } return out;
   }
   // 位置和速度对不上的时候（断了一下猜错了、上台阶、近战扑过来）：差的那一点先记着，零点几秒里慢慢抹平，看到的人不会跳。差得太远就是换了地方，直接过去。
   // 腿照着看到的速度迈，所以扑过来的时候脚也在跑，不是站着滑过来
@@ -158,7 +158,7 @@ class Arena extends Game {
   // 名单变了：谁是对手，谁是队友
   crowd() {
     const R = this.room, me = R.mine, sh = SHIELDS[R.set.shield].v; if (!me) return; for (const id of [...this.men.keys()]) if (!R.P.has(id) || id === R.me) this.men.delete(id);
-    for (const p of R.P.values()) { if (p.id === R.me) continue; let t = this.men.get(p.id); if (!t) this.men.set(p.id, t = Object.assign(new Rival(p), { alive: false, on: p.alive, hp: p.hp, sh: p.sh, pend: [] })); Object.assign(t, { b: BODY[p.body] || BODIES[0], team: p.team, name: p.name, hpMax: 100, shMax: sh, shIdx: R.set.shield, tint: p.team === me.team ? MATE : '', arms: p.arms || [] }); if (!p.on) t.on = false; }
+    for (const p of R.P.values()) { if (p.id === R.me) continue; let t = this.men.get(p.id); if (!t) this.men.set(p.id, t = Object.assign(new Rival(p), { alive: false, on: p.alive, hp: p.hp, sh: p.sh, pend: [] })); Object.assign(t, { b: BODY[p.body] || BODIES[0], team: p.team, name: p.name, hpMax: 100, shMax: sh, shIdx: R.set.shield, tint: p.team === me.team ? MATE : '', arms: p.arms || [], mel: p.mel || ['none', '', ''] }); if (!p.on) t.on = false; }
     const L = [...this.men.values()]; this.targets = L.filter(t => t.team !== me.team); this.mates = L.filter(t => t.team === me.team);
   }
   // 收到别人的位置
@@ -223,7 +223,7 @@ class Arena extends Game {
     const p = this.pl, L = this.room.load(), x = m.x * M, z = -(m.z + AR.at) * M, y = this.floorAt(x, z, m.y != null ? m.y * M : 1e6); this.stand({ x, y, z, base: y, yaw: m.yaw, hp: 100, sh: SHIELDS[this.shield].v, got: 0 }); if (!this.sc.weapon) { const op = (w, i) => this.opticFor(w, i); this.slots = [this.arm(WBYID[L.w1], 3, op(WBYID[L.w1], L.o1)), this.arm(WBYID[L.w2], 3, op(WBYID[L.w2], L.o2))]; } else this.slots = [this.arm(this.slots[0].w, 3, this.slots[0].optic)]; this.cur = 0; this.swapTo = -1; this.stow = this.away = false; this.dead = null; this.watch = null; this.shots.length = this.eshots.length = 0; this.clip = { shots: 0, hits: 0, marks: [] }; this.count = m.wait || 0; this.upAt = this.now + this.count; this.upN = this.st.shots; this.gun.state = 'draw'; this.gun.t = 0; this.gun.z = 0; this.arms9(L); this.sack.fill(); this.ev.push({ k: 'draw' }, { k: 'born' });
   }
   // 告诉大家自己带着哪两把，变了才说
-  arms9(L) { const a = this.sc.weapon ? [[this.sc.weapon, L.o1, L.s1 || '']] : [[L.w1, L.o1, L.s1 || ''], [L.w2, L.o2, L.s2 || '']], k = JSON.stringify(a); if (k !== this.told9) { this.told9 = k; this.room.say({ k: 'me', arms: a }); } }
+  arms9(L) { const a = this.sc.weapon ? [[this.sc.weapon, L.o1, L.s1 || '']] : [[L.w1, L.o1, L.s1 || ''], [L.w2, L.o2, L.s2 || '']], mel = melOf(this.S), k = JSON.stringify([a, mel]); if (k !== this.told9) { this.told9 = k; this.room.say({ k: 'me', arms: a, mel }); } }
   // 倒下以后镜头看哪：先倒在地上，慢慢转向打倒自己的人；过一会儿换成跟在别人身后看
   eyes(v) {
     const D = this.dead, p = this.pl; this.watch = null; if (!D) return; const E = eased(this.S, 'easyCam'), L = this.onAir(), m = L.find(t => t.pid === D.on) || L[0]; if (m) { D.on = m.pid; this.watch = m; return this.behind(v, m); }

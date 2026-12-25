@@ -8,13 +8,14 @@ const TBTN = [
   { id: 'reload', n: '换弹', at: 'r', x: 202, y: 56, r: 24 }, { id: 'melee', n: '近战', at: 'r', x: 128, y: 194, r: 23 },
   { id: 'power', n: '换倍率', at: 'r', x: 112, y: 254, r: 23 }, { id: 'heal', n: '治疗（对战）', at: 'l', x: 212, y: 46, r: 24, vs: true }, { id: 'nade', n: '投掷物（对战）', at: 'r', x: 200, y: 124, r: 23, vs: true }, { id: 'ping', n: '标点（对战）', at: 'r', x: 48, y: 262, r: 23, vs: true, crew: true },
   { id: 'w1', n: '拿第一把枪', at: 'c', x: -58, y: 31, w: 54, h: 23 }, { id: 'w2', n: '拿第二把枪', at: 'c', x: 58, y: 31, w: 54, h: 23 },
-  { id: 'pause', n: '暂停', at: 't', x: 32, y: 32, r: 22 }, { id: 'bag', n: '背包', at: 't', x: 82, y: 32, r: 22 }, { id: 'stick', n: '摇杆', at: 'l', x: 122, y: 116, r: 54 },
+  { id: 'pause', n: '暂停', at: 't', x: 32, y: 32, r: 22 }, { id: 'bag', n: '背包', at: 't', x: 82, y: 32, r: 22 }, { id: 'chat', n: '打字（对战）', at: 't', x: 132, y: 32, r: 22, vs: true, crew: true }, { id: 'stick', n: '摇杆', at: 'l', x: 122, y: 116, r: 54 },
 ], TID = Object.fromEntries(TBTN.map(b => [b.id, b]));
 const TICON = {
   fire: 'M8 21V10c0-3.500 1.800-6 4-7.500 2.200 1.500 4 4 4 7.500v11zM8 16.500h8', ads: 'M12 5.500a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM12 2v5M12 17v5M2 12h5M17 12h5', jump: 'M12 18V5M6.500 10.500 12 5l5.500 5.500M5 21.500h14', crouch: 'M12 3v13M6.500 10.500 12 16l5.500-5.500M5 21.500h14',
   ping: 'M12 21.500 6.300 13.500a7 7 0 1 1 11.400 0zM12 7v5M9.500 9.500h5', heal: 'M7 7.500h10a1.500 1.500 0 0 1 1.500 1.500v10a1.500 1.500 0 0 1-1.500 1.500H7A1.500 1.500 0 0 1 5.500 19V9A1.500 1.500 0 0 1 7 7.500zM9.500 7.500V4h5v3.500M12 11v6M9 14h6', nade: 'M8 10h8l1.500 3v4L15.500 20.500h-7L6.500 17v-4zM10 10V6.500h4V10M14 7.500l4 1.500.5 4M6.500 15h11',
   power: 'M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.300 15.300 21 21M10.500 7.500v6M7.500 10.500h6',
   reload: 'M19.500 12a7.500 7.500 0 1 1-2.400-5.500M19.500 2.500v5h-5', look: 'M2 12s3.800-6.500 10-6.500S22 12 22 12s-3.800 6.500-10 6.500S2 12 2 12zM12 9.300a2.700 2.700 0 1 0 0 5.400 2.700 2.700 0 0 0 0-5.400z', melee: 'M4 20l4.500-4.500M6 13l5 5M9.500 14.500 19.500 3.500 20.500 4.500 12 17', pause: 'M8.500 5v14M15.500 5v14', run: 'M6 12.500l6-6 6 6M6 18.500l6-6 6 6',
+  chat: 'M5.500 5h13A1.500 1.500 0 0 1 20 6.500v8a1.500 1.500 0 0 1-1.500 1.500H11l-4.500 4v-4h-1A1.500 1.500 0 0 1 4 14.500v-8A1.500 1.500 0 0 1 5.500 5zM8 9h8M8 12h5',
   bag: 'M8.500 7V5.500A2.500 2.500 0 0 1 11 3h2a2.500 2.500 0 0 1 2.500 2.500V7M6 20.500V11a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v9.500zM9 14h6v6.500M9 14v6.500M9.500 10.500h5',
   chart: 'M4.500 19.500V11M10 19.500V4.500M15.500 19.500V8.500M3 19.500h18', pad: 'M7.500 7h9a5 5 0 0 1 4.900 4l.900 4.600a2.500 2.500 0 0 1-4.500 1.900L15.600 15H8.400l-2.200 2.500a2.500 2.500 0 0 1-4.500-1.900L2.600 11a5 5 0 0 1 4.900-4zM8 9.400v3.200M6.400 11h3.200M15.800 11h.900', screen: 'M3 5h18v11.500H3zM8.500 20.500h7M12 16.500v4',
   gear: 'M12 5.600a6.400 6.400 0 1 0 0 12.800 6.400 6.400 0 0 0 0-12.800zM12 9.600a2.400 2.400 0 1 0 0 4.800 2.400 2.400 0 0 0 0-4.800zM12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M5.300 18.700l2.100-2.100M16.600 7.400l2.100-2.100',
@@ -77,9 +78,9 @@ class Touch {
     else if (id === 'crouch') { if (S.tDuck) on('crouch'); else { I.thit.add('duck'); I.when.duck = performance.now(); } }
     // 武器卡：点另一把是换枪，点手上这把是收起来
     else if (id === 'w1' || id === 'w2') { const g = App.game; I.thit.add(g && !g.away && g.swapTo < 0 && g.cur === +(id === 'w2') ? 'stow' : id); }
-    else on(id);
+    else if (id !== 'chat') on(id);
   }
-  release(p, t) { const I = this.I; this.el?.classList && this.n[p.b.id].classList.remove('dn'); for (const a of p.a) if (![...this.P.values()].some(q => q.a.includes(a))) I.tb.delete(a); if (p.mix && t - p.t < 250) I.thit.add('zoom'); }
+  release(p, t) { const I = this.I; if (p.b.id === 'chat') Talk.open(); this.el?.classList && this.n[p.b.id].classList.remove('dn'); for (const a of p.a) if (![...this.P.values()].some(q => q.a.includes(a))) I.tb.delete(a); if (p.mix && t - p.t < 250) I.thit.add('zoom'); }
 
   // ── 给对局用的 ──
   // 右手放在屏幕上，就当摇杆上有一点输入，辅助瞄准一直在
@@ -101,18 +102,18 @@ class Touch {
     for (const b of TBTN) { const n = this.n[b.id] = el('div', 'tb' + (b.w ? ' cd' : '') + (b.id === 'stick' ? ' st' : '')); n.dataset.b = b.id; if (b.id === 'stick') n.append(this.nub = el('i')); else if (b.w) n.append(el('b'), el('span')); else n.append(tIcon(b.i || b.id)); root.append(n); }
     root.append(this.lk = el('div', 'tb lk', tIcon('run')));
     // 事件都在 window 上收：哪怕按钮这一层还没显示，手指一碰画面也能接过来
-    const own = e => App.mode === 'play' && e.pointerType !== 'mouse' && !App.wait && !App.tall, on = (k, f) => addEventListener(k, f, { passive: false });
+    const own = e => App.mode === 'play' && e.pointerType !== 'mouse' && !App.wait && !App.tall && !e.target.closest?.('.chat'), on = (k, f) => addEventListener(k, f, { passive: false });
     on('pointerdown', e => { if (!own(e)) return; this.I.dev = 'touch'; if (App.board?.tap(e.clientX, e.clientY) || App.hud?.tap(e.clientX, e.clientY)) return; this.down(e.pointerId, e.clientX, e.clientY, e.timeStamp); }); on('pointermove', e => { if (this.P.has(e.pointerId)) this.move(e.pointerId, e.clientX, e.clientY); });
     for (const k of ['pointerup', 'pointercancel']) on(k, e => { this.up(e.pointerId, e.timeStamp, k === 'pointercancel'); if (App.refull && k === 'pointerup' && App.mode === 'play') { App.refull = false; App.enter(); } });
     // 不让浏览器自己滚动、放大、下拉刷新、从边上滑返回。苹果的浏览器在菜单里也会从边上翻页，那里只拦空白的地方，点按钮、滑列表不受影响
-    for (const k of ['touchstart', 'touchmove']) on(k, e => { const x = e.touches?.[0]?.clientX ?? 99; if (e.cancelable && !e.target.closest?.('button') && (App.mode === 'play' || (IOS && k === 'touchstart' && (x < 22 || x > innerWidth - 22) && !e.target.closest('input, textarea, summary, .row, .it')))) e.preventDefault(); }); on('gesturestart', e => { if (App.mode === 'play') e.preventDefault(); });
+    for (const k of ['touchstart', 'touchmove']) on(k, e => { const x = e.touches?.[0]?.clientX ?? 99; if (e.cancelable && !e.target.closest?.('button, .chat') && (App.mode === 'play' || (IOS && k === 'touchstart' && (x < 22 || x > innerWidth - 22) && !e.target.closest('input, textarea, summary, .row, .it')))) e.preventDefault(); }); on('gesturestart', e => { if (App.mode === 'play') e.preventDefault(); });
   }
   // 窗口大小、按钮设置变了以后，重新摆一次
   place() {
     if (!this.el) return; const cs = getComputedStyle(document.documentElement), S = this.S, edge = k => parseFloat(cs.getPropertyValue('--s' + k)) || 0; this.lay(innerWidth, innerHeight, ['t', 'r', 'b', 'l'].map(edge)); this.el.style.setProperty('--to', S.tAlpha / 100);
     for (const b of TBTN) { const a = this.at[b.id], n = this.n[b.id], q = n.style; q.width = a.hw * 2 + 'px'; q.height = a.hh * 2 + 'px'; q.fontSize = clamp(15 * a.k, 13, 22) + 'px'; n.hidden = !this.shown(b.id) && !this.el.classList.contains('ed'); q.transform = `translate(${a.x - a.hw}px, ${a.y - a.hh}px)`; }
     // 血条跟在武器卡上面，帧率让开暂停键
-    const w = this.at.w1, p = ['pause', 'bag'].map(k => this.at[k]).filter(a => a.y - a.hh < 70 && a.x > innerWidth / 2).sort((a, b) => a.x - a.hw - b.x + b.hw)[0], css = document.documentElement.style, near = !!p; css.setProperty('--tc', (w.y > innerHeight * .5 ? innerHeight - w.y + w.hh + 8 : 16) + 'px'); css.setProperty('--tr', (near ? innerWidth - p.x + p.hw + 10 : 14) + 'px');
+    const w = this.at.w1, p = ['pause', 'bag', ...(this.shown('chat') ? ['chat'] : [])].map(k => this.at[k]).filter(a => a.y - a.hh < 70 && a.x > innerWidth / 2).sort((a, b) => a.x - a.hw - b.x + b.hw)[0], css = document.documentElement.style, near = !!p; css.setProperty('--tc', (w.y > innerHeight * .5 ? innerHeight - w.y + w.hh + 8 : 16) + 'px'); css.setProperty('--tr', (near ? innerWidth - p.x + p.hw + 10 : 14) + 'px');
     const r = 20 * this.at.stick.k; Object.assign(this.lk.style, { width: 2 * r + 'px', height: 2 * r + 'px' }); this.lk.hidden = true; this.last = {};
   }
   show(on) { if (!this.el) return; this.el.hidden = !on; if (on) return this.place(); this.drop(); Panels.turn(App.wasTall = false); }

@@ -1103,3 +1103,12 @@ p.code { word-break: break-all; user-select: all; }
 #hud.vs ~ #touch .tb.cd.pic b { display: none; }
 @media (max-width: 899px), (max-height: 520px) { .q-row { width: 12em; } .q-gun { width: 5.5em; } .q-gun.on { width: 9.5em; } .q-wheel { font-size: .86em; } }
 @media (max-width: 599px) { .q-use { min-width: 0; width: 88vw; } }
+/* 打字 */
+.g-log p.sy { max-width: 30em; background: rgba(20, 21, 24, .72); } .g-log p.sy span { overflow-wrap: anywhere; } .g-log p i { font-style: normal; color: #6db4ff; }
+.chat { position: fixed; z-index: 30; left: 50%; bottom: 21%; transform: translateX(-50%); width: min(36em, 92vw); padding: .5em; background: rgba(20, 21, 24, .86); }
+.chat.tp { bottom: auto; top: calc(3.6em + var(--st, 0px)); width: min(30em, 70vw); }
+.chat-f { display: flex; gap: .4em; margin: 0; } .chat-f input.f { flex: 1 1 100%; width: 100%; min-width: 0; max-width: none; margin: 0; font-size: max(16px, 1em); text-align: left; } .chat-f button { flex: none; padding: .25em .8em; }
+.chat-q { display: flex; flex-wrap: wrap; gap: .35em; margin-top: .45em; } .chat-q button { padding: .15em .7em; font-size: .9em; }
+.chat button { background: #33383e; color: var(--ink); border: 0; } .chat button:disabled { opacity: .55; }
+.chat-r { margin: .6em 0; } .chat-l { height: 6.6em; overflow-y: auto; margin-bottom: .45em; padding: .3em .6em; background: rgba(20, 21, 24, .35); } .chat-l:empty { display: none; } .chat-l p { display: flex; gap: .55em; margin: 0; } .chat-l span { overflow-wrap: anywhere; } .chat-l i { font-style: normal; color: #6db4ff; } .chat-l b, .chat-l i, .g-log b, .g-log i { flex: none; }
+.q-w.sy { width: auto; height: auto; padding: .3em .7em; white-space: nowrap; border-radius: 1em; }

@@ -13,6 +13,10 @@ const CREW = ['#6db4ff', '#7ee0a1', '#ffb86b', '#d9a5ff', '#f3e36b'];
 function crewOf(P, id) { const p = P.get(id), used = []; for (const q of [...P.values()].filter(q => q.team === p?.team).sort((a, b) => a.id - b.id)) { let i = q.id % CREW.length; while (used.includes(i) && used.length < CREW.length) i = (i + 1) % CREW.length; used.push(i); if (q === p) return CREW[i]; } return CREW[0]; }
 // 位置记到十分之一英寸：标在跟前的时候，差半英寸就能看出来
 const tenth = v => Math.round(v * 10) / 10;
+// 打字：一句最多几个字；几秒里最多说几句；最多留几句；对局里一句显示几秒
+const CHAT = { max: 60, rate: [5, 8], keep: 40, show: 9 };
+const TALKS = ['打得好', '再来一局#聊天', '等我一下', '一起上', '帮帮我', '谢谢', '抱歉', '哈哈哈'];
+const cleanSay = s => [...String(s ?? '').slice(0, 400).replace(/[\p{C}\p{Zl}\p{Zp}]+/gu, ' ').replace(/\s+/g, ' ').trim()].slice(0, CHAT.max).join('');
 // 从 a 看过去，b 离看的方向差几度
 const offBy = (a, d, b) => { const x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2], l = Math.sqrt(x * x + y * y + z * z) || 1; return Math.acos(clamp((x * d[0] + y * d[1] + z * d[2]) / l, -1, 1)) / DEG; };
 
@@ -22,8 +26,9 @@ class Pins {
   // 每一帧看按键。轮盘开着的时候，鼠标和右摇杆用来挑，不转视角
   frame(dt, inp) {
     const g = this.g; for (let i = this.L.length - 1; i >= 0; i--) { const q = this.L[i]; q.a += dt; if (q.a > (q.n ? PINGS[q.t].t : PIN.wait)) this.L.splice(i, 1); } if (g.dead || !g.room.on || g.sack.w) { this.w = null; return inp; }
-    if (!this.w && inp.pingHit) this.w = { k: 'ping', m: PINGS.length, t: 0, x: 0, y: 0, i: 0, open: false }; const w = this.w; if (!w) return inp; const dn = !!inp.ping; let o = inp; w.t += dt; if (dn && w.t > PIN.wheel && !w.open) { w.open = true; g.ev.push({ k: 'wheel' }); }
-    if (w.open) { o = { ...inp, rx: 0, ry: 0, mdx: 0, mdy: 0, gx: 0, gy: 0, fire: false, ads: false }; g.sack.point(w, inp); } if (!dn) { this.w = null; if (w.open) this.put(w.i); else this.tap(); } return o;
+    if (!this.w && inp.chatHit) { this.w = { k: 'talk', m: TALKS.length, t: 0, x: 0, y: 0, i: -1, open: true }; g.ev.push({ k: 'wheel' }); }
+    if (!this.w && inp.pingHit) this.w = { k: 'ping', m: PINGS.length, t: 0, x: 0, y: 0, i: 0, open: false }; const w = this.w; if (!w) return inp; const dn = !!(w.k === 'talk' ? inp.chat : inp.ping); let o = inp; w.t += dt; if (dn && w.t > PIN.wheel && !w.open) { w.open = true; g.ev.push({ k: 'wheel' }); }
+    if (w.open) { o = { ...inp, rx: 0, ry: 0, mdx: 0, mdy: 0, gx: 0, gy: 0, fire: false, ads: false }; g.sack.point(w, inp); } if (!dn) { this.w = null; if (w.k === 'talk') { if (w.i >= 0) g.room.say({ k: 'chat', q: w.i }); } else if (w.open) this.put(w.i); else this.tap(); } return o;
   }
   get eye() { const p = this.g.pl; return [p.x, p.y + p.eye, p.z]; }
   get dir() { return dirOf(this.g.view.yaw, this.g.view.pitch, []); }
@@ -57,6 +62,11 @@ const Pinner = {
     const o = { n: ++this.pinN, by: p.id, team: p.team, at: now, ok: [] }; this.pins = this.pins.filter(q => !off.includes(q.n) && now - q.at < 40); this.pins.push(o); this.crew(p.team, { k: 'ping', n: o.n, by: p.id, t, p: [clamp(v[0], -X, X), clamp(v[1], 0, 1200), clamp(v[2], -AR.at * M - Z, -AR.at * M + Z)].map(tenth), ...(off.length && { off }) });
   },
   unping(p, m) { const o = this.pins.find(q => q.n === m.n && q.by === p.id); if (!o) return; this.pins.splice(this.pins.indexOf(o), 1); this.crew(o.team, { k: 'unping', n: o.n }); },
+  // 说一句话：现成的只传编号；说得太快的不发，只告诉他自己
+  chat(p, m) {
+    const now = this.now(), q = Number.isInteger(m.q) && m.q >= 0 && m.q < TALKS.length ? m.q : -1, t = q < 0 ? cleanSay(m.t) : ''; if (q < 0 && !t) return; p.said = (p.said || []).filter(x => now - x < CHAT.rate[1]); if (p.said.length >= CHAT.rate[0]) return this.send(p.id, { k: 'chat', id: p.id, no: 1 }); p.said.push(now); p.act = now;
+    const team = !!m.team && this.set.n > 1, o = { k: 'chat', id: p.id, ...(q < 0 ? { t } : { q }), ...(team && { team: 1 }) }; if (team) this.crew(p.team, o); else this.send(null, o);
+  },
   gotit(p, m) { const o = this.pins.find(q => q.n === m.n && q.team === p.team && q.by !== p.id && !q.ok.includes(p.id)); if (!o) return; o.ok.push(p.id); this.crew(o.team, { k: 'gotit', n: o.n, by: p.id }); },
 };
 
