@@ -18,7 +18,7 @@ const UI = {
   first() { const L = this.items(); this.focus(L.find(e => e.dataset.first != null) || L.find(e => e.id !== 'home') || L[0]); },
   // 按屏幕上的位置找最近的下一个：正对着的优先，斜着的要罚分。上下键先在同一栏里找，再找顶栏，最后按顺序接到下一栏
   move(d) {
-    const c = this.cur(); if (!c) { this.first(); return true; } const r = c.getBoundingClientRect(), v = d === 'up' || d === 'down', s = d === 'up' || d === 'left' ? -1 : 1, L = this.items(), col = e => e.closest('.page > *, .pp > *'), cc = v && col(c), foot = e => !!e.closest('.go'); let best = null, bs = 1e9;
+    const c = this.cur(); if (!c) { this.first(); return true; } const r = c.getBoundingClientRect(), v = d === 'up' || d === 'down', s = d === 'up' || d === 'left' ? -1 : 1, L = this.items(), col = e => e.closest('.page > *, .pp > *, .bgw > *'), cc = v && col(c), foot = e => !!e.closest('.go'); let best = null, bs = 1e9;
     // 吸在底部的按钮（.go）会盖住列表，所以总是排在所有行的后面
     const past = e => { const o = col(e); if (!o || o === cc) return false; const a = o.getBoundingClientRect(), b = cc.getBoundingClientRect(); return s > 0 ? a.top >= b.bottom - 6 : a.bottom <= b.top + 6; };
     // 顶栏上的“主页”排在最后：上面真的没有别的了，才走到它
@@ -30,7 +30,7 @@ const UI = {
     if (best) this.focus(best); return !!best;
   },
   // 在左右两栏之间跳，回来时停在上次的位置
-  cols() { return this.top ? [...this.top.querySelectorAll('.page > *, .pp > *')].filter(c => c.getClientRects().length && c.querySelector('.f:not([disabled])')) : []; },
+  cols() { return this.top ? [...this.top.querySelectorAll('.page > *, .pp > *, .bgw > :is(.bg-2, .bg-l)')].filter(c => c.getClientRects().length && c.querySelector('.f:not([disabled])')) : []; },
   jump() { const L = this.cols(), c = this.cur(), i = L.findIndex(x => x.contains(c)); if (L.length < 2) return false; if (i >= 0) L[i]._last = c; const n = L[(i + 1) % L.length], l = n._last; this.focus(l && n.contains(l) && l.getClientRects().length ? l : n.querySelector('[data-first]') || [...n.querySelectorAll('.f')].find(e => !e.disabled && e.getClientRects().length)); return true; },
   dir(d, n) {
     const c = this.cur(); if (c?._adj && (d === 'left' || d === 'right')) { if (c._adj(d === 'right' ? 1 : -1, n)) App.sfx.fx('move'); return; } if (n > 0 && c?._once) return;

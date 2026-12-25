@@ -1,0 +1,32 @@
+{
+ "id": "a739b2fa03858331",
+ "ver": "1.64",
+ "files": {
+  "index.html": "8daea4cb6e5d17534fd5efa69fd352acf73d4b81e1457f9067a1e01cf8c0108a",
+  "voice/ace-en.js": "57511665ef8ac146adb62627e8d16d0ddcf355fb87dd5418c2a944942c98df52",
+  "voice/ace-ja.js": "6007d30f62ab934eceeea10736cff12247a198a06060670dca5564f4c2328832",
+  "voice/ace-zh.js": "90bc8ab1fc60580da302bcd4baab629003792471db9781541f23be0efee84518",
+  "voice/king-en.js": "c4e66b9d7630a3089ecc5f31378654d35f8a4664d6a6a40cd3f4c48083a01db4",
+  "voice/king-ja.js": "742419ab8fe86b33b26244ff09ceefca53d49dcaa8af5586dac7a3467a103e56",
+  "voice/king-zh.js": "e51fd3a4c24e13f2a1eaeb70a7aeea0a9a09f2b3a4bd43817433fa327705bc21",
+  "voice/nova-en.js": "e5ed4433bd13063365785d87862886c9dffe3b8b86ee0093f34354fd74f85af7",
+  "voice/nova-ja.js": "974fdab9c4155563ff7c1d943926f6e9736d78c3dacc0f417d82df0539b7c729",
+  "voice/nova-zh.js": "b1d8046b928edebf3a0e8b8976bc8891a77fee856825768423907707b1f74a9f",
+  "voice/queen-en.js": "c5d5687d8d1b1bd640b4480b048dba820033a21be238d504241e73cd06829bbe",
+  "voice/queen-ja.js": "c8301375f64a15fa7bf4dc90fc9210ccb6079bed9169a8e769de3d87b682c65f",
+  "voice/queen-zh.js": "66858ad4d275cdf5681d6c5ffb33b145e79b6140b803bb27bf84ce2372e782df",
+  "voice/rogue-en.js": "5a51ade4de24341840f7ca604fa237cf401144408d35603d7c68c2381b1c0fef",
+  "voice/rogue-ja.js": "306db1fb2a35e7a7026ccdb1f1811c2fd005e9eb6e1d82c46b43df47ebd83374",
+  "voice/rogue-zh.js": "b754ae101635195816a9f4625be55419a191e0835d38ec3634c5e798586849f8",
+  "downloads/aimpex-glove-kit.zip": "da0e48fe519141e8ee3878f967e81b5becc65f531d51afa759edd4c608c9c4b7",
+  "downloads/aimpex-heirloom-kit.zip": "6016a02e7fd1113c9c623eeee5124e3fc2f50800290661605c9e9b13f986aeab",
+  "downloads/aimpex-map-kit.zip": "f6a328a031e0c5c432150bfada4f5b6d91193bfba18fb1c17e16bf80831bcb3d",
+  "downloads/aimpex-skin-kit.zip": "b672e37ad8005130ba2ed82255f3e06d7bbe0805fc3264fee61bd28d399b9427",
+  "server/cert.mjs": "9b4b84b1299afe4fa6668116f77490de4888d4ecea4de564ab589ca8ae1bf3c3",
+  "server/check.mjs": "1e4f883131b4faa20ffebefd6a7686ba2b35f2efca08f81328cfe9598b2bea63",
+  "server/fresh.mjs": "622ffb74f047ad666decb71effd8b47775039b3fb86e07884ba62338301a7226",
+  "server/main.mjs": "f3d48bf4042897deb9ba4247cbf9b3bd96c77dac40475585eb260d3acb2d8027",
+  "server/package-lock.json": "e8bf6333fe0bb5c4aa047f166738f7d301ef0908fbe6fbc35d34ea56a564fb3c",
+  "server/package.json": "c5e32fda11bc200d7c42220057ee2e1f46fbc284610480862331b5e505ea38f7"
+ }
+}

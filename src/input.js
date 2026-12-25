@@ -2,7 +2,7 @@
 // 按键编号用浏览器“标准手柄”的编号：0 下 1 右 2 左 3 上 4 LB 5 RB 6 LT 7 RT 8 视图 9 菜单 10 左摇杆 11 右摇杆 12–15 方向键 上下左右
 const ACTS = [
   { id: 'fire', n: '开火', b: 7 }, { id: 'ads', n: '瞄准', b: 6 }, { id: 'jump', n: '跳跃', b: 0 }, { id: 'crouch', n: '下蹲 / 滑铲', b: 1 }, { id: 'reload', n: '换弹', b: 2 }, { id: 'swap', n: '切换武器', b: 3 }, { id: 'sprint', n: '冲刺', b: 10 }, { id: 'melee', n: '近战', b: 11 },
-  { id: 'heal', n: '治疗（对战）', b: 12, vs: true }, { id: 'nade', n: '投掷物（对战）', b: 15, vs: true }, { id: 'ping', n: '标点（对战）', b: 5, vs: true },          // 只有对战里有用
+  { id: 'heal', n: '治疗（对战）', b: 12, late: true }, { id: 'nade', n: '投掷物（对战）', b: 15, late: true }, { id: 'ping', n: '标点（对战）', b: 5, late: true }, { id: 'bag', n: '背包', b: 8, late: true },          // late 是后来加的：默认的键已经给了别的动作，就自己挪开
 ];
 const BTN_SETS = [{ id: 'def', n: '默认' }, { id: 'lb', n: 'LB 跳', m: { jump: 4 } }, { id: 'lbrb', n: 'LB 跳 RB 蹲', m: { jump: 4, crouch: 5, ping: 13 } }, { id: 'r3', n: '右摇杆蹲', m: { crouch: 11, melee: 1 } }, { id: 'cus', n: '自定义' }];
 const STICKS = [{ n: '默认', d: '左摇杆移动，右摇杆转视角。' }, { n: '左撇子', d: '左右摇杆功能对调。' }, { n: '传统#摇杆', d: '左摇杆前后移动加左右转，右摇杆左右平移加上下看。' }, { n: '传统左撇子', d: '传统布局，左右摇杆对调。' }];
@@ -19,7 +19,7 @@ const KEYGROUPS = ['移动', '武器', '其他'], KEYS = [
   { id: 'jump', g: 0, n: '跳跃', k: ['Space', 'WheelDown'], c: '+jump' }, { id: 'crouch', g: 0, n: '下蹲（按住）', k: ['KeyC'], c: '+duck' }, { id: 'duck', g: 0, n: '下蹲（切换）', k: [], c: '+toggle_duck' }, { id: 'boost', g: 0, n: '攀爬加速', k: [] },
   { id: 'fire', g: 1, n: '开火', k: ['Mouse0'], c: '+attack' }, { id: 'ads', g: 1, n: '瞄准（按住）', k: ['Mouse2'], c: '+zoom' }, { id: 'zoom', g: 1, n: '瞄准（切换）', k: [], c: '+toggle_zoom' }, { id: 'use', g: 1, n: '拿枪（枪架）', k: ['KeyE'], c: '+use' }, { id: 'reload', g: 1, n: '换弹', k: ['KeyR'], c: '+reload' }, { id: 'swap', g: 1, n: '切换武器', k: ['KeyQ'], c: '+weaponcycle' },
   { id: 'w1', g: 1, n: '拿第一把枪', k: ['Digit1'], c: 'weaponselectprimary0' }, { id: 'w2', g: 1, n: '拿第二把枪', k: ['Digit2'], c: 'weaponselectprimary1' }, { id: 'stow', g: 1, n: '收起武器', k: ['Digit3'], c: 'weaponselectprimary2' }, { id: 'melee', g: 1, n: '近战', k: ['KeyV'], c: '+melee' }, { id: 'look', g: 1, n: '检视传家宝', k: ['KeyN'], c: 'weapon_inspect' }, { id: 'heal', g: 1, n: '治疗（对战）', k: ['Digit4'] }, { id: 'nade', g: 1, n: '投掷物（对战）', k: ['KeyG'] }, { id: 'ping', g: 1, n: '标点（对战）', k: ['Mouse1', 'KeyZ'], c: '+ping' },
-  { id: 'pause', g: 2, n: '暂停', k: ['KeyP'] },
+  { id: 'pause', g: 2, n: '暂停', k: ['KeyP'] }, { id: 'bag', g: 2, n: '背包', k: ['KeyB'], c: 'toggle_inventory' },
 ], KID = Object.fromEntries(KEYS.map(a => [a.id, a])), KEYMAX = 3, stockKeys = () => Object.fromEntries(KEYS.map(a => [a.id, [...a.k]]));
 // 能绑的键。Esc 总是暂停；F11、F12 和 Win / Command 键浏览器和系统要用
 const OKKEY = /^(Key[A-Z]|Digit\d|F([1-9]|10)|Numpad(\d|Add|Subtract|Multiply|Divide|Decimal|Enter|Equal|Comma)|Arrow(Up|Down|Left|Right)|Mouse\d|Wheel(Up|Down)|(Shift|Control|Alt)(Left|Right)|Space|Tab|CapsLock|Enter|Backspace|Backquote|Minus|Equal|Bracket(Left|Right)|Backslash|Semicolon|Quote|Comma|Period|Slash|Insert|Delete|Home|End|PageUp|PageDown|Intl(Backslash|Ro|Yen)|Convert|NonConvert|KanaMode)$/;
@@ -64,7 +64,7 @@ function guessPad(g, trig) {
 // 校准步骤：[提示, 写到哪里]；前四步是摇杆，其余是按键
 const CAL = [['把左摇杆推到最右', 'a0'], ['把左摇杆推到最下', 'a1'], ['把右摇杆推到最右', 'a2'], ['把右摇杆推到最下', 'a3'], ['按住右扳机', 7], ['按住左扳机', 6], ['按最下面的键（A / ✕）', 0], ['按右边的键（B / ○）', 1], ['按左边的键（X / □）', 2], ['按上面的键（Y / △）', 3], ['按左肩键', 4], ['按右肩键', 5], ['按菜单键', 9], ['按下左摇杆', 10], ['按下右摇杆', 11], ['方向键 上', 12], ['方向键 下', 13], ['方向键 左', 14], ['方向键 右', 15]];
 
-const NIL = [0, 0];
+const NIL = [0, 0], PEEK = 220;          // PEEK：同一个键，按多久以内算短按（毫秒）
 class Input {
   constructor(S, cv) {
     this.S = S; this.pad = null; this.b = new Float32Array(17); this.on = new Uint8Array(17); this.was = new Uint8Array(17); this.ax = [0, 0, 0, 0]; this.keys = new Set(); this.khit = new Set(); this.mdx = this.mdy = 0; this.dev = 'none'; this.blockedPads = false; this.seen = {}; this.nav = []; this.rep = {}; this.adsOn = false; this.quiet = 0; this.drift = [0, 0]; this.locked = false; this.own = false; this.escAt = -1e9; this.usedAt = 0; this.px = 1; this.wn = { WheelUp: 0, WheelDown: 0 }; this.wa = 0; this.wt = -1e9; this.rb = false; this.rd = this.rm = 0; this.clean = false; this.side = 0; this.fab = this.fxy = false; this.eager = this.eagerOk = false; this.tb = new Set(); this.thit = new Set(); this.when = {}; this.bw = new Float64Array(17);          // tb、thit：触屏上按着的、刚按下的动作
@@ -153,9 +153,16 @@ class Input {
     for (const k in D) { const r = this.rep; if (D[k]) { any = true; if (!r[k]) { r[k] = { t: now + 350, n: 0 }; n.push([k, 0]); } else if (now >= r[k].t) { r[k].t = now + 90; r[k].n++; n.push([k, r[k].n]); } } else r[k] = null; }
     this.navOn = any;
   }
+  // 背包键。对战里，手柄的视图键、键盘的 Tab 按住是看战绩；背包也绑在这两个键上的话，松手的时候才分得出来：按得短是打开背包，按得久是看战绩
+  bagHit(vs) {
+    const b = this.btnOf('bag'), K = this.S.keys.bag, tab = vs && K.includes('Tab'), view = vs && b === 8, t = performance.now(); let go = this.thit.has('bag') || this.notches('bag') > 0 || K.some(c => this.khit.has(c) && !(tab && c === 'Tab')) || (!!this.hit(b) && !view) || (tab && this.khit.has('Tab') && !this.keys.has('Tab'));
+    if ((view && this.on[8]) || (tab && this.keys.has('Tab'))) { if (!this.peekAt) { this.peekAt = t; this.peekN = 0; this.peekOn = false; } this.peekOn ||= ++this.peekN > 2 && t - this.peekAt >= PEEK; } else if (this.peekAt) { go ||= !this.peekOn; this.peekAt = 0; this.peekOn = false; } return go;          // 画面很卡的时候，按一下可能就过了两百毫秒，所以三帧以内也算短按
+  }
+  // 按着看战绩的键
+  get peek() { const pad = this.dev === 'pad' && !!this.on[8], tab = this.keys.has('Tab'), two = (pad && this.btnOf('bag') === 8) || (tab && this.S.keys.bag.includes('Tab')); return (pad || tab) && (!two || !!this.peekOn); }
   // 动作 → 按键编号（布局、自定义、扳机与肩键互换）
-  // 自定义的键位里没设过的对战动作：默认那个键已经给了别的动作，就挪到方向键上，不然一按出两样
-  spare(a) { const S = this.S; if (!a.vs) return a.b; const used = ACTS.filter(q => q !== a && !(q.vs && S.binds[q.id] == null && ACTS.indexOf(q) > ACTS.indexOf(a))).map(q => S.binds[q.id] ?? q.b); return [a.b, 13, 14, 12, 15, 4, 5, 11, 10, 1, 2, 3, 0].find(i => !used.includes(i)) ?? a.b; }
+  // 自定义的键位里没设过的、后来加的动作：默认那个键已经给了别的动作，就挪到方向键上，不然一按出两样
+  spare(a) { const S = this.S; if (!a.late) return a.b; const used = ACTS.filter(q => q !== a && !(q.late && S.binds[q.id] == null && ACTS.indexOf(q) > ACTS.indexOf(a))).map(q => S.binds[q.id] ?? q.b); return [a.b, 13, 14, 12, 15, 4, 5, 11, 10, 1, 2, 3, 0].find(i => !used.includes(i)) ?? a.b; }
   btnOf(id) { const S = this.S, a = ACTS.find(q => q.id === id), i = S.btn === 'cus' ? S.binds[id] ?? this.spare(a) : BTN_SETS.find(q => q.id === S.btn)?.m?.[id] ?? a.b; return S.swapTrig ? SWAP[i] ?? i : i; }
   padDown(id) { return this.on[this.btnOf(id)] === 1; }
   padHit(id) { return !!this.hit(this.btnOf(id)); }

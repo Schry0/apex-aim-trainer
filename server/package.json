@@ -1,0 +1,12 @@
+{
+  "name": "aimpex-server",
+  "private": true,
+  "type": "module",
+  "description": "Aimpex 官方服务器：网页、常开的房间、裁判，都在这一台上",
+  "engines": { "node": ">=22" },
+  "dependencies": {
+    "acme-client": "5.4.0",
+    "node-datachannel": "0.33.7",
+    "ws": "8.18.3"
+  }
+}

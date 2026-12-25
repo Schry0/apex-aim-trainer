@@ -9,10 +9,10 @@ const WIRE = {
   again: [0, 40, 90, 160, 260, 400, 600, 900], lan: 6,                 // 没回音的事在这些时候再发一次；延迟小于这么多就是在一个屋子里，不用试别的路
 };
 const PV = { ping: 3, pong: 4, ev: 5, ack: 6, hop: 7, near: 8 };          // hop 请人转手的（hop.js），near 两个客人之间直接说的位置
-// 从连接的说明书里只留一种地址：4、6 是 IPv4 和 IPv6，r 是中转。本机在内网的名字（.local）只有一个屋子里才用得上，第一条路已经试过了
-const candKeep = (line, w) => { const m = /candidate:\S+ \d+ \S+ \d+ (\S+) \d+ typ (\S+)/.exec(line); if (!m) return true; if (w === 'r') return true; if (m[2] === 'relay' || /\.local$/.test(m[1])) return false; return m[1].includes(':') === (w === 6); };
+// 从连接的说明书里只留一种地址：4、6 是 IPv4 和 IPv6，r 是中转；u 是到官方服务器的 UDP，它不用知道我的地址。本机在内网的名字（.local）只有一个屋子里才用得上，第一条路已经试过了
+const candKeep = (line, w) => { if (w === 'u') return false; const m = /candidate:\S+ \d+ \S+ \d+ (\S+) \d+ typ (\S+)/.exec(line); if (!m) return true; if (w === 'r') return true; if (m[2] === 'relay' || /\.local$/.test(m[1])) return false; return m[1].includes(':') === (w === 6); };
 const sdpKeep = (sdp, w) => (w ? sdp.split('\r\n').filter(l => !l.startsWith('a=candidate:') || candKeep(l.slice(2), w)).join('\r\n') : sdp);
-const LINES = { 0: '直连', 4: '直连', 6: 'IPv6 直连', r: '中转', l: '同一个网络', d: '经队友转发' };
+const LINES = { 0: '直连', 4: '直连', 6: 'IPv6 直连', r: '中转', l: '同一个网络', d: '经队友转发', u: '官方服务器', s: '官方服务器（TCP）' };
 const lossPct = v => Math.round(v * 100);
 
 // 自己租的中转：一段“中转码”，里面是地址、用户名、密码。返回浏览器认识的写法，写得不对返回空
@@ -54,7 +54,7 @@ class Gauge {
 class Wire {
   constructor(link, o = {}) {
     Object.assign(this, { L: [], n: 0, next: 1, hold: new Map(), un: [], wait: new Map(), gone: false, id: 0, onMsg: () => {}, onFast: () => {}, onDown: () => {}, onLines: () => {}, onHop: () => {}, onHopSay: () => {}, relays: false, ...o }); this.add(link, 0); this.timer = setInterval(() => this.beat(), 20); this.asked = 0; if (this.relay) this.tell();
-    if (this.first) this.look = setTimeout(() => this.scout(), WIRE.look);
+    if (this.first) this.look = setTimeout(() => this.scout(), this.soon ?? WIRE.look);
   }
   get up() { return this.L.length > 0 && !this.gone; }
   get seen() { let t = 0; for (const l of this.L) t = Math.max(t, l.seen); return t; }
@@ -71,8 +71,10 @@ class Wire {
     if (this.gone) return l.drop(); l.g = new Gauge(); l.w = w; l.born = performance.now(); this.L.push(l); l.onMsg = m => this.hear(m); l.onFast = v => this.fast(v, l); l.onDown = () => this.lose(l); if (!this.best) this.best = l; this.pick(); this.onLines();
     if (!w) l.kind?.().then(k => { if (k) { l.w = k.lan ? 'l' : k.fam; l.lan = k.lan; if (k.relay) l.w = 'r'; this.onLines(); } }).catch(() => {});
   }
-  lose(l) { const i = this.L.indexOf(l); if (i < 0) return; this.L.splice(i, 1); if (!this.L.length) return this.end(); if (this.best === l) { this.best = null; this.pick(); } this.resend(); this.onLines(); }
-  end() { if (this.gone) return; this.gone = true; clearInterval(this.timer); clearTimeout(this.look); for (const w of this.wait.values()) w.drop(); for (const l of [...this.L]) l.drop(); this.L = []; this.onDown(); }
+  lose(l) { const i = this.L.indexOf(l); if (i < 0) return; this.L.splice(i, 1); if (!this.L.length) return this.end(); if (this.best === l) { this.best = null; this.pick(); } this.resend(); this.onLines(); this.redo(l.w); }
+  // 到官方服务器的 UDP 断了、没搭起来：隔一会儿再搭一次，越隔越久
+  redo(w) { if (w !== 'u' || !this.first || this.gone) return; this.redoN = (this.redoN || 0) + 1; clearTimeout(this.redoT); this.redoT = setTimeout(() => { if (!this.gone) this.dig(w).catch(() => {}); }, Math.min(180000, 6000 * 2 ** this.redoN)); }
+  end() { if (this.gone) return; this.gone = true; clearInterval(this.timer); clearTimeout(this.look); clearTimeout(this.redoT); for (const w of this.wait.values()) w.drop(); for (const l of [...this.L]) l.drop(); this.L = []; this.onDown(); }
   drop() { this.end(); }
   // 挑最好的。要好出一截才换，免得来回跳
   // 从队友那里绕的要好出更多才走；走的时候直连那条也一起发，队友突然掉线，对局不会断
@@ -85,9 +87,9 @@ class Wire {
     for (const w of W) this.dig(w).catch(() => {});
   }
   // 中转只用一头的：敲门的那边有就用它的，没有才用另一边的
-  route(w) { const mine = w === 'r' && this.relay && (this.first || !this.relays); return new Link(mine ? [relayIce(this.relay)] : [...(w === 'r' && this.near ? [this.near] : []), ...(w === 6 ? [...(this.stun || [])].reverse() : this.stun || []).filter(x => typeof x === 'string').slice(0, 3)], mine ? 'relay' : 'all'); }
+  route(w) { if (w === 'u') return new Link([]); const mine = w === 'r' && this.relay && (this.first || !this.relays); return new Link(mine ? [relayIce(this.relay)] : [...(w === 'r' && this.near ? [this.near] : []), ...(w === 6 ? [...(this.stun || [])].reverse() : this.stun || []).filter(x => typeof x === 'string').slice(0, 3)], mine ? 'relay' : 'all'); }
   async dig(w) {
-    if (this.L.some(l => l.w === w) || this.wait.has(w)) return; const l = this.route(w); this.wait.set(w, l); const over = setTimeout(() => { if (!l.up) { this.wait.delete(w); l.drop(); } }, WIRE.dead); l.onUp = () => { clearTimeout(over); this.wait.delete(w); this.add(l, w); }; const o = sdpKeep(await l.offer(), w); if (this.gone) return l.drop(); this.say({ k: '_o', w, s: o }); this.trail(l, w);
+    if (this.L.some(l => l.w === w) || this.wait.has(w)) return; const l = this.route(w); this.wait.set(w, l); const over = setTimeout(() => { if (!l.up) { this.wait.delete(w); l.drop(); this.redo(w); } }, WIRE.dead); l.onUp = () => { clearTimeout(over); this.wait.delete(w); this.add(l, w); }; const o = sdpKeep(await l.offer(), w); if (this.gone) return l.drop(); this.say({ k: '_o', w, s: o }); this.trail(l, w);
   }
   // 后来才找到的地址，隔一会儿补一次
   trail(l, w) { for (const t of [400, 1200, 3000, 6000]) setTimeout(() => { if (l.up || l.gone || this.gone) return; const L = l.more.splice(0).filter(c => candKeep(c.candidate || '', w)); if (L.length) this.say({ k: '_c', w, c: L }); }, t); }
@@ -98,8 +100,8 @@ class Wire {
   // 线路自己的悄悄话，不往外传
   async inner(m) {
     if (m.k === '_h') { if (Number.isInteger(m.id) && typeof m.t === 'string') this.onHopSay(m.id, m.t); return; }
-    if (m.k === '_r') { this.relays = true; if (/^stun:[\w.:[\]-]{3,130}$/.test(m.s)) this.near = m.s; if (this.first && this.L.length && !this.L.some(l => l.w === 'r')) { clearTimeout(this.look); this.look = setTimeout(() => this.scout(), 300); } return; } const w = m.w === 4 || m.w === 6 || m.w === 'r' ? m.w : 0; if (!w) return;
-    if (m.k === '_o' && typeof m.s === 'string' && !this.first) { if (this.wait.has(w) || this.L.some(l => l.w === w && l.up)) return; const l = this.route(w); this.wait.set(w, l); l.onUp = () => { this.wait.delete(w); this.add(l, w); }; setTimeout(() => { if (!l.up) { this.wait.delete(w); l.drop(); } }, WIRE.dead); try { const a = sdpKeep(await l.answer(m.s), w); this.say({ k: '_a', w, s: a }); this.trail(l, w); } catch { this.wait.delete(w); l.drop(); } }
+    if (m.k === '_r') { this.relays = true; if (/^stun:[\w.:[\]-]{3,130}$/.test(m.s)) this.near = m.s; if (this.first && this.L.length && !this.L.some(l => l.w === 'r')) { clearTimeout(this.look); this.look = setTimeout(() => this.scout(), 300); } return; } const w = m.w === 4 || m.w === 6 || m.w === 'r' || m.w === 'u' ? m.w : 0; if (!w) return;
+    if (m.k === '_o' && typeof m.s === 'string' && !this.first) { if (this.wait.has(w) || this.L.some(l => l.w === w && l.up)) return; const l = this.route(w); if (!l) return; this.wait.set(w, l); l.onUp = () => { this.wait.delete(w); this.add(l, w); }; setTimeout(() => { if (!l.up) { this.wait.delete(w); l.drop(); } }, WIRE.dead); try { const s = await l.answer(m.s), a = w === 'u' ? s : sdpKeep(s, w); this.say({ k: '_a', w, s: a }); this.trail(l, w); } catch { this.wait.delete(w); l.drop(); } }
     else if (m.k === '_a' && typeof m.s === 'string') { try { await this.wait.get(w)?.accept(m.s); } catch { /* 这条不行就算了 */ } } else if (m.k === '_c') this.wait.get(w)?.add(m.c);
   }
 

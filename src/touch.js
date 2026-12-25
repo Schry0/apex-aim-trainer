@@ -8,13 +8,14 @@ const TBTN = [
   { id: 'reload', n: '换弹', at: 'r', x: 202, y: 56, r: 24 }, { id: 'melee', n: '近战', at: 'r', x: 128, y: 194, r: 23 },
   { id: 'power', n: '换倍率', at: 'r', x: 112, y: 254, r: 23 }, { id: 'heal', n: '治疗（对战）', at: 'l', x: 212, y: 46, r: 24, vs: true }, { id: 'nade', n: '投掷物（对战）', at: 'r', x: 200, y: 124, r: 23, vs: true }, { id: 'ping', n: '标点（对战）', at: 'r', x: 48, y: 262, r: 23, vs: true, crew: true },
   { id: 'w1', n: '拿第一把枪', at: 'c', x: -58, y: 31, w: 54, h: 23 }, { id: 'w2', n: '拿第二把枪', at: 'c', x: 58, y: 31, w: 54, h: 23 },
-  { id: 'pause', n: '暂停', at: 't', x: 32, y: 32, r: 22 }, { id: 'stick', n: '摇杆', at: 'l', x: 122, y: 116, r: 54 },
+  { id: 'pause', n: '暂停', at: 't', x: 32, y: 32, r: 22 }, { id: 'bag', n: '背包', at: 't', x: 82, y: 32, r: 22 }, { id: 'stick', n: '摇杆', at: 'l', x: 122, y: 116, r: 54 },
 ], TID = Object.fromEntries(TBTN.map(b => [b.id, b]));
 const TICON = {
   fire: 'M8 21V10c0-3.500 1.800-6 4-7.500 2.200 1.500 4 4 4 7.500v11zM8 16.500h8', ads: 'M12 5.500a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM12 2v5M12 17v5M2 12h5M17 12h5', jump: 'M12 18V5M6.500 10.500 12 5l5.500 5.500M5 21.500h14', crouch: 'M12 3v13M6.500 10.500 12 16l5.500-5.500M5 21.500h14',
   ping: 'M12 21.500 6.300 13.500a7 7 0 1 1 11.400 0zM12 7v5M9.500 9.500h5', heal: 'M7 7.500h10a1.500 1.500 0 0 1 1.500 1.500v10a1.500 1.500 0 0 1-1.500 1.500H7A1.500 1.500 0 0 1 5.500 19V9A1.500 1.500 0 0 1 7 7.500zM9.500 7.500V4h5v3.500M12 11v6M9 14h6', nade: 'M8 10h8l1.500 3v4L15.500 20.500h-7L6.500 17v-4zM10 10V6.500h4V10M14 7.500l4 1.500.5 4M6.500 15h11',
   power: 'M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.300 15.300 21 21M10.500 7.500v6M7.500 10.500h6',
   reload: 'M19.500 12a7.500 7.500 0 1 1-2.400-5.500M19.500 2.500v5h-5', look: 'M2 12s3.800-6.500 10-6.500S22 12 22 12s-3.800 6.500-10 6.500S2 12 2 12zM12 9.300a2.700 2.700 0 1 0 0 5.400 2.700 2.700 0 0 0 0-5.400z', melee: 'M4 20l4.500-4.500M6 13l5 5M9.500 14.500 19.500 3.500 20.500 4.500 12 17', pause: 'M8.500 5v14M15.500 5v14', run: 'M6 12.500l6-6 6 6M6 18.500l6-6 6 6',
+  bag: 'M8.500 7V5.500A2.500 2.500 0 0 1 11 3h2a2.500 2.500 0 0 1 2.500 2.500V7M6 20.500V11a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v9.500zM9 14h6v6.500M9 14v6.500M9.500 10.500h5',
   chart: 'M4.500 19.500V11M10 19.500V4.500M15.500 19.500V8.500M3 19.500h18', pad: 'M7.500 7h9a5 5 0 0 1 4.900 4l.900 4.600a2.500 2.500 0 0 1-4.500 1.900L15.600 15H8.400l-2.200 2.500a2.500 2.500 0 0 1-4.500-1.900L2.600 11a5 5 0 0 1 4.900-4zM8 9.400v3.200M6.400 11h3.200M15.800 11h.900', screen: 'M3 5h18v11.500H3zM8.500 20.500h7M12 16.500v4',
   gear: 'M12 5.600a6.400 6.400 0 1 0 0 12.800 6.400 6.400 0 0 0 0-12.800zM12 9.600a2.400 2.400 0 1 0 0 4.800 2.400 2.400 0 0 0 0-4.800zM12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M5.300 18.700l2.100-2.100M16.600 7.400l2.100-2.100',
 };
@@ -111,7 +112,7 @@ class Touch {
     if (!this.el) return; const cs = getComputedStyle(document.documentElement), S = this.S, edge = k => parseFloat(cs.getPropertyValue('--s' + k)) || 0; this.lay(innerWidth, innerHeight, ['t', 'r', 'b', 'l'].map(edge)); this.el.style.setProperty('--to', S.tAlpha / 100);
     for (const b of TBTN) { const a = this.at[b.id], n = this.n[b.id], q = n.style; q.width = a.hw * 2 + 'px'; q.height = a.hh * 2 + 'px'; q.fontSize = clamp(15 * a.k, 13, 22) + 'px'; n.hidden = !this.shown(b.id) && !this.el.classList.contains('ed'); q.transform = `translate(${a.x - a.hw}px, ${a.y - a.hh}px)`; }
     // 血条跟在武器卡上面，帧率让开暂停键
-    const w = this.at.w1, p = this.at.pause, css = document.documentElement.style, near = p.y < 90 && p.x > innerWidth / 2; css.setProperty('--tc', (w.y > innerHeight * .5 ? innerHeight - w.y + w.hh + 8 : 16) + 'px'); css.setProperty('--tr', (near ? innerWidth - p.x + p.hw + 10 : 14) + 'px');
+    const w = this.at.w1, p = ['pause', 'bag'].map(k => this.at[k]).filter(a => a.y - a.hh < 70 && a.x > innerWidth / 2).sort((a, b) => a.x - a.hw - b.x + b.hw)[0], css = document.documentElement.style, near = !!p; css.setProperty('--tc', (w.y > innerHeight * .5 ? innerHeight - w.y + w.hh + 8 : 16) + 'px'); css.setProperty('--tr', (near ? innerWidth - p.x + p.hw + 10 : 14) + 'px');
     const r = 20 * this.at.stick.k; Object.assign(this.lk.style, { width: 2 * r + 'px', height: 2 * r + 'px' }); this.lk.hidden = true; this.last = {};
   }
   show(on) { if (!this.el) return; this.el.hidden = !on; if (on) return this.place(); this.drop(); Panels.turn(App.wasTall = false); }
