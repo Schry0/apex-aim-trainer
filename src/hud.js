@@ -1,9 +1,11 @@
 // ───────────────────────── 对局界面 ─────────────────────────
+// 天榜的标，和它背后亮出来的是同一个（omen.js）
+const crestIcon = () => { const N = 'http://www.w3.org/2000/svg', s = document.createElementNS(N, 'svg'); s.setAttribute('viewBox', '-2.1 -1.88 4.2 3.44'); s.setAttribute('aria-hidden', 'true'); for (const { c, p: P } of CREST) for (const k of [1, -1]) { const p = document.createElementNS(N, 'polygon'); p.setAttribute('points', P.map(([x, y]) => `${x * k},${-y}`).join(' ')); p.setAttribute('fill', `rgb(${c.map(v => Math.round(v * 255)).join()})`); s.append(p); } return s; };
 class Hud {
   constructor() {
     const T = (id, tag = 'span') => (this[id] = el(tag, 'h-' + id)); this.last = {};
     this.root = el('div', 'hud-in',
-      el('div', 'h-top', T('time', 'b'), el('div', 'h-sc', T('score', 'b'), T('unit'))),
+      this.boss = el('div', 'h-boss'), el('div', 'h-top', T('time', 'b'), el('div', 'h-sc', T('score', 'b'), T('unit'))),
       el('div', 'h-left', T('name', 'b'), T('l1'), T('l2'), T('l3')),
       el('div', 'h-gun', el('div', 'h-am', T('ammo', 'b'), T('mag')), T('wpn'), T('alt'), T('bar', 'i')),
       el('div', 'h-bl', el('div', 'h-ctl', this.stick = el('canvas', 'h-stick'), this.sens = el('div', 'h-sens', T('sn', 'b'), T('sd'), T('sp'), T('sk'))), this.hpbox = el('div', 'h-hp', this.sh = el('div', 'h-sh'), el('div', 'h-hb', this.hp = el('i')))),
@@ -15,6 +17,8 @@ class Hud {
   start(run) {
     this.grab.hidden = this.om.hidden = this.sq.hidden = true; $('hud').classList.remove('lying'); this.last = {}; const g = App.game, s = SCORE[run.spec.score]; this.set('name', run.title); for (const k of ['time', 'score', 'unit', 'l1', 'l2', 'l3', 'ammo', 'mag', 'wpn', 'alt', 'sn', 'sd', 'sp', 'count', 'clip', 'msg', 'fps', 'rt']) this.set(k, '');
     this.mbOn = run.spec.score === 'mb'; this.wbOn = run.spec.score === 'wb'; this.combo = 0; this.lesson(g, run); this.gh = 100; this.gs = SHIELDS[g.shield].v; this.show('mbx', false); this.fire = !!run.vs || run.spec.groups.some(q => q.fire > 0); $('hud').classList.toggle('vs', !!run.vs); this.show('hpbox', this.fire); this.guide = run.id === 'recoil' && App.T.guide; this.show('rec', this.guide); this.show('beat', false); this.barOf = null; this.show('clip', false); this.show('msg', false); this.show('fps', App.S.showFps || App.S.showHz); this.t = 0; this.sT = 1; this.device();
+    // 天榜猎杀在正上方有一条大血条：名字、一格一格的护盾、一整条血
+    this.bosses = run.vs ? [] : g.targets.filter(t => t.g.ai === 'duel' && RANKS[t.g.rank].camp).slice(0, 3).map(t => { const tier = SHIELDS.find(q => q.v === t.shMax) || SHIELDS.at(-1), s = el('div', 'bo-s', ...Array.from({ length: Math.round(t.shMax / 25) }, () => el('i'))), h = el('div', 'bo-h', el('i')), n = el('div', 'bo', el('p', '', crestIcon(), el('b', '', $t(RANKS[t.g.rank].n)), crestIcon()), s, h); s.style.setProperty('--c', tier.c); return { t, n, s, h, born: null, up: 0, gh: 0, gs: 0, key: '' }; }); this.boss.replaceChildren(...this.bosses.map(o => o.n)); this.show('boss', this.bosses.length > 0); $('hud').style.setProperty('--bn', this.bosses.length); $('hud').classList.toggle('bossy', this.bosses.length > 0);
     if (this.fire) { const n = Math.round(SHIELDS[g.shield].v / 25); this.sh.replaceChildren(...Array.from({ length: n }, () => el('i'))); this.sh.style.setProperty('--c', SHIELDS[g.shield].c); }
     this.clipT = 0; this.msgT = 0; this.countT = 0; if (this.mbOn && !g.elapsed) this.message(App.S.mb === 'off' ? $t('攀爬加速是关着的，在“设置”里打开') : $t`翻箱子时，括号碰到圆圈就按${App.input.mbName}`, 5000); if (this.wbOn && !g.elapsed) this.message($t('橙线滑铲，绿线起跳，松开前推，括号碰到圆圈（碰到墙）再按跳跃'), 5000);
   }
@@ -54,6 +58,13 @@ class Hud {
     else if (e.k === 'sg' && e.ok && App.game.sc.tech !== 'sg') this.message($t`超级滑翔。按这个间隔，在游戏里有 ${Math.round(e.odds * 100)}% 的机会成`, 2200);
     else if (e.k === 'top') this.combo = 0; else if (e.k === 'reach') this.message($t('被贴到了，扣 1 分'), 1200); else if (e.k === 'flee') this.message($t('跑掉了一个'), 1000); else if (e.k === 'ts' && e.a >= 45 && App.game.sc.tech !== 'ts') this.message($t`TS 转了 ${Math.round(e.a)}°，速度留下 ${Math.round(100 * e.v1 / Math.max(1, e.v0))}%`, 2200);
   }
+  // 天榜的大血条：掉的那一截先留一层浅的，再慢慢跟上；倒下就空了，换下一条命从左到右充满
+  life(dt) {
+    for (const o of this.bosses) {
+      const t = o.t, on = t.alive; if (on && o.born !== t.born) { if (o.born != null) o.up = 0; else o.up = 1; o.born = t.born; o.gh = o.gs = 0; } if (o.up < 1) o.up = Math.min(1, o.up + dt / .45); const hp = on ? 100 * clamp(t.hp / t.hpMax, 0, 1) * o.up : 0, sh = on ? Math.max(0, t.sh) * o.up : 0; if (t.hitT > .25 || !on) { o.gh -= dt * 130; o.gs -= dt * 130; } o.gh = Math.max(hp, o.gh); o.gs = Math.max(sh, o.gs);
+      const key = [hp, sh, o.gh, o.gs].map(v => Math.round(v)).join(); if (key === o.key) continue; const cracked = o.sh > 0 && sh <= 0 && on && o.up === 1; o.key = key; o.sh = sh; o.h.style.setProperty('--f', hp.toFixed(1) + '%'); o.h.style.setProperty('--g', o.gh.toFixed(1) + '%'); [...o.s.children].forEach((n, i) => { n.style.setProperty('--f', clamp((sh - i * 25) / 25, 0, 1) * 100 + '%'); n.style.setProperty('--g', clamp((o.gs - i * 25) / 25, 0, 1) * 100 + '%'); }); o.n.classList.toggle('low', on && hp < 45 && sh <= 0); o.n.classList.toggle('out', !on); if (cracked) { o.n.classList.remove('crk'); void o.n.offsetWidth; o.n.classList.add('crk'); }
+    }
+  }
   // 自己被打中：血条晃一下；护甲碎了闪一下
   flinch(e) { if (!this.fire) return; const b = this.hpbox, S = App.S; if (!S.hurtFx) return; for (const c of ['hit', 'crk']) b.classList.remove(c); void b.offsetWidth; b.classList.add(e.broke ? 'crk' : 'hit'); }
   // MB 和蹬墙跳的文字：可以按的时候显示按哪个键，按早了说一声。圆圈和括号画在画面里
@@ -83,6 +94,7 @@ class Hud {
     const pc = (a, b) => (b ? Math.round(100 * a / b) + '%' : '—'); if (this.mbOn) { const q = st.mb; this.set('l1', $t`成功率 ${pc(q.ok, q.n)}`); this.set('l2', $t`按早 ${q.early}，按晚 ${q.late}，没按 ${q.miss}`); } else if (this.wbOn) { const q = st.wb; this.set('l1', $t`成功率 ${pc(q.ok, q.n + q.early)}`); this.set('l2', $t`按早 ${q.early}，太低 ${q.low}，太高 ${q.high}，没松前推 ${q.held}`); } else if (this.J?.d.unit) { const J = this.J; this.set('l1', $t`成功率 ${pc(J.ok, J.n)}`); this.set('l2', $t`连续 ${J.row} 次，最多 ${J.top} 次`); } else { this.set('l1', $t`命中率 ${pc(st.hits, st.shots)}`); this.set('l2', $t`准星停留 ${pc(st.onT, st.aimT)}`); } this.boost(g); this.teach(g, run); const off = run.id === 'sway' ? Beat.sums(g.beat.sum).off : null; this.set('l3', this.J?.d.unit ? (this.J.ok ? $t`最好 ${techSay(this.J.d, this.J.best)}` : '') : this.wbOn ? (st.wb.top ? $t`最高弹到 ${(st.wb.top / M).toFixed(1)} 米` : '') : this.mbOn ? $t`命中率 ${pc(st.hits, st.shots)}` : off != null ? offText(off) : st.errN > 20 ? $t`平均偏差 ${(st.err / st.errN).toFixed(1)}°` : '');
     // 枪
     if (!this.tp) this.set('ammo', String(q.ammo)); this.set('mag', `/ ${q.magMax}`); this.ammo.classList.toggle('low', q.ammo <= q.magMax * .25); this.set('wpn', g.away ? (S.heir === 'none' ? $t('武器已收起') : $t(HID[S.heir].n)) : $t(q.w.s) + ' · ' + $t(q.optic.s)); const o = g.slots[1 - g.cur]; this.set('alt', o ? $t(o.w.s) : ''); const rt = q.reloading ? clamp(q.t / q.dur, 0, 1) : 0, rw = Math.round(rt * 100); if (this.last.rw !== rw) { this.last.rw = rw; this.bar.style.width = rw + '%'; }
+    if (this.bosses.length) this.life(dt);
     // 当前灵敏度
     if (this.tp) { /* 触屏的灵敏度在暂停里看，画面上地方要留给按钮 */ } else if (this.kb) { this.set('sn', $t`鼠标 ${decText(S.mouse)}`); this.set('sd', $t`${$t(q.optic.s)} 开镜 ${decText(mouseMul(S, q.optic))}`); if ((this.sT += dt) > .066) { this.sT = 0; this.set('sp', $t`速度 ${(Math.hypot(g.pl.vx, g.pl.vz) / M).toFixed(1)} 米/秒`); } } else { this.set('sn', $r(sensName(S, q.optic))); this.set('sd', $t`${$t(q.optic.s)} 开镜 ${Math.round(g.sens.ads[0])}°/秒`); }
     if (this.fire) {

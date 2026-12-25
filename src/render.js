@@ -147,19 +147,21 @@ void main(){int i=int(aB.x)*3,j=int(aB.y)*3;float w=aB.z;vec4 a=uB[i]*w+uB[j]*(1
  if(uMode>1.5&&uMode<2.5){p-=uL*(max(p.y-.4,0.)/uL.y);p.y=.4;}vP=p;vN=vec3(dot(a.xyz,aN),dot(b.xyz,aN),dot(c.xyz,aN));vO=aP;vG=aC.x;vA=aC.y;gl_Position=uVP*vec4(p,1.);}`,
   manF: `#version 300 es
 @common
-in vec3 vP,vN,vO;flat in float vG;in float vA;uniform vec3 uTint;uniform vec4 uF;uniform float uMode,uPop;out vec4 o;
+in vec3 vP,vN,vO;flat in float vG;in float vA;uniform vec3 uTint;uniform vec4 uF;uniform float uMode,uPop,uAura;out vec4 o;
 void main(){
  if(uF.w<.999&&h2(gl_FragCoord.xy*.73)>uF.w)discard;
  if(uMode>1.5){o=vec4(.02,.02,.04,1.)*.46;return;}
  vec3 n=nrm(vN),v=normalize(uEye-vP),t=mix(lin(uTint),vec3(.16,.17,.19),uF.z),c,e=vec3(0.);float nv=dot(n,v),g=.34,m=0.;if(nv<-.2){n=-n;nv=-nv;}nv=max(nv,0.);int k=int(vG+.5);bool gun=k>7;if(gun)k-=8;
  if(k==0)c=t;else if(k==1){c=vec3(.030,.034,.042);g=.16;}else if(k==2){c=vec3(.082,.090,.106);g=.28;}else if(k==3){c=vec3(.30,.32,.35);g=.62;m=1.;}else if(k==4){c=vec3(.006,.008,.013);g=.95;}else if(k==5)c=vec3(.66,.64,.60);else if(k==6){c=t*.4;e=mix(t,vec3(1.),.45)*1.5*(1.-uF.z);}else{c=vec3(.017,.018,.021);g=.22;}
  if(k!=4&&k!=6){float far=smoothstep(480.,1300.,length(uEye-vP));c=mix(c,t,far*(gun?.72:.9*smoothstep(36.,40.,vO.y)*(1.-smoothstep(57.,60.,vO.y))));}
+ if(uAura>0.&&uF.z<.5){float y=vO.y,w=fract(y*.012-uAura*.42),s=fract(y*.0065+vO.x*.0045-uAura*.3),ve=pow(max(0.,1.-abs(sin(y*.23+sin(vO.x*.34+uAura*.6)*1.7+vO.z*.2))*2.6),2.),b=smoothstep(.5,.96,w)*(1.-smoothstep(.96,1.,w)),h=smoothstep(.9,.955,s)*(1.-smoothstep(.955,1.,s));
+  if(k==5||k==2)c=vec3(.030,.006,.008);else if(k==0)c*=mix(.30,.85,smoothstep(8.,62.,y));if(k!=4)e+=vec3(2.3,.07,.05)*(b*(ve*1.3+.02)+ve*.045)+vec3(1.6,.40,.34)*h*.5*(k==0?1.:.35);else e+=vec3(1.7,.03,.03)*smoothstep(.35,.95,nv)*.55;}
  c*=mix(.62,1.,clamp(vA,0.,1.));c=mix(c,c*1.55+.02,clamp((vA-1.)*3.2,0.,1.)*.6);
  float l=max(dot(n,uL),0.)*shade(vP,n);vec3 a=max(mix(uGnd,uSky,n.y*.5+.5)*1.15,vec3(uPop)),q=c*(1.-m*.6)*(a+uSun*l*.86);
 #if Q>0
  vec3 r=reflect(-v,n),F0=mix(vec3(.04),c,m);vec3 F=F0+(1.-F0)*rim(nv,5.);q+=(uSun*glint(n,uL,v,g)*l+skyb(vec3(r.x,abs(r.y),r.z))*g)*F*(m>.5?.9:1.);
 #endif
- q+=mix(t,vec3(1),.10)*rim(nv,2.6)*uF.y*(k==4?.35:.7);q=mix(q+e,vec3(1.6,1.5,1.35),uF.x);o=fin(fogc(q,vP));
+ q+=mix(t,vec3(1),.10)*rim(nv,2.6)*uF.y*(k==4?.35:.7);if(uAura>0.&&uF.z<.5)q+=vec3(1.7,.04,.05)*rim(nv,3.2)*(.8+.3*sin(uAura*3.1));q=mix(q+e,vec3(1.6,1.5,1.35),uF.x);o=fin(fogc(q,vP));
 }`,
   skyV: `#version 300 es
 uniform vec3 uF,uR,uU;out vec3 d;void main(){vec2 p=vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.;d=uF+uR*p.x+uU*p.y;gl_Position=vec4(p,1.,1.);}`,
@@ -265,9 +267,9 @@ class Renderer {
   }
   // 把这一帧要画的人记下来：骨头算一次，画影子和画人都用
   crowd(L, S) {
-    const M = this.men ||= []; let n = 0; for (const t of L) { const f = shown(t); if (f <= 0) continue; const m = M[n++] ||= { B: new Float32Array(BONES * 12), F: [0, 0, 0, 0] }, far = Math.hypot(t.x - this.e[0], t.z - this.e[2]) / M * Math.tan(this.fov * DEG / 2) * 1.8, near = far < 20; m.suit = this.suit(t.b, this.q < 1 || far > (this.q < 2 ? 9 : 26)); m.tint = t.tint; bones(t, m.B, m.suit.rest); m.F[0] = Math.max(0, 1 - t.hitT / HITFX[S.hitFx].last) * glowOf(S) * (t.fall ? 1.5 : 1); m.F[1] = near ? .95 : .7; m.F[2] = t.fall ? smooth(.1, .6, t.deadT) * .75 : 0; m.F[3] = f; if (t.act) { const h = M[n++] ||= { B: new Float32Array(BONES * 12), F: [0, 0, 0, 0] }; h.suit = this.suit(t.b, false, true); h.tint = m.tint; h.F = [...m.F]; knuckles(t, m.B, h.B, h.suit); } } this.menN = n;
+    const M = this.men ||= []; let n = 0; for (const t of L) { const f = shown(t); if (f <= 0) continue; const m = M[n++] ||= { B: new Float32Array(BONES * 12), F: [0, 0, 0, 0] }, far = Math.hypot(t.x - this.e[0], t.z - this.e[2]) / M * Math.tan(this.fov * DEG / 2) * 1.8, near = far < 20; m.suit = this.suit(t.b, this.q < 1 || far > (this.q < 2 ? 9 : 26)); m.tint = t.tint; m.aura = !!t.aura && !t.fall; bones(t, m.B, m.suit.rest); m.F[0] = Math.max(0, 1 - t.hitT / HITFX[S.hitFx].last) * glowOf(S) * (t.fall ? 1.5 : 1); m.F[1] = t.aura ? .2 : near ? .95 : .7; m.F[2] = t.fall ? smooth(.1, .6, t.deadT) * .75 : 0; m.F[3] = f; if (t.act) { const h = M[n++] ||= { B: new Float32Array(BONES * 12), F: [0, 0, 0, 0] }; h.suit = this.suit(t.b, false, true); h.tint = m.tint; h.aura = m.aura; h.F = [...m.F]; knuckles(t, m.B, h.B, h.suit); } } this.menN = n;
   }
-  men3(P, tint) { const gl = this.gl, u = P.u; let was = null; for (let i = 0; i < this.menN; i++) { const m = this.men[i]; if (was !== m.suit) { gl.bindVertexArray(m.suit.a); was = m.suit; } gl.uniform4fv(u['uB[0]'], m.B); if (u.uF) gl.uniform4fv(u.uF, m.F); if (tint && u.uTint) gl.uniform3fv(u.uTint, m.tint ? rgb(m.tint) : tint); gl.drawElements(gl.TRIANGLES, m.suit.n, gl.UNSIGNED_SHORT, 0); } }
+  men3(P, tint) { const gl = this.gl, u = P.u; let was = null; for (let i = 0; i < this.menN; i++) { const m = this.men[i]; if (was !== m.suit) { gl.bindVertexArray(m.suit.a); was = m.suit; } gl.uniform4fv(u['uB[0]'], m.B); if (u.uF) gl.uniform4fv(u.uF, m.F); if (tint && u.uTint) { gl.uniform3fv(u.uTint, m.tint ? rgb(m.tint) : tint); gl.uniform1f(u.uAura, m.aura ? (calm.matches ? 1.4 : 1 + performance.now() / 1000 % 600) : 0); } gl.drawElements(gl.TRIANGLES, m.suit.n, gl.UNSIGNED_SHORT, 0); } }
   // 皮肤网格算一次，画面丢了再回来时重新传给显卡就行
   skin() {
     if (this.hand) return this.hand; const gl = this.gl, m = SKINMESH.m ||= skinMesh(), a = gl.createVertexArray(); gl.bindVertexArray(a); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, m.V, gl.STATIC_DRAW); [[0, 3, 0], [1, 3, 3], [2, 3, 6], [3, 4, 9], [4, 4, 13], [5, 1, 17]].forEach(([l, n, o]) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 72, o * 4); }); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.Q, gl.STATIC_DRAW); gl.bindVertexArray(null); return this.hand = { a, n: m.Q.length };
@@ -563,7 +565,7 @@ class Fx {
     else if (e.k === 'pad' && S.particles) this.burst(e.x, 4, e.z, 12, 160, rgb(LOOK[S.scene].dust), 5, .5, 0, 300);
   }
   update(dt, g) {
-    if (g) this.ease.update(dt, g); if (g && g.S.particles) for (const t of g.targets) if (t.alive && t.fly && t.g.ai !== 'tower' && t.stage === 1) { t.puff = (t.puff || 0) + dt; for (; t.puff > .03; t.puff -= .03) this.burst(t.x, t.y + 30 * t.size, t.z, 1, 55, JET, 5.5, .4, 1, 0, [0, -3.4, 0]); }
+    if (g) { this.ease.update(dt, g); auraStep(this, dt, g); } if (g && g.S.particles) for (const t of g.targets) if (t.alive && t.fly && t.g.ai !== 'tower' && t.stage === 1) { t.puff = (t.puff || 0) + dt; for (; t.puff > .03; t.puff -= .03) this.burst(t.x, t.y + 30 * t.size, t.z, 1, 55, JET, 5.5, .4, 1, 0, [0, -3.4, 0]); }
     // 护甲没了、血不多时的心跳
     if (g?.S.hurtFx && g.pl.sh <= 0 && g.pl.hp <= 45 && g.pl.got > 0) { const b = Math.floor(this.beatT); this.beatT += dt * 1.15; if (Math.floor(this.beatT) !== b) App.sfx.fx('heart', 'hit', .8, 0, false); } else this.beatT = .8;
     this.rings = this.rings.filter(r => (r.t += dt) < r.m); for (const p of this.parts) if (p.l > 0) { p.l -= dt; p.vy -= p.g * dt; if (p.kind === 2) { const k = Math.exp(-dt * 3.2); p.vx *= k; p.vz *= k; p.vy = Math.max(p.vy * Math.exp(-dt * 1.6), -34); p.spin += dt * (2 + p.s * .3); p.x += Math.sin(p.spin * 1.7) * 16 * dt; } p.x += p.vx * dt; p.y = Math.max(.5, p.y + p.vy * dt); p.z += p.vz * dt; }
@@ -578,7 +580,7 @@ class Fx {
     // 跳伞塔的绳子；大招升空拖出来的两条尾迹，越往下越淡
     for (const [x, z] of g.ropes) this.beam(R, x, z, 2, LIFT.top + 40, 1.1, ROPE, .85, .85, 1, 0);
     for (const t of g.targets) if (t.alive && t.fly && t.g.ai === 'valk') { const y = t.y + 34 * t.size, L = Math.min(y - t.ay, 40 + t.vy * .7), q = 5.5 * t.size; for (const s of [-1, 1]) this.beam(R, t.x + r[0] * s * q, t.z + r[2] * s * q, y - L, y, 2.6, JET, 0, .8, 6, 1); }
-    if (g.down) omenDraw(R, g); const z = g.gun.z, f = R.f, mx = 4.4 * (1 - z), my = -4.2 * (1 - .55 * z);
+    auraDraw(R, g); if (g.down) omenDraw(R, g); const z = g.gun.z, f = R.f, mx = 4.4 * (1 - z), my = -4.2 * (1 - .55 * z);
     for (const s of g.shots) this.tracer(R, s, r[0] * mx + u[0] * my, r[1] * mx + u[1] * my, r[2] * mx + u[2] * my, rgb(WORN[s.w.id]?.effects.tracer || AMMO[s.w.am].c), 30, z); for (const s of g.eshots) this.tracer(R, s, 0, 0, 0, s.ally ? LEFT : ENEMY, 0, 0);
   }
   // 方块和羽毛：不是圆点，有自己的朝向。羽毛是一头尖的长片，翻着落

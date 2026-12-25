@@ -684,6 +684,24 @@ p.code { word-break: break-all; user-select: all; }
 .tbar .m.ok { background: #fff; border-radius: 50%; }
 .h-msg { left: 50%; top: 6.4em; transform: translateX(-50%); font-size: 1.25em; padding: .3em .9em; background: rgba(20, 21, 24, .8); white-space: nowrap; }
 .h-msg.in { animation: pop .16s ease-out; }
+/* 天榜猎杀的大血条 */
+.h-boss { left: 50%; top: calc(.8em + var(--st)); transform: translateX(-50%); width: min(37em, 54vw); display: grid; gap: .8em; }
+.bo p { display: flex; align-items: center; justify-content: center; gap: .5em; margin: 0 0 .3em; font-size: 1.3em; font-weight: 700; line-height: 1; letter-spacing: .12em; white-space: nowrap; color: #fff; text-shadow: 0 0 .35em #ff1a2a, 0 0 .1em #000, 0 1px 2px #000; }
+.bo p svg { flex: none; width: 2.05em; height: 1.68em; margin: -.36em -.1em; }
+.bo p::before, .bo p::after { content: ''; flex: 1; height: 2px; background: linear-gradient(90deg, transparent, #ff2b3a); }
+.bo p::after { background: linear-gradient(270deg, transparent, #ff2b3a); }
+.bo-s { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; height: .5em; margin: 0 .75em 3px; }
+.bo-s i { background: linear-gradient(90deg, var(--c) var(--f, 100%), #fff var(--f, 100%) var(--g, 100%), rgba(20, 8, 11, .74) var(--g, 100%)); }
+.bo-h { height: 1.15em; padding: 2px; background: #ff7a70; clip-path: polygon(.75em 0, calc(100% - .75em) 0, 100% 50%, calc(100% - .75em) 100%, .75em 100%, 0 50%); }
+.bo-h i { display: block; height: 100%; clip-path: polygon(.7em 0, calc(100% - .7em) 0, 100% 50%, calc(100% - .7em) 100%, .7em 100%, 0 50%); background: linear-gradient(180deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, 0) 46%, rgba(0, 0, 0, .3)), linear-gradient(90deg, #e8101f var(--f, 100%), #ffd9d2 var(--f, 100%) var(--g, 100%), #1c0a0e var(--g, 100%)); }
+.bo.low .bo-h { animation: ember .5s ease-in-out infinite alternate; }
+.bo.crk .bo-s { animation: crk .45s ease-out; }
+.bo.out { opacity: .55; }
+@keyframes ember { to { background: #fff; } }
+#hud.bossy .h-top { top: calc(var(--bn) * 4.7em + .5em + var(--st)); }
+#hud.bossy :is(.h-time, .h-score) { font-size: 1.7em; }
+#hud.bossy .h-msg { top: calc((var(--bn) * 4.7em + 3.4em + var(--st)) / 1.25); }
+@media (prefers-reduced-motion: reduce) { .bo.low .bo-h, .bo.crk .bo-s { animation: none; } }
 .h-omen { inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 44%, transparent 36%, rgba(26, 0, 4, .5) 72%, rgba(8, 0, 2, .9) 100%); animation: gloom .3s ease-out; }
 .h-omen::after { content: ''; position: absolute; inset: 0; background: #0a0204; opacity: var(--o, 0); }
 .h-omen b, .h-omen p, .h-omen > i { position: absolute; left: 6%; margin: 0; white-space: nowrap; }
