@@ -362,6 +362,11 @@ class Renderer {
   pie(x, y, r, c, a = 1, n = 20) { const X = i => x + Math.cos(-i / n * TAU) * r, Y = i => y + Math.sin(-i / n * TAU) * r; for (let i = 0; i < n; i += 2) this.quad(x, y, 0, X(i), Y(i), 0, X(i + 1), Y(i + 1), 0, X(i + 2), Y(i + 2), 0, c, a); }
   arc(x, y, r, a0, a1, w, c, a = 1, n = 12) { let px, py; for (let i = 0; i <= n; i++) { const q = lerp(a0, a1, i / n) * DEG, X = x + Math.cos(q) * r, Y = y + Math.sin(q) * r; if (i) this.line(px, py, X, Y, w, c, a); px = X; py = Y; } }
   tri(ax, ay, bx, by, cx, cy, c, a) { this.quad(ax, ay, 0, bx, by, 0, cx, cy, 0, cx, cy, 0, c, a); }
+  // 四周压暗：从 r 那一圈开始往外越来越暗，最外面是 a。r 是 1 就到画面边上
+  veil(r, a) {
+    const W = this.w / 2, H = this.h / 2, F = [[r, 0], [r + .14, .22], [r + .3, .68], [r + .46, 1], [Math.max(1.5, r + .5), 1]], N = 40, at = i => [Math.cos(i / N * TAU), Math.sin(i / N * TAU)]; let p = at(0);
+    for (let i = 1; i <= N; i++) { const q = at(i); for (let j = 0; j < 4 && this.qn < 2399; j++) { const [u, m] = F[j], [v, n] = F[j + 1], k = this.qn++ * 6, P = [[p, u, m], [q, u, m], [q, v, n], [p, v, n]]; [0, 1, 2, 0, 2, 3].forEach((g, o) => { const [e, f, w] = P[g]; this.vtx(k + o, W + e[0] * W * f, H + e[1] * H * f, 0, WHITE[0], WHITE[1], BLACK, w * a, 0); }); } p = q; }
+  }
   // 贴着屏幕边缘的一圈光，往里很快变淡，不挡准星周围。k 是上、右、下、左各自的强度，中间平滑过渡
   glow([t, r, b, l], c) {
     const W = this.w / 2, H = this.h / 2, F = [[.8, 0], [.9, .13], [1, .45], [1.14, .78], [1.46, 1]], N = 40, at = i => { const a = i / N * TAU, x = Math.cos(a), y = Math.sin(a); return [x, y, (x > 0 ? r : l) * x * x + (y > 0 ? b : t) * y * y]; }; let p = at(0);
@@ -453,15 +458,15 @@ class Viewmodel {
   hit(side, k) { this.joltV += side * k; }
   camera(dt, g, dyaw) {
     const p = g.pl, v = Math.hypot(p.vx, p.vz), go = (a, b, up, dn) => { const s = (a * b >= 0 && Math.abs(b) > Math.abs(a) ? up : dn) * dt; return a + clamp(b - a, -s, s); };          // 每秒最多变多少度：加大时 up，减小时 dn
-    this.runT = p.sprinting ? this.runT + dt : 0; this.dip = clamp(this.dip + (!p.sprinting ? -dt / .15 : this.runT > .2 ? dt / .8 : 0), 0, 1); if (this.calm) return; this.wide = clamp(this.wide + (p.sliding || p.mb ? dt : -dt) / .25, 0, 1);
+    this.runT = p.sprinting ? this.runT + dt : 0; this.dip = clamp(this.dip + (!p.sprinting ? -dt / .15 : this.runT > .2 ? dt / .8 : 0), 0, 1); this.wide = eased(g.S, 'easyFov') || calmQ.matches ? 0 : clamp(this.wide + (p.sliding || p.mb ? dt : -dt) / .25, 0, 1); if (stillCam(g.S)) { this.dip = this.roll = this.lean = this.tilt = this.jolt = this.joltV = 0; return; }
     const side = p.sliding && v > 1 ? (p.vx * Math.cos(p.yaw * DEG) + p.vz * Math.sin(p.yaw * DEG)) / v * Math.min(1, v / 400) : 0; this.lean = go(this.lean, p.sprinting ? -2 * clamp(dyaw / 120, -1, 1) : 0, 2, p.sprinting ? 2 : 8); this.tilt = go(this.tilt, 15 * side, 5, p.sliding ? 2.5 : 15); for (let n = Math.ceil(dt / .004), h = dt / n; n-- > 0;) { this.joltV = (this.joltV - 300 * this.jolt * h) / (1 + 20 * h); this.jolt += this.joltV * h; } this.roll = this.lean + this.tilt + this.jolt + p.tip;
   }
   shot(w, z, rng) { const h = w.b * (w.pel ? w.pel.p.length : 1), k = clamp(.5 + h / 45, .6, 2.6) * lerp(1, .55, z); this.side = w.dual ? -this.side : 1; const v = this.side < 0 ? this.L.v : this.v; v.z += 26 * k; v.u += (w.pel || w.mode === 'semi' ? 95 : 34) * k * lerp(1, .35, z); v.r += (rng() - .5) * 150 * k * lerp(1, .5, z); v.s += (rng() - .5) * 12 * k * lerp(1, .3, z); this.fl = 0; this.spin = rng() * TAU; }
   update(dt, g, dyaw, dpitch) {
     for (const o of [this, this.L]) for (const [k, s, c] of [['z', 420, 26], ['u', 320, 22], ['r', 300, 20], ['s', 300, 22]]) { let n = Math.max(1, Math.ceil(dt / .004)); const h = dt / n; while (n--) { o.v[k] = (o.v[k] - s * o.p[k] * h) / (1 + c * h); o.p[k] += o.v[k] * h; } }
-    this.t += dt; this.fl += dt; if (!g) return this.mel.update(dt, null, this); const q = g.gun, e = 1 - Math.exp(-dt * 14); this.z = q.z; const lim = v => clamp(v, -5, 5); this.sx += (lim(-dyaw * .35) - this.sx) * e; this.sy += (lim(dpitch * .3) - this.sy) * e;
+    this.t += dt; this.fl += dt; if (!g) return this.mel.update(dt, null, this); const q = g.gun, e = 1 - Math.exp(-dt * 14); this.z = q.z; const lim = v => clamp(v, -5, 5), still = this.still = !!eased(g.S, 'easyGun'); this.sx += ((still ? 0 : lim(-dyaw * .35)) - this.sx) * e; this.sy += ((still ? 0 : lim(dpitch * .3)) - this.sy) * e;
     this.sp += ((g.pl.sprinting ? 1 : 0) - this.sp) * (1 - Math.exp(-dt * 11)); this.load.update(dt, q, this.info?.hold ? this.info : null);
-    this.camera(dt, g, dyaw); this.over += ((g.pl.mt && !g.pl.hands ? 1 : 0) - this.over) * (1 - Math.exp(-dt * 13)); this.dr = g.mel.t < (g.away ? MEL.dur : MEL.back) ? 1 : g.swapTo >= 0 || g.away || g.pl.hands ? Math.min(1, this.dr + dt / (g.swapTo >= 0 ? clamp((q.w.hol ?? q.cls.hol) * q.stock * .75, .16, .32) : .16)) : q.state === 'draw' ? 1 - smooth(0, 1, q.t / q.dur) : Math.max(0, this.dr - dt * 6); this.hold(dt, g, q); this.bob = g.pl.bob; this.mv = clamp(Math.hypot(g.pl.vx, g.pl.vz) / 173, 0, 1.5) * (g.pl.ground && !g.pl.sliding ? 1 : .15); this.land = g.pl.land; this.slide = g.pl.sliding ? 1 : 0; this.op = q.optic.id; this.mel.update(dt, g, this);
+    this.camera(dt, g, dyaw); this.over += ((g.pl.mt && !g.pl.hands ? 1 : 0) - this.over) * (1 - Math.exp(-dt * 13)); this.dr = g.mel.t < (g.away ? MEL.dur : MEL.back) ? 1 : g.swapTo >= 0 || g.away || g.pl.hands ? Math.min(1, this.dr + dt / (g.swapTo >= 0 ? clamp((q.w.hol ?? q.cls.hol) * q.stock * .75, .16, .32) : .16)) : q.state === 'draw' ? 1 - smooth(0, 1, q.t / q.dur) : Math.max(0, this.dr - dt * 6); this.hold(dt, g, q); this.bob = still ? 0 : g.pl.bob; this.mv = still ? 0 : clamp(Math.hypot(g.pl.vx, g.pl.vz) / 173, 0, 1.5) * (g.pl.ground && !g.pl.sliding ? 1 : .15); this.land = still ? 0 : g.pl.land; this.slide = g.pl.sliding ? 1 : 0; this.op = q.optic.id; this.mel.update(dt, g, this);
   }
   // 收枪、掏枪、两枪之间上膛：算出枪比端着的时候偏了多少、左手搭上来几成。中途改主意时，从当时的样子接着走
   hold(dt, g, q) {
@@ -523,8 +528,8 @@ class Viewmodel {
 // ── 特效：粒子、弹孔、弹道、伤害数字、准星、命中标记 ──
 const JET = hex('#ffb066'), ROPE = hex('#23262a');
 class Fx {
-  constructor() { this.parts = Array.from({ length: 260 }, () => ({ l: 0 })); this.pi = 0; this.decals = []; this.reset(); this.rng = Math.random; }
-  reset() { for (const p of this.parts) p.l = 0; this.decals.length = 0; this.nums = []; this.stack = new Map(); this.hit = { t: 9, c: WHITE3, k: 0 }; this.hurts = []; this.recPath = null; this.mb = null; this.rush = this.eS = this.eR = this.crack = this.beatT = 0; this.side = [0, 0, 0, 0]; this.hex = []; this.shard = []; this.rings = []; }
+  constructor() { this.parts = Array.from({ length: 260 }, () => ({ l: 0 })); this.pi = 0; this.decals = []; this.ease = new Ease(); this.reset(); this.rng = Math.random; }
+  reset() { this.ease.reset(); for (const p of this.parts) p.l = 0; this.decals.length = 0; this.nums = []; this.stack = new Map(); this.hit = { t: 9, c: WHITE3, k: 0 }; this.hurts = []; this.recPath = null; this.mb = null; this.rush = this.eS = this.eR = this.crack = this.beatT = 0; this.side = [0, 0, 0, 0]; this.hex = []; this.shard = []; this.rings = []; }
   burst(x, y, z, n, sp, c, size, life, add, g = 500, dir) { for (let i = 0; i < n; i++) { const p = this.parts[this.pi = (this.pi + 1) % this.parts.length], a = this.rng() * TAU, u = this.rng() * 2 - 1, s = Math.sqrt(1 - u * u), v = sp * (.35 + this.rng()); p.x = x; p.y = y; p.z = z; p.vx = Math.cos(a) * s * v + (dir ? dir[0] * sp : 0); p.vy = Math.abs(u) * v * .8 + (dir ? dir[1] * sp : 0); p.vz = Math.sin(a) * s * v + (dir ? dir[2] * sp : 0); p.l = p.m = life * (.6 + this.rng() * .6); p.s = size * (.6 + this.rng() * .8); p.c = c; p.add = add; p.g = g; p.kind = 0; } }
   // 神话皮肤的击倒特效。粒子的 kind：1 是方块，2 是羽毛，飘着往下落；rings 是一圈光，半径从 a 变到 b，flat 是贴着地
   finish(k, x, y, z) {
@@ -533,6 +538,8 @@ class Fx {
     else if (k === 'void') { add(34, (a, r, i) => { const e = Math.acos(2 * this.rng() - 1), R = 58 + r * 30, u = [Math.cos(a) * Math.sin(e), Math.cos(e), Math.sin(a) * Math.sin(e)], T = .34; return { x: x + u[0] * R, y: Math.max(2, y + u[1] * R), z: z + u[2] * R, vx: -u[0] * R / T, vy: -u[1] * R / T, vz: -u[2] * R / T, l: T, s: 2.8 + r * 2.4, c: rgb(i % 3 ? '#7a3cff' : '#38b6ff'), add: .25 }; }); ring(80, 6, .34, '#8a4dff', 3.4); ring(8, 62, .5, '#38b6ff', 1.8); }
     else if (k === 'bomb') { ring(6, 70, .32, '#ffa22e', 5); ring(10, 110, .5, '#ff6a1c', 2.6, true); this.burst(x, y, z, 34, 380, rgb('#ffb347'), 3, .5, 1, 420); add(12, (a, r) => ({ vx: Math.cos(a) * 40 * r, vy: 34 + 40 * r, vz: Math.sin(a) * 40 * r, g: -10, l: .9 + r * .5, s: 11 + r * 8, c: rgb('#4a453f'), add: 0 })); }
     else if (k === 'water') { add(40, (a, r) => ({ vx: Math.cos(a) * (30 + 120 * r), vy: 190 + 190 * this.rng(), vz: Math.sin(a) * (30 + 120 * r), g: 780, l: .75, s: 2.4 + r * 2.6, c: some(['#5fcfff', '#1f8dff', '#e2fbff']), add: .3 })); ring(6, 78, .7, '#4fc4ff', 2.8, true); ring(2, 46, .9, '#c8f4ff', 1.8, true); }
+    // 余烬：脚下一圈火光，火星一边往上飘一边变小，几片烧红的鳞转着落下来
+    else if (k === 'ember') { ring(8, 88, .45, '#ff8a2a', 4, true); add(30, (a, r) => ({ x: x + Math.cos(a) * 15 * r, z: z + Math.sin(a) * 15 * r, vx: Math.cos(a) * 36 * r, vy: 70 + 190 * this.rng(), vz: Math.sin(a) * 36 * r, g: -60, l: .45 + r * .6, s: 5 - r * 2.6, c: some(['#ffe08a', '#ff9a2e', '#ff5418']) })); add(10, (a, r) => ({ vx: Math.cos(a) * 64, vy: 90 + 60 * r, vz: Math.sin(a) * 64, g: 130, l: 1.2, s: 4.5 + r * 2, c: some(['#c8321f', '#8e1c1c', '#ffb347']), add: 0, kind: 2 })); }
     else if (k === 'pixel') add(34, (a, r) => { const e = this.rng() * 2 - 1, q = Math.sqrt(1 - e * e), v = 70 + 190 * r; return { vx: Math.cos(a) * q * v, vy: e * v + 60, vz: Math.sin(a) * q * v, g: 130, l: .6 + r * .4, s: 2 + Math.floor(r * 3), c: some(['#3fe0d0', '#ff6f61', '#ffffff', '#1d2c3a']), add: 0, kind: 1 }; });
     else { add(26, (a, r) => ({ vx: Math.cos(a) * 46 * r, vy: 60 + 130 * r, vz: Math.sin(a) * 46 * r, g: -40, l: .8 + r * .6, s: 1.8 + r * 1.8, c: some(['#ffd772', '#fff2c4', '#ffb938']) })); add(9, (a, r) => ({ vx: Math.cos(a) * 70, vy: 70 + 40 * r, vz: Math.sin(a) * 70, g: 130, l: 1.3, s: 6 + r * 2, c: rgb('#ffd772'), kind: 2 })); this.rings.push({ x, y: 0, z, t: 0, m: .7, beam: y + 110, c: rgb('#ffc93c') }); }
   }
@@ -556,7 +563,7 @@ class Fx {
     else if (e.k === 'pad' && S.particles) this.burst(e.x, 4, e.z, 12, 160, rgb(LOOK[S.scene].dust), 5, .5, 0, 300);
   }
   update(dt, g) {
-    if (g && g.S.particles) for (const t of g.targets) if (t.alive && t.fly && t.g.ai !== 'tower' && t.stage === 1) { t.puff = (t.puff || 0) + dt; for (; t.puff > .03; t.puff -= .03) this.burst(t.x, t.y + 30 * t.size, t.z, 1, 55, JET, 5.5, .4, 1, 0, [0, -3.4, 0]); }
+    if (g) this.ease.update(dt, g); if (g && g.S.particles) for (const t of g.targets) if (t.alive && t.fly && t.g.ai !== 'tower' && t.stage === 1) { t.puff = (t.puff || 0) + dt; for (; t.puff > .03; t.puff -= .03) this.burst(t.x, t.y + 30 * t.size, t.z, 1, 55, JET, 5.5, .4, 1, 0, [0, -3.4, 0]); }
     // 护甲没了、血不多时的心跳
     if (g?.S.hurtFx && g.pl.sh <= 0 && g.pl.hp <= 45 && g.pl.got > 0) { const b = Math.floor(this.beatT); this.beatT += dt * 1.15; if (Math.floor(this.beatT) !== b) App.sfx.fx('heart', 'hit', .8, 0, false); } else this.beatT = .8;
     this.rings = this.rings.filter(r => (r.t += dt) < r.m); for (const p of this.parts) if (p.l > 0) { p.l -= dt; p.vy -= p.g * dt; if (p.kind === 2) { const k = Math.exp(-dt * 3.2); p.vx *= k; p.vz *= k; p.vy = Math.max(p.vy * Math.exp(-dt * 1.6), -34); p.spin += dt * (2 + p.s * .3); p.x += Math.sin(p.spin * 1.7) * 16 * dt; } p.x += p.vx * dt; p.y = Math.max(.5, p.y + p.vy * dt); p.z += p.vz * dt; }
@@ -602,7 +609,7 @@ class Fx {
   }
   // 准星、命中、伤害数字。坐标是物理像素，k 是界面缩放
   screen(R, fr) {
-    const g = fr.game, S = fr.S, k = fr.k, cx = R.w * (.5 + R.shift / 2), cy = R.h / 2, q = g.gun, z = q.w.dual ? 0 : q.z, px = R.pxDeg, col = rgb(S.cross), ref = rgb(S.reticle), T = d => Math.tan(d * DEG) * px;
+    const g = fr.game, S = fr.S, k = fr.k, cx = R.w * (.5 + R.shift / 2), cy = R.h / 2, q = g.gun, z = q.w.dual ? 0 : q.z, px = R.pxDeg, col = rgb(S.cross), ref = rgb(S.reticle), T = d => Math.tan(d * DEG) * px; if (S.easy && !g.down) this.ease.draw(R, S, k, cx, cy, smooth(.72, 1, z));
     // 血条：被打中后显示几秒
     for (const t of g.targets) if (t.alive && t.reveal > 0) { const p = R.project(t.x, (t.kind === 'man' ? t.y + (78 - 25 * t.crouch) * t.size * t.b.h : t.y + t.r + 6), t.z); if (!p) continue; const w = clamp(4200 / p[2] * 9 * (R.h / 1080), 34 * k, 92 * k), h = Math.max(2 * k, w * .065), a = clamp(t.reveal, 0, 1) * .95, x = p[0] - w / 2, y = p[1] - h * 2.6; if (t.shMax) { const n = Math.round(t.shMax / 25), c = rgb(SHIELDS[t.shIdx].c); for (let i = 0; i < n; i++) { const s = clamp((t.sh - i * 25) / 25, 0, 1), W = w / n; R.rect(x + i * W + .5, y - h * 1.35, W - 1, h, BLACK, a * .55); if (s) R.rect(x + i * W + .5, y - h * 1.35, (W - 1) * s, h, c, a); } } R.rect(x, y, w, h, BLACK, a * .55); R.rect(x, y, w * clamp(t.hp / t.hpMax, 0, 1), h, WHITE3, a); }
     // 辅助瞄准范围

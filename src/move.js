@@ -32,7 +32,7 @@ class Mover {
       if (inp.sprintHit || ((inp.touch ? S.tSprint : inp.pad === false ? S.kSprint : S.autoSprint) && fwd && m > .9)) p.run = 3;
       this.jumpTry = live && inp.jumpHit && !p.mt && !p.wall ? this.fdt : 0; this.taps = live ? inp.tap | 0 : 0;
       // 还没碰到墙就按了跳：告诉玩家早了多少
-      if (live && inp.jumpHit && !p.wall && !p.mt && !p.ground && p.airT > MOVE.coyote) this.hasty();
+      if (live && inp.jumpHit && !p.wall && !p.mt && !p.rub && !p.ground && p.airT > MOVE.coyote) this.hasty();
       // 翻完了才按 MB 的键：告诉玩家晚了多少
       if (live && inp.boostHit && !p.mt && p.topT < .25) { const q = this.st.mb; q.miss--; q.late++; this.ev.push({ k: 'mb', ok: false, by: -Math.max(.001, p.topT) }); p.topT = 9; }
     }
@@ -40,8 +40,10 @@ class Mover {
     if (inp.ads || (inp.fire && !this.away) || (p.moved && !m)) p.run = 0; p.moved = m > 0 && fy > -.5;
     const on = fwd && p.run > 0; p.run = on ? 3 : Math.max(0, p.run - dt); this.ahead = m > 0 && fy > .3;
     if (p.sg) { p.sg.t += dt; if (first && inp.crouchHit) this.glide(p.sg.at && inp.crouchAt ? inp.crouchAt - p.sg.at : p.sg.t * 1000); else if (p.sg.t > .15 || p.ground) { this.ev.push({ k: 'sg', ok: false, why: p.sg.pre ? 'first' : 'none' }); p.sg = null; } }
-    p.slideCd -= dt; p.slowCd -= dt; p.hurtT += dt; p.jumpT += dt; p.landT += dt; p.airT += dt; p.topT += dt; p.bump += dt; p.kickT += dt; p.mtT += dt; p.mbT += dt;
+    p.slideCd -= dt; p.slowCd -= dt; p.hurtT += dt; p.jumpT += dt; p.landT += dt; p.airT += dt; p.topT += dt; p.bump += dt; p.kickT += dt; p.mtT += dt; p.mbT += dt; p.rubT = (p.rubT || 0) + dt;
     p.land = Math.max(0, p.land - dt * 5); if (p.mt) return this.mantle(dt, inp, m, wx, wz, first && live);
+    // 矮墙：身子贴着、没往墙上推，这时候按跳也是蹬墙，不是翻
+    if (p.rub && !p.wall && !p.ground && first && live && inp.jumpHit) { const { nx, nz } = p.rub, q = p.vz * nx - p.vx * nz; p.vx = -nz * q; p.vz = nx * q; p.wall = { ...p.rub, y0: p.y, t: 0 }; }          // 往墙上冲的速度先去掉，沿着墙的留着
     if (p.wall && first && live && inp.jumpHit) this.kick(m, wx, wz);
     // 下蹲和滑铲。滑得比 350 快的时候，松开下蹲也站不起来，只会刹得更狠
     let v = Math.hypot(p.vx, p.vz); if (first && inp.crouchHit && p.crouchOn && live && p.ground && !p.sliding && v > MOVE.slideMin) { this.slide(); v = Math.hypot(p.vx, p.vz); }
@@ -113,10 +115,14 @@ class Mover {
   }
   // 在空中碰到墙：够得着边缘就翻上去；够不着，等上升的速度慢下来就抓住墙往上爬。(ix, iz) 是撞上墙以前的速度
   reach(m, wx, wz, ix, iz) {
-    const p = this.pl, w = this.wallAt(4.5, MANTLE.view); if (!w) return; const { b, nx, nz } = w, up = b[4] - p.y, k = -(wx * nx + wz * nz);
+    const p = this.pl, w = this.wallAt(4.5, MANTLE.view), was = p.rub; p.rub = null; if (!w) return; const { b, nx, nz } = w, up = b[4] - p.y, k = -(wx * nx + wz * nz);
     // 推着方向的话要大致朝着墙；没推，就看是不是刚往墙上飞过去
-    if (-(ix * nx + iz * nz) > 20) p.bump = 0; if (m > 0 ? k < MANTLE.view : p.bump > .25) return;
-    if (up > (p.ground ? MOVE.step : 4) && up <= (p.wall ? MANTLE.climb : p.ground ? MANTLE.h : MANTLE.jump) && p.mtT > MANTLE.wait && this.grab(w, up, m > 0)) return;
+    if (-(ix * nx + iz * nz) > 20) p.bump = 0;
+    // 没往墙上推（松开了，或者推着侧面）：贴着的这一会儿按跳就蹬出去，墙多矮都行。没按的话，过了 CLIMB.rub 秒才挂到边上
+    const push = m > 0 && k >= MANTLE.view; if (!push && p.wall && p.wall.t < CLIMB.rub) return;
+    if (!push && !p.ground && !p.wall && !p.crouchOn && up > 4 && (up <= MANTLE.jump || m > 0) && p.y <= p.att && this.wallAt(4.5, CLIMB.view)) { if (was?.b !== b) p.rubT = 0; p.rub = { b, nx, nz }; if (p.rubT < CLIMB.rub) { if (p.bump <= .25) p.bump = Math.min(p.bump, .1); return; } }
+    if (m > 0 ? k < MANTLE.view : p.bump > .25) return;
+    if (up > (p.ground ? MOVE.step : 4) && up <= (p.wall ? MANTLE.climb : p.ground ? MANTLE.h : MANTLE.jump) && p.mtT > MANTLE.wait && p.kickT > MANTLE.wait && this.grab(w, up, m > 0)) return;          // 刚蹬出去的一小会儿不抓边，不然马上又被拽回来
     if (p.wall || p.vy > CLIMB.v || p.crouchOn || p.y - p.base > CLIMB.top || p.y > p.att || up <= MANTLE.jump || p.ground || !this.wallAt(4.5, CLIMB.view)) return;
     p.wall = { ...w, y0: p.y, t: 0 }; p.sliding = p.mb = false; p.ts = null; { const tx = -nz, tz = nx, s = p.vx * tx + p.vz * tz; p.vx = tx * s; p.vz = tz * s; } this.ev.push({ k: 'climb' });          // 往墙上冲的速度没了，沿着墙的还在
   }
@@ -157,14 +163,16 @@ class Mover {
     const p = this.pl, K = MANTLE, e = p.eye - up, s = e < -10 ? 0 : e < 10 ? 1 : e < 30 ? 2 : 3, r = MOVE.hull, x1 = p.x - nx * K.go[s], z1 = p.z - nz * K.go[s], y1 = b[4]; if (!on && s > 1) return false;
     for (const q of this.boxes) if (q[4] - MOVE.step > y1 && x1 > q[0] - r && x1 < q[3] + r && z1 > q[2] - r && z1 < q[5] + r) return false;
     const p0 = clamp((K.h - up) / K.h, 0, 1) * K.mid, rate = (1 - K.from[s] * K.mid) / K.dur[s];
-    p.mt = { b, nx, nz, s, x0: p.x, y0: p.y, z0: p.z, x1, y1, z1, p: p0, p0, rate, last: on, hung: false, auto: false, arm: false, at: 0, early: 0, gun: y1 - Math.max(p.base, 0) <= K.low && !p.wall }; p.wall = null; p.sliding = p.sprinting = false; p.ts = null; p.mb = false; p.vx = p.vy = p.vz = 0; this.ev.push({ k: 'grab' }); return true;
+    p.mt = { b, nx, nz, s, x0: p.x, y0: p.y, z0: p.z, x1, y1, z1, p: p0, p0, rate, last: on, T: 0, hung: false, auto: false, arm: false, at: 0, early: 0, gun: y1 - Math.max(p.base, 0) <= K.low && !p.wall }; p.wall = null; p.sliding = p.sprinting = false; p.ts = null; p.mb = false; p.vx = p.vy = p.vz = 0; this.ev.push({ k: 'grab' }); return true;
   }
   // 还有多久翻完（秒）；挂着不动的时候不算在翻
   get pulling() { const t = this.pl.mt; return t && !t.hung ? (1 - t.p) / t.rate : -1; }
   mantle(dt, inp, m, wx, wz, first) {
-    const p = this.pl, t = p.mt, K = MANTLE, k = m > 0 ? -(wx * t.nx + wz * t.nz) : 0, rest = K.rest[t.s], left = (1 - t.p) / t.rate;
+    const p = this.pl, t = p.mt, K = MANTLE, k = m > 0 ? -(wx * t.nx + wz * t.nz) : 0, rest = K.rest[t.s], left = (1 - t.p) / t.rate; t.T += dt;
     p.crouch = clamp(p.crouch + (p.crouchOn ? dt / MOVE.duck : -dt / MOVE.stand), 0, 1); p.eye = lerp(MOVE.eye, MOVE.eyeC, smooth(0, 1, p.crouch)); p.sprinting = false;
     if (first) {
+      // 没往上推，刚挂到边上就按跳：晚了一点的蹬墙跳，照样蹬出去
+      if (inp.jumpHit && t.p < K.mid && !t.last && k < .5 && t.T < CLIMB.late) { Object.assign(p, { x: t.x0, y: t.y0, z: t.z0, vy: 0, mt: null, wall: { b: t.b, nx: t.nx, nz: t.nz, y0: t.y0, t: 0 } }); return this.kick(m, wx, wz); }
       // MB：最后 0.15 秒里按就算成，翻完的那一刻弹出去。按早了，这一次就不能再按了，翻完只会普通地跳一下
       // 超级滑翔：先跳，隔一帧再蹲。两个键落在同一帧里时，按键的先后和间隔从时间戳看。跳跃键设成 MB 的话做不了，和游戏一样
       const gap = inp.jumpAt && inp.crouchAt ? inp.crouchAt - inp.jumpAt : 0; if (inp.jumpHit && !t.hung && !t.arm && this.mbBy !== 'jump') {
@@ -200,7 +208,7 @@ class Mover {
   // 从边上松手：out 往外、up 往上弹多少
   drop(out = 0, up = 0) { const p = this.pl, t = p.mt; Object.assign(p, { x: t.x0, z: t.z0, vx: t.nx * out, vz: t.nz * out, vy: up, mt: null, mtT: 0, jumped: true, airT: 9, jumpT: 9 }); if (up) this.ev.push({ k: 'jump' }); }
   // 翻的时候镜头先往下点一下再抬回来，MB 起飞以后也会；准星跟着一起动，和游戏一样
-  nod(dt, a, roll) { const p = this.pl, k = 1 - Math.exp(-dt / .02); p.dip += (a - p.dip) * k; p.tip += (a * roll - p.tip) * k; if (!a && p.dip < .01) p.dip = p.tip = 0; }
+  nod(dt, a, roll) { const p = this.pl, k = 1 - Math.exp(-dt / .02); if (eased(this.S, 'easyCam')) a = 0; p.dip += (a - p.dip) * k; p.tip += (a * roll - p.tip) * k; if (!a && p.dip < .01) p.dip = p.tip = 0; }
   // 被打中：在地上跑得比 189 快就掉到 189，3 秒内只掉一次
   slow() { const p = this.pl, v = Math.hypot(p.vx, p.vz), s = MOVE.slowV * this.hs; if (p.slowCd > 0) return; p.slowCd = MOVE.slowCd; if (p.ground && v > s) { p.vx *= s / v; p.vz *= s / v; } }
   // 脚下最高的可站立面；y 是当前高度，只有不高于一级台阶的面才能站上去

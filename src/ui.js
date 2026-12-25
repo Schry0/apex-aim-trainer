@@ -3,7 +3,6 @@
 const $ = id => document.getElementById(id);
 const el = (tag, cls, ...kids) => { const n = document.createElement(tag); if (cls) n.className = cls; n.append(...kids.flat(9).filter(x => x != null && x !== false && x !== '')); return n; };
 const svg = (tag, at = {}, ...kids) => { const n = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in at) n.setAttribute(k, at[k]); n.append(...kids.filter(x => x != null)); return n; };
-const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const nap = ms => new Promise(r => setTimeout(r, ms));
 const fmtN = v => (Number.isInteger(v) ? String(v) : String(Math.round(v * 100) / 100));
 

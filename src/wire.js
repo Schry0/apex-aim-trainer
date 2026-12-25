@@ -8,11 +8,11 @@ const WIRE = {
   ping: 200, stale: 1300, look: 900, dead: 10000, small: 900,          // 隔多久量一次；多久没回音算不通；连上多久以后去试别的路；试多久算不行；多大的事才走快的路（毫秒、字节）
   again: [0, 40, 90, 160, 260, 400, 600, 900], lan: 6,                 // 没回音的事在这些时候再发一次；延迟小于这么多就是在一个屋子里，不用试别的路
 };
-const PV = { ping: 3, pong: 4, ev: 5, ack: 6 };
+const PV = { ping: 3, pong: 4, ev: 5, ack: 6, hop: 7, near: 8 };          // hop 请人转手的（hop.js），near 两个客人之间直接说的位置
 // 从连接的说明书里只留一种地址：4、6 是 IPv4 和 IPv6，r 是中转。本机在内网的名字（.local）只有一个屋子里才用得上，第一条路已经试过了
 const candKeep = (line, w) => { const m = /candidate:\S+ \d+ \S+ \d+ (\S+) \d+ typ (\S+)/.exec(line); if (!m) return true; if (w === 'r') return true; if (m[2] === 'relay' || /\.local$/.test(m[1])) return false; return m[1].includes(':') === (w === 6); };
 const sdpKeep = (sdp, w) => (w ? sdp.split('\r\n').filter(l => !l.startsWith('a=candidate:') || candKeep(l.slice(2), w)).join('\r\n') : sdp);
-const LINES = { 0: '直连', 4: '直连', 6: 'IPv6 直连', r: '中转', l: '同一个网络' };
+const LINES = { 0: '直连', 4: '直连', 6: 'IPv6 直连', r: '中转', l: '同一个网络', d: '经队友转发' };
 const lossPct = v => Math.round(v * 100);
 
 // 自己租的中转：一段“中转码”，里面是地址、用户名、密码。返回浏览器认识的写法，写得不对返回空
@@ -53,7 +53,7 @@ class Gauge {
 // link 是已经连上的第一条；o.first 是敲门的那一边（由它去试别的路）；o.stun、o.relay 是怎么找路
 class Wire {
   constructor(link, o = {}) {
-    Object.assign(this, { L: [], n: 0, next: 1, hold: new Map(), un: [], wait: new Map(), gone: false, id: 0, onMsg: () => {}, onFast: () => {}, onDown: () => {}, onLines: () => {}, relays: false, ...o }); this.add(link, 0); this.timer = setInterval(() => this.beat(), 20); this.asked = 0; if (this.relay) this.tell();
+    Object.assign(this, { L: [], n: 0, next: 1, hold: new Map(), un: [], wait: new Map(), gone: false, id: 0, onMsg: () => {}, onFast: () => {}, onDown: () => {}, onLines: () => {}, onHop: () => {}, onHopSay: () => {}, relays: false, ...o }); this.add(link, 0); this.timer = setInterval(() => this.beat(), 20); this.asked = 0; if (this.relay) this.tell();
     if (this.first) this.look = setTimeout(() => this.scout(), WIRE.look);
   }
   get up() { return this.L.length > 0 && !this.gone; }
@@ -63,6 +63,8 @@ class Wire {
   // 补过以后还剩多少丢包：两条路一起发的时候是两条的乘积
   get loss() { const [a, b] = this.pair; return a ? (b ? a.g.worst * b.g.worst : a.g.worst) : 0; }
   get kind() { return this.best?.w ?? 0; }
+  // 现在是从谁那里绕的，没绕就是空
+  get via() { return this.best?.hop ? this.best.via : null; }
 
   // ── 路 ──
   add(l, w) {
@@ -73,8 +75,9 @@ class Wire {
   end() { if (this.gone) return; this.gone = true; clearInterval(this.timer); clearTimeout(this.look); for (const w of this.wait.values()) w.drop(); for (const l of [...this.L]) l.drop(); this.L = []; this.onDown(); }
   drop() { this.end(); }
   // 挑最好的。要好出一截才换，免得来回跳
+  // 从队友那里绕的要好出更多才走；走的时候直连那条也一起发，队友突然掉线，对局不会断
   pick() {
-    const S = [...this.L].filter(l => l.up !== false).sort((a, b) => a.g.score - b.g.score), a = S[0]; if (!a) return; const was = this.best; if (!this.best || !this.L.includes(this.best) || a.g.score < this.best.g.score - 5) this.best = a; const b = this.best, two = S.find(l => l !== b && l.g.score < 1500), shaky = b.g.worst > .004 || b.g.jit > 6 || performance.now() - b.born < 4000; this.pair = two && shaky && !b.lan ? [b, two] : [b]; if (b !== was && was) { this.resend(); this.onLines(); }          // 换了路：对方还没回音的，从新的路再说一遍
+    const now = performance.now(), cost = l => l.g.score + (l.hop ? HOP.tax + (now - l.g.back > HOP.stale ? 2000 : 0) : 0), S = [...this.L].filter(l => l.up !== false).sort((a, b) => cost(a) - cost(b)), a = S[0]; if (!a) return; const was = this.best; if (!this.best || !this.L.includes(this.best) || cost(a) < cost(this.best) - 5) this.best = a; const b = this.best, two = S.find(l => l !== b && (!b.hop || !l.hop) && cost(l) < 1500), shaky = b.hop || b.g.worst > .004 || b.g.jit > 6 || now - b.born < 4000; this.pair = two && shaky && !b.lan ? [b, two] : [b]; if (b !== was && was) { this.resend(); this.onLines(); }          // 换了路：对方还没回音的，从新的路再说一遍
   }
   // 找别的路：现在走 IPv4 就再试 IPv6，反过来也一样；两边有一边填了中转，就再开一条走中转的
   async scout() {
@@ -94,6 +97,7 @@ class Wire {
   tell() { this.say({ k: '_r', s: `stun:${this.relay.host}:${this.relay.port}` }); }
   // 线路自己的悄悄话，不往外传
   async inner(m) {
+    if (m.k === '_h') { if (Number.isInteger(m.id) && typeof m.t === 'string') this.onHopSay(m.id, m.t); return; }
     if (m.k === '_r') { this.relays = true; if (/^stun:[\w.:[\]-]{3,130}$/.test(m.s)) this.near = m.s; if (this.first && this.L.length && !this.L.some(l => l.w === 'r')) { clearTimeout(this.look); this.look = setTimeout(() => this.scout(), 300); } return; } const w = m.w === 4 || m.w === 6 || m.w === 'r' ? m.w : 0; if (!w) return;
     if (m.k === '_o' && typeof m.s === 'string' && !this.first) { if (this.wait.has(w) || this.L.some(l => l.w === w && l.up)) return; const l = this.route(w); this.wait.set(w, l); l.onUp = () => { this.wait.delete(w); this.add(l, w); }; setTimeout(() => { if (!l.up) { this.wait.delete(w); l.drop(); } }, WIRE.dead); try { const a = sdpKeep(await l.answer(m.s), w); this.say({ k: '_a', w, s: a }); this.trail(l, w); } catch { this.wait.delete(w); l.drop(); } }
     else if (m.k === '_a' && typeof m.s === 'string') { try { await this.wait.get(w)?.accept(m.s); } catch { /* 这条不行就算了 */ } } else if (m.k === '_c') this.wait.get(w)?.add(m.c);
@@ -103,7 +107,7 @@ class Wire {
   say(o) {
     if (this.gone) return false; const n = ++this.n, s = JSON.stringify(o), t = `{"_":${n}${s.length > 2 ? ',' + s.slice(1) : '}'}`, q = { n, t, at: performance.now(), i: 0, b: null }; this.sure(t); if (s.length <= WIRE.small) { const u = new TextEncoder().encode(s), b = new Uint8Array(5 + u.length); b[0] = PV.ev; new DataView(b.buffer).setUint32(1, n); b.set(u, 5); q.b = b.buffer; } this.un.push(q); if (this.un.length > 600) this.un.shift(); this.nudge(q, performance.now()); return true;
   }
-  sure(t) { const l = [this.best, ...this.L].find(x => x?.sure?.readyState === 'open'); if (l) try { l.sure.send(t); } catch { /* 正在断开，换了路会再发 */ } }
+  sure(t) { const l = [this.best?.hop ? null : this.best, ...this.L.filter(x => !x.hop), ...this.L].find(x => x?.sure?.readyState === 'open'); if (l) try { l.sure.send(t); } catch { /* 正在断开，换了路会再发 */ } }
   resend() { const now = performance.now(); for (const q of this.un) { this.sure(q.t); q.i = 0; q.at = now; } }
   nudge(q, now) { if (!q.b || q.i >= WIRE.again.length || now - q.at < WIRE.again[q.i]) return; q.i++; this.send(q.b); }
   // 收到的事：按次序交出去，重复的不要。收到了就告诉对方一声。中间老缺一件、后面却发个不停的，断开
@@ -115,12 +119,15 @@ class Wire {
 
   // ── 发位置、量线路 ──
   push(b) { this.send(b); }
+  // 帮别人转手：只走自己最好的那条，id 是给谁的，或者是谁发的
+  hop(id, b) { const l = this.best && !this.best.hop ? this.best : this.L.find(x => !x.hop); if (!l) return; l.g.sent++; l.push(wrapHop(id, b)); }
   send(b) { for (const l of this.pair || []) { l.g.sent++; l.push(b); } }
   beat() {
     const now = performance.now(); if (now - this.asked >= WIRE.ping) { this.asked = now; for (const l of [...this.L]) { l.g.sent++; l.push(l.g.ask(performance.now())); if (this.L.length > 1 && now - l.seen > WIRE.dead) l.drop(); } this.pick(); } for (const q of this.un.slice(0, 12)) this.nudge(q, now); if (this.owe) this.thank();
   }
   fast(v, l) {
     const k = v.getUint8(0); l.g.got++; if (k === PV.ping && v.byteLength === 8) { l.g.heard(v); const b = v.buffer.slice(0); new DataView(b).setUint8(0, PV.pong); l.g.sent++; l.push(b); } else if (k === PV.pong && v.byteLength === 8) l.g.pong(v, performance.now()); else if (k === PV.ack && v.byteLength === 5) { const n = v.getUint32(1); let i = 0; while (i < this.un.length && this.un[i].n < n) i++; if (i) this.un.splice(0, i); }
+    else if (k === PV.hop) { if (v.byteLength > 2) this.onHop(v.getUint8(1), v.buffer.slice(v.byteOffset + 2)); }
     else if (k === PV.ev && v.byteLength > 6) { const n = v.getUint32(1); if (n < this.next || this.hold.has(n)) { this.owe = true; return; } let m; try { m = JSON.parse(new TextDecoder().decode(new Uint8Array(v.buffer, 5))); } catch { return; } if (m && typeof m === 'object') this.take(n, m); if (this.owe) this.thank(); } else this.onFast(v);
   }
 }

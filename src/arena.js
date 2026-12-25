@@ -170,7 +170,9 @@ class Arena extends Game {
   }
   // 倒下以后镜头看哪：先倒在地上，慢慢转向打倒自己的人；回合制里过两秒，换成看还活着的队友
   eyes(v) {
-    const D = this.dead, p = this.pl; this.hide = null; if (!D) return; const m = this.room.set.rule === 'round' && D.t > 2 ? this.mates.find(t => t.alive) : null; if (m) { this.hide = m; Object.assign(v, { x: m.x, y: m.y + (61 - 22 * m.crouch) * m.b.h, z: m.z, yaw: m.yaw, pitch: m.look, roll: 0 }); return; }
+    const D = this.dead, p = this.pl; this.hide = null; if (!D) return; const E = eased(this.S, 'easyCam'), m = !E && this.room.set.rule === 'round' && D.t > 2 ? this.mates.find(t => t.alive) : null; if (m) { this.hide = m; Object.assign(v, { x: m.x, y: m.y + (61 - 22 * m.crouch) * m.b.h, z: m.z, yaw: m.yaw, pitch: m.look, roll: 0 }); return; }
+    // 防晕 3D：镜头停在原地不动，不倒、不转、也不切到队友那里
+    if (E) { Object.assign(v, { yaw: this.view.yaw, pitch: this.view.pitch, roll: 0 }); return; }
     const k = this.men.get(D.by), e = smooth(0, .45, D.t); v.y = p.y + lerp(p.eye, 13, e); v.roll = -14 * e; if (k?.alive) { const a = Math.atan2(k.x - p.x, -(k.z - p.z)) / DEG; D.yaw += wrap180(a - D.yaw) * .06; } v.yaw = D.yaw; v.pitch = lerp(this.view.pitch, 9, e);
   }
 }

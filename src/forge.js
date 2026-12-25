@@ -69,7 +69,7 @@ function forge(parts, colors, only) {
 }
 
 // ── 别人做的皮肤 ──
-const SKIN_MAX = { parts: 260, tris: 16000, z: [-17, 29], y: [-11, 7], x: 5 }, KILLS = ['none', 'feather', 'void', 'bomb', 'water', 'pixel', 'gold'];
+const SKIN_MAX = { parts: 260, tris: 16000, z: [-17, 29], y: [-11, 7], x: 5 }, KILLS = ['none', 'feather', 'void', 'bomb', 'water', 'pixel', 'gold', 'ember'];
 // 检查一份皮肤写得对不对。返回 { skin, bad, note }：bad 是要改的，note 是提醒。写坏的零件跳过，其余照样能看
 function vetSkin(raw) {
   const bad = [], note = [], num = v => Number.isFinite(v), nums = (a, n) => Array.isArray(a) && (n == null || a.length === n) && a.every(num), HEX = /^#[0-9a-f]{6}$/i; let o = raw;

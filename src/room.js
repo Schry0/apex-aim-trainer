@@ -1,22 +1,22 @@
 // ───────────────────────── 房间：主机当裁判，算血、算分、管重生；其他人把动作和命中发过来 ─────────────────────────
 const RULES = [{ id: 'tdm', n: '抢人头', d: '倒下 3 秒后重生，先拿到规定人头数的队赢。' }, { id: 'round', n: '回合制', d: '每回合一条命，一队全倒下就结束，先赢够回合的队赢。' }], GOALS = { tdm: [10, 20, 30, 50], round: [3, 5, 7, 10] }, TIMES = [0, 5, 10, 15];
 const VS = { again: 3, start: 3, gap: 3.2, calm: 5, heal: 25, assist: 8, ghost: .35, top: 260 };          // 几秒重生；开局倒数；两回合之间；多久没挨打开始回血、每秒回多少；多久以内打过算助攻；倒下以后多久内的命中还算数；一次命中最多多少伤害
-const SET0 = { n: 1, map: '', rule: 'round', goal: 5, time: 10, shield: 3, heal: true, gun: '' };
-const cleanSet = (r, ok = () => true) => { const s = { ...SET0 }, o = r && typeof r === 'object' ? r : {}, int = (v, a, b, d) => (Number.isFinite(v) ? clamp(Math.round(v), a, b) : d); s.n = int(o.n, 1, 5, 1); s.map = typeof o.map === 'string' && ok(o.map) ? o.map.slice(0, 40) : ''; s.rule = RULES.some(x => x.id === o.rule) ? o.rule : 'round'; s.goal = GOALS[s.rule].includes(o.goal) ? o.goal : GOALS[s.rule][1]; s.time = TIMES.includes(o.time) ? o.time : 10; s.shield = int(o.shield, 0, 4, 3); s.heal = o.heal !== false; s.gun = typeof o.gun === 'string' && Object.hasOwn(WBYID, o.gun) ? o.gun : ''; return s; };
+const SET0 = { n: 1, map: '', rule: 'round', goal: 5, time: 10, shield: 3, heal: true, gun: '', dep: true };          // dep 自动挑副房主，见 hop.js
+const cleanSet = (r, ok = () => true) => { const s = { ...SET0 }, o = r && typeof r === 'object' ? r : {}, int = (v, a, b, d) => (Number.isFinite(v) ? clamp(Math.round(v), a, b) : d); s.n = int(o.n, 1, 5, 1); s.map = typeof o.map === 'string' && ok(o.map) ? o.map.slice(0, 40) : ''; s.rule = RULES.some(x => x.id === o.rule) ? o.rule : 'round'; s.goal = GOALS[s.rule].includes(o.goal) ? o.goal : GOALS[s.rule][1]; s.time = TIMES.includes(o.time) ? o.time : 10; s.shield = int(o.shield, 0, 4, 3); s.heal = o.heal !== false; s.dep = o.dep !== false; s.gun = typeof o.gun === 'string' && Object.hasOwn(WBYID, o.gun) ? o.gun : ''; return s; };
 const cleanName = (v, d) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, 12) : '') || d;
 
 // 裁判：只有主机上有。只管规则，不碰画面和网络。send(给谁, 说什么)，给谁是 null 就是所有人
 class Ref {
   constructor(send, now = () => performance.now() / 1000) { this.send = send; this.now = now; this.P = new Map(); this.set = cleanSet({}); this.map = null; this.st = 'lobby'; this.score = [0, 0]; this.gone = new Map(); this.next = 0; this.left = 0; this.no = 0; }
   // ── 人 ──
-  view(p) { const { id, name, team, dev, body, k, d, a, dmg, ping, loss, way, alive, hp, sh, on, gun } = p; return { id, name, team, dev, body, k, d, a, dmg, ping, loss, way, alive, hp, sh, on, gun }; }
+  view(p) { const { id, name, team, dev, body, k, d, a, dmg, ping, loss, way, via, alive, hp, sh, on, gun } = p; return { id, name, team, dev, body, k, d, a, dmg, ping, loss, way, via, alive, hp, sh, on, gun }; }
   who() { return [...this.P.values()].map(p => this.view(p)); }
   side(t) { return [...this.P.values()].filter(p => p.team === t); }
   get full() { return this.P.size >= this.set.n * 2; }
   full0() { return { k: 'room', st: this.st, set: this.set, map: this.map, P: this.who(), score: this.score, left: this.left }; }
   join(id, m) {
     const old = typeof m.uid === 'string' && this.gone.get(m.uid), a = this.side(0).length, b = this.side(1).length, room = t => this.side(t).length < this.set.n, team = old && room(old.team) ? old.team : a <= b && room(0) ? 0 : room(1) ? 1 : 0; if (old) this.gone.delete(m.uid);
-    const p = { id, uid: typeof m.uid === 'string' ? m.uid.slice(0, 24) : '', name: this.free(cleanName(m.name, $t`玩家 ${id + 1}`), id), team, dev: ['pad', 'kb', 'touch'].includes(m.dev) ? m.dev : 'kb', body: Object.hasOwn(BODY, m.body) ? m.body : 'mid', gun: '', k: 0, d: 0, a: 0, dmg: 0, ping: 0, loss: 0, way: 0, ...(old ? { k: old.k, d: old.d, a: old.a, dmg: old.dmg } : {}), alive: false, hp: 0, sh: 0, on: true, back: 0, hurt: -99, by: new Map(), seat: 0 }; this.P.set(id, p); this.seats(); this.send(id, { ...this.full0(), you: id }); this.tell(); if (this.st === 'play') { if (this.set.rule === 'tdm') p.back = this.now() + 1; else if (this.lone) this.round(); } return p;
+    const p = { id, uid: typeof m.uid === 'string' ? m.uid.slice(0, 24) : '', name: this.free(cleanName(m.name, $t`玩家 ${id + 1}`), id), team, dev: ['pad', 'kb', 'touch'].includes(m.dev) ? m.dev : 'kb', body: Object.hasOwn(BODY, m.body) ? m.body : 'mid', gun: '', k: 0, d: 0, a: 0, dmg: 0, ping: 0, loss: 0, way: 0, via: 0, ...(old ? { k: old.k, d: old.d, a: old.a, dmg: old.dmg } : {}), alive: false, hp: 0, sh: 0, on: true, back: 0, hurt: -99, by: new Map(), seat: 0 }; this.P.set(id, p); this.seats(); this.send(id, { ...this.full0(), you: id }); this.tell(); if (this.st === 'play') { if (this.set.rule === 'tdm') p.back = this.now() + 1; else if (this.lone) this.round(); } return p;
   }
   // 同名的后面加个数字
   free(n, id) { const L = [...this.P.values()].filter(p => p.id !== id).map(p => p.name); let q = n; for (let i = 2; L.includes(q); i++) q = `${n.slice(0, 10)} ${i}`; return q; }
@@ -77,7 +77,7 @@ class Room {
   get clock() { return this.st === 'play' ? Math.max(0, this.left - (performance.now() - this.leftAt) / 1000) : this.left; }
   // ── 开房间 ──
   static open(hi, set, map, o = {}) {
-    const R = new Room({ host: true, code: o.code || roomCode(), relay: o.relay || null, ways: o.ways }), send = (id, m) => { if (id == null || id === 0) { const c = structuredClone(m); queueMicrotask(() => R.hear(c)); } if (id !== 0) for (const [k, l] of R.links) if (id == null || k === id) l.say(m); }; R.stun = o.stun || ROOM.stun; R.ref = new Ref(send, o.now); R.ref.set = cleanSet(set); R.ref.map = map; R.ref.hear(0, { k: 'hi', ...hi });
+    const R = new Room({ host: true, code: o.code || roomCode(), relay: o.relay || null, ways: o.ways }), send = (id, m) => { if (id == null || id === 0) { const c = structuredClone(m); queueMicrotask(() => R.hear(c)); } if (id !== 0) for (const [k, l] of R.links) if (id == null || k === id) l.say(m); }; R.stun = o.stun || ROOM.stun; R.ref = new Ref(send, o.now); R.dep = new Deputy(R); R.ref.set = cleanSet(set); R.ref.map = map; R.ref.hear(0, { k: 'hi', ...hi });
     R.door = o.door || new Door(R.code, { ...o, stun: R.ice() }); R.door.full = () => (R.ref.full ? 'full' : ''); R.door.onState = () => R.onChange(); R.door.onLink = l => R.guest(l); R.door.start?.();
     // 切到别的标签页时，浏览器一秒只叫一次，对局会变慢但不会断；收到别人的位置时也顺便看一眼
     R.timer = ticker(() => { R.ref.tick(); R.beat(); }, 100); return R;
@@ -86,8 +86,8 @@ class Room {
   ice() { return this.relay ? [...this.stun, relayIce(this.relay)] : this.stun; }
   guest(raw) {
     const l = new Wire(raw, { stun: this.stun, relay: this.relay, ways: this.ways }); let id = 1; while (this.links.has(id)) id++; let hi = false; if (this.ref.full) { l.say({ k: 'bye', why: 'full' }); setTimeout(() => l.drop(), 600); return; } this.links.set(id, l); this.trails?.delete(id); l.id = id;
-    l.onMsg = m => { if (typeof m.k !== 'string') return; if (m.k === 'hi') { if (hi) return; hi = true; } this.ref.hear(id, m); }; l.onFast = v => { if (v.getUint8(0) === PK.me) for (const s of readStates(v)) this.relayed(id, s); }; l.onLines = () => this.onChange();
-    l.onDown = () => { this.links.delete(id); this.ref.leave(id); }; setTimeout(() => { if (!hi) l.drop(); }, 6000);
+    l.onMsg = m => { if (typeof m.k !== 'string') return; if (m.k === 'peer') return this.dep.pass(id, m); if (m.k === 'hi') { if (hi) return; hi = true; } this.ref.hear(id, m); }; l.onHop = (a, b) => this.dep.lane(id, a)?.take(b); l.onHopSay = (a, t) => this.dep.lane(id, a)?.read(t); l.onFast = v => { if (v.getUint8(0) === PK.me) for (const s of readStates(v)) this.relayed(id, s); }; l.onLines = () => this.onChange();
+    l.onDown = () => { this.links.delete(id); this.dep.left(id); this.ref.leave(id); }; setTimeout(() => { if (!hi) l.drop(); }, 6000);
   }
   // ── 位置。每个人最近几份都留着：发的时候带上前面几份，路上丢了一两包，下一包就补回来 ──
   relayed(id, [u, s]) { const T = this.trail(id); if (T.last != null && !(s.t - T.last << 16 >> 16 > 0)) return; T.last = s.t; u[0] = s.id = id; T.add(u); if (id) { this.game?.state(s); const p = this.ref.P.get(id); if (p?.alive) p.at = [s.x / M, -s.z / M - AR.at]; } (this.pack ||= new Set()).add(id); const now = performance.now(), gap = this.links.size > 3 ? 12 : 5; if (this.links.size < 2 || now - (this.packAt || 0) > gap) this.flush(); else this.pend ||= setTimeout(() => this.flush(), gap); }
@@ -97,24 +97,24 @@ class Room {
   }
   // 太久没有动静的当掉线。每秒把各人的延迟、丢包告诉大家
   beat() {
-    const t = performance.now(); for (const l of [...this.links.values()]) { if (t - l.seen > ROOM.dead) l.drop(); else l.beat(); } if (t - (this.toldAt || 0) < 1000) return; this.toldAt = t; let ch = false; for (const [id, l] of this.links) { const p = this.ref.P.get(id); if (!p) continue; const v = [clamp(l.ping, 0, 999), lossPct(l.g?.worst ?? 0), l.kind]; if (v[0] !== p.ping || v[1] !== p.loss || v[2] !== p.way) { [p.ping, p.loss, p.way] = v; ch = true; } } if (ch) this.ref.pung = true;
+    const t = performance.now(); for (const l of [...this.links.values()]) { if (t - l.seen > ROOM.dead) l.drop(); else l.beat(); } if (t - (this.toldAt || 0) < 1000) return; this.toldAt = t; let ch = false; for (const [id, l] of this.links) { const p = this.ref.P.get(id); if (!p) continue; const v = [clamp(l.ping, 0, 999), lossPct(l.g?.worst ?? 0), l.kind, l.via || 0]; if (v[0] !== p.ping || v[1] !== p.loss || v[2] !== p.way || v[3] !== p.via) { [p.ping, p.loss, p.way, p.via] = v; ch = true; } } if (ch) this.ref.pung = true; this.dep.plan();
   }
   // ── 加入 ──
   static async join(hi, code, o = {}) {
     const R = new Room({ code, relay: o.relay || null, stun: o.stun || ROOM.stun }), k = R.knock = o.knock || new Knock(code, { ...o, stun: R.ice() }); k.onFound = () => { R.found = true; R.onChange(); }; k.onState = () => R.onChange(); const l = R.link = new Wire(await k.go(), { first: true, stun: R.stun, relay: R.relay, ways: o.ways }); l.onMsg = m => R.hear(m); l.onDown = () => R.close('lost'); l.onLines = () => R.onChange(); l.onFast = v => { if (v.getUint8(0) === PK.all) for (const [, s] of readStates(v)) R.game?.state(s); };
-    R.say({ k: 'hi', ...hi }); R.timer = setInterval(() => { if (performance.now() - l.seen > ROOM.dead) l.drop(); }, 1000); return R;
+    R.peers = new Peers(R); if (o.mk) R.peers.mk = o.mk; R.say({ k: 'hi', ...hi }); R.timer = setInterval(() => { if (performance.now() - l.seen > ROOM.dead) l.drop(); }, 1000); return R;
   }
   say(m) { if (this.host) this.ref.hear(0, m); else this.link?.say(m); }
   kick(id) { const l = this.links.get(id); if (!l) return; l.say({ k: 'bye', why: 'kick' }); setTimeout(() => l.drop(), 600); }
-  push(b) { const u = new Uint8Array(b.slice(1)); if (this.host) return this.relayed(0, [u, { t: new DataView(u.buffer).getUint16(1) }]); const T = this.trail(0), l = this.link; T.add(u); l?.push(packStates(PK.me, T.pick(Trail.extra(l.g, 1)))); }
+  push(b) { const u = new Uint8Array(b.slice(1)); if (this.host) return this.relayed(0, [u, { t: new DataView(u.buffer).getUint16(1) }]); const T = this.trail(0), l = this.link; T.add(u); if (!l) return; const s = packStates(PK.me, T.pick(Trail.extra(l.g, 1))); l.push(s); this.peers?.share(s); }
   // ── 裁判说的话。先记下来，再交给对局和界面 ──
   hear(m) {
     if (this.st === 'closed' || !m || typeof m.k !== 'string') return; const list = L => { this.P = new Map((Array.isArray(L) ? L : []).slice(0, 10).map(p => [p.id, p])); this.game?.crowd(); };
     if (m.k === 'room') { if (m.you != null) this.me = m.you; const start = m.st === 'play' && (this.st !== 'play' || m.you != null || !this.game); this.set = cleanSet(m.set); this.map = m.map && (this.host ? m.map : vetArena(rawArena(m.map)).map); this.score = m.score; this.st = m.st; this.setTime(m.left); this.on = this.st === 'play'; list(m.P); if (start) { this.feed = []; this.onSay({ k: 'start' }); } else if (m.st === 'lobby') this.onSay({ k: 'lobby' }); }
-    else if (m.k === 'who') { list(m.P); if (m.score) this.score = m.score; } else if (m.k === 'time') this.setTime(m.left); else if (m.k === 'bye') return this.close(m.why || 'closed');
+    else if (m.k === 'peer') { this.peers?.hear(m); return; } else if (m.k === 'who') { list(m.P); if (m.score) this.score = m.score; } else if (m.k === 'time') this.setTime(m.left); else if (m.k === 'bye') return this.close(m.why || 'closed');
     else { const p = this.P.get(m.to ?? m.id), q = this.P.get(m.by); if (m.score) this.score = m.score; if (m.k === 'spawn' && p) Object.assign(p, { alive: true, hp: 100, sh: SHIELDS[this.set.shield].v }); else if (m.k === 'hurt' && p) { p.sh = m.sh; p.hp = m.hp; if (q) q.dmg += m.d; } else if (m.k === 'kill' && p) { p.alive = false; p.hp = p.sh = 0; p.d++; if (q) q.k++; for (const id of m.as || []) { const a = this.P.get(id); if (a) a.a++; } this.feed.push({ t: performance.now(), a: q?.name || '?', at: q?.team, b: p.name, bt: p.team, w: m.w, h: m.h, me: m.by === this.me || m.to === this.me }); if (this.feed.length > 6) this.feed.shift(); } else if (m.k === 'over') { this.st = 'end'; this.on = false; this.win = m.t; list(m.P); } this.game?.hear(m); this.onSay(m); }
     this.onChange();
   }
   setTime(v) { this.left = Number.isFinite(v) ? v : 0; this.leftAt = performance.now(); }
-  close(why = '') { if (this.st === 'closed') return; this.st = 'closed'; this.on = false; if (this.host) this.timer(); else clearInterval(this.timer); clearTimeout(this.pend); if (this.host) { for (const l of this.links.values()) { l.say({ k: 'bye', why: 'closed' }); setTimeout(() => l.drop(), 600); } this.door.close?.(); } else { this.knock?.stop(); const l = this.link; if (l) { l.onDown = () => {}; l.drop(); } } this.onEnd(why); }
+  close(why = '') { if (this.st === 'closed') return; this.st = 'closed'; this.on = false; if (this.host) this.timer(); else clearInterval(this.timer); clearTimeout(this.pend); if (this.host) { for (const l of this.links.values()) { l.say({ k: 'bye', why: 'closed' }); setTimeout(() => l.drop(), 600); } this.door.close?.(); } else { this.peers?.close(); this.knock?.stop(); const l = this.link; if (l) { l.onDown = () => {}; l.drop(); } } this.onEnd(why); }
 }

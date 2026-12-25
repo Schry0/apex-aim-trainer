@@ -542,7 +542,9 @@ class Game extends Mover {
   foe(t, dt, K, d, ux, uz) {
     if (K.camp && t.kind === 'man') { const r = camp(this, t, dt, K, d); if (r) return r; }          // 天榜猎杀：靠掩体打，写在 camp.js 里
     if (this.nav && t.kind === 'man') { const r = hunt(this, t, dt, K, d); if (r) return r; }          // 有地图的时候，看不见你就找过来
-    const g = t.g, D = t.D, R = (a, b) => this.R(a, b), pro = K.air > 1, v = Math.hypot(t.vx, t.vz), hurt = t.hitT < .3 && t.hitT < t.sinceHit; t.sinceHit = t.hitT; t.dirT -= dt; t.duckT -= dt; t.dodged -= dt;
+    const g = t.g, D = t.near || t.D, R = (a, b) => this.R(a, b), pro = K.air > 1, v = Math.hypot(t.vx, t.vz), hurt = t.hitT < .3 && t.hitT < t.sinceHit; t.sinceHit = t.hitT; t.dirT -= dt; t.duckT -= dt; t.dodged -= dt;
+    // 冲到跟前打的时候被墙挡住了：马上换一边，不顶着墙站着
+    if (t.near) { const mv = t.seenX == null ? 1e9 : Math.hypot(t.x - t.seenX, t.z - t.seenZ); t.jam = t.ground && t.dir && mv < 30 * dt ? (t.jam || 0) + dt : 0; if (t.jam > .1) { t.jam = 0; t.dir = -t.dir; t.fwd = R(-.5, .9); t.dirT = R(.3, .6); t.slide = 0; t.wantC = 0; t.next = null; } } t.seenX = t.x; t.seenZ = t.z;
     // 起跳：和玩家一样会“跳累”，刚落地接着跳就跳不高
     const up = () => { t.vy = Math.sqrt(2 * MOVE.g * MOVE.jumpH * lerp(MOVE.tired, 1, clamp((this.now - (t.landed ?? -9) - MOVE.tired0) / (MOVE.tired1 - MOVE.tired0), 0, 1))); t.ground = false; };
     // 挨了打：段位高的马上变向
@@ -571,9 +573,9 @@ class Game extends Mover {
     const dry = g.fire && t.ammo <= 0 && RANKS.indexOf(K) > 3; let hide = null; if (dry && this.sc.boxes.length && t.ground) { for (const b of this.cover) { const x = (b[0] + b[3]) / 2, z = (b[2] + b[5]) / 2, q = Math.hypot(x - this.pl.x, z - this.pl.z) || 1, r = Math.max(b[3] - b[0], b[5] - b[2]) / 2 + 26, X = x + (x - this.pl.x) / q * r, Z = z + (z - this.pl.z) / q * r, e = Math.hypot(X - t.x, Z - t.z); if (b[4] >= 38 && e < 260 && e < (hide?.[2] ?? 1e9)) hide = [X, Z, e]; } }
     if (hide) { const [X, Z, e] = hide, s = MOVE.sprint * .95; t.wantC = e < 30 ? 1 : 0; return e < 12 ? [0, 0] : [(X - t.x) / e * s, (Z - t.z) / e * s]; }
     // 不跑出规定的角度和距离
-    const off = wrap180(Math.atan2(t.x - this.pl.x, -(t.z - this.pl.z)) / DEG - this.home.yaw), lim = Math.max(40, g.arc + 16); if (g.arc < 120 && Math.abs(off) > lim && t.dir !== -Math.sign(off)) { t.dir = -Math.sign(off); t.dirT = Math.max(t.dirT, .5); }
+    const off = wrap180(Math.atan2(t.x - this.pl.x, -(t.z - this.pl.z)) / DEG - this.home.yaw), lim = Math.max(40, g.arc + 16); if (!t.near && g.arc < 120 && Math.abs(off) > lim && t.dir !== -Math.sign(off)) { t.dir = -Math.sign(off); t.dirT = Math.max(t.dirT, .5); }
     // 自己控制距离的：离想待的地方差两米以上就往那边走，一边走一边左右晃；差得近就照常对枪
-    const off2 = d - D, go = g.roam && Math.abs(off2) > 75, f = go ? Math.sign(off2) : g.roam ? t.fwd : d > D * 1.45 ? 1 : d < D * .55 ? -1 : t.fwd, side = go ? t.dir * .6 : t.dir, s = MOVE.walk * K.speed * g.speed * (t.wantC && t.slide <= 0 ? .5 : Math.max(t.gas || 1, go ? (off2 > 0 ? 1.4 : 1.15) : 0)), l = Math.max(1, Math.hypot(side, f)); return [(uz * side + ux * f) * s / l, (-ux * side + uz * f) * s / l];
+    const off2 = d - D, go = g.roam && Math.abs(off2) > 75, f = go ? Math.sign(off2) : g.roam ? t.fwd : d > D * 1.45 ? 1 : d < D * .55 ? -1 : t.fwd, side = go ? t.dir * .6 : t.dir, s = MOVE.walk * K.speed * g.speed * (t.wantC && t.slide <= 0 ? .5 : Math.max(t.gas || 1, go ? (off2 > 0 ? 1.4 : 1.15) : 0, t.near && d > 270 ? 1.45 : 0)), l = Math.max(1, Math.hypot(side, f)); return [(uz * side + ux * f) * s / l, (-ux * side + uz * f) * s / l];
   }
   // 自己控制距离：隔几秒挑一个想待的地方。你换弹、残血就压近，它自己血少就拉开
   roam(t, dt, K) {
@@ -604,7 +606,7 @@ class Game extends Mover {
     t.losT -= dt; if (t.losT <= 0) { t.losT = .1; const v = !this.cover.some(b => segBox(ox, oy, oz, p.x - ox, p.y + p.eye - 6 - oy, p.z - oz, b) <= 1); if (v && !t.los) t.gunT = Math.min(t.gunT, -f.react * .7); t.los = v; }
     const k = 1 - Math.exp(-dt / (K ? K.lag : f.aim)); t.tx += (p.x - t.tx) * k; t.ty += (p.y + p.eye * .72 - t.ty) * k; t.tz += (p.z - t.tz) * k; if (K) { const e = 1 - Math.exp(-dt / (K.lag * 1.3)); t.gx += (p.vx - t.gx) * e; t.gz += (p.vz - t.gz) * e; } if (!K) t.err += (f.err - t.err) * (1 - Math.exp(-dt * 1.4)); else for (const i of [0, 1]) t.wob[i] += -t.wob[i] * dt / .16 + (this.rng() + this.rng() + this.rng() - 1.5) * 2 * Math.sqrt(2 * dt / .16);          // 手会慢慢飘，不是每一发都各偏各的
     if (t.ammo <= 0) { t.gunT += dt; if (t.gunT > w.re[0]) { t.gunT = 0; t.ammo = K ? w.mag[K.lvl] : 21; } return; }
-    if (!t.los) { t.gunT = Math.min(t.gunT, 0); return; }
+    if (!t.los) { t.gunT = Math.min(t.gunT, 0); return; } if (t.hush > this.now) { t.gunT = Math.min(t.gunT, -.05); return; }          // 冲刺的时候开不了枪
     t.gunT += dt;
     while (t.gunT > 0 && t.ammo > 0) {
       t.gunT -= 1 / w.rof; t.ammo--; if (t.ammo % 9 === 0) t.gunT -= K ? this.R(...K.rest) : this.R(.15, .5);

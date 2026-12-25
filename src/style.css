@@ -427,6 +427,15 @@ body[data-dev=pad] .padonly { display: inline-flex; }
 @keyframes beat { 50% { opacity: .7; } }
 .t-say.bad { color: var(--redt); }
 .t-keys { display: grid; gap: 8px; font-size: 15px; color: var(--mut); }
+#title .btn.t-own { min-height: 32px; padding: 2px 0; font: 600 14px/1.6 var(--font); background: none; color: var(--mut); text-decoration: underline; text-decoration-color: rgba(255, 255, 255, .25); text-underline-offset: 4px; }
+#title .btn.t-own:hover { color: var(--ink); }
+.cred p { line-height: 1.65; }
+.cred dl { display: grid; gap: 8px; margin: 0; }
+.cred dl > div { display: grid; grid-template-columns: minmax(130px, 210px) 1fr; gap: 2px 18px; }
+.cred dt { color: var(--mut); }
+.cred dd { margin: 0; line-height: 1.6; overflow-wrap: anywhere; }
+.cred a { color: var(--ink); text-underline-offset: 3px; }
+@media (max-width: 560px) { .cred dl > div { grid-template-columns: 1fr; } }
 .t-keys p { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
 .t-keys span { display: inline-flex; align-items: center; }
 
