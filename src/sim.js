@@ -420,7 +420,7 @@ class Game extends Mover {
       if (A.slow > 0) {
         // 减速：朝目标中心推时减得少，离开时减得多。在外圈里往回推，一点都不减，好让人马上追回来
         const l = Math.hypot(ry, rp), q = Math.hypot(aa.dy, aa.dp), along = l > 1e-9 && q > 1e-6 ? (ry * aa.dy + rp * aa.dp) / (l * q) : 0;
-        const k = 1 - A.slow * aa.w * lerp(1, .5 - .5 * smooth(.8, 1.2, aa.e), clamp(along, 0, 1) * smooth(.2, .6, aa.e)); ry *= k; rp *= k;
+        const k = 1 - A.slow * aa.s * lerp(1, .5 - .5 * smooth(.8, 1.2, aa.e), clamp(along, 0, 1) * smooth(.2, .6, aa.e)); ry *= k; rp *= k;
       }
       if (A.rot > 0 && !t.fresh) {
         // 旋转：不会把准星拉向目标，只按强度跟上目标和你之间的相对角位移
@@ -445,17 +445,17 @@ class Game extends Mover {
   // e 是离目标多远（内圈的半宽算 1），w 是这里的力度。内圈八成以里是满的，往外平滑地降；有外圈的话先降到外圈那一点点，再慢慢降到 0。
   // 有外圈的时候力度也不会一下子跳：进来 0.025 秒，滑出去 0.12 秒。这段时间里还跟着刚才那个人；躲到掩体后面就马上没有
   scan(ex, ey, ez, yaw, pitch, ring = RINGS[0], dt = 0) {
-    const aa = this.aa, was = aa.t, w0 = aa.w, K = ring.k; let best = 9; aa.t = null; aa.w = 0; aa.e = 9;
+    const aa = this.aa, was = aa.t, w0 = aa.w, s0 = aa.s || 0, big = ring.k > 0; let best = 9; aa.t = null; aa.w = aa.s = 0; aa.e = 9;
     for (const t of this.targets) {
       if (!t.alive) continue;
       const dx = t.px - ex, dz = t.pz - ez, hd = Math.hypot(dx, dz); if (hd < 1 || hd > 90 * M) continue;
       const oy = wrap180(Math.atan2(dx, -dz) / DEG - yaw); if (Math.abs(oy) > 60) continue;
       const feet = this.feet(t, true), H = this.tall(t, true), R = this.bubble(t, Math.hypot(hd, feet + H * .5 - ey)), hy = Math.tan(pitch * DEG) * hd + ey - feet, f = clamp(hy / H, .12, .92), far = Math.hypot(hd, feet + H * f - ey);
-      const off = hy < 0 ? -hy : hy > H ? hy - H : 0, e = Math.hypot(Math.tan(oy * DEG) * hd / R, off * Math.cos(pitch * DEG) / (R * .6));
-      const q = t === was ? e * .85 : e, tail = K > 1 && t === was && w0 > .02; if ((e >= K && !tail) || q >= best || this.blocked(ex, ey, ez, t)) continue;          // 两个人挨着的时候不来回换
-      best = q; aa.t = t; aa.e = e; aa.w = (K > 1 ? lerp(ring.w * (1 - smooth(1, K, e)), 1, 1 - smooth(.8, 1.1, e)) : 1 - smooth(.8, 1, e)) * (1 - smooth(60 * M, 90 * M, far)); aa.f = f; aa.dy = oy; aa.dp = Math.atan2(feet + H * f - ey, hd) / DEG - pitch; aa.R = R; aa.d = hd;
+      const off = hy < 0 ? -hy : hy > H ? hy - H : 0, u = Math.tan(oy * DEG) * hd / R, v = off * Math.cos(pitch * DEG) / (R * .6), kA = 1 + ring.a / R, kD = 1 + ring.k / R, e = Math.hypot(u, v), a = Math.hypot(u / kA, v), o = big ? Math.hypot(u / kD, v * kA / kD) : e;          // e、a、o 是离 B、A、D 的边还有多远，1 就在边上
+      const q = t === was ? o * .85 : o, tail = big && t === was && w0 > .02; if ((o >= 1 && !tail) || q >= best || this.blocked(ex, ey, ez, t)) continue;          // 两个人挨着的时候不来回换
+      best = q; aa.t = t; aa.e = e; { const F = 1 - smooth(60 * M, 90 * M, far); aa.s = (1 - smooth(.8, 1, e)) * F; aa.w = big ? lerp(ring.w * (1 - smooth(.6, 1, o)), 1, 1 - smooth(.86, 1.06, a)) * F : aa.s; } aa.f = f; aa.dy = oy; aa.dp = Math.atan2(feet + H * f - ey, hd) / DEG - pitch; aa.R = R; aa.d = hd;
     }
-    if (K > 1 && aa.t && dt > 0) aa.w = w0 + (aa.w - w0) * (1 - Math.exp(-dt / (aa.w > w0 ? .025 : .12)));
+    if (big && aa.t && dt > 0) { const go = (a, b) => a + (b - a) * (1 - Math.exp(-dt / (b > a ? .025 : .12))); aa.w = go(w0, aa.w); aa.s = go(s0, aa.s); }
     return aa;
   }
   blocked(x, y, z, t) { const h = this.feet(t) + this.tall(t) * .7; for (const b of this.cover) if (segBox(x, y, z, t.x - x, h - y, t.z - z, b) < .985) return true; return false; }

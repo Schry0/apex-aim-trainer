@@ -1,8 +1,8 @@
 {
- "id": "8b5517b9820d8c1e",
- "ver": "1.68",
+ "id": "368d07fd61732aab",
+ "ver": "1.69",
  "files": {
-  "index.html": "bf9e2084b3bc39e83c1b7e4c1a15e6d759688b49a61405f94a0cd17aaa1c2914",
+  "index.html": "44f5fc5757e593f9483f0f12ffe3dbb4e7403c96dbda4ae5bf01ae8c468f89e8",
   "voice/ace-en.js": "57511665ef8ac146adb62627e8d16d0ddcf355fb87dd5418c2a944942c98df52",
   "voice/ace-ja.js": "6007d30f62ab934eceeea10736cff12247a198a06060670dca5564f4c2328832",
   "voice/ace-zh.js": "90bc8ab1fc60580da302bcd4baab629003792471db9781541f23be0efee84518",
