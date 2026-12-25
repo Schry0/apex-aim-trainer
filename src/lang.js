@@ -639,6 +639,7 @@ const WORDS = [
   ["1v1 能换地图、换距离", "1v1 能換地圖、換距離", "1v1: pick a map and a range", "1v1：マップと距離を選べる"],
   ["四把狙：滋崩、克莱伯、哨兵、长弓", "四把狙：充能步槍、克雷貝爾、哨兵、長弓", "Four snipers: Charge Rifle, Kraber, Sentinel and Longbow", "スナイパー4丁：チャージライフル、クレーバー、センチネル、ロングボウ"],
   ["狙击倍镜：6 倍、4–8 倍、4–10 倍", "狙擊倍鏡：6 倍、4–8 倍、4–10 倍", "Sniper scopes: 6x, 4x–8x and 4x–10x", "スナイパースコープ：6倍、4〜8倍、4〜10倍"],
+  ["瞄具的底座变小、变精致", "瞄具的底座變小、變精緻", "Optics sit on smaller, finer mounts", "スコープの台座を小さく、すっきりさせました"],
   ["手机竖屏：帧数不再压住上面的字", "手機直向：幀數不再壓住上面的字", "Phones held upright: the frame rate no longer covers the text above", "スマホ縦向き：フレームレートが上の文字に重ならなくなりました"],
   ["近战跟枪：靶子不再卡墙，腿也不乱甩", "近戰跟槍：靶子不再卡牆，腿也不亂甩", "Close tracking: targets no longer get stuck at walls or fling a leg out", "近距離トラッキング：的が壁で止まったり、足が跳ね上がったりしなくなりました"],
   ["翅膀不再挡住天榜猎杀", "翅膀不再擋住天榜獵殺", "The wings no longer hide the Top Predator", "翼でトッププレデターが隠れないようにしました"],
