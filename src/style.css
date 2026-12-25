@@ -1087,7 +1087,7 @@ p.code { word-break: break-all; user-select: all; }
 @media (prefers-reduced-motion: reduce) { .q-row.use .q-ic { animation: none; } .q-gun, .q-row { transition: none; } }
 #hud.tp .q-map { left: calc(.7em + var(--sl)); top: calc(.5em + var(--st)); width: calc(var(--rd, 12) * .5em); }
 #hud.tp .q-mates { left: calc(1.4em + var(--rd, 12) * .5em + var(--sl)); top: calc(.5em + var(--st)); bottom: auto; gap: .2em; }
-#hud.tp.vs .v-feed { left: auto; right: var(--tr, 66px); top: calc(2.5em + var(--st)); justify-items: end; font-size: .86em; }
+#hud.tp.vs .v-feed { left: auto; right: var(--tr, 66px); top: calc(max(4.6em, 50px) + var(--st)); justify-items: end; font-size: .86em; }
 #hud.tp .g-log { left: calc(.7em + var(--sl)); top: calc(.9em + var(--rd, 12) * .5em + var(--st)); font-size: .86em; }
 #hud.tp .g-log p:nth-last-child(n + 3) { display: none; }
 @media (max-width: 899px) and (min-height: 600px) { #hud.tp.vs .v-feed { top: calc(5.6em + var(--st)); } }
@@ -1112,3 +1112,8 @@ p.code { word-break: break-all; user-select: all; }
 .chat button { background: #33383e; color: var(--ink); border: 0; } .chat button:disabled { opacity: .55; }
 .chat-r { margin: .6em 0; } .chat-l { height: 6.6em; overflow-y: auto; margin-bottom: .45em; padding: .3em .6em; background: rgba(20, 21, 24, .35); } .chat-l:empty { display: none; } .chat-l p { display: flex; gap: .55em; margin: 0; } .chat-l span { overflow-wrap: anywhere; } .chat-l i { font-style: normal; color: #6db4ff; } .chat-l b, .chat-l i, .g-log b, .g-log i { flex: none; }
 .q-w.sy { width: auto; height: auto; padding: .3em .7em; white-space: nowrap; border-radius: 1em; }
+/* 占用率曲线 */
+.h-use p, .pfg p { display: flex; align-items: center; justify-content: flex-end; gap: .4em; margin: 0; } .h-use i, .pfg i { width: .8em; height: 3px; background: #3d8fe8; } .h-use i:nth-of-type(2), .pfg i:nth-of-type(2) { background: #cf8a12; margin-left: .5em; }
+.h-perf .h-use canvas { width: 150px; height: 40px; background: rgba(20, 21, 24, .45); } .pfg { grid-column: 1 / -1; } .pfg p { justify-content: flex-start; } .pfg p span { margin-left: auto; opacity: .75; } .pfg canvas { display: block; width: 100%; height: 84px; margin-top: 4px; background: rgba(20, 21, 24, .35); }
+#hud.vs.pf1 .v-feed { top: 9.4em; } #hud.vs.pf2 .v-feed { top: 16em; } #hud.tp.vs.pf1 .v-feed { top: calc(9em + var(--st)); } #hud.tp.vs.pf2 .v-feed { top: calc(15em + var(--st)); }
+.acc { align-items: center; } .acc span { font-weight: 700; margin-right: .6em; }

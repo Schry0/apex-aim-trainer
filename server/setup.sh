@@ -40,7 +40,7 @@ id aimpex > /dev/null 2>&1 || useradd --system --home-dir "$DATA" --shell /usr/s
 curl -fsSL --max-time 60 -o "$HOME_/fresh.mjs" "${FROM}server/fresh.mjs"; cd "$DATA"; V=$(runuser -u aimpex -- env HOME="$DATA" npm_config_cache="$DATA/.npm" "$NODE" "$HOME_/fresh.mjs" "$FROM" "$DATA" < /dev/null | tail -n1) || die '游戏文件没拿下来，或者试跑没过。隔几分钟再跑一次。'; echo "版本 $V"
 
 say '4/5 开服务…'
-umask 022; { echo '# aimpex：由 server/setup.sh 写的。改完运行 systemctl restart aimpex'; echo "IP=$OUT"; echo "NAME=$NAME"; [ -z "${DOMAIN:-}" ] || echo "DOMAIN=$DOMAIN"; echo "HTTP=$HTTP"; echo "HTTPS=$HTTPS"; echo "UDP=$UDP"; echo "UDP_LOW=$LOW"; echo "UPDATE=$FROM"; echo "AIMPEX_DATA=$DATA"; echo "HOME=$DATA"; echo "npm_config_cache=$DATA/.npm"; [ -z "${ACME:-}" ] || echo "ACME=$ACME"; [ -z "${NODE_EXTRA_CA_CERTS:-}" ] || echo "NODE_EXTRA_CA_CERTS=$NODE_EXTRA_CA_CERTS"; } > "$CONF"
+umask 022; MORE=$(grep -E '^(PLUGIN|PLUG_REPO)=' "$CONF" 2> /dev/null || true); { echo '# aimpex：由 server/setup.sh 写的。改完运行 systemctl restart aimpex'; echo "IP=$OUT"; echo "NAME=$NAME"; [ -z "${DOMAIN:-}" ] || echo "DOMAIN=$DOMAIN"; echo "HTTP=$HTTP"; echo "HTTPS=$HTTPS"; echo "UDP=$UDP"; echo "UDP_LOW=$LOW"; echo "UPDATE=$FROM"; echo "AIMPEX_DATA=$DATA"; echo "HOME=$DATA"; echo "npm_config_cache=$DATA/.npm"; [ -z "${ACME:-}" ] || echo "ACME=$ACME"; [ -z "${NODE_EXTRA_CA_CERTS:-}" ] || echo "NODE_EXTRA_CA_CERTS=$NODE_EXTRA_CA_CERTS"; [ -z "$MORE" ] || printf '%s\n' "$MORE"; } > "$CONF"
 cat > /etc/systemd/system/aimpex.service << U
 [Unit]
 Description=Aimpex 官方服务器
@@ -74,17 +74,29 @@ WantedBy=multi-user.target
 U
 cat > /usr/local/bin/aimpex << 'C'
 #!/usr/bin/env bash
-# aimpex：看状态、更新、重启、看日志、卸载
-D=/var/lib/aimpex; get() { sed -n "s/.*\"$1\":\"\{0,1\}\([^\",}]*\).*/\1/p" "$D/status.json" 2> /dev/null; }
+# aimpex：看状态、更新、重启、看日志、接上自己的账号系统、卸载
+D=/var/lib/aimpex; CONF=/etc/aimpex.env; get() { sed -n "s/.*\"$1\":\"\{0,1\}\([^\",}]*\).*/\1/p" "$D/status.json" 2> /dev/null; }; own() { runuser -u aimpex -- env HOME="$D" AIMPEX_DATA="$D" /opt/aimpex/node/bin/node "$@"; }
 [ "$(id -u)" = 0 ] || { echo '前面加上 sudo 再试一次：sudo aimpex'; exit 1; }
 case "${1:-}" in
   '') systemctl is-active --quiet aimpex && echo '服务：开着' || echo '服务：没开。看看原因：sudo aimpex log'
       echo "链接：$(get url)"; echo "版本：$(get ver)"; echo "在线：$(get on) 个人"; c=$(get cert); [ "$c" = ok ] && echo "证书：正常，$(date -d "@$(($(get until) / 1000))" '+%-m 月 %-d 日') 到期，会自己换新的" || echo "证书：${c:-还在办}"
-      u=$(get udp); [ "${u:-0}" != 0 ] && echo "UDP：$u" || echo 'UDP：没开，只走 TCP'; [ ! -s "$D/lines.txt" ] || { echo; echo '现在在玩的人，线路怎么样：'; sed 's/^/  /' "$D/lines.txt"; }; echo; echo '其他：sudo aimpex update（现在就更新） restart（重启） log（看日志） remove（卸载）' ;;
+      u=$(get udp); [ "${u:-0}" != 0 ] && echo "UDP：$u" || echo 'UDP：没开，只走 TCP'; [ ! -s "$D/lines.txt" ] || { echo; echo '现在在玩的人，线路怎么样：'; sed 's/^/  /' "$D/lines.txt"; }; echo; [ ! -f "$D/plug/cli.mjs" ] || echo '看账号：sudo aimpex accounts'; echo '其他：sudo aimpex update（现在就更新） restart（重启） log（看日志） remove（卸载）' ;;
   update) systemctl kill -s SIGUSR2 --kill-who=main aimpex; echo '正在看有没有新版本。有的话会自己拿下来，等没人玩的时候换上。'; timeout 60 journalctl -u aimpex -n 0 -f -o cat || true ;;
   restart | stop | start) systemctl "$1" aimpex && echo '好了' ;;
+  plugin)          # 接上一个私有的 GitHub 仓库，里面是账号系统这类自己的东西。服务器只有这一个仓库的只读钥匙
+      R=${2:-}; R=${R#https://github.com/}; R=${R%/}; R=${R%.git}; [[ $R =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9_.-]+$ ]] || { echo '后面写上仓库的名字，比如：sudo aimpex plugin 你的名字/aimpex-server'; exit 1; }
+      [ -f "$D/app/server/plug.mjs" ] || { echo '这台服务器上的版本太旧。先再跑一次安装那一行，然后再来。'; exit 1; }
+      for c in git ssh-keygen; do command -v $c > /dev/null || { echo '装 git…'; if command -v apt-get > /dev/null; then DEBIAN_FRONTEND=noninteractive apt-get update -qq < /dev/null; DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git openssh-client < /dev/null > /dev/null; elif command -v dnf > /dev/null; then dnf install -y -q git openssh-clients < /dev/null; else yum install -y -q git openssh-clients < /dev/null; fi; }; done
+      [ -f "$D/plug.key" ] || { ssh-keygen -q -t ed25519 -N '' -C aimpex-server -f "$D/plug.key"; chown aimpex: "$D/plug.key" "$D/plug.key.pub"; }
+      n=0; until V=$(own "$D/app/server/plug.mjs" "$R" 2> "$D/plug.err"); do n=$((n + 1)); if [ $n -gt 1 ]; then cat "$D/plug.err"; fi; [ $n -lt 9 ] || exit 1
+        [ $n -gt 1 ] || { printf '\n还差一步：让这台服务器读得到你的私有仓库。\n\n1. 复制下面这一整行：\n\n%s\n\n2. 用浏览器打开 https://github.com/%s/settings/keys/new\n3. Title 写 server，Key 里粘贴刚才那一行，“Allow write access”不要勾，点 Add key\n\n' "$(cat "$D/plug.key.pub")" "$R"; }
+        read -rp '加好了按回车…' _ < /dev/tty || exit 1; done; rm -f "$D/plug.err"; echo "接上了：$R（$V）"
+      grep -vE '^(PLUGIN|PLUG_REPO)=' "$CONF" > "$CONF.new" || true; { echo "PLUGIN=$D/plug/plugin.mjs"; echo "PLUG_REPO=$R"; } >> "$CONF.new"; chmod 644 "$CONF.new"; mv "$CONF.new" "$CONF"; systemctl restart aimpex; sleep 3
+      systemctl is-active --quiet aimpex || { echo '服务没有开起来，看看原因：sudo aimpex log'; exit 1; }; echo '以后仓库里有新的，会自己换上。不用它了：sudo aimpex unplug'; if [ -f "$D/plug/cli.mjs" ]; then echo; own "$D/plug/cli.mjs"; fi ;;
+  unplug) grep -vE '^(PLUGIN|PLUG_REPO)=' "$CONF" > "$CONF.new" || true; chmod 644 "$CONF.new"; mv "$CONF.new" "$CONF"; systemctl restart aimpex; echo '不用了。现在有链接的人都能进。原来的账号还留着，再接上就能接着用。' ;;
+  accounts) [ -f "$D/plug/cli.mjs" ] || { echo '还没有接上账号系统。'; exit 1; }; shift; own "$D/plug/cli.mjs" "$@" ;;
   log) journalctl -u aimpex -n "${2:-60}" --no-pager -o cat ;;
-  remove) read -rp '要卸载吗？房间和网页都会停掉。输入 yes 继续：' a < /dev/tty; [ "$a" = yes ] || exit 0; systemctl disable --now aimpex || true; if [ -f /etc/sysctl.d/60-aimpex.conf ]; then rm -f /etc/sysctl.d/60-aimpex.conf /etc/modules-load.d/aimpex.conf; sysctl -q -w net.ipv4.tcp_congestion_control=cubic net.core.default_qdisc=fq_codel net.ipv4.tcp_notsent_lowat=4294967295 net.ipv4.tcp_thin_linear_timeouts=0 net.ipv4.tcp_slow_start_after_idle=1 2> /dev/null || true; fi; rm -f /etc/systemd/system/aimpex.service /etc/aimpex.env /usr/local/bin/aimpex; systemctl daemon-reload; rm -rf /opt/aimpex /var/lib/aimpex; userdel aimpex 2> /dev/null || true; echo '卸载好了' ;;
+  remove) read -rp '要卸载吗？房间和网页都会停掉，账号也会删掉。输入 yes 继续：' a < /dev/tty; [ "$a" = yes ] || exit 0; systemctl disable --now aimpex || true; if [ -f /etc/sysctl.d/60-aimpex.conf ]; then rm -f /etc/sysctl.d/60-aimpex.conf /etc/modules-load.d/aimpex.conf; sysctl -q -w net.ipv4.tcp_congestion_control=cubic net.core.default_qdisc=fq_codel net.ipv4.tcp_notsent_lowat=4294967295 net.ipv4.tcp_thin_linear_timeouts=0 net.ipv4.tcp_slow_start_after_idle=1 2> /dev/null || true; fi; rm -f /etc/systemd/system/aimpex.service /etc/aimpex.env /usr/local/bin/aimpex; systemctl daemon-reload; rm -rf /opt/aimpex /var/lib/aimpex; userdel aimpex 2> /dev/null || true; echo '卸载好了' ;;
   *) echo '不认识这个。只写 sudo aimpex 看状态。'; exit 1 ;;
 esac
 C

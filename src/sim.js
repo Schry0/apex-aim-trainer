@@ -402,7 +402,7 @@ class Game extends Mover {
     if (this.sc.walk && !pl.mt) for (const t of this.targets) if (t.alive && t.kind === 'man') this.shove(t, dt);
     const nx = pl.x, ny = pl.y + pl.eye, nz = pl.z;
     // 2 视角：摇杆 → 减速辅助 → 抵消后坐力 → 旋转辅助
-    const s = this.sens, A = aidOf(S, inp.touch ? 'tp' : !inp.pad); this.look.update(inp.rx, inp.ry, dt, s, gun.z, this.aa.on && A.slow > 0);
+    const s = this.sens, A = aidOf(S, inp.touch ? 'tp' : !inp.pad); this.look.update(inp.rx, inp.ry, dt, s, gun.z, this.aa.on && this.aa.e < 1 && A.slow > 0);
     const moveT = stickT(Math.hypot(inp.lx, inp.ly), DZ_MOVE[S.dzMove].v, OUTER_DEFAULT);
     // 这一步视角要转多少度：摇杆是转速乘时间，鼠标直接就是移动量，开镜时按视野折算
     const mz = mdx || mdy ? lerp(1, (inp.touch ? touchZoom : mouseZoom)(S, gun.optic, gun.fov), gun.z) : 1;
@@ -413,14 +413,14 @@ class Game extends Mover {
     this.still = mdx || mdy || Math.hypot(gx, gy) > 3 * dt ? 0 : this.still + dt;
     // 狙击镜（6 倍以上）、克莱伯、滋崩没有辅助瞄准：游戏的武器文件里就是关着的
     const able = (A.rot > 0 || A.slow > 0) && !this.away && !this.sack?.busy && !gun.optic.far && !gun.w.raw && (!A.when || (A.when === 1) === gun.z > .5);
-    const aa = this.scan(ex, ey, ez, pl.yaw + this.recoil.y, pl.pitch + this.recoil.p - pl.dip), active = able && aa.w > 0 && (Math.max(this.look.t, moveT) > A.min || (!inp.pad && this.still < .15) || !!inp.hold);
+    const aa = this.scan(ex, ey, ez, pl.yaw + this.recoil.y, pl.pitch + this.recoil.p - pl.dip, A.ring, dt), active = able && aa.w > 0 && (Math.max(this.look.t, moveT) > A.min || (!inp.pad && this.still < .15) || !!inp.hold);
     aa.on = active;
     if (active) {
       const t = aa.t;
       if (A.slow > 0) {
-        // 减速：朝目标中心推时减得少，离开时减得多
+        // 减速：朝目标中心推时减得少，离开时减得多。在外圈里往回推，一点都不减，好让人马上追回来
         const l = Math.hypot(ry, rp), q = Math.hypot(aa.dy, aa.dp), along = l > 1e-9 && q > 1e-6 ? (ry * aa.dy + rp * aa.dp) / (l * q) : 0;
-        const k = 1 - A.slow * aa.w * lerp(1, .5, clamp(along, 0, 1) * smooth(.2, .6, aa.e)); ry *= k; rp *= k;
+        const k = 1 - A.slow * aa.w * lerp(1, .5 - .5 * smooth(.8, 1.2, aa.e), clamp(along, 0, 1) * smooth(.2, .6, aa.e)); ry *= k; rp *= k;
       }
       if (A.rot > 0 && !t.fresh) {
         // 旋转：不会把准星拉向目标，只按强度跟上目标和你之间的相对角位移
@@ -442,17 +442,20 @@ class Game extends Mover {
   feet(t, prev) { const y = prev ? t.py : t.y; return t.kind === 'ball' ? y - t.r : y; }
   // 辅助瞄准的作用范围：以角色碰撞体（半宽 16、高 72）为底，随距离略微放大。游戏没公开尺寸，这里是近似值
   bubble(t, d) { return ((t.kind === 'ball' ? t.r + 4 : 16 * t.size * t.b.w) + d * Math.tan(.6 * DEG)) * (this.S.aaWide && this.S.sensMode === 'bug' ? 1.6 : 1); }
-  scan(ex, ey, ez, yaw, pitch) {
-    const aa = this.aa; aa.t = null; aa.w = 0; aa.e = 9;
+  // e 是离目标多远（内圈的半宽算 1），w 是这里的力度。内圈八成以里是满的，往外平滑地降；有外圈的话先降到外圈那一点点，再慢慢降到 0。
+  // 有外圈的时候力度也不会一下子跳：进来 0.025 秒，滑出去 0.12 秒。这段时间里还跟着刚才那个人；躲到掩体后面就马上没有
+  scan(ex, ey, ez, yaw, pitch, ring = RINGS[0], dt = 0) {
+    const aa = this.aa, was = aa.t, w0 = aa.w, K = ring.k; let best = 9; aa.t = null; aa.w = 0; aa.e = 9;
     for (const t of this.targets) {
       if (!t.alive) continue;
       const dx = t.px - ex, dz = t.pz - ez, hd = Math.hypot(dx, dz); if (hd < 1 || hd > 90 * M) continue;
       const oy = wrap180(Math.atan2(dx, -dz) / DEG - yaw); if (Math.abs(oy) > 60) continue;
       const feet = this.feet(t, true), H = this.tall(t, true), R = this.bubble(t, Math.hypot(hd, feet + H * .5 - ey)), hy = Math.tan(pitch * DEG) * hd + ey - feet, f = clamp(hy / H, .12, .92), far = Math.hypot(hd, feet + H * f - ey);
       const off = hy < 0 ? -hy : hy > H ? hy - H : 0, e = Math.hypot(Math.tan(oy * DEG) * hd / R, off * Math.cos(pitch * DEG) / (R * .6));
-      if (e >= 1 || e >= aa.e || this.blocked(ex, ey, ez, t)) continue;
-      aa.t = t; aa.e = e; aa.w = (1 - smooth(.8, 1, e)) * (1 - smooth(60 * M, 90 * M, far)); aa.f = f; aa.dy = oy; aa.dp = Math.atan2(feet + H * f - ey, hd) / DEG - pitch; aa.R = R; aa.d = hd;
+      const q = t === was ? e * .85 : e, tail = K > 1 && t === was && w0 > .02; if ((e >= K && !tail) || q >= best || this.blocked(ex, ey, ez, t)) continue;          // 两个人挨着的时候不来回换
+      best = q; aa.t = t; aa.e = e; aa.w = (K > 1 ? lerp(ring.w * (1 - smooth(1, K, e)), 1, 1 - smooth(.8, 1.1, e)) : 1 - smooth(.8, 1, e)) * (1 - smooth(60 * M, 90 * M, far)); aa.f = f; aa.dy = oy; aa.dp = Math.atan2(feet + H * f - ey, hd) / DEG - pitch; aa.R = R; aa.d = hd;
     }
+    if (K > 1 && aa.t && dt > 0) aa.w = w0 + (aa.w - w0) * (1 - Math.exp(-dt / (aa.w > w0 ? .025 : .12)));
     return aa;
   }
   blocked(x, y, z, t) { const h = this.feet(t) + this.tall(t) * .7; for (const b of this.cover) if (segBox(x, y, z, t.x - x, h - y, t.z - z, b) < .985) return true; return false; }

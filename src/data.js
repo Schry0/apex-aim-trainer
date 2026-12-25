@@ -41,11 +41,14 @@ const AA_PRESETS = [
   { n: '主机 120 帧进 PC 房', v: .468, d: '主机开着性能模式（120 帧）进入 PC 房时，官方下调 22%。' },
 ];
 const AA_SHOW = [0, 1, 2, 6, 3, 4, 5], AA_WHEN = ['开镜和腰射', '只在开镜时', '只在腰射时'], aaOpts = full => AA_SHOW.map(i => ({ v: i, n: $t(AA_PRESETS[i].n), ...(full && { d: $t(AA_PRESETS[i].d) }) }));
+// 外圈气泡：内圈外面再大一圈，力度小得多，越往外越弱，到边上正好是 0。k 比内圈大几倍，w 刚出内圈的时候还剩几成。
+// 哪个游戏都没公布这种数字；做法和光环一样（大圈里先有一点点，越靠近越强），大小和力度是拿同一个“像人一样”的玩家反复试出来的
+const RINGS = [{ n: '关', k: 1, w: 0 }, { n: '小', k: 1.8, w: .35 }, { n: '中', k: 2.6, w: .5 }, { n: '大', k: 3.4, w: .6 }];
 const aaValue = (preset, custom) => AA_PRESETS[preset].v ?? custom / 100;
 // 按设置算出现在的辅助瞄准。rot 跟上几成，slow 转速慢掉几成，min 摇杆要推过多少才触发，when 对应 AA_WHEN。
 // dk 是哪种设备：false 手柄，true 键鼠，'tp' 触屏。三边的数值各存各的，名字的开头不同
 const AID = dk => (dk === 'tp' ? 'taa' : dk ? 'kaa' : 'aa');
-const aidOf = (S, dk) => { const q = AID(dk), kb = !!dk, off = S[q + 'Preset'] === 5 || (dk === 'tp' ? false : dk ? !S.kaa : S.sensMode === 'alc' && !S.alc.aa); return { rot: off || !S[q + 'Rot'] ? 0 : aaValue(S[q + 'Preset'], S[q + 'Custom']), slow: off ? 0 : S[q + 'Slow'] / 100, min: kb ? 0 : S.aaMin / 100, when: S[q + 'When'] }; };
+const aidOf = (S, dk) => { const q = AID(dk), kb = !!dk, off = S[q + 'Preset'] === 5 || (dk === 'tp' ? false : dk ? !S.kaa : S.sensMode === 'alc' && !S.alc.aa); return { rot: off || !S[q + 'Rot'] ? 0 : aaValue(S[q + 'Preset'], S[q + 'Custom']), slow: off ? 0 : S[q + 'Slow'] / 100, min: kb ? 0 : S.aaMin / 100, when: S[q + 'When'], ring: RINGS[off ? 0 : S[q + 'Out'] ?? 0] }; };
 // 起飞的速度（单位/秒）。瓦尔基里的大招：慢升 1.33 秒再冲 5 秒，一共 150 米左右；喷气背包往上 436、横着 409.5，油够喷 6 秒；
 // 跳伞塔的绳子每秒 600，气球大约 150 米高。高度和时间是查到的，中间怎么加速是估计的
 const LIFT = { top: 5900, slow: 160, fast: 1190, up: 436.12, side: 409.5, fuel: 6, rope: 600 };

@@ -1,8 +1,8 @@
 {
- "id": "d60f7d59e8169ad9",
- "ver": "1.66",
+ "id": "8a947d82e663d75c",
+ "ver": "1.67",
  "files": {
-  "index.html": "08e66ea4f8699eebb38b55828b16b5ee43de1e9581489d2d111e65a3c5171f0a",
+  "index.html": "6bd8c02301d71478985fab79a3ac7c4db69d13055ae0765911a2bf0090ede13e",
   "voice/ace-en.js": "57511665ef8ac146adb62627e8d16d0ddcf355fb87dd5418c2a944942c98df52",
   "voice/ace-ja.js": "6007d30f62ab934eceeea10736cff12247a198a06060670dca5564f4c2328832",
   "voice/ace-zh.js": "90bc8ab1fc60580da302bcd4baab629003792471db9781541f23be0efee84518",
@@ -25,8 +25,9 @@
   "server/cert.mjs": "9b4b84b1299afe4fa6668116f77490de4888d4ecea4de564ab589ca8ae1bf3c3",
   "server/check.mjs": "1e4f883131b4faa20ffebefd6a7686ba2b35f2efca08f81328cfe9598b2bea63",
   "server/fresh.mjs": "622ffb74f047ad666decb71effd8b47775039b3fb86e07884ba62338301a7226",
-  "server/main.mjs": "9c181cd095767bba0f51f5ba5ceb4429fd8e3d914d1e0752a9fc4c17e2322c14",
+  "server/main.mjs": "2bb7f5323fcae609043b520d915a8ecf9b136d126dcdf50a21e9cc1370917467",
   "server/package-lock.json": "e8bf6333fe0bb5c4aa047f166738f7d301ef0908fbe6fbc35d34ea56a564fb3c",
-  "server/package.json": "c5e32fda11bc200d7c42220057ee2e1f46fbc284610480862331b5e505ea38f7"
+  "server/package.json": "c5e32fda11bc200d7c42220057ee2e1f46fbc284610480862331b5e505ea38f7",
+  "server/plug.mjs": "c2fceb2d6e8929d2949b0d24f7b31c6c037e7447eadf56073b64923e6a64379c"
  }
 }

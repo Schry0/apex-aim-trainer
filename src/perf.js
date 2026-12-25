@@ -15,8 +15,14 @@ function vramOf(gl) {
 const PRESS = { nominal: 0, fair: 1, serious: 2, critical: 3 }, PRESS_N = ['很空闲', '正常', '有点忙', '很忙'];
 
 // 一直在量，半秒结一次账。平时只记几个数，不影响帧率；显卡掐表只在有人看的时候开
+// 最近一分钟的占用率：两条线，蓝的是 CPU，黄的是显卡，三条淡的横线是 0、50%、100%。量不到的地方断开
+const USE = { n: 120, c: ['#3d8fe8', '#cf8a12'] };
+function drawUse(c, H, W, h) {
+  const k = Math.min(2, devicePixelRatio || 1), x = c.getContext('2d'), y = v => 1.5 + (1 - clamp(v, 0, 1)) * (h - 3); if (c.width !== Math.round(W * k) || c.height !== Math.round(h * k)) { c.width = Math.round(W * k); c.height = Math.round(h * k); } x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, W, h); x.fillStyle = 'rgba(243,239,232,.2)'; for (const v of [0, .5, 1]) x.fillRect(0, y(v) - .5, W, 1);
+  USE.c.forEach((s, j) => { x.strokeStyle = s; x.lineWidth = 2; x.lineJoin = 'round'; x.beginPath(); let on = false; H.forEach((q, i) => { const v = q[j]; if (v == null) { on = false; return; } const X = W - 1 - (H.length - 1 - i) * (W - 2) / (USE.n - 1); if (on) x.lineTo(X, y(v)); else x.moveTo(X, y(v)); on = true; }); x.stroke(); });
+}
 class Probe {
-  constructor() { this.want = 0; this.js = 0; this.jn = 0; this.gpu = 0; this.gn = 0; this.Q = []; this.free = []; this.at = performance.now(); this.v = { cpu: null, cms: null, gpu: null, gms: null, heap: null, vram: null, press: null, low: null, avg: null }; this.ft = new Float32Array(600); this.fi = 0; this.past = []; }
+  constructor() { this.hist = []; this.no = 0; this.want = 0; this.js = 0; this.jn = 0; this.gpu = 0; this.gn = 0; this.Q = []; this.free = []; this.at = performance.now(); this.v = { cpu: null, cms: null, gpu: null, gms: null, heap: null, vram: null, press: null, low: null, avg: null }; this.ft = new Float32Array(600); this.fi = 0; this.past = []; }
   // 换了画布就重新接上
   attach(gl) { this.gl = gl; this.ext = gl.getExtension('EXT_disjoint_timer_query_webgl2'); this.Q = []; this.free = []; this.name = gpuName(gl); }
   begin() { if (!this.want || !this.ext || this.Q.length > 8 || this.gl.isContextLost()) return; const q = this.free.pop() || this.gl.createQuery(); this.gl.beginQuery(this.ext.TIME_ELAPSED_EXT, q); this.open = q; }
@@ -26,13 +32,13 @@ class Probe {
   // 一帧画完：ms 是程序跑了多久，t 是这一帧开始的时刻
   frame(t, ms) {
     this.js += ms; this.jn++; if (this.t0) { const d = t - this.t0; if (d < 1000) this.ft[this.fi++ % 600] = d; } this.t0 = t; if (this.want) { this.poll(); this.past.push([ms, this.lastG ?? 0]); if (this.past.length > 120) this.past.shift(); } const d = t - this.at; if (d < 500) return false;
-    const v = this.v; v.cms = this.js / this.jn; v.cpu = clamp(this.js / d, 0, 1); if (this.gn) { v.gms = this.gpu / this.gn; v.gpu = clamp(v.gms * this.jn / d, 0, 1); } else if (!this.want || !this.ext) v.gms = v.gpu = null; v.heap = performance.memory?.usedJSHeapSize ?? null; const n = Math.min(this.fi, 600); if (n > 30) { const a = this.ft.slice(0, n).sort(); v.low = 1000 / a[Math.floor(n * .99)]; let s = 0; for (const x of a) s += x; v.avg = 1000 * n / s; } this.js = this.jn = this.gpu = this.gn = 0; this.at = t; return true;
+    const v = this.v; v.cms = this.js / this.jn; v.cpu = clamp(this.js / d, 0, 1); if (this.gn) { v.gms = this.gpu / this.gn; v.gpu = clamp(v.gms * this.jn / d, 0, 1); } else if (!this.want || !this.ext) v.gms = v.gpu = null; v.heap = performance.memory?.usedJSHeapSize ?? null; const n = Math.min(this.fi, 600); if (n > 30) { const a = this.ft.slice(0, n).sort(); v.low = 1000 / a[Math.floor(n * .99)]; let s = 0; for (const x of a) s += x; v.avg = 1000 * n / s; } if (this.want) { this.hist.push([v.cpu, v.gpu]); if (this.hist.length > USE.n) this.hist.shift(); this.no++; } this.js = this.jn = this.gpu = this.gn = 0; this.at = t; return true;
   }
   reset() { this.fi = 0; this.t0 = 0; this.past.length = 0; }
   // 整台电脑的 CPU 忙不忙：浏览器只肯说四档，Chrome、Edge 才有
   watch() { if (this.po || typeof PressureObserver !== 'function') return; try { this.po = new PressureObserver(L => { this.v.press = PRESS[L.at(-1).state] ?? null; }); this.po.observe('cpu', { sampleInterval: 1000 }).catch(() => {}); } catch { /* 不让看 */ } }
   // 简单的一行字
-  line() { const v = this.v, L = []; if (v.cpu != null) L.push(`CPU ${Math.round(v.cpu * 100)}%`); if (v.gpu != null) L.push($t`显卡 ${Math.round(v.gpu * 100)}%`); return L.join(' · '); }
+  line() { const v = this.v, pc = x => Math.round(x * 100) + '%', L = []; if (v.cpu != null) L.push('CPU ' + pc(v.cpu)); if (v.gpu != null) L.push($t`显卡 ${pc(v.gpu)}`); return L.join(' · '); }
 }
 
 // ── 性能测试 ── 同一段画面，四档画质各跑几秒，帧率放开跑。看每一档能跑多少帧，CPU 和显卡谁先忙不过来
