@@ -110,9 +110,9 @@ const HIGH = [{ n: '矮', h: [1.1] }, { n: '中等', h: [1.7] }, { n: '高', h: 
 const GAPS = [{ n: '固定' }, { n: '随机', d: '每个新对手出现的距离都不一样。' }, { n: '自己走位', d: '它自己决定什么时候靠近、什么时候拉开。你换弹、残血它就压上来，它自己血少就拉开。' }], SPANS = [{ n: '近', at: [5, 12] }, { n: '中', at: [12, 24] }, { n: '远', at: [24, 40] }, { n: '都有', at: [5, 40] }];
 const gapOf = T => { const top = RANKS[T.rank]?.camp, [a, z] = T.gap ? SPANS[T.span].at : [T.d, T.d], lo = Math.max(top ? (T.gap ? 7 : 10) : 0, a); return [lo, Math.max(lo, z)]; };          // 天榜猎杀要靠箱子，不能一开始就贴在一起
 // 自由靶场的枪架，每面两排。x 是架子离正中多远，z0 是第一把枪在前面多远，gap 是两把枪隔多远，都是米；rows 是两排枪各挂多高
-const RACK = { x: 5.55, z0: .95, gap: 1.06, rows: [1.56, .98], reach: 3.1, L: [['r301', 'flatline', 'hemlok', 'nemesis', 'havoc'], ['r99', 'car', 'volt', 'alternator', 'prowler']], R: [['g7', 'r3030', 'spitfire', 'wingman', 're45'], ['pk', 'mastiff', 'eva', 'mozam']] };
+const RACK = { x: 5.55, z0: .95, gap: 1.06, n: 6, rows: [1.56, .98], reach: 3.1, L: [['r301', 'flatline', 'hemlok', 'nemesis', 'havoc', 'spitfire'], ['r99', 'car', 'volt', 'alternator', 'prowler', 're45']], R: [['g7', 'r3030', 'longbow', 'sentinel', 'kraber', 'charge'], ['pk', 'mastiff', 'eva', 'mozam', 'wingman']] };
 // 架子本身是两面两米高的薄墙，放进项目的箱子里：挡人，也挡子弹。[左右, 前后, 宽, 厚, 高]
-const rackBoxes = () => [-1, 1].map(s => [s * RACK.x, RACK.z0 + 2 * RACK.gap, .3, 5 * RACK.gap + .15, 2]);
+const rackBoxes = () => [-1, 1].map(s => [s * RACK.x, RACK.z0 + (RACK.n - 1) / 2 * RACK.gap, .3, RACK.n * RACK.gap + .15, 2]);
 // 自带项目。make(T) 把训练设置变成一份项目数据；dist = [最近, 最远, 默认]
 const BUILTIN = [
   { id: 'range', n: '自由靶场', rack: true, d: '5 到 100 米都有靶子，不计时。两边墙上挂着全部的枪，走过去就能换。试枪、调灵敏度就用这里。', opts: ['body', 'move'], make: T => ({ time: 0, score: 'dmg', groups: [...LANES.map((m, i) => ({ ...GROUP0, ai: 'still', shield: i % 4 + 1, wait: 1.5, pts: [[(i % 2 ? 1 : -1) * (1 + m * .11), m]] })), ...(T.rangeMove ? [{ ...GROUP0, n: 4, ai: 'patrol', span: 7, wait: 1.5, pts: [[-6, 14], [7, 24], [-9, 40], [10, 62]] }] : [])], boxes: [...rackBoxes(), [-9, 8, 2, 2, 1.1], [9, 8, 2, 2, 1.1], [-13, 20, 4, 1.4, 1.7], [13, 20, 4, 1.4, 1.7]] }) },

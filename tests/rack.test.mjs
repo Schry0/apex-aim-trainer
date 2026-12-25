@@ -1,4 +1,4 @@
-// 枪架和命中反馈：19 把枪一把不少、互不重叠、离得近看得准才算；五档命中反馈一档比一档明显。node --test tests/rack.test.mjs
+// 枪架和命中反馈：23 把枪一把不少、互不重叠、离得近看得准才算；五档命中反馈一档比一档明显。node --test tests/rack.test.mjs
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { ORDER } from '../build.mjs';
 const rd = f => readFileSync(new URL(`../src/${f}.js`, import.meta.url), 'utf8'), X = new Function('window', 'document', 'matchMedia', 'localStorage', 'addEventListener', ORDER.slice(0, ORDER.indexOf('ui')).map(rd).join('\n') + ';return{RACK,rackBoxes,rackSlots,rackAt,WEAPONS,BUILTIN,BID,cleanSpec,cleanS,cleanT,Game,HITFX,drawHit,S_DEF,M}')({ addEventListener() {} }, { addEventListener() {} }, () => ({}), {}, () => {}); const I0 = { lx: 0, ly: 0, rx: 0, ry: 0, fire: false, ads: false, pad: true };
 
@@ -6,7 +6,7 @@ test('枪架：每把枪都有、只有一把，挂在墙上，互相不挨着',
   const L = X.rackSlots(); assert.deepEqual(L.map(q => q.id).sort(), X.WEAPONS.map(w => w.id).sort()); L.forEach((a, i) => L.slice(i + 1).forEach(b => { if (a.s === b.s) assert.ok(Math.abs(a.z - b.z) > .9 * X.M || Math.abs(a.y - b.y) > .45 * X.M, a.id + ' 和 ' + b.id + ' 挨在一起'); }));
   const B = X.rackBoxes(); for (const q of L) { const b = B[q.s < 0 ? 0 : 1]; assert.ok(Math.abs(-q.z / X.M - b[1]) < b[3] / 2 - .4, q.id + ' 挂到墙外面去了'); assert.ok(q.y / X.M < b[4] - .25); } assert.deepEqual(X.BUILTIN.filter(b => b.rack).map(b => b.id), ['range'], '只有自由靶场有'); assert.ok(X.cleanSpec(X.BID.range.make(X.cleanT({}))).boxes.length >= 6);
 });
-test('枪架：走到跟前、对着哪把就是哪把；离得远、看别处都不算；19 把都够得着', () => {
+test('枪架：走到跟前、对着哪把就是哪把；离得远、看别处都不算；23 把都够得着', () => {
   const L = X.rackSlots(), at = (x, z) => ({ x: x * X.M, y: 0, z: -z * X.M, eye: 60 }), see = (p, q) => { const x = q.x - q.s * 3 - p.x, y = q.y - p.y - p.eye, z = q.z - p.z; return { yaw: Math.atan2(x, -z) * 180 / Math.PI, pitch: Math.atan2(y, Math.hypot(x, z)) * 180 / Math.PI }; };
   for (const q of L) { const p = at(q.s * 3.9, -q.z / X.M); assert.equal(X.rackAt(L, p, see(p, q))?.id, q.id); assert.equal(X.rackAt(L, p, { yaw: q.s < 0 ? 90 : -90, pitch: 0 }), null, '背对着不算'); const far = at(q.s * 1.5, -q.z / X.M); assert.equal(X.rackAt(L, far, see(far, q)), null, '离得太远不算'); } assert.equal(X.rackAt(L, at(0, 0), { yaw: 0, pitch: 0 }), null, '出生的地方不会误按');
 });

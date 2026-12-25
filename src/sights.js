@@ -1,10 +1,21 @@
-// ───────────────────────── 瞄具：1 倍到 4 倍的样子，照着游戏里开镜时的画面量的 ─────────────────────────
+// ───────────────────────── 瞄具：1 倍到 10 倍的样子，照着游戏里开镜时的画面量的 ─────────────────────────
 // y 从瞄准线算起，z 从瞄具后端算起、往枪口为正。h 是瞄准线离导轨多高，at 是装在导轨的哪里，eye 是开镜时枪离眼睛多远；num 是弹药数字写在哪 [右, 上, 后, 格子大小]
 const SIGHTS = (() => {
   const F = (color, z, points, o) => ({ type: 'front', color, z, points, ...o }), S = (color, width, points, o) => ({ type: 'side', color, width, points, ...o }), T = (color, y, height, points, o) => ({ type: 'top', color, y, height, points, ...o }), C = (color, y, z0, z1, r, o) => ({ type: 'tube', color, y, z: [z0, z1], r, ...o }), B = (color, from, to, o) => ({ type: 'box', color, from, to, ...o });
   const M2 = { mirror: true }, lit = { glow: true, bevel: .01 }, round = (n, a, b, r, k = 0) => Array.from({ length: n }, (_, i) => { const t = i / n * TAU, q = r * (i % 2 ? 1 - k : 1); return [a + q * Math.cos(t), b + q * Math.sin(t)]; }).flat(), nut = (color, x, y, r = .08) => F(color, [-.05, .03], round(6, x, y, r), { bevel: .02 }), c = { bronze: '#4b3f2e', bronze2: '#61533d', dark: '#2a2621', black: '#121314', metal: '#75716b', glow: '#7fe9ff', brass: '#c79a4a', green: '#7dff5a' };
   // 弯弯的一条光边：上沿是一串点，往下错开一点就是下沿
   const smile = [[-.64, -.5], [-.37, -.53], [-.16, -.61], [0, -.64], [.16, -.61], [.37, -.53], [.64, -.5]], band = (L, d) => [...L, ...[...L].reverse().map(([x, y]) => [x, y - d])].flat();
+  // ── 狙击镜共用的几样 ──
+  const ring = o => ({ group: 'ring', ...o }), tube = o => ({ group: 'tube', ...o }), LENS = 2.36; c.glass = '#1d3b42'; c.moss = '#5f9a45';
+  // 贴着眼睛的那一圈：外圈、里面一道黑边、一道亮线
+  const eyecup = (a, b) => [C(a, 0, 0, .2, LENS + .15, ring({ hole: LENS + .02, sides: 56 })), C('black', 0, -.03, .12, LENS + .04, ring({ hole: LENS - .04, sides: 56 })), C('metal', 0, -.05, .02, LENS + .09, ring({ hole: LENS + .06, sides: 56 })), C(b, 0, .2, 1.15, [LENS + .14, LENS + .1], tube({ hole: LENS + .03, sides: 48 })), C('black', 0, 1.15, 1.3, LENS + .1, tube({ sides: 40 }))];
+  // 圈上的一小段刻度，a 是在几点钟的方向（度，0 是右边）
+  const dash = (color, a, w, glow, d = .06) => { const t = a * DEG, r = LENS + .118; return B(color, [Math.cos(t) * r - .035, Math.sin(t) * r - w / 2, -.075], [Math.cos(t) * r + .035, Math.sin(t) * r + w / 2, Math.min(.18, d - .06)], ring({ turn: [0, 0, a], ...(glow ? { glow: true } : {}) })); };
+  // 长镜筒：粗的目镜收细，再到前面的物镜 [从哪开始, 到哪, 多粗]
+  const scope = (r, [a, b, R1], c1, c2) => [C('glass', 0, 1.1, 1.18, LENS - .1, tube({ sides: 36 })), C(c1, 0, 1.2, 2.9, [LENS + .06, r * 1.06], tube({ sides: 30 })), C(c2, 0, 2.7, a, r, tube({ sides: 24 })), C(c1, 0, a - .1, a + 1.2, [r * 1.05, R1], tube({ sides: 28 })), C(c1, 0, a + 1.15, b, R1, tube({ hole: R1 - .2, sides: 32 })), C(c2, 0, b - .5, b - .2, R1 + .06, tube({ hole: R1 - .1, sides: 32 })), C('glass', 0, b - .5, b - .42, R1 - .18, tube({ sides: 28 }))];
+  // 上面和右边的旋钮；两个夹住镜筒的架子
+  const knob = (z, a, b, r) => [T(a, 1.3, .7, round(24, z, 0, r, .06), tube({ bevel: .05 })), T(b, 1.7, .1, round(16, z, 0, r * .6), tube({ bevel: .02 })), S(a, .7, round(24, z, 0, r * .92, .06), tube({ x: 1.3, bevel: .05 })), S(b, .1, round(16, z, 0, r * .56), tube({ x: 1.68, bevel: .02 }))];
+  const mount = (...z) => [...z.flatMap(q => [F('dark', [q - .32, q + .32], [-.92, -.5, .92, -.5, .8, -1.5, .6, -2.4, -.6, -2.4, -.8, -1.5], tube({ bevel: .06 })), C('metal', 0, q - .26, q + .26, 1.2, tube({ sides: 24 }))]), F('dark', [z[0] - .8, z.at(-1) + .8], [-.56, -2.3, .56, -2.3, .46, -2.92, -.46, -2.92], tube({}))];
   return {
     // 1 倍“经典”：矮矮的底座，两根细角，中间一条弯弯的光边，光边下面是透的。底座压低，准星下面多露出一截
     x1: { c, h: 1.74, at: -.3, eye: 11.2, parts: [
@@ -31,6 +42,23 @@ const SIGHTS = (() => {
       T('dark', 2.08, .2, round(12, .75, 0, .4)), T('bronze2', 2.24, .22, round(28, .75, 0, .5, .07), { bevel: .04 }), T('brass', 2.36, .04, round(16, .75, 0, .28), { bevel: .01 }),
       C('bronze', -1.95, .15, 1, .56, { x: -1.48, sides: 22 }), C('dark', -1.95, .05, .2, .52, { x: -1.48, sides: 22, hole: .27 }), C('black', -1.95, .1, .22, .29, { x: -1.48, sides: 18 }), ...[0, 90, 180, 270].map(t => { const a = t * DEG, x = -1.48 + Math.cos(a) * .4, y = -1.95 + Math.sin(a) * .4; return B('brass', [x - .075, y - .015, .01], [x + .075, y + .015, .08], { turn: [0, 0, t] }); }),
       F('dark', [.3, 1.4], [-.95, -1.9, .95, -1.9, .8, -2.42, -.8, -2.42]), F('bronze', [.15, 1.7], [-1.12, -2.18, 1.12, -2.18, .96, -2.5, -.96, -2.5]), F('dark', [.25, 1.9], [-.54, -2.46, .54, -2.46, .46, -2.78, -.46, -2.78]), ...[-.76, .76].map(x => nut('metal', x, -2.34, .07)),
+    ] },
+    // 狙击镜：开镜以后只剩最后面那一圈（ring），圈很薄，镜片撑满整个屏幕高；前面的长镜筒（tube）只在没开镜的时候看得到
+    // 6 倍：老实的圆镜筒，两个高旋钮，圈上刻着一段绿色的刻度
+    x6: { c, h: 2.86, at: -.9, eye: 4.5, parts: [
+      ...eyecup('bronze', 'bronze2'), ...Array.from({ length: 9 }, (_, i) => dash('brass', 118 + i * 14, .09)), ...Array.from({ length: 13 }, (_, i) => dash('moss', -42 + i * 7, i % 3 ? .1 : .2)),
+      ...scope(.95, [7.2, 9.4, 1.62], 'bronze', 'dark'), ...knob(4.3, 'bronze2', 'brass', .62), ...mount(3.1, 6), C('metal', 0, 6.4, 6.65, 1.02, tube({ sides: 20 })),
+    ] },
+    // 4–8 倍：前面一大截方肩膀的物镜，后面一圈调倍率的齿环
+    x8: { c, h: 2.86, at: -.9, eye: 4.5, parts: [
+      ...eyecup('dark', 'bronze'), ...Array.from({ length: 36 }, (_, i) => dash('bronze2', i * 10 + 5, .1, false, .34)), ...[[0, 'brass'], [180, 'brass']].map(([a, k]) => dash(k, a, .34)),
+      ...scope(1.05, [6.6, 9.8, 1.9], 'dark', 'bronze'), F('bronze', [7.4, 9.5], [-1.9, 1.2, -1.2, 1.96, 1.2, 1.96, 1.9, 1.2, 1.9, -1.2, 1.2, -1.9, -1.2, -1.9, -1.9, -1.2], tube({ bevel: .16 })), C('metal', 0, 2.6, 3.2, 1.2, tube({ sides: 24 })), B('brass', [-.1, 1.15, 2.65], [.1, 1.5, 3.15], tube({})), ...knob(4.6, 'dark', 'metal', .7), ...mount(3.6, 6.1),
+    ] },
+    // 4–10 倍数字威胁：方方的一整块，屏幕一样的镜片，两边各一条红灯
+    x10: { c: { ...c, red: '#ff4a2e' }, h: 2.86, at: -.9, eye: 4.5, parts: [
+      ...eyecup('black', 'dark'), ...[0, 180].flatMap(a => [-2, -1, 1, 2].map(i => dash('red', a + i * 6, .12, true))), ...[0, 180].map(a => dash('metal', a, .3)),
+      F('dark', [1.5, 8.8], [-1.7, 1.1, -1.1, 1.62, 1.1, 1.62, 1.7, 1.1, 1.7, -1.05, 1.15, -1.6, -1.15, -1.6, -1.7, -1.05], tube({ bevel: .16, scale: [1.08, 1.06] })), F('bronze', [3, 6.2], [-1.82, .72, 1.82, .72, 1.82, -.62, -1.82, -.62], tube({ bevel: .1 })), F('red', [3.4, 5.8], [-1.86, .3, 1.86, .3, 1.86, .16, -1.86, .16], tube({ glow: true, bevel: .01 })), F('black', [8.6, 9.05], [-1.62, 1.02, -1.04, 1.5, 1.04, 1.5, 1.62, 1.02, 1.62, -1, 1.08, -1.46, -1.08, -1.46, -1.62, -1], tube({ bevel: .06 })), F('glass', [9, 9.1], [-1.36, .84, -.86, 1.22, .86, 1.22, 1.36, .84, 1.36, -.82, .9, -1.2, -.9, -1.2, -1.36, -.82], tube({ bevel: .02 })),
+      C('glass', 0, 1.42, 1.5, 2.2, tube({ sides: 36 })), C('black', 0, 1.2, 1.9, [2.5, 1.7], tube({ sides: 30 })), T('dark', 1.86, .42, [2.6, -.62, 6.6, -.62, 6.6, .62, 2.6, .62], tube({ bevel: .1 })), ...[3.3, 4.6, 5.9].map(z => T('metal', 2.12, .08, round(10, z, 0, .3), tube({ bevel: .02 }))), ...mount(3.4, 6.2),
     ] },
   };
 })();

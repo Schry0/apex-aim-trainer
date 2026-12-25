@@ -37,7 +37,7 @@ class Mover {
       if (live && inp.boostHit && !p.mt && p.topT < .25) { const q = this.st.mb; q.miss--; q.late++; this.ev.push({ k: 'mb', ok: false, by: -Math.max(.001, p.topT) }); p.topT = 9; }
     }
     // 冲刺：按一下记 3 秒，往前推就跑（最多斜 45°）；开镜、开火或者停下来就作废
-    if (inp.ads || (inp.fire && !this.away) || (p.moved && !m)) p.run = 0; p.moved = m > 0 && fy > -.5;
+    if (inp.ads || (inp.fire && !this.away) || (p.moved && !m) || this.gun?.bm >= 0) p.run = 0; p.moved = m > 0 && fy > -.5;
     const on = fwd && p.run > 0; p.run = on ? 3 : Math.max(0, p.run - dt); this.ahead = m > 0 && fy > .3;
     if (p.sg) { p.sg.t += dt; if (first && inp.crouchHit) this.glide(p.sg.at && inp.crouchAt ? inp.crouchAt - p.sg.at : p.sg.t * 1000); else if (p.sg.t > .15 || p.ground) { this.ev.push({ k: 'sg', ok: false, why: p.sg.pre ? 'first' : 'none' }); p.sg = null; } }
     p.slideCd -= dt; p.slowCd -= dt; p.hurtT += dt; p.jumpT += dt; p.landT += dt; p.airT += dt; p.topT += dt; p.bump += dt; p.kickT += dt; p.mtT += dt; p.mbT += dt; p.rubT = (p.rubT || 0) + dt;

@@ -6,11 +6,13 @@ const TBTN = [
   { id: 'fire', n: '开火', at: 'r', x: 122, y: 106, r: 39, drag: true }, { id: 'fire2', n: '左边的开火', at: 'l', x: 54, y: 234, r: 29, i: 'fire' },
   { id: 'ads', n: '瞄准', at: 'r', x: 50, y: 192, r: 29, drag: true }, { id: 'jump', n: '跳跃', at: 'r', x: 42, y: 117, r: 28, drag: true }, { id: 'crouch', n: '下蹲', at: 'r', x: 66, y: 42, r: 28, drag: true },
   { id: 'reload', n: '换弹', at: 'r', x: 202, y: 56, r: 24 }, { id: 'melee', n: '近战', at: 'r', x: 128, y: 194, r: 23 },
+  { id: 'power', n: '换倍率', at: 'r', x: 112, y: 254, r: 23 },
   { id: 'w1', n: '拿第一把枪', at: 'c', x: -58, y: 31, w: 54, h: 23 }, { id: 'w2', n: '拿第二把枪', at: 'c', x: 58, y: 31, w: 54, h: 23 },
   { id: 'pause', n: '暂停', at: 't', x: 32, y: 32, r: 22 }, { id: 'stick', n: '摇杆', at: 'l', x: 122, y: 116, r: 54 },
 ], TID = Object.fromEntries(TBTN.map(b => [b.id, b]));
 const TICON = {
   fire: 'M8 21V10c0-3.500 1.800-6 4-7.500 2.200 1.500 4 4 4 7.500v11zM8 16.500h8', ads: 'M12 5.500a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM12 2v5M12 17v5M2 12h5M17 12h5', jump: 'M12 18V5M6.500 10.500 12 5l5.500 5.500M5 21.500h14', crouch: 'M12 3v13M6.500 10.500 12 16l5.500-5.500M5 21.500h14',
+  power: 'M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.300 15.300 21 21M10.500 7.500v6M7.500 10.500h6',
   reload: 'M19.500 12a7.500 7.500 0 1 1-2.400-5.500M19.500 2.500v5h-5', look: 'M2 12s3.800-6.500 10-6.500S22 12 22 12s-3.800 6.500-10 6.500S2 12 2 12zM12 9.300a2.700 2.700 0 1 0 0 5.400 2.700 2.700 0 0 0 0-5.400z', melee: 'M4 20l4.500-4.500M6 13l5 5M9.500 14.500 19.500 3.500 20.500 4.500 12 17', pause: 'M8.500 5v14M15.500 5v14', run: 'M6 12.500l6-6 6 6M6 18.500l6-6 6 6',
   chart: 'M4.500 19.500V11M10 19.500V4.500M15.500 19.500V8.500M3 19.500h18', pad: 'M7.500 7h9a5 5 0 0 1 4.900 4l.900 4.600a2.500 2.500 0 0 1-4.500 1.900L15.600 15H8.400l-2.200 2.500a2.500 2.500 0 0 1-4.500-1.900L2.600 11a5 5 0 0 1 4.900-4zM8 9.400v3.200M6.400 11h3.200M15.800 11h.900', screen: 'M3 5h18v11.500H3zM8.500 20.500h7M12 16.500v4',
   gear: 'M12 5.600a6.400 6.400 0 1 0 0 12.800 6.400 6.400 0 0 0 0-12.800zM12 9.600a2.400 2.400 0 1 0 0 4.800 2.400 2.400 0 0 0 0-4.800zM12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M5.300 18.700l2.100-2.100M16.600 7.400l2.100-2.100',
@@ -43,7 +45,7 @@ class Touch {
   }
   // 反过来：按钮挪到屏幕上的 (px, py)，算出存档里的横和竖
   spot(b, px, py) { const [st, sr, sb, sl] = this.safe, u = this.u, up = this.W < this.H && b.at === 'c' ? 262 * u : 0, r = v => Math.round(v / u * 10) / 10; return [r(b.at === 'l' ? px - sl : b.at === 'c' ? px - this.W / 2 : this.W - sr - px), r(b.at === 't' ? py - st : this.H - sb - py - up)]; }
-  shown(id) { return id === 'fire2' ? this.S.tLeft : id === 'w2' ? this.two : true; }
+  shown(id) { return id === 'fire2' ? this.S.tLeft : id === 'w2' ? this.two : id === 'power' ? !!this.power : true; }
   // 点到了哪个按钮：离得最近的，边上多给一点
   pick(x, y, all) { let b = null, m = 1.18; for (const q of TBTN) { if (!all && (q.id === 'stick' || !this.shown(q.id))) continue; const a = this.at[q.id], d = q.w ? Math.max(Math.abs(x - a.x) / a.hw, Math.abs(y - a.y) / a.hh) : Math.hypot(x - a.x, y - a.y) / a.hw; if (d < m) { m = d; b = q; } } return b; }
 
@@ -116,7 +118,7 @@ class Touch {
     const a = this.at.stick, n = this.n, R = 46 * a.k; let p = null; for (const q of this.P.values()) if (q.k === 'stick') p = q; const bx = p ? p.ox : a.x, by = p ? p.oy : a.y, [mx, my] = this.sticks, lock = this.run || !!p?.lock;
     this.put('st', `${bx},${by}`, () => { n.stick.style.transform = `translate(${bx - a.hw}px, ${by - a.hh}px)`; this.lk.style.transform = `translate(${bx - 20 * a.k}px, ${by - a.hh - 52 * a.k}px)`; }); this.put('nub', `${mx.toFixed(3)},${my.toFixed(3)}`, () => { this.nub.style.transform = `translate(${mx * R}px, ${my * R}px)`; });
     this.put('sto', !!p, v => n.stick.classList.toggle('dn', v)); this.put('lkv', this.S.tRun && (this.run || (!!p && my < -.85)), v => { this.lk.hidden = !v; }); this.put('lko', lock, v => this.lk.classList.toggle('dn', v));
-    const two = g.slots.length > 1; if (two !== this.two) { this.two = two; this.place(); } this.put('rl', g.away, v => { n.reload.replaceChildren(tIcon(v ? 'look' : 'reload')); for (const b of [n.fire, n.fire2]) b.replaceChildren(tIcon(v ? 'melee' : 'fire')); }); this.put('low', !g.away && g.gun.ammo <= g.gun.magMax * .25 && !g.gun.reloading, v => n.reload.classList.toggle('low', v)); this.put('zo', this.I.adsOn, v => n.ads.classList.toggle('on', v)); this.put('du', !!g.pl.duck, v => n.crouch.classList.toggle('on', v));
+    const two = g.slots.length > 1, power = !!g.gun.optic.alt && !g.away; if (two !== this.two || power !== this.power) { this.two = two; this.power = power; this.place(); } this.put('rl', g.away, v => { n.reload.replaceChildren(tIcon(v ? 'look' : 'reload')); for (const b of [n.fire, n.fire2]) b.replaceChildren(tIcon(v ? 'melee' : 'fire')); }); this.put('low', !g.away && g.gun.ammo <= g.gun.magMax * .25 && !g.gun.reloading, v => n.reload.classList.toggle('low', v)); this.put('zo', this.I.adsOn, v => n.ads.classList.toggle('on', v)); this.put('du', !!g.pl.duck, v => n.crouch.classList.toggle('on', v));
     g.slots.forEach((q, i) => { const c = n[i ? 'w2' : 'w1'], on = g.cur === i && !g.away; this.put('n' + i, $t(q.w.s), v => { c.firstChild.textContent = v; }); this.put('a' + i, `${q.ammo} / ${q.magMax}`, v => { c.lastChild.textContent = v; }); this.put('o' + i, on, v => c.classList.toggle('on', v)); });
   }
 
@@ -125,7 +127,7 @@ class Touch {
     const S = this.S, L = this.el, nm = el('b'), say = el('p', '', $t('拖动按钮换位置。点一下选中，再改大小。')), size = d => { const b = TID[this.sel]; if (!b) return UI.toast($t('先点一个按钮')); const q = S.tPos[b.id] || [b.x, b.y, 1]; S.tPos[b.id] = [q[0], q[1], Math.round(clamp(q[2] + d, .6, 1.8) * 100) / 100]; fresh(); }; let at = null; this.sel = '';
     const fresh = () => { this.place(); for (const b of TBTN) this.n[b.id].classList.toggle('sel', b.id === this.sel); const b = TID[this.sel]; nm.textContent = b ? $t(b.n) + ` ${Math.round((S.tPos[b.id]?.[2] ?? 1) * 100)}%` : ''; }, end = () => { UI.close(L); L.classList.remove('ed'); bar.remove(); L.onpointerdown = L.onpointermove = L.onpointerup = L.onpointercancel = null; L.setAttribute('aria-hidden', 'true'); $('menu').hidden = false; this.show(false); App.changed(); App.render(true); done?.(); };
     const bar = el('div', 'te', say, el('div', 'acts', UI.btn('−', () => size(-.1), 'sm', { k: 'te-' }), nm, UI.btn('+', () => size(.1), 'sm', { k: 'te+' }), UI.btn($t('全部放回原位'), () => { S.tPos = {}; this.sel = ''; fresh(); }, 'sm', { k: 'te0' }), UI.btn($t('完成'), end, 'pri sm', { k: 'teok' }))); bar.querySelector('.pri').dataset.first = '';
-    L.classList.add('ed'); L.removeAttribute('aria-hidden'); L.append(bar); this.two = true; L.hidden = false; this.n.w1.firstChild.textContent = $t(WBYID[App.T.weapon].s); this.n.w2.firstChild.textContent = $t(WBYID[App.T.weapon2].s); for (const k of ['w1', 'w2']) this.n[k].lastChild.textContent = ''; $('menu').hidden = true; UI.open(L, end); fresh();
+    L.classList.add('ed'); L.removeAttribute('aria-hidden'); L.append(bar); this.two = this.power = true; L.hidden = false; this.n.w1.firstChild.textContent = $t(WBYID[App.T.weapon].s); this.n.w2.firstChild.textContent = $t(WBYID[App.T.weapon2].s); for (const k of ['w1', 'w2']) this.n[k].lastChild.textContent = ''; $('menu').hidden = true; UI.open(L, end); fresh();
     L.onpointerdown = e => { if (e.target.closest('.te')) return; const b = this.pick(e.clientX, e.clientY, true); this.sel = b?.id || ''; if (b) { const a = this.at[b.id]; at = [e.pointerId, a.x - e.clientX, a.y - e.clientY]; try { L.setPointerCapture(e.pointerId); } catch { /* 模拟的触摸 */ } } fresh(); };
     L.onpointermove = e => { if (!at || at[0] !== e.pointerId) return; const b = TID[this.sel], a = this.at[b.id], [st, sr, sb, sl] = this.safe, x = clamp(e.clientX + at[1], sl + a.hw + 2, this.W - sr - a.hw - 2), y = clamp(e.clientY + at[2], st + a.hh + 2, this.H - sb - a.hh - 2); S.tPos[b.id] = [...this.spot(b, x, y), S.tPos[b.id]?.[2] ?? 1]; fresh(); }; L.onpointerup = L.onpointercancel = () => { at = null; };
   }

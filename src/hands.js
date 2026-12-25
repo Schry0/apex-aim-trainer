@@ -99,7 +99,7 @@ const HOLDS = {};
 function gripsOf(w) {
   if (HOLDS[w.id]) return HOLDS[w.id]; const X = MODELS[w.id], mk = g => ({ g, G: seat(g), pose: clasp(g) });
   const [f, wd] = X.pistol ? X.grip : [[-3.4, -1, -.8, -1.1, -2.2, -5.4, -4.6, -5], 1.25], y = -3.3, edge = (a, b) => lerp(f[a], f[b], (y - f[a + 1]) / (f[b + 1] - f[a + 1])), front = edge(2, 4), rear = edge(0, 6), lean = Math.atan2(f[0] + f[2] - f[4] - f[6], f[1] + f[3] - f[5] - f[7]) / DEG;
-  const r = mk({ c: [0, y, -(front + rear) / 2], lean, hx: wd / 2 + .01, hd: (front - rear) / 2 * Math.cos(lean * DEG) + .03, rd: .24, cz: -.4, thumb: [44, 16, 150, 0, 0], tip: 10, trigger: [X.pistol ? 14 : 9, 12, 42, 24], yaw: X.back ? 18 : 0 }); if (X.pistol) return HOLDS[w.id] = { r };
+  const r = mk({ c: [0, y, -(front + rear) / 2], lean, hx: wd / 2 + .01, hd: (front - rear) / 2 * Math.cos(lean * DEG) + .03, rd: .24, cz: -.4, thumb: [44, 16, 150, 0, 0], tip: 10, trigger: [X.pistol ? 14 : 9, 12, 42, 24], yaw: X.back ? 18 : 0 }); if (BOLTS[w.id]) r.pose = [...r.pose.slice(0, 16), ...BOLTTHUMB]; if (X.pistol) return HOLDS[w.id] = { r };
   const { z, lo, hi } = X.left, hw = X.left.hw ?? X.left.w / 2;
   return HOLDS[w.id] = { r, l: mk({ c: [0, (lo + hi) / 2 + .5, -z], under: true, lean: 30, hx: (hi - lo) / 2 + .5, hd: hw + .02, rd: .2, cz: -.62, thumb: [34, 30, 120, 0, 0], tip: 14 }) };
 }

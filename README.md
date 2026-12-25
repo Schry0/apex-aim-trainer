@@ -6,7 +6,7 @@
 
 ### 自己做皮肤、做地图：点一下就下载
 
-- [⬇ **枪械皮肤制作包**](https://schry0.github.io/apex-aim-trainer/downloads/aimpex-skin-kit.zip)　提示词、19 把枪的白模、八款做好的皮肤、检查工具
+- [⬇ **枪械皮肤制作包**](https://schry0.github.io/apex-aim-trainer/downloads/aimpex-skin-kit.zip)　提示词、23 把枪的白模、八款做好的皮肤、检查工具
 - [⬇ **对战地图制作包**](https://schry0.github.io/apex-aim-trainer/downloads/aimpex-map-kit.zip)　提示词、四张做好的地图、检查工具
 
 把压缩包和里面的提示词交给别的 AI（ChatGPT、Claude 都行），它会还给你一个 `.json` 文件，在网页里导入马上就能用。先看包里的“0-先看我.txt”。
@@ -52,11 +52,12 @@ Aimpex 是网页版的练枪工具，按 Apex Legends 的数值还原手柄的�
 - 空摘：瓦尔基里开大招起飞、敌人坐跳伞塔上升，趁没飞走打下来。
 - 传家宝：棒球棍、爪子刀、双刀、机器人的拳击手套、恶灵的苦无、电妹的能量阅读器，每一把都能换颜色，都有自己的连招、检视动作和声音。收着枪跑的时候连着点检视，会像 Apex 里一样一直转刀。跳跃、落地、蹬墙时手跟着身体晃。
 - 手套：八副运动手套，款式和配色参考 CS 的运动手套，有迈阿密风云、夜行衣、超导体、潘多拉之盒、树篱迷宫、双栖、欧米伽、猩红头巾，也能自己配花纹和颜色。手指一节一节照着握把收拢，不会穿进枪和刀里。
-- 枪械皮肤：19 把枪照着游戏里的外形和配色重新搭过。八款特殊皮肤：R-99 带刀刃的“猛禽”，R-301 的“虚空裂隙”，C.A.R. 的“众神印记”，电能的“密码核心”，平行步枪的“拆弹专家”和“炽麟”，和平捍卫者的“激流掠食者”，转换者的“Skippy”，每款有三四套配色，身上有会动的零件，枪口火光、弹道、击倒特效跟着变。皮肤文件可以自己做，也可以让 AI 做，在网页里直接导入。
-- 自由靶场两边各有一面枪架，19 把枪都挂在上面，走到跟前按一下就换到手上。
+- 枪械皮肤：23 把枪照着游戏里的外形和配色重新搭过。八款特殊皮肤：R-99 带刀刃的“猛禽”，R-301 的“虚空裂隙”，C.A.R. 的“众神印记”，电能的“密码核心”，平行步枪的“拆弹专家”和“炽麟”，和平捍卫者的“激流掠食者”，转换者的“Skippy”，每款有三四套配色，身上有会动的零件，枪口火光、弹道、击倒特效跟着变。皮肤文件可以自己做，也可以让 AI 做，在网页里直接导入。
+- 自由靶场两边各有一面枪架，23 把枪都挂在上面，走到跟前按一下就换到手上。
 - 命中反馈分五档：标记、靶子闪光、命中声、伤害数字和震动一起变，打中、爆头、碎甲、击倒各有各的样子。
-- 瞄具照着游戏里开镜的样子做：1 倍、2 倍、3 倍、2 到 4 倍各有各的外形和分划，3 倍镜上能看到剩几发子弹。准星能自定义：七种形状，长短、粗细、空隙、颜色都能调，旁边实时预览。
-- 12 个训练项目，11 个身法练习，19 把枪，每把枪的换弹速度都能自己调，手柄、键鼠和触屏的成绩分开记。枪的数值来自 B 站 UP 主“老葛你又在打电动”的 31 赛季数据表。
+- 狙击枪：长弓、哨兵、克莱伯和老版的滋崩（充能步枪）。滋崩先滋一束激光再崩一下，指哪打哪；哨兵开着镜拉枪栓，克莱伯要关镜拉。
+- 瞄具照着游戏里开镜的样子做：1 倍、2 倍、3 倍、2 到 4 倍各有各的外形和分划，3 倍镜上能看到剩几发子弹。狙击镜有 6 倍、4 到 8 倍、4 到 10 倍，旁边写着离目标多远；能调倍率的，开着镜按冲刺键换；4 到 10 倍里的人会亮成橙红色。准星能自定义：七种形状，长短、粗细、空隙、颜色都能调，旁边实时预览。
+- 12 个训练项目，11 个身法练习，23 把枪，每把枪的换弹速度都能自己调，手柄、键鼠和触屏的成绩分开记。枪的数值来自 B 站 UP 主“老葛你又在打电动”的 31 赛季数据表。
 - 创意工坊：玩家可以自己做练枪项目，用分享码交换。
 - 界面有简体中文、繁體中文、English、日本語，随时能换。
 
@@ -508,7 +509,7 @@ Chrome 和 Edge 能读到鼠标的原始数据，不受系统的“鼠标加速�
 | 跟随强度 | 主机 0.60，以前的 PC 0.40 | 第 3 赛季的游戏文件（`aimassist_magnet`、`aimassist_magnet_pc`） |
 | 第 22 赛季以后 | PC 手柄 0.30，主机进 PC 房 0.49，主机 120 帧进 PC 房 0.47 | 官方公布的下调比例：25%、18%、22% |
 | 开镜时把准星拉过去 | 没有 | 同一份游戏文件：`aimassist_adspull_disabled 1` |
-| 哪些瞄具有 | 1 倍到 2–4 倍都有 | 武器文件里只有 6 倍以上的狙击镜关掉了它，这里没有那些瞄具 |
+| 哪些瞄具有 | 1 倍到 2–4 倍都有，6 倍以上的狙击镜没有；克莱伯和滋崩装什么镜都没有 | 武器文件里 6 倍以上的瞄具、克莱伯和滋崩的激光都关掉了它 |
 | 减速 | 最多慢 35%，各平台一样 | 官方下调不影响减速，是玩家的结论；35% 来自同一个引擎的 Titanfall 2 |
 | 推满摇杆的额外转速 | 压在目标上时停掉，移开以后从头加起 | 同上 |
 | 只在腰射或开镜时有 | 可以选 | 现在的游戏配置文件里有这几个开关，能从 `profile.cfg` 导入 |
@@ -580,6 +581,7 @@ Chrome 和 Edge 能读到鼠标的原始数据，不受系统的“鼠标加速�
 - RE-45 的射速按数据表里的击倒用时算。同一张表另写着每分钟 643 发，那样会慢一点。
 - C.A.R. 的腰射扩散。2026 年 12 月 9 日的更新调弱了，官方没有给数值，这里还是更新前的。
 - 30-30 固定按满伤害算。
+- 狙击枪：长弓、哨兵、克莱伯的伤害、射速、弹匣和换弹按 31 赛季的数据表。滋崩做的是改版以前的样子：激光滋多久、打几下、每下多少、后坐力和腰射的晃动来自第 3 赛季的武器脚本，一次用两发、一梭子打四下按第 6 赛季以后的。四把的后坐力弹簧有多软没有查到，是估计的。哨兵的充能没有做。拉枪栓的动作和四把枪的外形是自己做的。
 - TS 的时间，2019 年的参数是 0.5 秒，现在的资料写 0.4 秒，这里用 0.4 秒。玩家自己不能坐滑索。
 - 拿着枪做 MB 的速度。录像里手上拿的都是传家宝，拿枪的按冲刺速度加 150 推算，是 410。
 - 翻越时多长时间用哪种动作，规则参考了 Titanfall 2 的引擎分析，时间用 Apex 的参数，和录像差不到 0.03 秒。只有箱子能爬、能蹬，场地四周的岩壁不行。
@@ -656,6 +658,7 @@ Aimpex © 2026 Schry0。除了下面写明来自别处的，程序、模型、�
 - 灵敏度和 bug 档：[预设灵敏度转 ALC](https://www.bilibili.com/opus/798742898028838914)、[线性转传统曲线](https://www.bilibili.com/opus/721183364891017222)、[手柄参数释义](https://game.3loumao.org/18658)、[bug 灵敏度问答](https://game.3loumao.org/654160819)、[41bug 设置方法](https://gl.ali213.net/html/2024-5/1401293.html)、[Recoil Trainer](https://recoil-trainer.com/guides/apex-sensitivity)、[4-1 线性设置](https://blog.sktdr.com/apex-pad-sensitivity-4-1-linear/)
 - 游戏配置和脚本：[scripts_r5](https://github.com/Mauler125/scripts_r5)、[ApexConfigs](https://raw.githubusercontent.com/240hz/ApexConfigs/master/profile.cfg)、[yak autoexec](https://github.com/isaacyakl/yak-apex-legends-autoexec)
 - 武器：[老葛你又在打电动的 31 赛季数据表](https://docs.qq.com/sheet/DVHRMRG9Jdm5Udm10?tab=000149)（2026 年 12 月 10 日版，枪的数值以它为准）、[Apex Wiki](https://apexlegends.wiki.gg/wiki/Weapon)、[Cipher 补丁说明](https://www.ea.com/games/apex-legends/news/cipher-patch-notes)、[Marked 补丁说明](https://www.ea.com/games/apex-legends/apex-legends/news/marked-patch-notes)、[28.1 设计说明](https://www.ea.com/games/apex-legends/apex-legends/news/28-1-designers-notes)、[Showdown 补丁说明](https://www.ea.com/games/apex-legends/news/showdown-patch-notes)、[Shockwave 补丁说明](https://www.ea.com/games/apex-legends/apex-legends/news/shockwave-patch-notes)、[2026 年 12 月 9 日的更新](https://patched.gg/games/apex-legends/apex-legends-latest-update-12092026)
+- 狙击枪：Apex Wiki 的[充能步枪老版数值](https://apexlegends.wiki.gg/wiki/Charge_Rifle/Mobile)、[哨兵](https://apexlegends.wiki.gg/wiki/Sentinel)、[克莱伯](https://apexlegends.wiki.gg/wiki/Kraber_.50-Cal_Sniper)，[Dexerto 的老版充能步枪介绍](https://www.dexerto.com/apex-legends/apex-legends-charge-rifle-guide-tips-damage-stats-dps-1513811/)，metabot 的[长弓](https://metabot.gg/en/apex-legends/weapons/longbow)、[哨兵](https://metabot.gg/en/apex-legends/weapons/sentinel)、[克莱伯](https://metabot.gg/en/apex-legends/weapons/kraber)
 - 弹道方向和横移节奏：[apexrecoilstrafing.com](https://apexrecoilstrafing.com/)（RaVeN_ShP，31 赛季）、[横移节奏文档](https://docs.google.com/document/d/1olISc98UQ2ucUlvm3pGEt5sqG7Qf4LC7I2HnmTOB7w4/edit)（ahn99）。只用了每把枪换边的时间，代码是自己写的。RE-45 开火前的 0.4 秒预热也来自那里
 - 移动和 TS：[R5 player var list（ilses 整理的游戏参数）](https://docs.google.com/document/d/1EwLZ5gqTQRE_Zjc5CvUCiSZeOSrzESn4HIwZoZzY0bM/edit)、apexmovement.tech 的[速度汇总](https://apexmovement.tech/wiki/articles/Wiki%20help%3EVelocities%20collected%20in%20one%20place)、[时间汇总](https://apexmovement.tech/wiki/articles/Wiki%20help%3ETimings%20collected%20in%20one%20place)、[地面移动](https://apexmovement.tech/wiki/tech/General%20Tech%3EFundamentals%3EGround%3EFundamental%20Ground%20Movement%20article)、[滑铲](https://apexmovement.tech/wiki/tech/General_Tech%3EFundamentals%3ESlide%3EFundamental_Slide_Tech_Article)、[空中](https://apexmovement.tech/wiki/tech/General%20Tech%3EFundamentals%3EAir%3EFundamental%20Air%20Movement%20article)和[空中转向](https://apexmovement.tech/wiki/tech/General%20Tech%3ELurch%20Tech%3EBasic%20Lurch%20Tech%3EBasic%20Lurch%20Tech%20article)、[Apex Wiki 的移动页](https://apexlegends.wiki.gg/wiki/Movement)、[游戏控制台变量](https://github.com/240hz/ApexConfigs/blob/master/cvar.txt)、[Titanfall 2 移动分析](https://github.com/Basilm9/TitanFall2Movment)、[Titanfall 2 角色参数](https://github.com/Syampuuh/Titanfall2)。只参考了数值和规则，代码是自己写的
 - 身法练习：apexmovement.tech 的 [滑铲和滑铲跳](https://apexmovement.tech/wiki/tech/General%20Tech%3EFundamentals%3ESlide%3EFundamental%20Slide%20Tech%20Article)、[空中转弯](https://apexmovement.tech/wiki/tech/General%20Tech%3EFundamentals%3EAir%3EFundamental%20Air%20Tech%20article)、[TS](https://apexmovement.tech/wiki/tech/General%20Tech%3ELurch%20Tech%3EBasic%20Lurch%20Tech%3EBasic%20Lurch%20Tech%20article)、[超级滑翔](https://apexmovement.tech/wiki/tech/General%20Tech%3EMantle%20Tech%3ESuperglide%3ESuperglide%20article)、[爬墙](https://apexmovement.tech/wiki/tech/General%20Tech%3EWall%20Tech%3EClimb%20Fundamentals%3EClimb%20Fundamentals)、[出拳加速](https://apexmovement.tech/wiki/tech/General%20Tech%3EWall%20Tech%3EAdditional%20Wall%20Tech%3EAdditional%20Wall%20Tech%20article)

@@ -45,19 +45,19 @@ const WORN = {};
 function buildGun(w, optic) {
   const X = MODELS[w.id], K = WORN[w.id], m = new Mesh(), part = {}, iron = optic.id === 'iron', Q = SIGHTS[optic.id], P = [...LOCK(X), ...(K ? K.parts : X.parts)].filter(p => p.group !== 'sight' || iron), own = P.some(p => p.group === 'sight'), S = forge(P, K ? { ...X.c, ...K.colors } : X.c), add = M => { for (const v of M.v) m.v.push(v); };
   // 会动的那几组各占一段，画的时候可以单独挪
-  let back = 0; for (const k of Object.keys(S).sort((a, b) => (a === 'body' ? -1 : b === 'body' ? 1 : 0))) { part[k] = [m.v.length / 14, S[k].v.length / 14]; add(S[k]); } for (let i = 2; i < m.v.length; i += 14) back = Math.min(back, -m.v[i]);
+  let back = 0, rail = 0; for (const k of Object.keys(S).sort((a, b) => (a === 'body' ? -1 : b === 'body' ? 1 : 0))) { part[k] = [m.v.length / 14, S[k].v.length / 14]; add(S[k]); } for (let i = 2; i < m.v.length; i += 14) back = Math.min(back, -m.v[i]);
   // 枪面在 a 到 b 这一段有多高，只看正中间
   const top = (a, b) => { let t = -9; for (let i = 0; i < m.v.length; i += 42) { const z = [0, 1, 2].map(k => -m.v[i + k * 14 + 2]), h = [0, 1, 2].map(k => m.v[i + k * 14 + 1]), x = [0, 1, 2].map(k => m.v[i + k * 14]); if (Math.min(...z) > b || Math.max(...z) < a || Math.min(...x) > .3 || Math.max(...x) < -.3) continue; for (let k = 0; k < 3; k++) { const j = (k + 1) % 3, c = clamp(((a + b) / 2 - z[k]) / (z[j] - z[k] || 1e-9), 0, 1), q = lerp(z[k], z[j], c); if (q > a - .3 && q < b + .3) t = Math.max(t, lerp(h[k], h[j], c)); } } return t; };
   const dark = hex('#24272b'), blk = hex('#17191c'), red = hex('#ff4436'); let sh = X.sh;
   // 座子：枪面离瞄具远的，下面补一块
   const foot = (a, b, wd, y) => { const t = top(a, b); if (t > -3 && t < y - .02) m.prism([a - .5, t - .15, b + .5, t - .15, b + .1, y + .1, a - .1, y + .1], wd, dark, .05); };
   if (Q) {
-    const z = Q.at, t = Math.max(top(z, z + 1), top(z + 1, z + 2)); sh = Math.max(X.sh + .2, t + Q.h - .1); const G = forge(Q.parts, Q.c); for (const k in G) { const V = G[k].v; for (let i = 0; i < V.length; i += 14) { V[i + 1] += sh; V[i + 2] -= z; } add(G[k]); } foot(z + .4, z + 1.8, 1.1, sh - Q.h + .02);
+    const z = Q.at, t = Math.max(top(z, z + 1), top(z + 1, z + 2)); sh = Math.max(X.sh + .2, t + Q.h - .1); rail = [sh - Q.h + .1, z + 3.4]; const G = forge(Q.parts, Q.c); for (const k in G) { const V = G[k].v; for (let i = 0; i < V.length; i += 14) { V[i + 1] += sh; V[i + 2] -= z; } if (k === 'ring' || k === 'tube') part[k] = [m.v.length / 14, V.length / 14]; add(G[k]); } if (optic.far) foot(z + 2.4, z + 6.9, 1.1, sh - Q.h + .02); else foot(z + .4, z + 1.8, 1.1, sh - Q.h + .02);
   } else if (!own) {
     const f = Math.min(X.muz[1] - 1.5, 20); foot(-.9, -.2, 1.1, sh - 1.35); foot(f - .2, f + .3, .34, sh - 1.5); for (const x of [-1, 1]) { const q = new Mesh(); q.prism([-.9, sh - 1.4, -.2, sh - 1.4, -.3, sh - .06, -.8, sh - .06], .2, blk, .03); for (let i = 0; i < q.v.length; i += 14) q.v[i] += x * .43; add(q); }
     m.prism([f - .2, sh - 1.6, f + .3, sh - 1.6, f + .15, sh - .28, f - .1, sh - .28], .17, blk, .03); m.prism([f - .1, sh - .28, f + .15, sh - .28, f + .12, sh, f - .07, sh], .15, red, .02);
   }
   // 换弹时才出现的小东西：弹、装弹器、空弹壳。平时不画
   for (const [k, L] of Object.entries(PROPS[w.id] || {})) { const q = forge(L.map(p => ({ ...p, group: k })), {})[k]; part[k] = [m.v.length / 14, q.v.length / 14]; add(q); }
-  return { id: w.id, v: new Float32Array(m.v), sh, muz: X.muz, pistol: !!X.pistol, part, motion: K?.motion || X.motion, flash: K?.effects.flash ? hex(K.effects.flash) : null, eye: Q ? Q.eye : 13, num: Q?.num && [Q.num[0], sh + Q.num[1], Q.at + Q.num[2], Q.num[3]], back };
+  return { id: w.id, v: new Float32Array(m.v), sh, rail, muz: X.muz, pistol: !!X.pistol, part, motion: K?.motion || X.motion, flash: K?.effects.flash ? hex(K.effects.flash) : null, eye: Q ? Q.eye : 13, num: Q?.num && [Q.num[0], sh + Q.num[1], Q.at + Q.num[2], Q.num[3]], back };
 }

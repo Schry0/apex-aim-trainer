@@ -14,8 +14,8 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 SHAPES = ['side', 'top', 'front', 'tube', 'ball', 'box', 'blade', 'pixels']
 KILLS = ['none', 'feather', 'void', 'bomb', 'water', 'pixel', 'gold', 'ember']
-GUNS = ('r301', 'flatline', 'nemesis', 'hemlok', 'havoc', 'r99', 'car', 'volt', 'alternator', 'prowler', 'wingman', 're45', 'pk', 'mastiff', 'eva', 'mozam', 'g7', 'r3030', 'spitfire')
-MAX = dict(parts=260, tris=16000, z=(-17, 29), y=(-11, 7), x=5)
+GUNS = ('r301', 'flatline', 'nemesis', 'hemlok', 'havoc', 'r99', 'car', 'volt', 'alternator', 'prowler', 'wingman', 're45', 'pk', 'mastiff', 'eva', 'mozam', 'g7', 'r3030', 'spitfire', 'longbow', 'sentinel', 'kraber', 'charge')
+MAX = dict(parts=260, tris=16000, z=(-17, 40), y=(-11, 7), x=5)
 TAU = 2 * math.pi
 HEX = re.compile(r'^#[0-9a-fA-F]{6}$')
 lerp = lambda a, b, t: a + (b - a) * t

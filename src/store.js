@@ -1,9 +1,9 @@
 // ───────────────────────── 存储层：设置、成绩、我的项目、配置导入、云端 ─────────────────────────
 const S_DEF = {
   // 灵敏度
-  sensMode: 'bug', look: 4, ads: 3, perOptic: false, adsLv: [3, 3, 3, 3], curve: 4, dzLook: 1, dzMove: 1,
-  bugBase: 1, bugSplit: false, bugMul: [[3.2, 3.2, 3.2, 3.2], [1.8, 1.8, 1.8, 1.8], [1, 1, 1, 1]], bugExtra: true, aaWide: false,
-  alc: { yaw: 160, pitch: 120, exYaw: 220, exPitch: 0, time: 33, delay: 0, aYaw: 110, aPitch: 75, aExYaw: 30, aExPitch: 30, aTime: 100, aDelay: 25, curve: 10, dz: 15, outer: 2, aa: true, perOptic: false, mul: [1, 1, 1, 1] },
+  sensMode: 'bug', look: 4, ads: 3, perOptic: false, adsLv: Array(7).fill(3), curve: 4, dzLook: 1, dzMove: 1,
+  bugBase: 1, bugSplit: false, bugMul: [Array(7).fill(3.2), Array(7).fill(1.8), Array(7).fill(1)], bugExtra: true, aaWide: false,
+  alc: { yaw: 160, pitch: 120, exYaw: 220, exPitch: 0, time: 33, delay: 0, aYaw: 110, aPitch: 75, aExYaw: 30, aExPitch: 30, aTime: 100, aDelay: 25, curve: 10, dz: 15, outer: 2, aa: true, perOptic: false, mul: Array(7).fill(1) },
   aaPreset: 0, aaCustom: 30, aaSlow: 35, aaRot: true, aaWhen: 0, aaMin: 10, smoothRecoil: 5, smoothMul: 2.1, smoothWay: 0, smooth21: true,          // smoothRecoil：0 关，1 ×2，2 ×3，3 ×2.5，4 自定义（用 smoothMul），5 ×2.1，默认是它；smooth21 是存档里的记号：默认从 ×3 换成 2.1 以后存的。smoothWay：0 减弱后坐力，1 拉回更快
   // aaSlow 准星在目标附近时转速慢掉百分之几（以前是开关）；aaWhen 什么时候有；aaMin 摇杆推过百分之几才触发
   // 键鼠的辅助瞄准：内容和手柄一样，数值各存各的，默认关
@@ -11,10 +11,10 @@ const S_DEF = {
   // 手柄与键鼠
   btn: 'def', binds: {}, swapTrig: false, stick: 0, trig: 1, invX: false, invY: false, adsToggle: false, crouchToggle: false, autoSprint: false, autoReload: true, rumble: 60, glyph: 'xbox', cal: {}, flip: { xbox: { ab: false, xy: false }, ps: { ab: false, xy: false }, ns: { ab: false, xy: false } },          // glyph：不管接的是什么手柄，都先按 Xbox 的布局；pad 是跟着手柄换。flip：A、B 对调，X、Y 对调，每种手柄各记各的
   // 键鼠。last 是上次开枪用的设备，开始画面和菜单按它显示灵敏度
-  mouse: 1.5, mouseAds: 1, mousePer: false, mouseMul: [1, 1, 1, 1], mouseInv: false, dpi: 800, wheelNat: true, last: 'pad', keys: stockKeys(), kSprint: false, told: false, mb: 'jump', mbUi: 0,          // keys 每个动作绑了哪些键；kSprint 键鼠的自动冲刺；told 是提醒过 Edge 的鼠标手势了。mb 是 MB 用哪个键触发，mbUi：0 完整提示，1 不显示按键，2 关
+  mouse: 1.5, mouseAds: 1, mousePer: false, mouseMul: Array(7).fill(1), mouseInv: false, dpi: 800, wheelNat: true, last: 'pad', keys: stockKeys(), kSprint: false, told: false, mb: 'jump', mbUi: 0,          // keys 每个动作绑了哪些键；kSprint 键鼠的自动冲刺；told 是提醒过 Edge 的鼠标手势了。mb 是 MB 用哪个键触发，mbUi：0 完整提示，1 不显示按键，2 关
   // 触屏。tMode：swipe 是滑动，stick 是右边也当摇杆，用手柄的灵敏度。tSens、tAds、tMul、tFire（开火时）、tAcc（快滑多转多少）、tSize、tAlpha 都是百分比；tSmooth 把手指的移动匀开，0 关到 3 强
   // tZoom 瞄准键：tap 点一下切换，hold 按住，mix 两种都行。tDuck 下蹲要一直按着；tOne 开火时自动开镜；tFix 摇杆不跟着手指；tRun 往上推过头锁定奔跑；tLeft 左边也放一个开火键；tDrag 按着按钮也能拖动转视角；tPos 自己摆过的按钮 [横, 竖, 大小]
-  tMode: 'swipe', tSens: 100, tAds: 80, tPer: false, tMul: [80, 80, 80, 80], tFire: 100, tAcc: 0, tSmooth: 1, tZoom: 'mix', tDuck: false, tOne: false, tSprint: true, tFix: false, tRun: true, tLeft: true, tDrag: true, tVib: false, tFull: true, tSize: 100, tAlpha: 75, tPos: {},
+  tMode: 'swipe', tSens: 100, tAds: 80, tPer: false, tMul: Array(7).fill(80), tFire: 100, tAcc: 0, tSmooth: 1, tZoom: 'mix', tDuck: false, tOne: false, tSprint: true, tFix: false, tRun: true, tLeft: true, tDrag: true, tVib: false, tFull: true, tSize: 100, tAlpha: 75, tPos: {},
   taaPreset: 1, taaCustom: 60, taaSlow: 35, taaRot: true, taaWhen: 0,
   // 陀螺仪：off 关，ads 只在开镜时，on 一直开。gSens 是百分比，100 就是手机转几度视角转几度；gAds 一直开的时候，开镜以后再乘；gVert 上下是左右的百分之几；gSwap 左右和上下对调
   gyro: 'off', gSens: 200, gAds: 100, gVert: 100, gInvX: false, gInvY: false, gSwap: false,
@@ -56,8 +56,10 @@ const fit = (d, r) => Array.isArray(d) ? (Array.isArray(r) && r.length === d.len
 // 上一版的分享码：默认就是“自定义”，所以只改了倍率的，码里没写选的是哪一档
 const own21 = s => (Object.hasOwn(s, 'smoothMul') && !Object.hasOwn(s, 'smoothRecoil') ? { ...s, smoothRecoil: 4 } : s);
 function smooth21(s) { const { smoothRecoil: a = 2, smoothMul: b = 2.5, smoothWay: c = 0 } = s; return a === 2 && b === 2.5 && !c ? { ...s, smoothRecoil: S_DEF.smoothRecoil, smoothMul: S_DEF.smoothMul } : { ...s, smoothRecoil: a, smoothMul: b }; }
+// 以前每个倍镜分开调的灵敏度只有 1 到 4 倍四个，补上 6、8、10 倍
+function wideS(r) { if (!isObj(r)) return r; const o = { ...r }; for (const k of ['adsLv', 'mouseMul', 'tMul']) if (o[k]) o[k] = wide7(o[k]); if (Array.isArray(o.bugMul)) o.bugMul = o.bugMul.map(wide7); if (isObj(o.alc) && o.alc.mul) o.alc = { ...o.alc, mul: wide7(o.alc.mul) }; return o; }
 function cleanS(raw) {
-  if (isObj(raw) && Object.hasOwn(raw, 'smoothRecoil') && !Object.hasOwn(raw, 'smooth21')) raw = smooth21(raw); const s = fit(S_DEF, raw); s.smooth21 = true; for (const k in S_RANGE) { s[k] = clamp(s[k], ...S_RANGE[k]); if (Number.isInteger(S_DEF[k]) && !['mouse', 'mouseAds', 'flash'].includes(k)) s[k] = Math.round(s[k]) + 0; }
+  if (isObj(raw) && Object.hasOwn(raw, 'smoothRecoil') && !Object.hasOwn(raw, 'smooth21')) raw = smooth21(raw); const s = fit(S_DEF, wideS(raw)); s.smooth21 = true; for (const k in S_RANGE) { s[k] = clamp(s[k], ...S_RANGE[k]); if (Number.isInteger(S_DEF[k]) && !['mouse', 'mouseAds', 'flash'].includes(k)) s[k] = Math.round(s[k]) + 0; }
   const mul = v => Math.round(clamp(v, MUL.min, MUL.max) * 100) / 100; s.bugMul = s.bugMul.map(a => a.map(mul)); s.alc.mul = s.alc.mul.map(mul); s.adsLv = s.adsLv.map(v => clamp(Math.round(v), 1, 8)); if (!['num', 'alc', 'bug'].includes(s.sensMode)) s.sensMode = S_DEF.sensMode; if (!BTN_SETS.some(b => b.id === s.btn)) s.btn = 'def'; if (!['off', 'king', 'queen', 'rogue'].includes(s.voice)) s.voice = 'king'; if (!['auto', 'zh', 'en', 'ja'].includes(s.voLang)) s.voLang = 'auto'; if (s.glyph !== 'pad' && !Object.hasOwn(GLYPH, s.glyph)) s.glyph = 'xbox';          // 以前的 auto 是默认值，不是玩家选的
   if (!MB_BY.some(k => k.v === s.mb)) s.mb = S_DEF.mb; s.keys = cleanKeys(raw); fixMb(s); if (raw && typeof raw === 'object' && !Object.hasOwn(raw, 'kSprint')) s.kSprint = s.autoSprint;          // 以前自动冲刺两边共用
   for (const k of ['aaSlow', 'kaaSlow']) if (raw?.[k] === false) s[k] = 0;          // 以前是开关，关着的就是 0
@@ -162,7 +164,7 @@ function parseCfg(text, S) {
   const binds = readBinds(text); if (!binds.length && !Object.keys(v).some(k => k.startsWith('gamepad_') || k === 'cl_fovScale' || /^mouse_(sens|zoom)/.test(k))) return null;
   const f = N('cl_fovScale'); if (f != null) { s.fov = clamp(Math.round(fovOf(f)), ...S_RANGE.fov); put($t('视野'), s.fov); }
   const lk = N('gamepad_aim_speed'); if (lk != null) { s.look = clamp(lk + 1, 1, 8); put($t('视角灵敏度'), s.look); }
-  const a = [0, 1, 2, 3, 4].map(i => N('gamepad_aim_speed_ads_' + i)), base = a[0] != null && a[0] >= 0 ? a[0] : lk; if (base != null) { s.ads = clamp(base + 1, 1, 8); s.adsLv = [0, 1, 2, 3].map(i => clamp((a[i] != null && a[i] >= 0 ? a[i] : base) + 1, 1, 8)); s.perOptic = N('gamepad_use_per_scope_ads_settings') === 1; put($t('瞄准镜灵敏度'), s.perOptic ? s.adsLv.join(' / ') : s.ads); }
+  const seven = k => { const L = ZOOM_KEYS.map((_, i) => N(k + i)); for (let i = 4; i < 7; i++) L[i] ??= L[i - 1]; return L; }, a = seven('gamepad_aim_speed_ads_'), base = a[0] != null && a[0] >= 0 ? a[0] : lk; if (base != null) { s.ads = clamp(base + 1, 1, 8); s.adsLv = ZOOM_KEYS.map((_, i) => clamp((a[i] != null && a[i] >= 0 ? a[i] : base) + 1, 1, 8)); s.perOptic = N('gamepad_use_per_scope_ads_settings') === 1; put($t('瞄准镜灵敏度'), s.perOptic ? s.adsLv.join(' / ') : s.ads); }
   const c = N('gamepad_look_curve'); if (c != null) { s.curve = clamp(c, 0, 4); put($t('响应曲线'), $t(CURVES[s.curve].n)); }
   const d1 = N('gamepad_deadzone_index_look'); if (d1 != null) { s.dzLook = clamp(d1, 0, 2); put($t('视角死角'), $t(DZ_LOOK[s.dzLook].n)); } const d2 = N('gamepad_deadzone_index_move'); if (d2 != null) { s.dzMove = clamp(d2, 0, 2); put($t('移动死角'), $t(DZ_MOVE[s.dzMove].n)); }
   const L = s.alc, q = (k, key, mul, lo, hi) => { const x = N('gamepad_custom_' + k); if (x != null) L[key] = clamp(Math.round(x * mul * 10) / 10, lo, hi); };
@@ -170,13 +172,13 @@ function parseCfg(text, S) {
   q('ads_yaw', 'aYaw', 1, 0, 500); q('ads_pitch', 'aPitch', 1, 0, 500); q('ads_turn_yaw', 'aExYaw', 1, 0, 250); q('ads_turn_pitch', 'aExPitch', 1, 0, 250); q('ads_turn_time', 'aTime', 100, 0, 100); q('ads_turn_delay', 'aDelay', 100, 0, 100); const as = N('gamepad_custom_assist_on'); if (as != null) L.aa = as !== 0;
   // 现在的游戏把目标补偿分成腰射和开镜两个开关（各分低倍镜、高倍镜，这里只有低倍镜）
   const ah = N('gamepad_aim_assist_hip_low_power_scopes'), aa = N('gamepad_aim_assist_ads_low_power_scopes'); if (ah != null && aa != null) { if (!ah && !aa) s.aaPreset = 5; else s.aaWhen = ah && aa ? 0 : aa ? 1 : 2; put($t('目标补偿'), !ah && !aa ? $t('关闭') : $t(AA_WHEN[s.aaWhen])); }
-  const per = N('gamepad_use_per_scope_sensitivity_scalars') === 1, mul = [0, 1, 2, 3].map(i => clamp(N('gamepad_ads_advanced_sensitivity_scalar_' + i) ?? 1, MUL.min, MUL.max)), odd = mul.some(x => Math.abs(x - 1) > .001); L.perOptic = per; if (per) L.mul = mul;
+  const per = N('gamepad_use_per_scope_sensitivity_scalars') === 1, mul = seven('gamepad_ads_advanced_sensitivity_scalar_').map(x => clamp(x ?? 1, MUL.min, MUL.max)), odd = mul.some(x => Math.abs(x - 1) > .001); L.perOptic = per; if (per) L.mul = mul;
   if (N('gamepad_custom_enabled') === 1) { s.sensMode = 'alc'; put($t('模式'), $t('自定义视角控制')); put($t('ADS 左右 / 上下'), `${L.aYaw} / ${L.aPitch}`); if (per) put($t('每倍镜倍率'), mul.map(mulText).join(' / ')); }
   else if (per && odd && s.look === 4 && s.ads <= 3) { s.sensMode = 'bug'; s.bugBase = s.ads; s.bugMul[s.ads - 1] = mul; s.bugSplit = mul.some(x => x !== mul[0]); put($t('模式'), `4${s.ads}bug`); put($t('每倍镜倍率'), mul.map(mulText).join(' / ')); }
   else if (N('gamepad_custom_enabled') === 0) { s.sensMode = 'num'; put($t('模式'), $t('数字灵敏度')); }
   const st = N('gamepad_stick_layout'); if (st != null) { s.stick = clamp(st, 0, 3); put($t('摇杆布局'), $t(STICKS[s.stick].n)); } const ta = N('gamepad_toggle_ads'); if (ta != null) { s.adsToggle = ta === 1; put($t('瞄准方式'), ta === 1 ? $t('切换') : $t('按住')); } const hc = N('gamepad_togglecrouch_hold'); if (hc != null) { s.crouchToggle = hc !== 1; put($t('下蹲方式'), hc === 1 ? $t('按住') : $t('切换')); }
   const tr = N('gamepad_trigger_threshold'); if (tr != null) { s.trig = tr <= 5 ? 0 : tr <= 45 ? 1 : tr <= 95 ? 2 : tr <= 160 ? 3 : 4; put($t('扳机死区'), $t(TRIG[s.trig].n)); } const iy = N('joy_inverty'); if (iy != null) { s.invY = iy === 1; put($t('上下反转'), iy === 1 ? $t('开') : $t('关')); } const rb = N('joy_rumble'); if (rb != null) { s.rumble = rb === 0 ? 0 : s.rumble || 60; put($t('震动'), rb === 0 ? $t('关') : $t('开')); }
-  const lim = v => r3(clamp(v, ...S_RANGE.mouseAds)), ms = N('mouse_sensitivity'), mz = [0, 1, 2, 3].map(i => N('mouse_zoomed_sensitivity_scalar_' + i)), mi = N('m_invert_pitch'); if (ms != null) { s.mouse = r3(clamp(ms, ...S_RANGE.mouse)); put($t('鼠标灵敏度'), decText(s.mouse)); }
+  const lim = v => r3(clamp(v, ...S_RANGE.mouseAds)), ms = N('mouse_sensitivity'), mz = seven('mouse_zoomed_sensitivity_scalar_'), mi = N('m_invert_pitch'); if (ms != null) { s.mouse = r3(clamp(ms, ...S_RANGE.mouse)); put($t('鼠标灵敏度'), decText(s.mouse)); }
   if (mz[0] != null) { s.mousePer = N('mouse_use_per_scope_sensitivity_scalars') === 1; s.mouseAds = lim(mz[0]); s.mouseMul = mz.map(v => lim(s.mousePer ? v ?? mz[0] : mz[0])); put($t('鼠标开镜倍率'), s.mousePer ? s.mouseMul.map(decText).join(' / ') : decText(s.mouseAds)); } if (mi != null) { s.mouseInv = mi === 1; put($t('鼠标上下反转'), mi === 1 ? $t('开') : $t('关')); } if (N('m_acceleration')) put($t('鼠标加速'), $t('游戏里开着，这里不模拟'));
   // 键位。认出八个以上的动作，就当成整份配置：游戏里没绑的，这里也空着；不到八个就只改写到的。这里才有的动作，键被占了就让出来
   if (binds.length) {

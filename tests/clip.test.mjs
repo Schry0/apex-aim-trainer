@@ -1,4 +1,4 @@
-// 穿模检查：两只手的手指、手掌、袖口、袖子，对着 19 把枪和 5 把传家宝的表面一点一点量。
+// 穿模检查：两只手的手指、手掌、袖口、袖子，对着 23 把枪和 5 把传家宝的表面一点一点量。
 // 贴着没关系，陷进去超过 0.2 英寸（5 毫米）就算穿模；握着的手指离开握把太远也不行。换弹在 load.test.mjs，左右手的东西互相碰在 spin.test.mjs。node --test tests/clip.test.mjs
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { ORDER } from '../build.mjs';
 const rd = f => readFileSync(new URL(`../src/${f}.js`, import.meta.url), 'utf8'), NAMES = 'WEAPONS,OPTICS,buildGun,gripsOf,Viewmodel,Blade,Game,Mesh,hex,BUILD,PIECES,HOLD,holdOf,HEIRS,KIND,SPEC0,cleanSpec,S_DEF,T_DEF,WRIST,blob,boneSeg,palmD,cuffD,inv34,on34,buildArm,skinMesh,bonesOf,REST,GLOVES,GID,gloveOf,ownOf,OWN,CLOTHS,cleanS';
@@ -20,17 +20,17 @@ function probe(P, M, H, each) {
 }
 const said = o => Object.entries(o).sort((a, b) => a[1] - b[1]).map(([k, d]) => k + ' ' + (-d).toFixed(2)).join('，'), gl = new Proxy({}, { get: () => () => {} }), stage = o => ({ gl, W: { u: {} }, gunMesh: {}, hands(L) { this.L = [...L]; }, ...o });
 
-test('19 把枪：站着、开镜、跑，手和袖子都不陷进枪里，三根手指都贴着握把', () => {
+test('23 把枪：站着、开镜、跑，手和袖子都不陷进枪里，三根手指都贴着握把', () => {
   const vm = new X.Viewmodel(), bad = []; for (const w of X.WEAPONS) {
     const G = X.buildGun(w, X.OPTICS[1]), P = points(solidOf(G)), R = stage({ blade: { arm: {} } }), worst = {}, near = {}; G.dual = !!w.dual; G.hold = X.gripsOf(w); vm.show = null; for (const [z, sp] of [[0, 0], [1, 0], [0, 1]]) {
       vm.z = z; vm.sp = sp; vm.dr = 0; for (const s of w.dual ? [1, -1] : [1]) { const M = vm.matrix(new Float32Array(16), G, s); vm.arms(R, M, s); R.L.forEach((h, i) => probe(P, M, h, (k, d) => { const n = (i || s < 0 ? '左' : '右') + k; if (d < -MAX && d < (worst[n] ?? 0)) worst[n] = d; if (!i && s > 0) near[k] = Math.min(near[k] ?? 9, d); })); }
     } if (Object.keys(worst).length) bad.push(w.n + '：' + said(worst)); for (const k of FINGER.slice(1, 4)) if (near[k] > MAX) bad.push(`${w.n}：${k}悬空 ${near[k].toFixed(2)}`);
   } assert.deepEqual(bad, []);
 });
-test('19 把枪：掏出来的时候，左手搭上护木不从枪里穿过去；打完一枪上膛时手也不陷进去', () => {
+test('23 把枪：掏出来的时候，左手搭上护木不从枪里穿过去；打完一枪上膛时手也不陷进去', () => {
   const bad = []; for (const w of X.WEAPONS) {
-    const G = X.buildGun(w, X.OPTICS[1]), P = points(solidOf(G, 'lever', 'mag')), R = stage({ blade: { arm: {} } }), vm = new X.Viewmodel(), g = new X.Game(X.S_DEF, { ...X.T_DEF, weapon: w.id, weapon2: w.id === 'r301' ? 'r99' : 'r301' }, X.cleanSpec({ ...X.SPEC0, time: 0, goal: 0, groups: [{ ai: 'still', pts: [[30, 100]] }] }), 7), worst = {}; G.dual = !!w.dual; G.hold = X.gripsOf(w); vm.show = null; vm.dr = 1; let up = 0;
-    for (let i = 0; i < 150; i++) { g.update(1 / 60, { lx: 0, ly: 0, rx: 0, ry: 0, fire: i >= 75 && i < 78, ads: false, pad: true }); vm.update(1 / 60, g, 0, 0); up = Math.max(up, vm.off[4]); if (i % 3 || Math.abs(vm.off[4]) + Math.abs(vm.off[1]) + Math.abs(vm.cyc[4]) < .3 || vm.off[1] < -9) continue; for (const s of w.dual ? [1, -1] : [1]) { const M = vm.matrix(new Float32Array(16), G, s); assert.ok(M.every(Number.isFinite)); vm.arms(R, M, s); R.L.forEach((h, j) => probe(P, M, h, (k, d) => { const n = (j || s < 0 ? '左' : '右') + k; if (d < -MAX - .06 && d < (worst[n] ?? 0)) worst[n] = d; })); } }
+    const G = X.buildGun(w, X.OPTICS[1]), P = points(solidOf(G, 'lever', 'mag', ...(w.cyc ? ['bolt'] : []))), R = stage({ blade: { arm: {} } }), vm = new X.Viewmodel(), g = new X.Game(X.S_DEF, { ...X.T_DEF, weapon: w.id, weapon2: w.id === 'r301' ? 'r99' : 'r301' }, X.cleanSpec({ ...X.SPEC0, time: 0, goal: 0, groups: [{ ai: 'still', pts: [[30, 100]] }] }), 7), worst = {}; G.dual = !!w.dual; G.hold = X.gripsOf(w); vm.show = null; vm.dr = 1; let up = 0;
+    const n = Math.max(150, 90 + (w.cyc ? (w.cyc[0] + w.cyc[1]) * 60 : 0)); for (let i = 0; i < n; i++) { g.update(1 / 60, { lx: 0, ly: 0, rx: 0, ry: 0, fire: i >= 75 && i < 78, ads: false, pad: true }); vm.update(1 / 60, g, 0, 0); up = Math.max(up, vm.off[4]); if (i % 3 || Math.abs(vm.off[4]) + Math.abs(vm.off[1]) + Math.abs(vm.cyc[4]) < .3 || vm.off[1] < -9) continue; for (const s of w.dual ? [1, -1] : [1]) { const M = vm.matrix(new Float32Array(16), G, s); assert.ok(M.every(Number.isFinite)); vm.arms(R, M, s); R.L.forEach((h, j) => probe(P, M, h, (k, d) => { const n = (j || s < 0 ? '左' : '右') + k; if (d < -MAX - .06 && d < (worst[n] ?? 0)) worst[n] = d; })); } }
     if (Object.keys(worst).length) bad.push(w.n + '：' + said(worst)); if (!(up > 5)) bad.push(w.n + ' 没有往上带一下'); if (Math.max(...vm.off.map(Math.abs)) > .01) bad.push(w.n + ' 掏完没有回到原位 ' + [...vm.off]);
   } assert.deepEqual(bad, []);
 });

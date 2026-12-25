@@ -37,7 +37,7 @@ function drawHit(P, cx, cy, h, Q, k) {
   if (h.broke && !h.kill) for (let i = 0; i < 6; i++) P.arc(cx, cy, r * (1 + u * .55), i * 60 + 8, i * 60 + 52, w * 1.1, h.c, a * .9, 8);
   if (h.kill) P.arc(cx, cy, r * (.85 + u * 1.1), 0, 360, w * (1.3 - u * .8), h.c, a * .85, 40);
 }
-// 开镜的分划。id 是瞄具，U 是画面高度的 1/1080，drops 是下坠刻度 [往下多少, 半宽]
+// 开镜的分划。id 是瞄具，U 是画面高度的 1/1080，drops 是下坠刻度 [往下多少, 半宽]。狙击镜的横线竖线拉得很长，快到镜圈才停
 function drawReticle(P, id, cx, cy, S, k, U, a, drops) {
   const z = S.rtSize / 100, kind = S.rtKind; if (id === 'iron') return; k *= z; U *= z;
   const c = rgb(S.reticle), w = Math.max(1, 1.5 * k), dot = r => { P.disc(cx, cy, r * 4, BLACK, a * .45); P.disc(cx, cy, r * 3, c, a); P.disc(cx, cy, r * 1.9, c, a); P.disc(cx, cy, r * .9, WHITE3, a * .85); }, line = (x0, y0, x1, y1, o = .9, W = w) => { P.line(cx + x0, cy + y0, cx + x1, cy + y1, W + 1.6 * k, BLACK, a * o * .35); P.line(cx + x0, cy + y0, cx + x1, cy + y1, W, c, a * o); };
@@ -45,6 +45,12 @@ function drawReticle(P, id, cx, cy, S, k, U, a, drops) {
   // 每种瞄具有自己的分划，照着游戏里的画：1 倍是一个点和两边的短竖线；2 倍是点和往下的竖线；3 倍横线上串着菱形；4 倍是断开的圆圈
   if (kind === 1) dot(2.2 * k); else if (kind === 2) { dot(1.7 * k); arc(24 * U, 0, 180, w * 1.4); } else if (kind === 3) { for (const [x, y] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) line(x * 9 * k, y * 9 * k, x * 24 * k, y * 24 * k, .95); dot(1.4 * k); } else if (kind === 4) { for (const s of [-1, 1]) line(0, 0, s * 11 * k, 13 * k, .98, w * 1.6); }
   else if (id === 'x1') { dot(2.3 * k); for (const s of [-1, 1]) line(s * 50 * U, -9 * U, s * 50 * U, 7 * U, .8, w * 1.2); }
+  else if (id === 'x6' || id === 'x8' || id === 'x10') {
+    const T = Math.max(1, 1.15 * k), peg = (x, y, r) => { P.disc(cx + x, cy + y, r * 1.9, BLACK, a * .4); P.disc(cx + x, cy + y, r * 1.35, c, a * .95); }, tip = (x, y, dx, dy, s) => P.tri(cx + x, cy + y, cx + x + dx * s - dy * s * .5, cy + y + dy * s - dx * s * .5, cx + x + dx * s + dy * s * .5, cy + y + dy * s + dx * s * .5, c, a * .95);
+    if (id === 'x6') { dot(1.1 * k); for (const s of [-1, 1]) { line(s * 13 * k, 0, s * 210 * U, 0, .85, T); line(0, s * 13 * k, 0, s * 150 * U, .7, T); for (let i = 1; i < 6; i++) peg(s * (34 + i * 30) * U, 0, 1.7 * k); peg(0, s * 62 * U, 1.7 * k); peg(0, s * 104 * U, 1.7 * k); tip(s * 232 * U, 0, -s, 0, -13 * k); P.rect(cx + (s < 0 ? -556 : 446) * U, cy - 4 * U, 110 * U, 8 * U, BLACK, a * .85); } P.rect(cx - 4 * U, cy + 420 * U, 8 * U, 124 * U, BLACK, a * .85); }
+    else if (id === 'x8') { dot(.95 * k); for (const s of [-1, 1]) { line(s * 11 * k, 0, s * 262 * U, 0, .85, T); line(0, s * 11 * k, 0, s * 178 * U, .7, T); for (let i = 1; i < 6; i++) { P.arc(cx + s * i * 42 * U, cy, 3.4 * k, 0, 360, T, c, a * .9, 12); } for (let i = 1; i < 4; i++) line(-(5 + i * 2) * k, s * i * 42 * U, (5 + i * 2) * k, s * i * 42 * U, .75, T); line(s * 262 * U, -8 * k, s * 262 * U, 8 * k, .9, T * 1.6); } }
+    else { dot(1.1 * k); for (const s of [-1, 1]) { line(s * 20 * k, 0, s * 96 * U, 0, .9, T); line(0, 20 * k * s, 0, 70 * U * s, .7, T); line(s * 268 * U, -150 * U, s * 300 * U, -118 * U, .8, T * 1.5); line(s * 300 * U, -118 * U, s * 300 * U, 118 * U, .55, T); line(s * 268 * U, 150 * U, s * 300 * U, 118 * U, .8, T * 1.5); for (const y of [-1, 1]) line(s * 30 * U, y * 44 * U, s * 44 * U, y * 30 * U, .9, T * 1.4); } }
+  }
   else { dot(1.7 * k); const end = Math.max(26 * k, low);
     if (id === 'x2') { line(0, 9 * k, 0, end, .8); for (const s of [-1, 1]) line(s * 11 * k, 0, s * 20 * k, 0, .85); }
     else if (id === 'x3') { line(0, 10 * k, 0, end, .8); for (const s of [-1, 1]) { line(s * 16 * k, 0, s * 128 * U, 0, .85); for (const x of [34, 52, 70, 88]) gem(s * x * U, 0, 3.4 * k); line(s * 128 * U, 0, s * 146 * U, 0, .95, w * 2.4); line(s * 150 * U, -40 * U, s * 128 * U, -72 * U, .6); } }

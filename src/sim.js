@@ -69,7 +69,7 @@ class Recoil {
   static entry(r, i) { const n = r.pat.length; return r.pat[i < n ? i : r.loop + (i - r.loop) % (n - r.loop)]; }
   static hardSoft(r) { return [r.ph, r.ps, r.yh, r.ys]; }
   rnd(inner) { const u = this.rng() * 2 - 1; return u < 0 ? -(inner - u * (1 - inner)) : inner + u * (1 - inner); }
-  kick(r, stab, z, air) {
+  kick(r, stab, z, air, far) {
     if (this.def !== r) { this.def = r; this.i = 0; }
     if (!this.live) this.i = 0;
     let ky, kp;
@@ -80,7 +80,7 @@ class Recoil {
     } else {
       ky = -(r.yb + this.rnd(r.yi) * r.yr); kp = -(r.pb + this.rnd(0) * r.pr);
     }
-    const f = lerp((1 - r.frac) * lerp(1, r.ks || 1, Math.min(1, this.i / 6)), 1, z) * (air ? lerp(1, r.air, z) : 1);
+    const f = lerp((1 - r.frac) * lerp(1, r.ks || 1, Math.min(1, this.i / 6)), r.fa ? 1 - r.fa[far ? 1 : 0] : 1, z) * (air ? lerp(1, r.air, z) : 1);
     ky *= f; kp *= f;
     this.p += this.ease('p', kp * r.ph); this.vp += 20 * kp * r.ps;
     this.y += this.ease('y', ky * r.yh); this.vy += 20 * ky * r.ys;
@@ -132,17 +132,23 @@ const reloadTime = (w, lvl, left, rel = 1) => (w.seg ? w.seg[0] + (w.mag[lvl] - 
 class Gun {
   constructor(w, lvl, optic, rng) {
     Object.assign(this, { w, cls: CLS[w.c], lvl, optic, rng, rec: RECOIL[w.id] });
-    this.magMax = w.mag[lvl]; this.ammo = this.magMax; this.z = 0; this.choke = 0; this.sk = 0; this.skT = 9; this.mv = 0; this.spin = 0;
+    this.magMax = w.mag[lvl]; this.ammo = this.magMax; this.z = 0; this.bm = -1; this.bmN = 0; this.choke = 0; this.sk = 0; this.skT = 9; this.mv = 0; this.spin = 0;
     this.stock = stockOf(w, lvl); this.draw(); this.next = 0; this.burst = 0; this.burstN = 0; this.burstEnd = -9; this.edge = -9; this.wasTrig = false; this.filled = false; this.out = 0; this.fireT = 9;
-    this.rel = 1; this.kick = w.kick || this.cls.kick; this.fov = gunFov(w, optic); this.stab = w.bar === 'stab' ? lvl : 0; this.laser = w.bar === 'laser' ? LASER[lvl] : 1;
+    this.rel = 1; this.kick = w.kick || this.cls.kick; this.fov = this.fov1 = gunFov(w, optic); this.fovT = 1; this.stab = w.bar === 'stab' ? lvl : 0; this.laser = w.bar === 'laser' ? LASER[lvl] : 1;
   }
   // 掏出来。dur 换弹时也用，每次掏枪都要重新算，不然换过弹以后掏枪会和换弹一样慢
   draw() { this.state = 'draw'; this.t = 0; this.dur = (this.w.dep ?? this.cls.dep) * this.stock; }
   get reloading() { return this.state === 'reload'; }
+  // 换到镜子的另外一档，视野花一小会儿跟过去
+  turn(o) { this.optic = o; this.fov0 = this.fov; this.fov1 = gunFov(this.w, o); this.fovT = 0; }
+  // 打到一半停下：换枪、出拳、换弹
+  halt() { this.burst = 0; this.bm = -1; }
+  // 拉枪栓的时候要不要关镜（克莱伯）
+  get bolting() { const c = this.w.cyc; return !!this.w.out0 && this.state === 'ready' && this.ammo > 0 && this.fireT >= c[0] && this.fireT < c[0] + c[1]; }
   // 这一枪打出的弹丸：霰弹枪一直是，装了粉碎帽的枪只在腰射时是
   get pellets() { return this.w.pel || (this.z < .5 && this.w.shat) || null; }
   startReload() {
-    if (this.state !== 'ready' || this.ammo >= this.magMax) return false;
+    if (this.state !== 'ready' || this.ammo >= this.magMax || this.bm >= 0) return false;
     this.state = 'reload'; this.t = 0; this.dur = reloadTime(this.w, this.lvl, this.ammo, this.rel); if (this.w.seg) this.segAt = this.w.seg[0] / this.rel;
     this.filled = false; this.burst = 0; return true;
   }
@@ -156,9 +162,9 @@ class Gun {
   update(dt, now, trig, ads, pl, fire, ev) {
     const w = this.w, edge = trig && !this.wasTrig; this.wasTrig = trig;
     if (edge) this.edge = now;
-    this.t += dt; this.fireT += dt;
+    this.t += dt; this.fireT += dt; if (this.fovT < 1) { this.fovT = Math.min(1, this.fovT + dt / ZOOMT); this.fov = lerp(this.fov0, this.fov1, smooth(0, 1, this.fovT)); }
     // 霰弹枪上膛的声音。最后一发打完不上膛；一直按着连发的，下一枪的声音就在那一刻，不用再响
-    const C = CYCLE[w.id]; if (C && this.fireT < 2 && this.state === 'ready' && this.ammo > 0) { const iv = 1 / rofOf(w, this.lvl); for (const [at, s, v] of C) { const T = at > 0 ? at * iv : iv + at; if (this.fireT >= T && this.fireT - dt < T && !(at === 0 && trig && w.mode === 'auto')) ev.push({ k: 'cycle', s, v, pan: w.dual ? (this.ammo % 2 ? .3 : -.3) : 0 }); } }
+    const C = CYCLE[w.id]; if (C && this.fireT < 3 && this.state === 'ready' && this.ammo > 0) { const iv = 1 / rofOf(w, this.lvl); for (const [at, s, v] of C) { const T = at > 0 ? at * iv : iv + at; if (this.fireT >= T && this.fireT - dt < T && !(at === 0 && trig && w.mode === 'auto')) ev.push({ k: 'cycle', s, v, pan: w.dual ? (this.ammo % 2 ? .3 : -.3) : 0 }); } }
     // 状态
     if (this.state === 'draw' && this.t >= this.dur) this.state = 'ready';
     if (this.state === 'reload') {
@@ -169,7 +175,7 @@ class Gun {
       if (this.t >= this.dur) this.state = 'ready';
     }
     // 开镜
-    const canAds = ads && this.state !== 'reload' && this.state !== 'draw';
+    const canAds = ads && this.state !== 'reload' && this.state !== 'draw' && !this.bolting;
     const zi = ((w.zi ?? this.cls.zi) + (this.optic.zi || 0)) * this.stock, zo = (w.zo ?? this.cls.zo);
     this.z = clamp(this.z + (canAds ? dt / zi : -dt / zo), 0, 1);
     this.choke = w.choke ? clamp(this.choke + (this.z >= 1 ? dt / w.choke : -dt / .2), 0, 1) : 0;
@@ -179,6 +185,11 @@ class Gun {
     this.mv = moving ? Math.min(mvMax, this.mv + 3 * dt) : Math.max(0, this.mv - 10.5 * dt);
     // 冲刺、爬墙以后要先把枪抬起来
     if (pl.sprinting || pl.hands) this.out = (w.out ?? this.cls.out) * this.stock; else if (this.out > 0) this.out -= dt;
+    // 滋崩：按一下就停不下来。先滋一小会儿激光，隔一点算一下伤害，滋完再崩一下
+    if (this.bm >= 0) {
+      const B = w.beam; if (this.state !== 'ready') { this.bm = -1; return; } this.bm += dt; while (this.bmN < B.n && this.bm >= this.bmN * B.t / B.n) { this.bmN++; fire(1); }
+      if (this.bm >= B.t) { this.bm = -1; this.next = now + B.cd; this.fireT = 0; fire(2); } return;
+    }
     // 预热
     if (w.spin) this.spin = trig && this.state === 'ready' && this.ammo > 0 ? Math.min(w.spin, this.spin + dt) : Math.max(0, this.spin - dt * 3);
     const ready = this.state === 'ready' && this.out <= 0 && (!w.spin || this.burst > 0 || this.spin >= w.spin - 1e-9);
@@ -192,6 +203,8 @@ class Gun {
       while (this.next <= now && this.ammo > 0) { this.shoot(fire); this.next += iv; }
     } else if (w.mode === 'semi') {
       if (now - this.edge < .12 && this.next <= now) { this.edge = -9; this.shoot(fire); this.next = now + iv; }
+    } else if (w.mode === 'beam') {
+      if (now - this.edge < .12 && this.next <= now) { this.edge = -9; this.ammo = Math.max(0, this.ammo - w.beam.use); this.bm = 0; this.bmN = 0; }
     } else {
       if (!this.burst) {
         if (!trig) this.cont = false;
@@ -249,6 +262,8 @@ function segBox(ox, oy, oz, dx, dy, dz, b) {
 const dirOf = (yaw, pitch, o) => { const cp = Math.cos(pitch * DEG); o[0] = Math.sin(yaw * DEG) * cp; o[1] = Math.sin(pitch * DEG); o[2] = -Math.cos(yaw * DEG) * cp; return o; };
 
 // 场地四周的岩壁 [x0, y0, z0, x1, y1, z1]
+// 横移的靶子离墙多近开始躲（游戏单位）、场地中间那一片有多宽、绕出去跑多久（秒）、跑多快（平时的几倍）
+const SHY = { gap: 130, mid: 900, T: [.9, 1.5], run: 1.45 };
 const WALLS = [[-1530, 0, 700, 1530, 170, 730], [-1530, 0, -4530, -1500, 170, 730], [1500, 0, -4530, 1530, 170, 730], [-1530, 0, -4530, 1530, 170, -4500]];
 const boxOf = b => [(b[0] - b[2] / 2) * M, 0, (-b[1] - b[3] / 2) * M, (b[0] + b[2] / 2) * M, b[4] * M, (-b[1] + b[3] / 2) * M];
 
@@ -281,7 +296,7 @@ class Game extends Mover {
   get mbBy() { return this.sc.tech === 'sg' && this.S.mb === 'jump' ? 'crouch' : this.S.mb; }
   arm(w, lvl, o) { const g = new Gun(w, lvl, o, this.rng); g.rel = relOf(this.T, w.id); return g; }
   opticFor(w, id) { const a = optsOf(w); return OPTICS[a.includes(id) ? id : a[a.length - 1] < id ? a[a.length - 1] : 0]; }
-  setOptic(id) { const g = this.gun, o = this.opticFor(g.w, id); g.optic = o; g.fov = gunFov(g.w, o); return o; }
+  setOptic(id) { const g = this.gun, o = this.opticFor(g.w, id); g.optic = o; g.fov = g.fov1 = gunFov(g.w, o); g.fovT = 1; return o; }
   get gun() { return this.slots[this.cur]; }
   setWeapon(id, opt) { const w = WBYID[id], g = this.slots[this.cur] = this.arm(w, this.gun.lvl, this.opticFor(w, opt)); this.recoil.reset(); this.clip = { shots: 0, hits: 0, marks: [] }; this.swapTo = -1; this.away = false; return g; }
   // 从枪架上拿：换掉手里这一把，像刚掏出来一样
@@ -383,7 +398,8 @@ class Game extends Mover {
     if (this.mel.stun > 0) { this.mel.stun -= dt; const k = 1 - clamp(this.mel.stun / .08, 0, 1); ry *= k; rp *= k; }          // 近战打中的一瞬间，视角停一下
     // 键鼠、触屏的辅助瞄准和手柄完全一样。鼠标停下 0.15 秒就算松手；触屏上，右手的手指还按着就不算松手（inp.hold）
     this.still = mdx || mdy || Math.hypot(gx, gy) > 3 * dt ? 0 : this.still + dt;
-    const able = (A.rot > 0 || A.slow > 0) && !this.away && (!A.when || (A.when === 1) === gun.z > .5);
+    // 狙击镜（6 倍以上）、克莱伯、滋崩没有辅助瞄准：游戏的武器文件里就是关着的
+    const able = (A.rot > 0 || A.slow > 0) && !this.away && !gun.optic.far && !gun.w.raw && (!A.when || (A.when === 1) === gun.z > .5);
     const aa = this.scan(ex, ey, ez, pl.yaw + this.recoil.y, pl.pitch + this.recoil.p - pl.dip), active = able && aa.w > 0 && (Math.max(this.look.t, moveT) > A.min || (!inp.pad && this.still < .15) || !!inp.hold);
     aa.on = active;
     if (active) {
@@ -441,7 +457,7 @@ class Game extends Mover {
 
   // ── 靶子移动 ──
   moveTarget(t, dt) {
-    const p = this.pl, g = t.g, man = t.kind === 'man', sp = MOVE.walk * g.speed; t.hitT += dt; t.age += dt; t.crackT += dt; t.fresh = false; if (t.reveal > 0) t.reveal -= dt;
+    this.dtT = dt; const p = this.pl, g = t.g, man = t.kind === 'man', sp = MOVE.walk * g.speed; t.hitT += dt; t.age += dt; t.crackT += dt; t.fresh = false; if (t.reveal > 0) t.reveal -= dt;
     if (!t.alive) {
       if (t.gone) return; t.deadT += dt; if (g.wait < 0) { if (t.deadT > .3) t.gone = true; return; }
       if (t.deadT >= g.wait) { this.place(t); t.fresh = true; if (g.fire) { p.hp = 100; p.sh = SHIELDS[this.shield].v; } this.ev.push({ k: 'spawn', t }); } return;
@@ -458,8 +474,8 @@ class Game extends Mover {
       if (t.slide > 0) t.slide -= dt;
       // 不跑出规定的角度和距离：越界时只允许往回走
       const off = wrap180(Math.atan2(t.x - p.x, -(t.z - p.z)) / DEG - this.home.yaw), lim = Math.max(40, g.arc + 12); if (g.arc < 120 && Math.abs(off) > lim && t.dir !== -Math.sign(off)) { t.dir = -Math.sign(off); t.dirT = Math.max(t.dirT, .5); }
-      const f = d > t.D * 1.3 ? 1 : d < t.D * .72 ? -1 : t.fwd, k = sp * (t.wantC ? .46 : g.ai === 'bounce' ? .7 : 1);
-      wx = uz * t.dir + ux * f; wz = -ux * t.dir + uz * f; const l = Math.max(1, Math.hypot(wx, wz)); wx *= k / l; wz *= k / l;
+      const f = d > t.D * 1.3 ? 1 : d < t.D * .72 ? -1 : t.fwd, k = sp * (t.wantC ? .46 : g.ai === 'bounce' ? .7 : lerp(1.4, 1, smooth(t.D * .3, t.D * .68, d)));          // 你贴上来了，它退得快一点，尽量保持设定的距离
+      wx = uz * t.dir + ux * f; wz = -ux * t.dir + uz * f; const l = Math.max(1, Math.hypot(wx, wz)); wx *= k / l; wz *= k / l; if (man || g.ai === 'strafe') [wx, wz] = this.shy(t, wx, wz, d, ux, uz, k);
       if (g.ai === 'bounce' && t.ground) { t.vy = MOVE.jumpV * (man ? 1 : this.R(.9, 1.5)); t.ground = false; }
     } else if (g.ai === 'duel') {
       if (g.roam) this.roam(t, dt, RANKS[g.rank]); [wx, wz] = this.foe(t, dt, RANKS[g.rank], d, ux, uz); if (this.area) [wx, wz] = this.hem(t, wx, wz);
@@ -588,6 +604,16 @@ class Game extends Mover {
     const m = this.map, p = this.pl, at = q => [q[0] * M, -(q[1] + AR.at) * M]; if (first) return at(spawnOf(m, 1, 0, true)); const L = [...m.spawns.map((_, i) => spawnOf(m, 0, i)), ...(m.spawns2 || m.spawns).map((_, i) => spawnOf(m, 1, i)), spawnOf(m, 0, 0, true), spawnOf(m, 1, 0, true)], want = this.R(t.g.near, t.g.far) * M, e = p.y + p.eye; let best = L[0], c0 = 1e9;
     for (const q of L) { const [x, z] = at(q), d = Math.hypot(x - p.x, z - p.z), y = this.floorAt(x, z, 1e6) + 60, c = Math.abs(d - want) * .7 + (d < 320 ? 1200 : 0) + (this.cover.some(b => segBox(p.x, e, p.z, x - p.x, y - e, z - p.z, b) <= 1) ? 0 : 1600) + this.R(0, 450); if (c < c0) { c0 = c; best = q; } } return at(best);
   }
+  // 不往墙上贴：离墙近了就沿着墙走，还往外让一点；背后是墙、你又逼上来的时候，从你旁边绕出去，跑得比平时快。不然跟着它走一阵，两个人都会挪到场地边上，靶子就卡在墙根
+  shy(t, wx, wz, d, ux, uz, k) {
+    let nx = 0, nz = 0, near = 0; for (const b of this.boxes) { if (b[4] < t.y + 30) continue; const ex = t.x - clamp(t.x, b[0], b[3]), ez = t.z - clamp(t.z, b[2], b[5]), e = Math.hypot(ex, ez), q = 1 - (e - 16) / SHY.gap; if (q <= 0 || e < .01) continue; nx += ex / e * q; nz += ez / e * q; near = Math.max(near, q); }
+    const p = this.pl, edge = Math.min(1500 - Math.abs(p.x), 700 - p.z, p.z + 4500); if (t.out > 0) t.out -= this.dtT; if (!near && !(t.out > 0)) return [wx, wz]; const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l;
+    if (near > 0) { const into = wx * nx + wz * nz; if (into < 0) { const c = Math.min(1, near * 2.2); wx -= nx * into * c; wz -= nz * into * c; } wx += nx * k * near * .8; wz += nz * k * near * .8; }
+    // 往场地中间那一边绕：选好一边就走到底，别在墙根来回
+    if (near > .15 && !(t.out > 0) && (d < SHY.gap * 2.2 || edge < SHY.gap * 2.4)) { const cx = clamp(t.x, -SHY.mid, SHY.mid) - t.x, cz = clamp(t.z, -3000, -300) - t.z; t.out = this.R(...SHY.T); t.way1 = cx * uz - cz * ux >= 0 ? 1 : -1; t.dir = t.way1; t.dirT = Math.max(t.dirT, t.out); }
+    if (t.out > 0) { t.dir = t.way1; const v = k * SHY.run, s = t.way1; wx = uz * s * v + nx * v * .7 * near - ux * v * .12; wz = -ux * s * v + nz * v * .7 * near - uz * v * .12; const into = wx * nx + wz * nz; if (near > .3 && into < 0) { wx -= nx * into; wz -= nz * into; } }
+    const s = Math.hypot(wx, wz), top = t.out > 0 ? k * SHY.run : k; if (s > top) { wx *= top / s; wz *= top / s; } return [wx, wz];
+  }
   // 天榜猎杀不走出箱子那一片：到了边上就沿着边跑开，跳着、滑着的也停在边上
   hem(t, wx, wz) {
     const [x0, z0, x1, z1] = this.area, k = .14, run = MOVE.sprint * .92, side = (v, mid, at) => (Math.abs(v) > 90 ? v : (at < mid ? 1 : -1) * run), ox = t.x + wx * k < x0 ? 1 : t.x + wx * k > x1 ? -1 : 0, oz = t.z + wz * k < z0 ? 1 : t.z + wz * k > z1 ? -1 : 0;
@@ -595,7 +621,7 @@ class Game extends Mover {
     const m = 12; if (t.x < x0 - m) { t.x = Math.min(x0 - m, t.x + 3); t.vx = Math.max(0, t.vx); } else if (t.x > x1 + m) { t.x = Math.max(x1 + m, t.x - 3); t.vx = Math.min(0, t.vx); } if (t.z < z0 - m) { t.z = Math.min(z0 - m, t.z + 3); t.vz = Math.max(0, t.vz); } else if (t.z > z1 + m) { t.z = Math.max(z1 + m, t.z - 3); t.vz = Math.min(0, t.vz); } return [wx, wz];
   }
   // 被打倒的人往后倒下去，躺一会儿再淡掉。只是样子，不挡子弹
-  fell(t, x, z) { if (this.fallen.length > 7) this.fallen.shift(); this.fallen.push({ ...t, caps: t.caps.slice(), rig: t.rig, fall: [x, z], deadT: 0, alive: false, hitT: 0 }); t.rig = new Rig(); }
+  fell(t, x, z) { if (this.fallen.length > 7) this.fallen.shift(); this.fallen.push({ ...t, caps: t.caps.slice(), rig: t.rig, fall: [x, z], deadT: 0, alive: false, hitT: 0 }); t.rig = new Rig(); t.rig.reset(t); }
   rest(dt) { const L = this.fallen; for (let i = L.length - 1; i >= 0; i--) { const o = L[i]; o.deadT += dt; o.hitT += dt; if (o.deadT > LIE.end) { L.splice(i, 1); continue; } lay(o); } }
   // 飞到顶、跑掉了
   flee(t) { this.st.missed++; t.alive = false; t.deadT = 0; this.ev.push({ k: 'flee', t }); }
@@ -643,7 +669,7 @@ class Game extends Mover {
   }
   // 重新打：你和它都到掩体后面去，谁也看不见谁；它先老实待一会儿再动
   rise() {
-    const p = this.pl, by = this.down.by, at = this.nav && this.sc.walk ? nestMe(this, by) : null; by.act = null; this.down = null; this.life = { at: this.now, n: this.st.shots }; p.got = 0; p.hp = 100; p.sh = SHIELDS[this.shield].v; p.hurtT = 9; for (const g of this.slots) { g.ammo = g.magMax; g.state = 'ready'; g.burst = 0; }
+    const p = this.pl, by = this.down.by, at = this.nav && this.sc.walk ? nestMe(this, by) : null; by.act = null; this.down = null; this.life = { at: this.now, n: this.st.shots }; p.got = 0; p.hp = 100; p.sh = SHIELDS[this.shield].v; p.hurtT = 9; for (const g of this.slots) { g.ammo = g.magMax; g.state = 'ready'; g.halt(); }
     if (at) { const [x, z] = at.me, y = this.floorAt(x, z, 1e6); this.stand({ x, y, z, base: y, yaw: at.yaw }); } for (const t of this.targets) if (t.alive) { t.refill(); t.gunT = null; this.place(t, t === by ? at?.foe : null); t.rest = t.hush = this.now + NEST.calm; t.fresh = true; } this.eshots.length = 0; this.ev.push({ k: 'rise' });
   }
   // 把玩家放到新的地方，站好，看向 yaw
@@ -654,10 +680,10 @@ class Game extends Mover {
   // 收起武器：键盘有单独的键；手柄按住换枪键不松，枪收好以后就不再拿出来。收着的时候开火就是挥拳，换弹、检视键是把手里的东西转一下、看一看；瞄准、按换枪键会把刚才那把拿出来。
   // slotHit 是直接拿第几把：已经拿着的不动，正在收枪的改成拿它
   updateGun(dt, inp, live, first) {
-    const g = this.gun, p = this.pl, put = (to, stow) => { this.swapTo = to; this.stow = stow; this.swapT = (g.w.hol ?? g.cls.hol) * g.stock; if (g.state === 'reload') g.state = 'ready'; g.burst = 0; this.ev.push({ k: 'holster' }); }, draw = () => { const n = this.gun; this.away = false; this.holdT = -1e9; n.draw(); n.z = 0; n.cont = false; this.ev.push({ k: 'draw' }); };
+    const g = this.gun, p = this.pl, put = (to, stow) => { this.swapTo = to; this.stow = stow; this.swapT = (g.w.hol ?? g.cls.hol) * g.stock; if (g.state === 'reload') g.state = 'ready'; g.halt(); this.ev.push({ k: 'holster' }); }, draw = () => { const n = this.gun; this.away = false; this.holdT = -1e9; n.draw(); n.z = 0; n.cont = false; this.ev.push({ k: 'draw' }); };
     this.holdT = inp.swap ? this.holdT + dt : 0; const mel = this.mel, tap = first && inp.fire && !this.trig; this.trig = !!inp.fire; mel.t += dt; mel.want -= dt; if (live && !mel.hit && mel.t >= MEL.hit) this.punch();
     if (live && first && (inp.meleeHit || (tap && this.away))) mel.want = MEL.soon;
-    if (mel.want > 0 && live && !p.hands && this.swapTo < 0 && mel.t >= MEL.dur) { mel.want = mel.t = 0; mel.n++; mel.hit = false; mel.go = this.S.lunge; mel.to = mel.go ? this.near(MEL.pull, MEL.turn) : null; if (!this.away) { if (g.state === 'reload') g.state = 'ready'; g.burst = 0; this.endClip(g); } this.ev.push({ k: 'melee', n: mel.n, id: this.S.heir }); }
+    if (mel.want > 0 && live && !p.hands && this.swapTo < 0 && mel.t >= MEL.dur) { mel.want = mel.t = 0; mel.n++; mel.hit = false; mel.go = this.S.lunge; mel.to = mel.go ? this.near(MEL.pull, MEL.turn) : null; if (!this.away) { if (g.state === 'reload') g.state = 'ready'; g.halt(); this.endClip(g); } this.ev.push({ k: 'melee', n: mel.n, id: this.S.heir }); }
     // 这一下还没打完就按了换枪或收枪，记着，打完马上做
     if (mel.t < MEL.dur) { if (first && (inp.stowHit || inp.swapHit || inp.slotHit)) mel.next = inp.stowHit ? 2 : inp.swapHit ? 1 : 2 + inp.slotHit; g.t += dt; g.cont = false; g.z = Math.max(0, g.z - dt / .12); return; }
     const slot = first ? (inp.slotHit || Math.max(0, mel.next - 2)) - 1 : -1, pick = slot >= 0 && !!this.slots[slot];
@@ -668,9 +694,10 @@ class Game extends Mover {
     if (stow) return put(this.cur, true); if (pick && slot !== this.cur) return put(slot, false); if (swap && this.slots[1]) return put(1 - this.cur, false); if (!this.slots[1] && this.holdT > .25) return put(0, true);
     const reload = () => { if (g.startReload()) { this.endClip(g); this.ev.push({ k: 'reload', dur: g.dur }); } };
     if (first && inp.reloadHit) reload();
-    const semi = g.w.mode === 'semi'; this.tick = !this.tick;          // 单发的枪，自动开火是一下一下地点
-    g.update(dt, this.now, live && (this.auto ? !semi || this.tick : inp.fire), inp.ads && !p.mt && !p.wall, p, () => this.shoot(g), this.ev);          // 爬墙和翻越时不能开镜
-    if (g.ammo <= 0 && g.state === 'ready' && g.fireT > .06 && !g.burst) { if (this.T.infinite || this.sc.inf) { this.endClip(g); g.ammo = g.magMax; this.ev.push({ k: 'magin' }); } else if (this.S.autoReload || inp.fire || this.auto) reload(); }
+    if (first && (inp.sprintHit || inp.powerHit) && inp.ads && g.optic.alt && g.z > .25 && g.state === 'ready') { g.turn(g.optic.alt); this.ev.push({ k: 'zoom', x: g.optic.x }); }          // 开着镜按冲刺键：换到另外一档倍率
+    const semi = g.w.mode === 'semi' || g.w.mode === 'beam'; this.tick = !this.tick;          // 单发的枪，自动开火是一下一下地点
+    g.update(dt, this.now, live && (this.auto ? !semi || this.tick : inp.fire), inp.ads && !p.mt && !p.wall, p, k => this.shoot(g, k), this.ev);          // 爬墙和翻越时不能开镜
+    if (g.ammo <= 0 && g.state === 'ready' && g.fireT > .06 && !g.burst && g.bm < 0) { if (this.T.infinite || this.sc.inf) { this.endClip(g); g.ammo = g.magMax; this.ev.push({ k: 'magin' }); } else if (this.S.autoReload || inp.fire || this.auto) reload(); }
   }
   // 离身体表面 reach 以内、左右 cone 度以内的人里，最靠近准星的那个
   near(reach, cone) {
@@ -709,12 +736,21 @@ class Game extends Mover {
     const c = this.clip; if (c.shots >= 3) { const r = { w: g.w.id, shots: c.shots, hits: c.hits, marks: c.marks, acc: c.hits / c.shots, beat: Beat.sums(this.beat.clip) }; if (this.st.mags.length < 500) this.st.mags.push({ w: r.w, shots: r.shots, hits: r.hits }); this.last = r; this.ev.push({ k: 'clip', r }); }
     this.clip = { shots: 0, hits: 0, marks: [] }; this.beat.clip = this.beat.blank();
   }
-  shoot(g) {
-    const p = this.pl, w = g.w, sp = g.spread(p) * .5, id = ++this.shotId; this.st.shots++; this.clip.shots++;
+  // k 只有滋崩有：1 是激光的一小下，2 是最后那一崩。一次滋加一次崩算开了一枪
+  shoot(g, k) {
+    const p = this.pl, w = g.w, sp = g.spread(p) * .5, id = k === 2 || (k && g.bmN > 1) ? this.shotId : ++this.shotId; if (id !== this.shotNo) { this.shotNo = id; this.st.shots++; this.clip.shots++; if (k) this.ev.push({ k: 'beam', w }); }
+    if (k === 1) { const [x, y] = this.waver(g); return this.spawn(g, 0, x, y, id, w.beam); }
     const pel = g.pellets;
-    if (!pel) this.spawn(g, sp, 0, 0, id);
+    if (!pel) this.spawn(g, k ? 0 : sp, 0, 0, id);
     else { const k = pel.s / 512 * (g.z > .5 && pel.ads || 1) * lerp(1, .15, g.choke); for (const q of pel.p) this.spawn(g, 0, Math.atan(q[0] * k) / DEG, Math.atan(q[1] * k) / DEG, id, pel.b ? pel : w); }
-    this.recoil.kick(g.rec, g.stab, g.z, !p.ground); this.recIdx = this.recoil.i; this.ev.push({ k: 'shot', w, ads: g.z, left: g.ammo });
+    const to = k && this.sees(this.view.yaw, this.view.pitch); this.recoil.kick(g.rec, g.stab, g.z, !p.ground, g.optic.far); this.recIdx = this.recoil.i; this.ev.push({ k: 'shot', w, ads: g.z, left: g.ammo, ...(k ? { to: [p.x + to.d[0] * to.l, p.y + p.eye + to.d[1] * to.l, p.z + to.d[2] * to.l] } : {}) });
+  }
+  // 激光没开镜的时候会晃：这一刻偏了多少度。算伤害和画出来的用的是同一个数
+  waver(g) { const h = g.spread(this.pl) * .4, t = this.now; return h ? [h * Math.sin(t * 13.1), h * .8 * Math.sin(t * 17.7 + 1.3)] : NIL; }
+  // 从眼睛往这个方向看，最先碰到的东西离多远（游戏单位），什么都没有就是 far
+  sees(yaw, pitch, far = 600 * M) {
+    const p = this.pl, y = p.y + p.eye, d = dirOf(yaw, pitch, [0, 0, 0]), X = d[0] * far, Y = d[1] * far, Z = d[2] * far; let u = Y < 0 ? Math.min(1, y / -Y) : 1;
+    for (const t of this.targets) if (t.alive) for (let i = 0; i < t.n; i++) u = Math.min(u, segCapsule(p.x, y, p.z, X, Y, Z, t.caps, i * 8, 0)); for (const b of this.boxes) u = Math.min(u, segBox(p.x, y, p.z, X, Y, Z, b)); return { d, l: u * far, hit: u < 1 };
   }
   // 子弹有飞行时间和下坠；枪口仰角按归零距离校准
   spawn(g, half, oy, op, id, dm = g.w) {
@@ -735,7 +771,7 @@ class Game extends Mover {
       for (const b of this.boxes) { const u = segBox(s.x, s.y, s.z, dx, dy, dz, b); if (u < best) { best = u; tgt = null; wall = b; } }
       if (s.y + dy < 0) { const u = s.y / -dy; if (u < best) { best = u; tgt = null; wall = null; } }
       if (best <= 1) { s.x += dx * best; s.y += dy * best; s.z += dz * best; s.gone = true; const T0 = this.targets[0]; if (this.clip.marks.length < 100 && T0) this.clip.marks.push([(s.x - T0.x) / M, (s.y - T0.y) / M]); if (tgt) this.damage(tgt, part, s); else this.ev.push({ k: 'wall', x: s.x, y: s.y, z: s.z, b: wall }); }
-      else { s.x += dx; s.y += dy; s.z += dz; if (s.t > 1.5) L.splice(i, 1); }
+      else { s.x += dx; s.y += dy; s.z += dz; if (s.t > 1.5 || s.w.beam) L.splice(i, 1); }
     }
   }
   damage(t, part, s) {
@@ -745,7 +781,8 @@ class Game extends Mover {
     if (t.firstHit < 0 && d) t.firstHit = this.now - s.t;
     const a = Math.min(t.sh, d), tier = t.sh > 0 ? t.shIdx : -1, broke = t.sh > 0 && a >= t.sh, real = Math.min(d, t.sh + t.hp); t.sh -= a; t.hp -= d - a; t.hitT = 0; t.reveal = 4; if (broke) t.crackT = 0; st.dmg += sc.one ? 0 : real;
     const foe = t.g.fire > 0 && t.kind === 'man', kill = t.hp <= 0; if ((foe || (s.mel && t.kind === 'man')) && d) { const x = s.vx ?? t.x - this.pl.x, z = s.vz ?? t.z - this.pl.z, l = Math.hypot(x, z) || 1, j = part === 0 ? 3 : part === 2 ? .8 : 2; t.jx += x / l * j; t.jz += z / l * j; const q = Math.hypot(t.jx, t.jz); if (q > 4) { t.jx *= 4 / q; t.jz *= 4 / q; } }
-    if (kill && t.kind === 'man') { const x = s.vx ?? t.x - this.pl.x, z = s.vz ?? t.z - this.pl.z, l = Math.hypot(x, z) || 1; this.fell(t, x / l, z / l); }
+    // 打空血立刻补满的靶子接着走，不倒下，也不换一副骨架：换了，两只脚就会从场地正中间甩回来
+    if (kill && t.kind === 'man' && !t.g.endless) { const x = s.vx ?? t.x - this.pl.x, z = s.vz ?? t.z - this.pl.z, l = Math.hypot(x, z) || 1; this.fell(t, x / l, z / l); }
     this.ev.push({ k: 'hit', t, d, head: part === 0, leg: part === 2, tier, broke, kill, mel: !!s.mel, x: s.x, y: s.y, z: s.z, id: s.id });
     if (kill) {
       if (t.g.fire) { const say = RANKS[t.g.rank]?.camp ? lineBack(this) : ''; this.ev.push({ k: 'won', got: this.pl.got, say }); this.pl.got = 0; this.row = 0; this.won = true; this.life = null; }

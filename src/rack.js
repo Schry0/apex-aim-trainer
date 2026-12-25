@@ -1,6 +1,6 @@
-// ───────────────────────── 枪架：自由靶场两边各一面，19 把枪都挂在上面，走到跟前按一下就换到手上 ─────────────────────────
+// ───────────────────────── 枪架：自由靶场两边各一面，23 把枪都挂在上面，走到跟前按一下就换到手上 ─────────────────────────
 // 每把枪挂在哪：id、朝里的那一面、正中的位置（游戏单位）
-const rackSlots = () => [[-1, RACK.L], [1, RACK.R]].flatMap(([s, rows]) => rows.flatMap((L, r) => L.map((id, i) => ({ id, s, x: s * (RACK.x - .15) * M, y: RACK.rows[r] * M, z: -(RACK.z0 + (s < 0 ? i : 4 - i) * RACK.gap) * M }))));
+const rackSlots = () => [[-1, RACK.L], [1, RACK.R]].flatMap(([s, rows]) => rows.flatMap((L, r) => L.map((id, i) => ({ id, s, x: s * (RACK.x - .15) * M, y: RACK.rows[r] * M, z: -(RACK.z0 + (s < 0 ? i : RACK.n - 1 - i) * RACK.gap) * M }))));
 // 站在这里往这边看，看着的是哪一把。太远、看偏了都不算
 function rackAt(L, p, view) {
   const e = p.y + p.eye, d = dirOf(view.yaw, view.pitch, [0, 0, 0]); let best = null, m = 1e9;

@@ -15,7 +15,7 @@ Aimpex 枪械皮肤制作包
 包里有什么
 PROMPT.txt      给 AI 的说明，新做一款用
 FIX.txt         给 AI 的说明，改现成的用
-white/          19 把枪的白模：零件清单 .json、网格 .obj、图 .png
+white/          23 把枪的白模：零件清单 .json、网格 .obj、图 .png
 skins/          已经做好的皮肤，每款一个 .json
 example/        这些皮肤画出来的样子
 skin_tool.py    检查和出图的工具，AI 自己会用

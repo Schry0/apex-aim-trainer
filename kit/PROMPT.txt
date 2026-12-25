@@ -1,7 +1,7 @@
 你来帮我给一个练枪网页（Aimpex）做枪械皮肤。网页是我自己做的 Apex 风格练枪工具，枪的模型是用一张“零件清单”（JSON）拼出来的，所以你要交的不是图片，也不是 Blender 文件，而是一个 .json 文件。我把文件拖进预览网页就能看到效果，还能看它换弹。
 
 【这次要做的】
-枪：（填一把，例如 hemlok。能填的名字：r301 flatline nemesis hemlok havoc r99 car volt alternator prowler wingman re45 pk mastiff eva mozam g7 r3030 spitfire）
+枪：（填一把，例如 hemlok。能填的名字：r301 flatline nemesis hemlok havoc r99 car volt alternator prowler wingman re45 pk mastiff eva mozam g7 r3030 spitfire longbow sentinel kraber charge）
 主题：（写你想要的样子，例如：深海机械鱼，银白和青绿，能发光）
 一次只做一把，做完我看过再说下一把。上面两行要是没填，先问我。
 

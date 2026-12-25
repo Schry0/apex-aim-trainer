@@ -93,7 +93,7 @@ class Rival extends Target {
     const k = Math.exp(-dt / .065), x = this.x, z = this.z; this.ox *= k; this.oy *= k; this.oz *= k; this.x = X + this.ox; this.y = Y + this.oy; this.z = Z + this.oz; const m = 1 - Math.exp(-dt / .03); if (dt > 0 && d <= 260) { this.dvx += ((this.x - x) / dt - vx - this.dvx) * m; this.dvz += ((this.z - z) / dt - vz - this.dvz) * m; } const D = Math.hypot(this.dvx, this.dvz), w = smooth(90, 200, D) * Math.min(1, 260 / (D || 1)); this.vx = vx + this.dvx * w; this.vz = vz + this.dvz * w;
   }
 }
-const WREACH = { smg: .74, ar: 1, lmg: 1.08, mm: 1.16, sg: .96, pi: .46 };
+const WREACH = { smg: .74, ar: 1, lmg: 1.08, mm: 1.16, sn: 1.34, sg: .96, pi: .46 };
 const MATE = '#2f9bff', NOINP = { lx: 0, ly: 0, rx: 0, ry: 0, fire: false, ads: false };          // 队友的颜色；倒下以后按什么都没用
 
 // 把地图装进一局里：箱子上色；四周的围墙爬不上去，靠自己这边的涂蓝条，靠对面的涂红条。s 是自己在哪头
@@ -139,11 +139,15 @@ class Arena extends Game {
   // 别人开枪：从枪口飞到打中的地方，只是给人看的
   fire(t, n) {
     const w = WEAPONS[t.wid] || WBYID.r301, J = t.rig.J, F = t.rig.F, l0 = 20 * t.gunL, mx = J[48] + F[6] * l0, my = J[49] + F[7] * l0 + 2, mz = J[50] + F[8] * l0, ey = t.y + (62 - 22 * t.crouch) * t.b.h, L = 7000, ally = t.team === this.room.mine.team;
+    // 滋崩：第一下是开始滋，第二下是崩
+    if (w.beam) { const on = t.zapAt >= 0 && this.now - t.zapAt < w.beam.t + .4; t.zapAt = on || n > 1 ? -9 : this.now; if (!on && n < 2) { this.ev.push({ k: 'ebeam', x: mx, z: mz, ally }); return; } const [x, y, z, b] = this.stare(t, [t.x, ey, t.z]); this.ev.push({ k: 'zap', a: [mx, my, mz], b: [x, y, z], ally }, { k: 'wall', x, y, z, b, far: true }, { k: 'eshot', x: mx, y: my, z: mz, w, ally }); return; }
     for (let k = 0; k < n * (w.pel ? 5 : 1); k++) { const j = w.pel ? 1.6 : .12, d = dirOf(t.yaw + (this.rng() - .5) * j, t.look + (this.rng() - .5) * j, []); let u = 1, b = null; for (const q of this.boxes) { const v = segBox(t.x, ey, t.z, d[0] * L, d[1] * L, d[2] * L, q); if (v < u) { u = v; b = q; } } if (d[1] < 0 && ey / (-d[1] * L) < u) { u = ey / (-d[1] * L); b = null; } const x = t.x + d[0] * L * u, y = ey + d[1] * L * u, z = t.z + d[2] * L * u, dx = x - mx, dy = y - my, dz = z - mz, l = Math.hypot(dx, dy, dz) || 1, v = w.v / l; this.eshots.push({ x: mx, y: my, z: mz, px: mx, py: my, pz: mz, sx: mx, sy: my, sz: mz, vx: dx * v, vy: dy * v, vz: dz * v, t: 0, life: l / w.v, from: t, ally, end: u < 1 ? [x, y, z, b] : null }); } if (this.eshots.length > 160) this.eshots.splice(0, this.eshots.length - 160);
     this.ev.push({ k: 'eshot', x: mx, y: my, z: mz, w, ally });
   }
+  // 别人看着哪：顺着他的视线，最先碰到的墙或者地 [x, y, z, 哪个箱子]
+  stare(t, [x, y, z] = [t.x, t.y + (62 - 22 * t.crouch) * t.b.h, t.z]) { const L = 7000, d = dirOf(t.yaw, t.look, []); let u = 1, b = null; for (const q of this.boxes) { const v = segBox(x, y, z, d[0] * L, d[1] * L, d[2] * L, q); if (v < u) { u = v; b = q; } } if (d[1] < 0 && y / (-d[1] * L) < u) { u = y / (-d[1] * L); b = null; } return [x + d[0] * L * u, y + d[1] * L * u, z + d[2] * L * u, b]; }
   flyEnemy(dt) { const L = this.eshots; for (let i = L.length - 1; i >= 0; i--) { const s = L[i]; s.t += dt; if (s.t >= s.life) { if (s.end) this.ev.push({ k: 'wall', x: s.end[0], y: s.end[1], z: s.end[2], b: s.end[3], far: true }); L.splice(i, 1); continue; } s.px = s.x; s.py = s.y; s.pz = s.z; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; } }
-  shoot(g) { super.shoot(g); this.shotN++; }
+  shoot(g, k) { super.shoot(g, k); if (k !== 1 || g.bmN === 1) this.shotN++; }          // 滋崩：开始滋、最后一崩，各告诉别人一次
   // 打中了：马上给反馈，同时告诉裁判。血条先按自己算的往下掉，裁判回话以后再对一遍
   // 对方断了四分之一秒以上，看到的只是他最后站的地方，这时候打中不算，免得他一恢复就莫名其妙地倒下
   damage(t, part, s) {

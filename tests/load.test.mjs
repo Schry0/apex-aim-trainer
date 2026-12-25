@@ -1,4 +1,4 @@
-// 换弹的动作：19 把枪、打空和没打空都从头做到尾。弹匣在装满子弹以前插好，手最后回到护木上，中间不跳、不陷进枪里；打断了能滑回来；速度调快调慢都对得上。node --test tests/load.test.mjs
+// 换弹的动作：23 把枪、打空和没打空都从头做到尾。弹匣在装满子弹以前插好，手最后回到护木上，中间不跳、不陷进枪里；打断了能滑回来；速度调快调慢都对得上。node --test tests/load.test.mjs
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync, readdirSync } from 'node:fs'; import { ORDER } from '../build.mjs'; import { points, grid, deepest, skinOf, SAME } from './solid.mjs';
 const rd = f => readFileSync(new URL(`../src/${f}.js`, import.meta.url), 'utf8'), X = new Function('window', 'document', 'matchMedia', 'localStorage', ORDER.filter(f => f !== 'main').map(rd).join('\n') + ';return{WEAPONS,WBYID,OPTICS,WORN,buildGun,gripsOf,Viewmodel,Game,Mesh,buildArm,SPEC0,cleanSpec,S_DEF,T_DEF,skinMesh,mul4,HIDE,LOADS,PROPS,vetSkin,along6}')({}, {}, () => ({}), {}), SKIN = X.skinMesh().V, IDLE = { lx: 0, ly: 0, rx: 0, ry: 0, fire: false, ads: false, pad: true };
 const arm = new X.Mesh(); X.buildArm(arm); const SLEEVE = points(arm.v, .9);
