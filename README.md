@@ -100,13 +100,34 @@ Aimpex 是网页版的练枪工具，按 Apex Legends 的数值还原手柄的�
 | 抢人头 | 倒下 3 秒后重生，先打倒 10、20、30 或 50 个的队赢 |
 | 回合制 | 每回合一条命，一队全倒下就结束，先赢 3、5、7 或 10 回合的队赢 |
 
-时间、护甲、脱战回血、统一用哪把枪，都由主机定。每个人用自己的灵敏度、辅助瞄准、皮肤和体型，体型小的更难打中。
+时间、护甲、带不带治疗和投掷物、脱战回血、统一用哪把枪，都由主机定。每个人用自己的灵敏度、辅助瞄准、皮肤和体型，体型小的更难打中。
+
+**治疗**：手柄按方向键上，键盘按 `4`，触屏点电池按钮。点一下用选着的那种，按住出轮盘挑；用着的时候再点一下，接着用下一个。切枪、近战、换弹键是取消。用药时走得慢，不能冲刺、翻墙和开枪。
+
+| 道具 | 效果 | 用多久 | 一条命带几个 |
+| --- | --- | --- | --- |
+| 小电池 | 护盾加 25 | 2.5 秒 | 4 |
+| 大电池 | 护盾补满 | 5 秒 | 2 |
+| 注射器 | 血量加 25 | 4 秒 | 4 |
+| 医疗箱 | 血量补满 | 8 秒 | 1 |
+| 全补箱 | 血量和护盾都补满 | 10 秒 | 1 |
+
+**投掷物**：手柄按方向键右，键盘按 `G`，触屏点手雷按钮；再点一下换一种，按住也能出轮盘。按住开火能看到弧线，松开就扔。会炸到自己，不会炸队友。
+
+| 投掷物 | 怎么用 |
+| --- | --- |
+| 手雷 | 会弹会滚，扔出去 4 秒后爆炸。2.4 米以内 100，越远越少，8 米以外没有。直接砸中人掉 10 |
+| 铝热剂 | 落地烧成一道 6 米宽的火墙，和扔的方向垂直，烧 8 秒。站在里面每秒掉 8，离开以后再掉 25 |
+| 电弧镖 | 粘在墙上或人身上，2.8 秒后炸开。粘中掉 20，爆炸最多 75，8.75 米以内都会变慢、画面变糊，离得越近越久，最多 5 秒 |
+
+时间、伤害和距离照 Apex，造型和名字是 Aimpex 自己的。爆炸打不穿墙：脚、腰、头有一处看得见才算。炸到谁、扣多少都由主机算，所以延迟高的时候会晚一点点才掉血。
 
 要知道的：
 
 - 对局的数据在你们的电脑之间直接传，不经过服务器。延迟就是两家之间的网络延迟，在同一个城市一般很低。
 - 网络不好的时候，游戏自己会想办法：同时试几条路（IPv4、IPv6、中转），走最快的，不稳的时候两条一起发；位置每一包都捎上前面几份，丢一两包看不出来；命中、倒下这些事没回音就马上再发。对局上方有延迟和丢包，大厅里能看到每个人走的是哪条路。
 - 三个人以上还会自动挑副房主：谁到主机又慢又丢包，就找一个离两边都近的人帮他转发，从头量到尾，比直连快才走。直连那条一直没停，副房主突然掉线对局也不会断。命中、血量、比分只有主机说了算，转发的人只管递东西；不过数据要经过他的电脑，所以还是那句话，只和认识的人玩。它省的是绕路和丢包，距离本身的延迟省不掉；一个队友都不比你近的时候帮不上忙。主机在大厅里能关掉。
+- 打中对手以后，他头上的血条亮一秒多就收掉，躲到掩体后面马上消失，不会隔着墙暴露位置。
 - 对方断了四分之一秒以上，头上会写“网络卡住了”，这时候打他不算，免得他一恢复就莫名其妙地倒下。
 - 只有找房间的那一下要借公共的免费服务：PeerJS、EMQX、HiveMQ、Eclipse，五个地址一起试，通一个就行。传的内容用房间码加了密，它们看不懂。
 - 直接连，对方就能知道你的网络地址（IP），只和认识的人玩。
@@ -359,6 +380,7 @@ npm test
 | `src/ease.js` | 防晕 3D：哪些晃动要关、转得多快压暗多少、正中的点和边框 |
 | `src/finish.js` | 你打倒天榜猎杀以后的三种处决短片：走位、动作、镜头、碎掉的标；你和它的对话 |
 | `src/taunt.js` | 天榜猎杀的嘲讽动作、张开的手、台词，怎么按你输的样子挑一句 |
+| `src/gear.js`、`src/items.js`、`src/squad.js` | 对战里的治疗和投掷物：数值、怎么飞怎么炸、读条和轮盘；道具的模型和特效；左下角队友、右下角两把枪的界面。扣多少血在 `src/room.js` 的裁判里算 |
 | `src/voice.js`、`voice/` | 语音：用到哪种声音才加载哪个文件；`voice/pack.mjs` 能把自己录的一套换进去 |
 | `src/rack.js` | 自由靶场的枪架：每把枪挂在哪，站在哪看着哪一把 |
 | `src/beat.js` | 横移压枪：该往哪边走，跟得准不准 |
@@ -579,6 +601,7 @@ Chrome 和 Edge 能读到鼠标的原始数据，不受系统的“鼠标加速�
 
 ## 近似的部分
 
+- 投掷物的数值来自玩家编的百科，最近一次改是 2025 年 7 月，之后有没有变没有查到。爆炸离得远的时候剩多少伤害没有公开，这里在最边上剩一成；弹起来丢多少速度、火墙多高、离开火以后分几下烧，是估计的。
 - 精细、高速两条曲线，大死角，以及扳机死区的中等到最高三档。
 - 目标补偿的作用范围和边缘衰减，游戏没有公开。减速的 35%、额外转速会停，来自 Titanfall 2 的反汇编分析，没有在 Apex 里验证过。Titanfall 2 里抬头超过 50°、低头超过 65° 没有辅助，Apex 有没有同样的限制没有查到，这里没有做。
 - 2 倍以上瞄具的转速缩放。
@@ -664,6 +687,7 @@ Aimpex © 2026 Schry0。除了下面写明来自别处的，程序、模型、�
 - 游戏配置和脚本：[scripts_r5](https://github.com/Mauler125/scripts_r5)、[ApexConfigs](https://raw.githubusercontent.com/240hz/ApexConfigs/master/profile.cfg)、[yak autoexec](https://github.com/isaacyakl/yak-apex-legends-autoexec)
 - 武器：[老葛你又在打电动的 31 赛季数据表](https://docs.qq.com/sheet/DVHRMRG9Jdm5Udm10?tab=000149)（2026 年 12 月 10 日版，枪的数值以它为准）、[Apex Wiki](https://apexlegends.wiki.gg/wiki/Weapon)、[Cipher 补丁说明](https://www.ea.com/games/apex-legends/news/cipher-patch-notes)、[Marked 补丁说明](https://www.ea.com/games/apex-legends/apex-legends/news/marked-patch-notes)、[28.1 设计说明](https://www.ea.com/games/apex-legends/apex-legends/news/28-1-designers-notes)、[Showdown 补丁说明](https://www.ea.com/games/apex-legends/news/showdown-patch-notes)、[Shockwave 补丁说明](https://www.ea.com/games/apex-legends/apex-legends/news/shockwave-patch-notes)、[2026 年 12 月 9 日的更新](https://patched.gg/games/apex-legends/apex-legends-latest-update-12092026)
 - 狙击枪：Apex Wiki 的[充能步枪老版数值](https://apexlegends.wiki.gg/wiki/Charge_Rifle/Mobile)、[哨兵](https://apexlegends.wiki.gg/wiki/Sentinel)、[克莱伯](https://apexlegends.wiki.gg/wiki/Kraber_.50-Cal_Sniper)，[Dexerto 的老版充能步枪介绍](https://www.dexerto.com/apex-legends/apex-legends-charge-rifle-guide-tips-damage-stats-dps-1513811/)，metabot 的[长弓](https://metabot.gg/en/apex-legends/weapons/longbow)、[哨兵](https://metabot.gg/en/apex-legends/weapons/sentinel)、[克莱伯](https://metabot.gg/en/apex-legends/weapons/kraber)
+- 治疗和投掷物的数值：Apex Wiki 的[血量](https://apexlegends.wiki.gg/wiki/Health)、[投掷物](https://apexlegends.wiki.gg/wiki/Grenade)、[手雷](https://apexlegends.wiki.gg/wiki/Frag_Grenade)、[铝热剂](https://apexlegends.wiki.gg/wiki/Thermite_Grenade)、[电弧星](https://apexlegends.wiki.gg/wiki/Arc_Star)，接着用下一个来自[29 赛季更新说明](https://www.ea.com/games/apex-legends/apex-legends/news/overclocked-patch-notes)
 - 弹道方向和横移节奏：[apexrecoilstrafing.com](https://apexrecoilstrafing.com/)（RaVeN_ShP，31 赛季）、[横移节奏文档](https://docs.google.com/document/d/1olISc98UQ2ucUlvm3pGEt5sqG7Qf4LC7I2HnmTOB7w4/edit)（ahn99）。只用了每把枪换边的时间，代码是自己写的。RE-45 开火前的 0.4 秒预热也来自那里
 - 移动和 TS：[R5 player var list（ilses 整理的游戏参数）](https://docs.google.com/document/d/1EwLZ5gqTQRE_Zjc5CvUCiSZeOSrzESn4HIwZoZzY0bM/edit)、apexmovement.tech 的[速度汇总](https://apexmovement.tech/wiki/articles/Wiki%20help%3EVelocities%20collected%20in%20one%20place)、[时间汇总](https://apexmovement.tech/wiki/articles/Wiki%20help%3ETimings%20collected%20in%20one%20place)、[地面移动](https://apexmovement.tech/wiki/tech/General%20Tech%3EFundamentals%3EGround%3EFundamental%20Ground%20Movement%20article)、[滑铲](https://apexmovement.tech/wiki/tech/General_Tech%3EFundamentals%3ESlide%3EFundamental_Slide_Tech_Article)、[空中](https://apexmovement.tech/wiki/tech/General%20Tech%3EFundamentals%3EAir%3EFundamental%20Air%20Movement%20article)和[空中转向](https://apexmovement.tech/wiki/tech/General%20Tech%3ELurch%20Tech%3EBasic%20Lurch%20Tech%3EBasic%20Lurch%20Tech%20article)、[Apex Wiki 的移动页](https://apexlegends.wiki.gg/wiki/Movement)、[游戏控制台变量](https://github.com/240hz/ApexConfigs/blob/master/cvar.txt)、[Titanfall 2 移动分析](https://github.com/Basilm9/TitanFall2Movment)、[Titanfall 2 角色参数](https://github.com/Syampuuh/Titanfall2)。只参考了数值和规则，代码是自己写的
 - 身法练习：apexmovement.tech 的 [滑铲和滑铲跳](https://apexmovement.tech/wiki/tech/General%20Tech%3EFundamentals%3ESlide%3EFundamental%20Slide%20Tech%20Article)、[空中转弯](https://apexmovement.tech/wiki/tech/General%20Tech%3EFundamentals%3EAir%3EFundamental%20Air%20Tech%20article)、[TS](https://apexmovement.tech/wiki/tech/General%20Tech%3ELurch%20Tech%3EBasic%20Lurch%20Tech%3EBasic%20Lurch%20Tech%20article)、[超级滑翔](https://apexmovement.tech/wiki/tech/General%20Tech%3EMantle%20Tech%3ESuperglide%3ESuperglide%20article)、[爬墙](https://apexmovement.tech/wiki/tech/General%20Tech%3EWall%20Tech%3EClimb%20Fundamentals%3EClimb%20Fundamentals)、[出拳加速](https://apexmovement.tech/wiki/tech/General%20Tech%3EWall%20Tech%3EAdditional%20Wall%20Tech%3EAdditional%20Wall%20Tech%20article)

@@ -135,9 +135,15 @@ class Rival extends Target {
 const WREACH = { smg: .74, ar: 1, lmg: 1.08, mm: 1.16, sn: 1.34, sg: .96, pi: .46 };
 const MATE = '#2f9bff', NOINP = { lx: 0, ly: 0, rx: 0, ry: 0, fire: false, ads: false };          // 队友的颜色；倒下以后按什么都没用
 
+// 一张地图里挡人、挡子弹的东西，换成游戏里的坐标：cover 是箱子，fence 是四周的围墙。s 是自己在哪头
+function wallsOf(m, s = 1) {
+  const X = m.size[0] / 2, Z = m.size[1] / 2, at = AR.at, fh = m.fence || AR.fence, mk = (x0, z0, x1, z1, c) => [x0 * M, 0, -(at + z1) * M, x1 * M, fh * M, -(at + z0) * M, c]; return { cover: fullArena(m).map(b => boxOf(arenaBox(b))), fence: [mk(-X - 1, -Z - 1, X + 1, -Z, s > 0 ? 'blue' : 'red'), mk(-X - 1, Z, X + 1, Z + 1, s > 0 ? 'red' : 'blue'), mk(-X - 1, -Z, -X, Z, 'fence'), mk(X, -Z, X + 1, Z, 'fence')] };
+}
+// 投掷物飞的场地：围墙当成一直高到天上，往外扔会弹回来
+const yardOf = m => { const { cover, fence } = wallsOf(m); return new Yard(fence.map(b => [b[0], b[1], b[2], b[3], 1e5, b[5]]).concat(cover), cover); };
 // 把地图装进一局里：箱子上色；四周的围墙爬不上去，靠自己这边的涂蓝条，靠对面的涂红条。s 是自己在哪头
 function fitArena(G, m, s) {
-  const X = m.size[0] / 2, Z = m.size[1] / 2, at = AR.at, fh = m.fence || AR.fence, mk = (x0, z0, x1, z1, c) => [x0 * M, 0, -(at + z1) * M, x1 * M, fh * M, -(at + z0) * M, c], all = fullArena(m); G.fence = [mk(-X - 1, -Z - 1, X + 1, -Z, s > 0 ? 'blue' : 'red'), mk(-X - 1, Z, X + 1, Z + 1, s > 0 ? 'red' : 'blue'), mk(-X - 1, -Z, -X, Z, 'fence'), mk(X, -Z, X + 1, Z, 'fence')];
+  const X = m.size[0] / 2, Z = m.size[1] / 2, at = AR.at, all = fullArena(m); G.fence = wallsOf(m, s).fence;
   G.cover.forEach((b, i) => { b[6] = all[i].c; }); G.boxes = G.fence.concat(G.cover); G.paint = G.cover.concat(G.fence); G.paint.deco = fullDeco(m).map(b => [(b.x - b.w / 2) * M, b.y[0] * M, -(at + b.z + b.d / 2) * M, (b.x + b.w / 2) * M, b.y[1] * M, -(at + b.z - b.d / 2) * M, b.c]); G.yard = [-X * M + 18, -(at + Z) * M + 18, X * M - 18, -(at - Z) * M - 18];
 }
 // 打人机也能用对战的地图：训练项目不变，场地换成这张图，两边站在 1v1 的出生点
@@ -147,7 +153,7 @@ class Arena extends Game {
   constructor(S, T, room, seed) {
     const set = room.set, map = room.map, me = room.mine, [x, z, yaw, y] = spawnOf(map, me.team, 0, set.n === 1), all = fullArena(map);
     super(S, T, { ...SPEC0, name: map.name, time: 0, goal: 0, walk: true, lvl: 3, shield: set.shield, weapon: set.gun, boxes: all.map(arenaBox), groups: [], start: [x, z + AR.at, yaw, y], vs: true }, seed);
-    fitArena(this, map, me.team ? -1 : 1); Object.assign(this, { room, net: true, map, mates: [], men: new Map(), hits: [], hn: 0, shotN: 0, dead: null, sendAt: 0, clk: null, feed: [], hide: null }); this.crowd();
+    fitArena(this, map, me.team ? -1 : 1); Object.assign(this, { room, net: true, map, mates: [], men: new Map(), hits: [], hn: 0, shotN: 0, dead: null, sendAt: 0, clk: null, feed: [], hide: null }); this.sack = new Satchel(this); this.crowd();
   }
   // 名单变了：谁是对手，谁是队友
   crowd() {
@@ -164,10 +170,16 @@ class Arena extends Game {
     const ux = d > .5 ? dx / d : -Math.sin(p.yaw * DEG), uz = d > .5 ? dz / d : Math.cos(p.yaw * DEG), v = p.vx * ux + p.vz * uz, q = Math.min((r - d) * (1 - Math.exp(-dt / .05)), 170 * dt); p.x += ux * q; p.z += uz * q; if (v < 0) { p.vx -= ux * v; p.vz -= uz * v; } this.collide(p, MOVE.hull, p.y);
   }
   place() {}
+  // 眼睛到这个人的头、胸口、小腿，有一处没被挡住就算看得见
+  inView(t) { const p = this.pl, h = this.tall(t); return [.92, .6, .15].some(k => this.sack.yard.clear(p.x, p.y + p.eye, p.z, t.x, t.y + h * k, t.z)); }
   update(dt, inp) {
-    const now = performance.now(), t0 = now - dt * 1000; this.clk = this.clk == null || Math.abs(t0 - this.clk) > 250 ? t0 : this.clk + (t0 - this.clk) * .1; if (this.dead) { this.dead.t += dt; inp = { ...NOINP, pad: inp.pad, touch: inp.touch }; } super.update(dt, inp);
+    const now = performance.now(), t0 = now - dt * 1000; this.clk = this.clk == null || Math.abs(t0 - this.clk) > 250 ? t0 : this.clk + (t0 - this.clk) * .1; if (this.dead) { this.dead.t += dt; inp = { ...NOINP, pad: inp.pad, touch: inp.touch }; } if (this.room.host) this.room.ref.fly(); super.update(dt, this.sack.frame(dt, inp));
+    // 挨打的人躲到掩体后面，血条马上收掉，不会隔着墙暴露位置
+    for (const t of this.targets) if (t.reveal > .1 && !this.inView(t)) t.reveal = .1;
     if (this.hits.length) { this.room.say({ k: 'hit', L: this.hits }); this.hits = []; } if (!this.dead && beat(this, now)) { this.room.push(packState(this, now, this.shotN, this.mel.n)); }
   }
+  // 手上拿着药或者投掷物的时候，枪不能用
+  updateGun(dt, inp, live, first) { if (this.sack.step(dt, inp, live, first)) return; super.updateGun(dt, inp, live, first); }
   // clk 是放别人动作用的钟，一小步一小步往前走。别和 Game 里自动开火的 tick 重名，以前重了名，一帧里从第二小步起就乱了
   step(dt, inp, mdx, mdy, first, gk = 0) { this.clk += dt * 1000; for (const t of this.mates) { t.still(); this.moveTarget(t, dt); } if (this.count > 0) for (const t of this.targets) { t.still(); this.moveTarget(t, dt); } super.step(dt, inp, mdx, mdy, first, gk); }
   moveTarget(t, dt) {
@@ -191,24 +203,24 @@ class Arena extends Game {
   // 对方断了四分之一秒以上，看到的只是他最后站的地方，这时候打中不算，免得他一恢复就莫名其妙地倒下
   damage(t, part, s) {
     if (this.count > 0 || this.dead || !t.alive || !this.room.on || t.stuck) return; const w = s.dm, st = this.st, d = part === 0 ? w.h : part === 2 ? w.l : w.b; if (s.mel) this.lastHit = s.id; else if (this.lastHit !== s.id) { st.hits++; this.clip.hits++; if (part === 0) st.heads++; this.lastHit = s.id; }
-    const a = Math.min(t.sh, d), tier = t.sh > 0 ? t.shIdx : -1, broke = t.sh > 0 && a >= t.sh; t.sh -= a; t.hp = Math.max(0, t.hp - (d - a)); t.hitT = 0; t.reveal = 4; if (broke) t.crackT = 0; st.dmg += d; { const x = s.vx ?? t.x - this.pl.x, z = s.vz ?? t.z - this.pl.z, l = Math.hypot(x, z) || 1, j = part === 0 ? 3 : part === 2 ? .8 : 2; t.jx += x / l * j; t.jz += z / l * j; const q = Math.hypot(t.jx, t.jz); if (q > 4) { t.jx *= 4 / q; t.jz *= 4 / q; } }
+    const a = Math.min(t.sh, d), tier = t.sh > 0 ? t.shIdx : -1, broke = t.sh > 0 && a >= t.sh; t.sh -= a; t.hp = Math.max(0, t.hp - (d - a)); t.hitT = 0; t.reveal = VS.bar; if (broke) t.crackT = 0; st.dmg += d; { const x = s.vx ?? t.x - this.pl.x, z = s.vz ?? t.z - this.pl.z, l = Math.hypot(x, z) || 1, j = part === 0 ? 3 : part === 2 ? .8 : 2; t.jx += x / l * j; t.jz += z / l * j; const q = Math.hypot(t.jx, t.jz); if (q > 4) { t.jx *= 4 / q; t.jz *= 4 / q; } }
     this.ev.push({ k: 'hit', t, d, head: part === 0, leg: part === 2, tier, broke, kill: false, mel: !!s.mel, x: s.x, y: s.y, z: s.z, id: s.id }); const wid = s.mel ? 'fist' : s.w.id, h = this.hits.find(q => q.to === t.pid && q.w === wid); if (h) { h.d += d; h.h ||= part === 0; } else this.hits.push({ to: t.pid, d, h: part === 0, w: wid, n: ++this.hn }); const n = h ? h.n : this.hn, P = t.pend, q = P.find(x => x.n === n); if (q) q.d += d; else P.push({ n, d });
   }
   // ── 裁判说的话 ──
   hear(m) {
-    const R = this.room, me = R.me, t = this.men.get(m.to ?? m.id); if (m.k === 'spawn') { if (m.id === me) this.reborn(m); else if (t) { t.on = true; t.hp = 100; t.sh = t.shMax; t.pend.length = 0; t.wipe(); t.wait = [m.x * M, -(m.z + AR.at) * M, performance.now()]; t.alive = false; } }
-    else if (m.k === 'hurt') { if (m.to === me) this.struck(m); else if (t) { if (m.by === me) t.pend = t.pend.filter(q => q.n > m.n); let sh = m.sh, hp = m.hp; for (const q of t.pend) { const a = Math.min(sh, q.d); sh -= a; hp -= q.d - a; } t.sh = sh; t.hp = Math.max(0, hp); } }
+    const R = this.room, me = R.me, t = this.men.get(m.to ?? m.id); if (['use', 'cure', 'nade', 'toss', 'stick', 'fire', 'boom', 'knock'].includes(m.k)) return this.sack.hear(m); if (m.k === 'round') { this.sack.yard.L.length = this.sack.yard.F.length = 0; } if (m.k === 'spawn') { if (m.id === me) this.reborn(m); else if (t) { t.on = true; t.using = -1; t.hp = 100; t.sh = t.shMax; t.pend.length = 0; t.wipe(); t.wait = [m.x * M, -(m.z + AR.at) * M, performance.now()]; t.alive = false; } }
+    else if (m.k === 'hurt') { if (m.to === me) this.struck(m); else if (t) { if (m.by === me && NID[m.w] != null) { const tier = t.sh > 0 ? t.shIdx : -1; this.st.dmg += m.d; t.hitT = 0; t.reveal = VS.bar; if (t.sh > 0 && m.sh <= 0) t.crackT = 0; this.ev.push({ k: 'hit', t, d: m.d, head: false, leg: false, tier, broke: t.sh > 0 && m.sh <= 0, kill: false, nade: true, x: t.x, y: t.y + 50, z: t.z, id: -2 }); } else if (m.by === me) t.pend = t.pend.filter(q => q.n > m.n); let sh = m.sh, hp = m.hp; for (const q of t.pend) { const a = Math.min(sh, q.d); sh -= a; hp -= q.d - a; } t.sh = sh; t.hp = Math.max(0, hp); } }
     else if (m.k === 'kill') {
-      const by = this.men.get(m.by), from = m.by === me ? this.pl : by; if (m.to === me) { this.dead = { t: 0, by: m.by, w: m.w, h: m.h, yaw: this.view.yaw }; this.pl.hp = this.pl.sh = 0; this.shots.length = 0; this.endClip(this.gun); this.ev.push({ k: 'die', by: m.by, w: m.w }); } else if (t) { if (t.alive) { const x = from ? t.x - from.x : 0, z = from ? t.z - from.z : 1, l = Math.hypot(x, z) || 1; this.fell(t, x / l, z / l); } t.on = t.alive = false; t.hp = t.sh = 0; t.pend.length = 0; }
+      const by = this.men.get(m.by), from = m.by === me ? this.pl : by; if (m.to === me) { this.dead = { t: 0, by: m.by, w: m.w, h: m.h, yaw: this.view.yaw }; this.sack.stop(true); this.sack.shock = 0; this.drag = 1; this.pl.hp = this.pl.sh = 0; this.shots.length = 0; this.endClip(this.gun); this.ev.push({ k: 'die', by: m.by, w: m.w }); } else if (t) { if (t.alive) { const x = from ? t.x - from.x : 0, z = from ? t.z - from.z : 1, l = Math.hypot(x, z) || 1; this.fell(t, x / l, z / l); } t.on = t.alive = false; t.fellAt = this.now; t.using = -1; t.hp = t.sh = 0; t.pend.length = 0; }
       if (m.by === me && m.to !== me && t) { this.st.kills++; this.ev.push({ k: 'hit', t, d: 0, head: m.h, tier: -1, kill: true, mel: m.w === 'fist', x: t.x, y: t.y + 48, z: t.z, id: -1 }); }
     } else if (m.k === 'heal') for (const [id, sh, hp] of m.L) { if (id === me) { this.pl.sh = sh; this.pl.hp = hp; } else { const q = this.men.get(id); if (q) { q.sh = sh; q.hp = hp; } } }
   }
   struck(m) {
-    const p = this.pl, f = this.men.get(m.by) || { x: p.x, z: p.z - 1 }; if (this.dead) return; const broke = p.sh > 0 && m.sh <= 0, flesh = m.hp < p.hp; this.slow(); p.hurtT = 0; p.got += m.d; this.st.got += m.d; p.sh = m.sh; p.hp = m.hp; this.ev.push({ k: 'hurt', yaw: Math.atan2(f.x - p.x, -(f.z - p.z)) / DEG, x: f.x, z: f.z, from: f, broke, flesh, tier: this.shield });
+    const p = this.pl, f = m.at ? { x: m.at[0], z: m.at[1] } : this.men.get(m.by) || { x: p.x, z: p.z - 1 }; if (this.dead) return; const broke = p.sh > 0 && m.sh <= 0, flesh = m.hp < p.hp; this.slow(); p.hurtT = 0; p.got += m.d; this.st.got += m.d; p.sh = m.sh; p.hp = m.hp; this.ev.push({ k: 'hurt', yaw: Math.atan2(f.x - p.x, -(f.z - p.z)) / DEG, x: f.x, z: f.z, from: f, broke, flesh, tier: this.shield });
   }
   // 重生：换到新位置，子弹装满，枪按现在选的换
   reborn(m) {
-    const p = this.pl, L = this.room.load(), x = m.x * M, z = -(m.z + AR.at) * M, y = this.floorAt(x, z, m.y != null ? m.y * M : 1e6); this.stand({ x, y, z, base: y, yaw: m.yaw, hp: 100, sh: SHIELDS[this.shield].v, got: 0 }); if (!this.sc.weapon) { const op = (w, i) => this.opticFor(w, i); this.slots = [this.arm(WBYID[L.w1], 3, op(WBYID[L.w1], L.o1)), this.arm(WBYID[L.w2], 3, op(WBYID[L.w2], L.o2))]; } else this.slots = [this.arm(this.slots[0].w, 3, this.slots[0].optic)]; this.cur = 0; this.swapTo = -1; this.stow = this.away = false; this.dead = null; this.hide = null; this.shots.length = this.eshots.length = 0; this.clip = { shots: 0, hits: 0, marks: [] }; this.count = m.wait || 0; this.gun.state = 'draw'; this.gun.t = 0; this.gun.z = 0; this.ev.push({ k: 'draw' }, { k: 'born' });
+    const p = this.pl, L = this.room.load(), x = m.x * M, z = -(m.z + AR.at) * M, y = this.floorAt(x, z, m.y != null ? m.y * M : 1e6); this.stand({ x, y, z, base: y, yaw: m.yaw, hp: 100, sh: SHIELDS[this.shield].v, got: 0 }); if (!this.sc.weapon) { const op = (w, i) => this.opticFor(w, i); this.slots = [this.arm(WBYID[L.w1], 3, op(WBYID[L.w1], L.o1)), this.arm(WBYID[L.w2], 3, op(WBYID[L.w2], L.o2))]; } else this.slots = [this.arm(this.slots[0].w, 3, this.slots[0].optic)]; this.cur = 0; this.swapTo = -1; this.stow = this.away = false; this.dead = null; this.hide = null; this.shots.length = this.eshots.length = 0; this.clip = { shots: 0, hits: 0, marks: [] }; this.count = m.wait || 0; this.gun.state = 'draw'; this.gun.t = 0; this.gun.z = 0; this.sack.fill(); this.ev.push({ k: 'draw' }, { k: 'born' });
   }
   // 倒下以后镜头看哪：先倒在地上，慢慢转向打倒自己的人；回合制里过两秒，换成看还活着的队友
   eyes(v) {

@@ -422,7 +422,7 @@ class Renderer {
     this.light(this.L); gl.uniformMatrix4fv(this.L.u.uVP, false, this.VP); gl.uniform1f(this.L.u.uMode, 0); for (const m of [this.cover, this.near, this.land]) if (m) { gl.bindVertexArray(m.a); gl.drawArrays(gl.TRIANGLES, 0, m.n); }
     if (n) { this.light(this.C); gl.uniformMatrix4fv(this.C.u.uVP, false, this.VP); gl.uniform3fv(this.C.u.uTint, rgb(S.tint)); gl.uniform1f(this.C.u.uMode, 0); gl.bindVertexArray(this.capVao); gl.drawArraysInstanced(gl.TRIANGLES, 0, this.capN, n); }
     if (this.menN) { this.light(this.B); gl.uniformMatrix4fv(this.B.u.uVP, false, this.VP); gl.uniform1f(this.B.u.uMode, 0); this.men3(this.B, rgb(S.tint)); }
-    fr.stand?.draw(this);
+    fr.stand?.draw(this); if (fr.game?.sack) gearDraw(this, fr.game);
     // 天空最后画：只有没被挡住的像素要算，高帧率时省下不少显卡时间
     const th = Math.tan(this.fov * DEG / 2), tw = th * this.asp; this.light(this.Y); gl.depthMask(false); gl.uniform3f(this.Y.u.uF, f[0] - r[0] * tw * this.shift, f[1] - r[1] * tw * this.shift, f[2] - r[2] * tw * this.shift); gl.uniform3f(this.Y.u.uR, r[0] * tw, r[1] * tw, r[2] * tw); gl.uniform3f(this.Y.u.uU, u[0] * th, u[1] * th, u[2] * th); gl.bindVertexArray(this.qVao); gl.drawArrays(gl.TRIANGLES, 0, 3);
     // 没有影子贴图的画质，把影子压平了贴在地上，用模板缓冲避免重叠处变黑
@@ -435,12 +435,12 @@ class Renderer {
     for (const [t, mx, mz, size, my] of fr.game?.map?.marks || []) { const h = size * M, X = mx * M, Z = -(mz + AR.at) * M, y = fr.game.floorAt(X, Z, my != null ? my * M : 1e6) + .5, W = this.textW(t, h), s = f[2] > 0 ? -1 : 1; let x = X - s * W / 2; for (const ch of t) { const g = this.gly[ch], w = g[4] * h * s; this.quad(x, y, Z + s * h / 2, x + w, y, Z + s * h / 2, x + w, y, Z - s * h / 2, x, y, Z - s * h / 2, K.mark, .5, 0, g); x += w; } }
     fr.fx.world(this, fr); this.flush(this.VP); gl.disable(gl.POLYGON_OFFSET_FILL);
     // 枪
-    const mel = fr.vm?.mel, wear = fr.vm?.show === 'hand', show = fr.vm?.show === 'heir' || wear, melee = mel && this.blade && (wear ? this.glove : show ? this.blade.item : fr.game && (mel.on || mel.grip));
-    if (melee || (fr.vm && this.gunMesh && !show && !(fr.game?.away && fr.vm.dr >= 1))) {
+    const mel = fr.vm?.mel, palm = !fr.vm?.show && fr.game?.sack?.busy && fr.vm.dr >= 1 && this.blade ? fr.vm.palm : null, wear = fr.vm?.show === 'hand', show = fr.vm?.show === 'heir' || wear, melee = mel && this.blade && (wear ? this.glove : show ? this.blade.item : fr.game && (mel.on || mel.grip));
+    if (palm || melee || (fr.vm && this.gunMesh && !show && !(fr.game?.away && fr.vm.dr >= 1))) {
       gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT); gl.disable(gl.BLEND); persp4(this.G, 50, this.asp, .5, 400, fr.shift || 0, fr.vm.show ? fr.vm.lift || 0 : 0); const k = this.V, q = this.gl3, N = K.L, T = this.IV; q[0] = k[0] * N[0] + k[4] * N[1] + k[8] * N[2]; q[1] = Math.abs(k[1] * N[0] + k[5] * N[1] + k[9] * N[2]) + .3; q[2] = k[2] * N[0] + k[6] * N[1] + k[10] * N[2] + .25; const ql = Math.hypot(...q); for (let i = 0; i < 3; i++) { q[i] /= ql; T[i] = r[i]; T[3 + i] = u[i]; T[6 + i] = -f[i]; }
       this.light(this.W, q); gl.uniformMatrix4fv(this.W.u.uVP, false, this.G); gl.uniformMatrix3fv(this.W.u.uIV, false, T);
       // 从手里拿着传家宝换成枪的那一眨眼，两样都画：一个往下收，一个往上来
-      if (!melee || (mel.quit > 0 && !show)) { gl.bindVertexArray(this.gunMesh.a); for (const s of this.gunInfo.dual ? [1, -1] : [1]) { gl.uniformMatrix4fv(this.W.u.uM, false, fr.vm.matrix(this.M, this.gunInfo, s)); this.limbs(fr.vm); if (!fr.vm.show && !fr.vm.scoped) fr.vm.arms(this, this.M, s); } gl.enable(gl.BLEND);
+      if (palm) { palm.draw(this, fr.vm); gl.enable(gl.BLEND); } else if (!melee || (mel.quit > 0 && !show)) { gl.bindVertexArray(this.gunMesh.a); for (const s of this.gunInfo.dual ? [1, -1] : [1]) { gl.uniformMatrix4fv(this.W.u.uM, false, fr.vm.matrix(this.M, this.gunInfo, s)); this.limbs(fr.vm); if (!fr.vm.show && !fr.vm.scoped) fr.vm.arms(this, this.M, s); } gl.enable(gl.BLEND);
       fr.vm.gauge(this, fr); fr.vm.flashes(this, fr); this.flush(this.G); gl.disable(gl.BLEND); }
       if (wear) mel.pair(this); else if (melee) { mel.draw(this, show); gl.enable(gl.BLEND); gl.depthMask(false); mel.after(this, 0, show); this.flush(this.G); gl.depthMask(true); } gl.enable(gl.BLEND);
     }
@@ -458,7 +458,7 @@ const WHITE = [2 / 1024, 2 / 128, 6 / 1024, 6 / 128], WHITE3 = [1, 1, 1], BLACK 
 // ── 手里的枪：位置、后坐动画、摆动 ──
 const HIDE = 'hide', CYL = [.6, -.5];          // CYL 是转轮的中心和甩出来时绕着转的轴，离握把的高度
 class Viewmodel {
-  constructor() { this.p = { z: 0, r: 0, u: 0, s: 0 }; this.v = { z: 0, r: 0, u: 0, s: 0 }; this.L = { p: { z: 0, r: 0, u: 0, s: 0 }, v: { z: 0, r: 0, u: 0, s: 0 } }; this.side = 1; this.m = new Float32Array(16); this.sx = this.sy = 0; this.sp = this.dr = this.cr = 0; this.z = 0; this.fl = 9; this.show = null; this.bob = 0; this.t = 0; this.spin = 0; this.mv = this.land = this.slide = 0; this.mel = new Blade(); this.off = new Float64Array(6); this.was = new Float64Array(6); this.cyc = new Float64Array(6); this.cut = new Float64Array(6); this.cutT = 9; this.mode = ''; this.mixT = 9; this.lh = 1; this.wasU = -1; this.fresh = null; this.say = () => {}; this.load = new Load(); this.load.say = (s, v) => this.say(s, v); this.reset(); }
+  constructor() { this.p = { z: 0, r: 0, u: 0, s: 0 }; this.v = { z: 0, r: 0, u: 0, s: 0 }; this.L = { p: { z: 0, r: 0, u: 0, s: 0 }, v: { z: 0, r: 0, u: 0, s: 0 } }; this.side = 1; this.m = new Float32Array(16); this.sx = this.sy = 0; this.sp = this.dr = this.cr = 0; this.z = 0; this.fl = 9; this.show = null; this.bob = 0; this.t = 0; this.spin = 0; this.mv = this.land = this.slide = 0; this.mel = new Blade(); this.off = new Float64Array(6); this.was = new Float64Array(6); this.cyc = new Float64Array(6); this.cut = new Float64Array(6); this.cutT = 9; this.mode = ''; this.mixT = 9; this.lh = 1; this.wasU = -1; this.fresh = null; this.say = () => {}; this.palm = new Palm(); this.load = new Load(); this.load.say = (s, v) => this.say(s, v); this.reset(); }
   reset() { this.dip = this.wide = this.roll = this.lean = this.tilt = this.runT = this.over = this.jolt = this.joltV = 0; }
   // 被打中时画面往旁边歪一下再弹回来。只是侧倾，准星的位置不动
   hit(side, k) { this.joltV += side * k; }
@@ -472,11 +472,11 @@ class Viewmodel {
     for (const o of [this, this.L]) for (const [k, s, c] of [['z', 420, 26], ['u', 320, 22], ['r', 300, 20], ['s', 300, 22]]) { let n = Math.max(1, Math.ceil(dt / .004)); const h = dt / n; while (n--) { o.v[k] = (o.v[k] - s * o.p[k] * h) / (1 + c * h); o.p[k] += o.v[k] * h; } }
     this.t += dt; this.fl += dt; if (!g) return this.mel.update(dt, null, this); const q = g.gun, e = 1 - Math.exp(-dt * 14); this.z = q.z; const lim = v => clamp(v, -5, 5), still = this.still = !!eased(g.S, 'easyGun'); this.sx += ((still ? 0 : lim(-dyaw * .35)) - this.sx) * e; this.sy += ((still ? 0 : lim(dpitch * .3)) - this.sy) * e;
     this.sp += ((g.pl.sprinting ? 1 : 0) - this.sp) * (1 - Math.exp(-dt * 11)); this.load.update(dt, q, this.info?.hold ? this.info : null);
-    this.camera(dt, g, dyaw); this.over += ((g.pl.mt && !g.pl.hands ? 1 : 0) - this.over) * (1 - Math.exp(-dt * 13)); this.dr = g.mel.t < (g.away ? MEL.dur : MEL.back) ? 1 : g.swapTo >= 0 || g.away || g.pl.hands ? Math.min(1, this.dr + dt / (g.swapTo >= 0 ? clamp((q.w.hol ?? q.cls.hol) * q.stock * .75, .16, .32) : .16)) : q.state === 'draw' ? 1 - smooth(0, 1, q.t / q.dur) : Math.max(0, this.dr - dt * 6); this.hold(dt, g, q); { const c = q.w.cyc, u = c && BOLTS[q.w.id] && q.state === 'ready' && q.ammo > 0 ? (q.fireT - c[0]) / c[1] : -1; this.bt = u > 0 && u < 1 ? boltAt(u) : null; } this.bob = still ? 0 : g.pl.bob; this.mv = still ? 0 : clamp(Math.hypot(g.pl.vx, g.pl.vz) / 173, 0, 1.5) * (g.pl.ground && !g.pl.sliding ? 1 : .15); this.land = still ? 0 : g.pl.land; this.slide = g.pl.sliding ? 1 : 0; this.op = q.optic.id; this.mel.update(dt, g, this);
+    this.camera(dt, g, dyaw); this.over += ((g.pl.mt && !g.pl.hands ? 1 : 0) - this.over) * (1 - Math.exp(-dt * 13)); this.dr = g.mel.t < (g.away ? MEL.dur : MEL.back) ? 1 : g.swapTo >= 0 || g.away || g.pl.hands || g.sack?.busy ? Math.min(1, this.dr + dt / (g.swapTo >= 0 ? clamp((q.w.hol ?? q.cls.hol) * q.stock * .75, .16, .32) : .16)) : q.state === 'draw' ? 1 - smooth(0, 1, q.t / q.dur) : Math.max(0, this.dr - dt * 6); this.hold(dt, g, q); { const c = q.w.cyc, u = c && BOLTS[q.w.id] && q.state === 'ready' && q.ammo > 0 ? (q.fireT - c[0]) / c[1] : -1; this.bt = u > 0 && u < 1 ? boltAt(u) : null; } this.bob = still ? 0 : g.pl.bob; this.mv = still ? 0 : clamp(Math.hypot(g.pl.vx, g.pl.vz) / 173, 0, 1.5) * (g.pl.ground && !g.pl.sliding ? 1 : .15); this.land = still ? 0 : g.pl.land; this.slide = g.pl.sliding ? 1 : 0; this.op = q.optic.id; this.palm.update(dt, g); this.mel.update(dt, g, this);
   }
   // 收枪、掏枪、两枪之间上膛：算出枪比端着的时候偏了多少、左手搭上来几成。中途改主意时，从当时的样子接着走
   hold(dt, g, q) {
-    const kind = q.w.dual ? 'dual' : q.w.c, S = STOW[kind], K = DRAW[kind], u = q.t / q.dur, up = q.state === 'draw' && g.swapTo < 0 && !g.away && g.mel.t >= MEL.back && !g.pl.hands, O = this.off, W = this.was;
+    const kind = q.w.dual ? 'dual' : q.w.c, S = STOW[kind], K = DRAW[kind], u = q.t / q.dur, up = q.state === 'draw' && g.swapTo < 0 && !g.away && !g.sack?.busy && g.mel.t >= MEL.back && !g.pl.hands, O = this.off, W = this.was;
     if (up) this.fresh = q; else if (q !== this.fresh || q.state !== 'ready' || q.fireT < .05 || this.dr > 0) this.fresh = null; const mode = this.fresh ? 'up' : 'dn'; if (mode !== this.mode) { this.mode = mode; W.set(O); this.mixT = 0; }
     if (this.fresh) { along6(K, u, O, S); const k = u > 1 ? 1 - q.z : 1; for (let i = 0; i < 6; i++) O[i] *= k; for (const [at, s, v] of DRAW_CUE[kind]) if (this.wasU < at && u >= at) this.say(s, v); this.wasU = u; } else { const k = smooth(0, 1, this.dr); for (let i = 0; i < 6; i++) O[i] = S[i] * k; this.wasU = -1; }
     this.lh += clamp((this.fresh ? gripAt(K, u) : 1) - this.lh, -30 * dt, 14 * dt);
@@ -540,7 +540,7 @@ class Viewmodel {
 const JET = hex('#ffb066'), ROPE = hex('#23262a');
 class Fx {
   constructor() { this.parts = Array.from({ length: 260 }, () => ({ l: 0 })); this.pi = 0; this.decals = []; this.ease = new Ease(); this.reset(); this.rng = Math.random; }
-  reset() { this.ease.reset(); for (const p of this.parts) p.l = 0; this.decals.length = 0; this.nums = []; this.stack = new Map(); this.hit = { t: 9, c: WHITE3, k: 0 }; this.hurts = []; this.recPath = null; this.mb = null; this.rush = this.eS = this.eR = this.crack = this.beatT = 0; this.side = [0, 0, 0, 0]; this.hex = []; this.shard = []; this.rings = []; this.blasts = []; }
+  reset() { this.ease.reset(); for (const p of this.parts) p.l = 0; this.decals.length = 0; this.nums = []; this.stack = new Map(); this.hit = { t: 9, c: WHITE3, k: 0 }; this.hurts = []; this.recPath = null; this.mb = null; this.rush = this.eS = this.eR = this.crack = this.beatT = 0; this.side = [0, 0, 0, 0]; this.hex = []; this.shard = []; this.rings = []; this.blasts = []; this.booms = []; }
   burst(x, y, z, n, sp, c, size, life, add, g = 500, dir) { for (let i = 0; i < n; i++) { const p = this.parts[this.pi = (this.pi + 1) % this.parts.length], a = this.rng() * TAU, u = this.rng() * 2 - 1, s = Math.sqrt(1 - u * u), v = sp * (.35 + this.rng()); p.x = x; p.y = y; p.z = z; p.vx = Math.cos(a) * s * v + (dir ? dir[0] * sp : 0); p.vy = Math.abs(u) * v * .8 + (dir ? dir[1] * sp : 0); p.vz = Math.sin(a) * s * v + (dir ? dir[2] * sp : 0); p.l = p.m = life * (.6 + this.rng() * .6); p.s = size * (.6 + this.rng() * .8); p.c = c; p.add = add; p.g = g; p.kind = 0; } }
   // 神话皮肤的击倒特效。粒子的 kind：1 是方块，2 是羽毛，飘着往下落；rings 是一圈光，半径从 a 变到 b，flat 是贴着地
   finish(k, x, y, z) {
@@ -556,6 +556,7 @@ class Fx {
   }
   event(e, g, S) {
     if (e.k === 'fin' || e.k === 'rise') { this.nums = []; this.stack.clear(); this.hit.t = 9; this.blasts = []; this.hurts = []; for (const p of this.parts) p.l = 0; }
+    if (gearFx(this, e, g, S)) return;
     if (e.k === 'strike') { if (S.particles) { this.burst(e.x, e.y, e.z, e.id === 'crush' ? 30 : 46, 330, rgb('#ff5a3c'), 2.6, .6, 1, 420); this.burst(e.x, e.y - 34, e.z, 26, 170, rgb(LOOK[S.scene].dust), 5, .6, 0, 260); } return; }
     if ((e.k === 'shot' && e.to) || e.k === 'zap') { let a = e.a; const b = e.to || e.b; if (!a) { const p = g.pl, y = g.view.yaw, d = dirOf(y, g.view.pitch, []), q = 4.4 * (1 - e.ads), low = this.scopedBy ? 36 * Math.tan(g.gun.fov * DEG / 2) : 4.2 * (1 - .55 * e.ads); a = [p.x + Math.cos(y * DEG) * q + d[0] * 30, p.y + p.eye - low + d[1] * 30, p.z + Math.sin(y * DEG) * q + d[2] * 30]; } this.blasts.push({ t: 0, a, b }); if (S.particles) this.burst(b[0], b[1], b[2], 20, 300, ZAP[1], 2.2, .34, 1, 380); return; }
     if (e.k === 'hit') {
@@ -577,7 +578,7 @@ class Fx {
     else if (e.k === 'pad' && S.particles) this.burst(e.x, 4, e.z, 12, 160, rgb(LOOK[S.scene].dust), 5, .5, 0, 300);
   }
   update(dt, g) {
-    if (g) { this.ease.update(dt, g); auraStep(this, dt, g); } if (g && g.S.particles) for (const t of g.targets) if (t.alive && t.fly && t.g.ai !== 'tower' && t.stage === 1) { t.puff = (t.puff || 0) + dt; for (; t.puff > .03; t.puff -= .03) this.burst(t.x, t.y + 30 * t.size, t.z, 1, 55, JET, 5.5, .4, 1, 0, [0, -3.4, 0]); }
+    if (g) { this.ease.update(dt, g); auraStep(this, dt, g); if (g.sack) gearStep(this, dt, g); } if (g && g.S.particles) for (const t of g.targets) if (t.alive && t.fly && t.g.ai !== 'tower' && t.stage === 1) { t.puff = (t.puff || 0) + dt; for (; t.puff > .03; t.puff -= .03) this.burst(t.x, t.y + 30 * t.size, t.z, 1, 55, JET, 5.5, .4, 1, 0, [0, -3.4, 0]); }
     // 护甲没了、血不多时的心跳
     if (g?.S.hurtFx && g.pl.sh <= 0 && g.pl.hp <= 45 && g.pl.got > 0) { const b = Math.floor(this.beatT); this.beatT += dt * 1.15; if (Math.floor(this.beatT) !== b) App.sfx.fx('heart', 'hit', .8, 0, false); } else this.beatT = .8;
     this.rings = this.rings.filter(r => (r.t += dt) < r.m); for (const p of this.parts) if (p.l > 0) { p.l -= dt; p.vy -= p.g * dt; if (p.kind === 2) { const k = Math.exp(-dt * 3.2); p.vx *= k; p.vz *= k; p.vy = Math.max(p.vy * Math.exp(-dt * 1.6), -34); p.spin += dt * (2 + p.s * .3); p.x += Math.sin(p.spin * 1.7) * 16 * dt; } p.x += p.vx * dt; p.y = Math.max(.5, p.y + p.vy * dt); p.z += p.vz * dt; }
@@ -592,7 +593,7 @@ class Fx {
     // 跳伞塔的绳子；大招升空拖出来的两条尾迹，越往下越淡
     for (const [x, z] of g.ropes) this.beam(R, x, z, 2, LIFT.top + 40, 1.1, ROPE, .85, .85, 1, 0);
     for (const t of g.targets) if (t.alive && t.fly && t.g.ai === 'valk') { const y = t.y + 34 * t.size, L = Math.min(y - t.ay, 40 + t.vy * .7), q = 5.5 * t.size; for (const s of [-1, 1]) this.beam(R, t.x + r[0] * s * q, t.z + r[2] * s * q, y - L, y, 2.6, JET, 0, .8, 6, 1); }
-    auraDraw(R, g); if (g.down) (g.down.win ? finishDraw : omenDraw)(R, g); const z = g.gun.z, f = R.f, mx = 4.4 * (1 - z), my = -4.2 * (1 - .55 * z);
+    if (g.sack) gearGlow(R, g, this); auraDraw(R, g); if (g.down) (g.down.win ? finishDraw : omenDraw)(R, g); const z = g.gun.z, f = R.f, mx = 4.4 * (1 - z), my = -4.2 * (1 - .55 * z);
     this.scopedBy = !!g.gun.optic.far && z > .8; this.zaps(R, g, mx, my); for (const s of g.shots) if (!s.w.beam) this.tracer(R, s, r[0] * mx + u[0] * my, r[1] * mx + u[1] * my, r[2] * mx + u[2] * my, rgb(WORN[s.w.id]?.effects.tracer || AMMO[s.w.am].c), 30, z); for (const s of g.eshots) this.tracer(R, s, 0, 0, 0, s.ally ? LEFT : ENEMY, 0, 0);
   }
   // 方块和羽毛：不是圆点，有自己的朝向。羽毛是一头尖的长片，翻着落
@@ -635,8 +636,8 @@ class Fx {
   // 准星、命中、伤害数字。坐标是物理像素，k 是界面缩放
   screen(R, fr) {
     if (fr.game.down?.win) return; const g = fr.game, S = fr.S, k = fr.k, cx = R.w * (.5 + R.shift / 2), cy = R.h / 2, q = g.gun, z = q.w.dual ? 0 : q.z, px = R.pxDeg, col = rgb(S.cross), ref = rgb(S.reticle), T = d => Math.tan(d * DEG) * px; if (S.easy && !g.down) this.ease.draw(R, S, k, cx, cy, smooth(.72, 1, z));
-    // 血条：被打中后显示几秒
-    for (const t of g.targets) if (t.alive && t.reveal > 0) { const p = R.project(t.x, (t.kind === 'man' ? t.y + (78 - 25 * t.crouch) * t.size * t.b.h : t.y + t.r + 6), t.z); if (!p) continue; const w = clamp(4200 / p[2] * 9 * (R.h / 1080), 34 * k, 92 * k), h = Math.max(2 * k, w * .065), a = clamp(t.reveal, 0, 1) * .95, x = p[0] - w / 2, y = p[1] - h * 2.6; if (t.shMax) { const n = Math.round(t.shMax / 25), c = rgb(SHIELDS[t.shIdx].c); for (let i = 0; i < n; i++) { const s = clamp((t.sh - i * 25) / 25, 0, 1), W = w / n; R.rect(x + i * W + .5, y - h * 1.35, W - 1, h, BLACK, a * .55); if (s) R.rect(x + i * W + .5, y - h * 1.35, (W - 1) * s, h, c, a); } } R.rect(x, y, w, h, BLACK, a * .55); R.rect(x, y, w * clamp(t.hp / t.hpMax, 0, 1), h, WHITE3, a); }
+    // 血条：被打中后显示几秒，最后一秒慢慢变淡；对战里只亮一秒多
+    for (const t of g.targets) if (t.alive && t.reveal > 0) { const p = R.project(t.x, (t.kind === 'man' ? t.y + (78 - 25 * t.crouch) * t.size * t.b.h : t.y + t.r + 6), t.z); if (!p) continue; const w = clamp(4200 / p[2] * 9 * (R.h / 1080), 34 * k, 92 * k), h = Math.max(2 * k, w * .065), a = clamp(t.reveal / (g.net ? .3 : 1), 0, 1) * .95, x = p[0] - w / 2, y = p[1] - h * 2.6; if (t.shMax) { const n = Math.round(t.shMax / 25), c = rgb(SHIELDS[t.shIdx].c); for (let i = 0; i < n; i++) { const s = clamp((t.sh - i * 25) / 25, 0, 1), W = w / n; R.rect(x + i * W + .5, y - h * 1.35, W - 1, h, BLACK, a * .55); if (s) R.rect(x + i * W + .5, y - h * 1.35, (W - 1) * s, h, c, a); } } R.rect(x, y, w, h, BLACK, a * .55); R.rect(x, y, w * clamp(t.hp / t.hpMax, 0, 1), h, WHITE3, a); }
     // 辅助瞄准范围
     if (S.showAA && g.aa.t && g.aa.w > 0) { const a = g.aa, t = a.t, feet = g.feet(t), H = g.tall(t), dx = t.x - g.pl.x, dz = t.z - g.pl.z, d = Math.hypot(dx, dz), rx = -dz / d * a.R, rz = dx / d * a.R, c = a.on ? rgb('#5fe08a') : WHITE3, P = []; for (const [s, y] of [[-1, feet - a.R * .3], [1, feet - a.R * .3], [1, feet + H + a.R * .3], [-1, feet + H + a.R * .3]]) { const p = R.project(t.x + rx * s, y, t.z + rz * s); if (!p) break; P.push([p[0], p[1]]); } if (P.length === 4) for (let i = 0; i < 4; i++) { const p = P[i], n = P[(i + 1) % 4], b = P[(i + 3) % 4]; R.line(p[0], p[1], lerp(p[0], n[0], .22), lerp(p[1], n[1], .22), 1.6 * k, c, .85); R.line(p[0], p[1], lerp(p[0], b[0], .22), lerp(p[1], b[1], .22), 1.6 * k, c, .85); } }
     // 腰射准星：张开程度就是真实扩散

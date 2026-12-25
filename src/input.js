@@ -2,7 +2,8 @@
 // 按键编号用浏览器“标准手柄”的编号：0 下 1 右 2 左 3 上 4 LB 5 RB 6 LT 7 RT 8 视图 9 菜单 10 左摇杆 11 右摇杆 12–15 方向键 上下左右
 const ACTS = [
   { id: 'fire', n: '开火', b: 7 }, { id: 'ads', n: '瞄准', b: 6 }, { id: 'jump', n: '跳跃', b: 0 }, { id: 'crouch', n: '下蹲 / 滑铲', b: 1 }, { id: 'reload', n: '换弹', b: 2 }, { id: 'swap', n: '切换武器', b: 3 }, { id: 'sprint', n: '冲刺', b: 10 }, { id: 'melee', n: '近战', b: 11 },
-  { id: 'opUp', n: '下一个瞄具', b: 12 }, { id: 'opDn', n: '上一个瞄具', b: 13 }, { id: 'mulDn', n: '灵敏度减一档', b: 14 }, { id: 'mulUp', n: '灵敏度加一档', b: 15 },
+  { id: 'heal', n: '治疗（对战）', b: 12, vs: true }, { id: 'nade', n: '投掷物（对战）', b: 15, vs: true },          // 只有对战里有用，和下面几个共用方向键
+  { id: 'opUp', n: '下一个瞄具', b: 12, tool: true }, { id: 'opDn', n: '上一个瞄具', b: 13, tool: true }, { id: 'mulDn', n: '灵敏度减一档', b: 14, tool: true }, { id: 'mulUp', n: '灵敏度加一档', b: 15, tool: true },
 ];
 const BTN_SETS = [{ id: 'def', n: '默认' }, { id: 'lb', n: 'LB 跳', m: { jump: 4 } }, { id: 'lbrb', n: 'LB 跳 RB 蹲', m: { jump: 4, crouch: 5 } }, { id: 'r3', n: '右摇杆蹲', m: { crouch: 11, melee: 1 } }, { id: 'cus', n: '自定义' }];
 const STICKS = [{ n: '默认', d: '左摇杆移动，右摇杆转视角。' }, { n: '左撇子', d: '左右摇杆功能对调。' }, { n: '传统#摇杆', d: '左摇杆前后移动加左右转，右摇杆左右平移加上下看。' }, { n: '传统左撇子', d: '传统布局，左右摇杆对调。' }];
@@ -18,8 +19,8 @@ const KEYGROUPS = ['移动', '武器', '练枪工具'], KEYS = [
   { id: 'fwd', g: 0, n: '前进', k: ['KeyW', 'WheelUp'], c: '+forward' }, { id: 'back', g: 0, n: '后退', k: ['KeyS'], c: '+backward' }, { id: 'left', g: 0, n: '左移', k: ['KeyA'], c: '+moveleft' }, { id: 'right', g: 0, n: '右移', k: ['KeyD'], c: '+moveright' }, { id: 'sprint', g: 0, n: '冲刺', k: ['ShiftLeft'], c: '+speed' },
   { id: 'jump', g: 0, n: '跳跃', k: ['Space', 'WheelDown'], c: '+jump' }, { id: 'crouch', g: 0, n: '下蹲（按住）', k: ['KeyC'], c: '+duck' }, { id: 'duck', g: 0, n: '下蹲（切换）', k: [], c: '+toggle_duck' }, { id: 'boost', g: 0, n: '攀爬加速', k: [] },
   { id: 'fire', g: 1, n: '开火', k: ['Mouse0'], c: '+attack' }, { id: 'ads', g: 1, n: '瞄准（按住）', k: ['Mouse2'], c: '+zoom' }, { id: 'zoom', g: 1, n: '瞄准（切换）', k: [], c: '+toggle_zoom' }, { id: 'use', g: 1, n: '拿枪（枪架）', k: ['KeyE'], c: '+use' }, { id: 'reload', g: 1, n: '换弹', k: ['KeyR'], c: '+reload' }, { id: 'swap', g: 1, n: '切换武器', k: ['KeyQ'], c: '+weaponcycle' },
-  { id: 'w1', g: 1, n: '拿第一把枪', k: ['Digit1'], c: 'weaponselectprimary0' }, { id: 'w2', g: 1, n: '拿第二把枪', k: ['Digit2'], c: 'weaponselectprimary1' }, { id: 'stow', g: 1, n: '收起武器', k: ['Digit3'], c: 'weaponselectprimary2' }, { id: 'melee', g: 1, n: '近战', k: ['KeyV'], c: '+melee' }, { id: 'look', g: 1, n: '检视传家宝', k: ['KeyN'], c: 'weapon_inspect' },
-  { id: 'opUp', g: 2, n: '下一个瞄具', k: ['KeyT'] }, { id: 'opDn', g: 2, n: '上一个瞄具', k: ['KeyG'] }, { id: 'mulDn', g: 2, n: '灵敏度减一档', k: ['BracketLeft'] }, { id: 'mulUp', g: 2, n: '灵敏度加一档', k: ['BracketRight'] }, { id: 'pause', g: 2, n: '暂停', k: ['KeyP'] },
+  { id: 'w1', g: 1, n: '拿第一把枪', k: ['Digit1'], c: 'weaponselectprimary0' }, { id: 'w2', g: 1, n: '拿第二把枪', k: ['Digit2'], c: 'weaponselectprimary1' }, { id: 'stow', g: 1, n: '收起武器', k: ['Digit3'], c: 'weaponselectprimary2' }, { id: 'melee', g: 1, n: '近战', k: ['KeyV'], c: '+melee' }, { id: 'look', g: 1, n: '检视传家宝', k: ['KeyN'], c: 'weapon_inspect' }, { id: 'heal', g: 1, n: '治疗（对战）', k: ['Digit4'] }, { id: 'nade', g: 1, n: '投掷物（对战）', k: ['KeyG'] },
+  { id: 'opUp', g: 2, n: '下一个瞄具', k: ['KeyT'] }, { id: 'opDn', g: 2, n: '上一个瞄具', k: ['KeyB'] }, { id: 'mulDn', g: 2, n: '灵敏度减一档', k: ['BracketLeft'] }, { id: 'mulUp', g: 2, n: '灵敏度加一档', k: ['BracketRight'] }, { id: 'pause', g: 2, n: '暂停', k: ['KeyP'] },
 ], KID = Object.fromEntries(KEYS.map(a => [a.id, a])), KEYMAX = 3, stockKeys = () => Object.fromEntries(KEYS.map(a => [a.id, [...a.k]]));
 // 能绑的键。Esc 总是暂停；F11、F12 和 Win / Command 键浏览器和系统要用
 const OKKEY = /^(Key[A-Z]|Digit\d|F([1-9]|10)|Numpad(\d|Add|Subtract|Multiply|Divide|Decimal|Enter|Equal|Comma)|Arrow(Up|Down|Left|Right)|Mouse\d|Wheel(Up|Down)|(Shift|Control|Alt)(Left|Right)|Space|Tab|CapsLock|Enter|Backspace|Backquote|Minus|Equal|Bracket(Left|Right)|Backslash|Semicolon|Quote|Comma|Period|Slash|Insert|Delete|Home|End|PageUp|PageDown|Intl(Backslash|Ro|Yen)|Convert|NonConvert|KanaMode)$/;
@@ -40,6 +41,8 @@ const fixMb = S => { if (S.mb !== 'key') S.keys.boost = []; else if (!S.keys.boo
 function cleanKeys(raw) {
   const used = new Set(), take = L => (Array.isArray(L) ? L : []).filter(c => typeof c === 'string' && OKKEY.test(c) && !used.has(c) && used.add(c)).slice(0, KEYMAX), out = {}; let k = raw?.keys;
   if (!k || typeof k !== 'object') { const s = raw && typeof raw === 'object' ? raw : {}, one = (v, a) => (/^(Mouse[1-4]|Key[EF])$/.test(v) ? v : a), ads = one(s.adsKey, 'Mouse2'); k = stockKeys(); k.fwd.pop(); k.jump.pop(); for (const [c, v] of [['WheelUp', s.wheelUp ?? 'fwd'], ['WheelDown', s.wheelDn ?? 'jump']]) if (['fwd', 'jump', 'swap'].includes(v)) k[v].push(c); k[s.adsToggle === true ? 'zoom' : 'ads'] = [ads]; if (s.adsToggle === true) k.ads = []; if (s.crouchToggle === true) { k.duck = k.crouch; k.crouch = []; } if (s.mb === 'key') { const b = one(s.mbKey, 'KeyE'); k.boost = [b !== ads ? b : ads === 'KeyF' ? 'KeyE' : 'KeyF']; } }
+  // G 以前默认是“上一个瞄具”，现在给投掷物，瞄具挪到 B。自己改过的不动
+  if (!Object.hasOwn(k, 'nade') && String(k.opDn) === 'KeyG') k = { ...k, opDn: ['KeyB'] };
   for (const a of KEYS) if (Object.hasOwn(k, a.id)) out[a.id] = take(k[a.id]); for (const a of KEYS) out[a.id] ||= take(a.k); return out;
 }
 // 有些浏览器的“鼠标手势”会抢走右键，这几个是换着用的开镜键
@@ -69,7 +72,7 @@ class Input {
   constructor(S, cv) {
     this.S = S; this.pad = null; this.b = new Float32Array(17); this.on = new Uint8Array(17); this.was = new Uint8Array(17); this.ax = [0, 0, 0, 0]; this.keys = new Set(); this.khit = new Set(); this.mdx = this.mdy = 0; this.dev = 'none'; this.blockedPads = false; this.seen = {}; this.nav = []; this.rep = {}; this.adsOn = false; this.quiet = 0; this.drift = [0, 0]; this.locked = false; this.own = false; this.escAt = -1e9; this.usedAt = 0; this.px = 1; this.wn = { WheelUp: 0, WheelDown: 0 }; this.wa = 0; this.wt = -1e9; this.rb = false; this.rd = this.rm = 0; this.clean = false; this.side = 0; this.fab = this.fxy = false; this.eager = this.eagerOk = false; this.tb = new Set(); this.thit = new Set(); this.when = {}; this.bw = new Float64Array(17);          // tb、thit：触屏上按着的、刚按下的动作
    
-    this.out = { lx: 0, ly: 0, rx: 0, ry: 0, fire: false, ads: false, crouch: false, duckHit: false, swap: false, slotHit: 0, sprintHit: false, jump: false, jumpHit: false, powerHit: false, boostHit: false, crouchHit: false, reloadHit: false, meleeHit: false, lookHit: false, swapHit: false, stowHit: false, tap: 0, tx: 0, ty: 0, mdx: 0, mdy: 0, gx: 0, gy: 0, pad: false, touch: false, hold: false, auto: false };
+    this.out = { lx: 0, ly: 0, rx: 0, ry: 0, fire: false, ads: false, crouch: false, duckHit: false, swap: false, slotHit: 0, sprintHit: false, jump: false, jumpHit: false, powerHit: false, boostHit: false, crouchHit: false, reloadHit: false, meleeHit: false, lookHit: false, swapHit: false, stowHit: false, heal: false, healHit: false, nade: false, nadeHit: false, wx: 0, wy: 0, tap: 0, tx: 0, ty: 0, mdx: 0, mdy: 0, gx: 0, gy: 0, pad: false, touch: false, hold: false, auto: false };
     addEventListener('gamepadconnected', e => { this.fresh = e.gamepad.index; }); addEventListener('gamepaddisconnected', e => { if (this.pad && e.gamepad.index === this.pad.index) this.lost = true; });
     addEventListener('keydown', e => { if (this.typing(e)) return; if (!e.repeat) { this.keys.add(e.code); this.khit.add(e.code); this.when[e.code] = e.timeStamp; } if (this.locked || this.playing) { this.dev = 'kb'; if (e.code !== 'F11' && e.code !== 'F12' && !e.metaKey && (!e.ctrlKey || this.ctrl)) e.preventDefault(); } });
     addEventListener('keyup', e => this.keys.delete(e.code)); addEventListener('blur', () => { this.keys.clear(); });
@@ -163,6 +166,8 @@ class Input {
   keyDown(id) { return this.held(id) || this.notches(id) > 0; }
   keyHit(id) { return this.thit.has(id) || this.S.keys[id].some(c => this.khit.has(c)) || this.notches(id) > 0; }
   down(id) { return this.padDown(id) || this.keyDown(id); }
+  // 换瞄具、调灵敏度：对战里方向键上和右归治疗和投掷物，手柄上这两个就让开
+  tool(id) { const b = this.btnOf(id); return this.keyHit(id) || (this.padHit(id) && !(this.vs && (b === this.btnOf('heal') || b === this.btnOf('nade')))); }
   pressed(id) { return this.padHit(id) || this.keyHit(id); }
   // 这一帧刚按下的动作是什么时候按的（毫秒）。超级滑翔的两个键只差几毫秒到十几毫秒，一帧一帧地看分不出先后
   since(...L) { let t = 0; for (const id of L) { for (const c of this.S.keys[id] || []) if (this.khit.has(c) || this.wn[c] > 0) t = Math.max(t, this.when[c] || 0); if (this.thit.has(id)) t = Math.max(t, this.when[id] || 0); if (id !== 'duck' && this.padHit(id)) t = Math.max(t, this.bw[this.btnOf(id)] || this.pt || 0); } return t; }
@@ -183,7 +188,7 @@ class Input {
     // 开镜和下蹲：手柄是按住还是切换，在“手柄”页里选；键鼠和游戏一样，按住、切换各绑各的键
     o.fire = this.down('fire') || this.thit.has('fire'); if ((S.adsToggle && this.padHit('ads')) || this.keyHit('zoom')) this.adsOn = !this.adsOn; if (this.keyHit('ads') || (o.sprintHit && !this.scope) || o.swapHit || o.slotHit || o.stowHit) this.adsOn = false; o.ads = this.adsOn || this.keyDown('ads') || (!S.adsToggle && this.padDown('ads'));
     o.crouch = this.keyDown('crouch') || (!S.crouchToggle && this.padDown('crouch')); o.duckHit = this.keyHit('duck') || (S.crouchToggle && this.padHit('crouch')); o.crouchHit = this.pressed('crouch') || o.duckHit;
-    o.jump = this.down('jump'); o.jumpHit = this.pressed('jump'); o.jumpAt = o.jumpHit ? this.since('jump') : 0; o.crouchAt = o.crouchHit ? this.since('crouch', 'duck') : 0; o.boostHit = S.mb === 'off' ? false : S.mb === 'crouch' ? o.crouchHit : S.mb === 'key' && this.dev === 'kb' ? this.keyHit('boost') : o.jumpHit; o.reloadHit = this.pressed('reload'); o.meleeHit = this.pressed('melee'); o.lookHit = this.keyHit('look');
+    o.jump = this.down('jump'); o.jumpHit = this.pressed('jump'); o.jumpAt = o.jumpHit ? this.since('jump') : 0; o.crouchAt = o.crouchHit ? this.since('crouch', 'duck') : 0; o.boostHit = S.mb === 'off' ? false : S.mb === 'crouch' ? o.crouchHit : S.mb === 'key' && this.dev === 'kb' ? this.keyHit('boost') : o.jumpHit; o.reloadHit = this.pressed('reload'); o.meleeHit = this.pressed('melee'); o.lookHit = this.keyHit('look'); for (const k of ['heal', 'nade']) { o[k] = !!this.vs && this.down(k); o[k + 'Hit'] = !!this.vs && this.pressed(k); } [o.wx, o.wy] = T ? T.wheel : NIL;
     const m = MOUSE_YAW * S.mouse * this.px; o.mdx = this.mdx * m; o.mdy = -this.mdy * m * (S.mouseInv ? -1 : 1); this.mdx = this.mdy = 0; if (T) { const [x, y] = T.turn(dt), k = o.fire ? S.tFire / 100 : 1; o.mdx += x * k; o.mdy -= y * k; } [o.gx, o.gy] = T && this.gyro?.on ? this.gyro.turn(dt) : NIL; return o;
   }
   end() { this.khit.clear(); this.thit.clear(); this.wn.WheelUp = this.wn.WheelDown = 0; }

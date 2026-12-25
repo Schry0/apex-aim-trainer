@@ -26,7 +26,8 @@ function boxTop(b, x, z) {
 
 class Mover {
   // 收起武器跑得更快，滑铲和空中转向也一起放大
-  get hs() { return this.away ? MOVE.holster : 1; }
+  // drag 是被拖慢几成：用药的时候、被电到的时候
+  get hs() { return (this.away ? MOVE.holster : 1) * (this.drag ?? 1); }
   movePlayer(dt, inp, first) {
     const p = this.pl, S = this.S, live = !(this.count > 0) && this.sc.walk, g = this.gun, hs = this.hs;
     // 摇杆过了死区就按实际推杆量算：推到 15% 是 48，推满是 173.5
@@ -43,7 +44,7 @@ class Mover {
       if (live && inp.boostHit && !p.mt && p.topT < .25) { const q = this.st.mb; q.miss--; q.late++; this.ev.push({ k: 'mb', ok: false, by: -Math.max(.001, p.topT) }); p.topT = 9; }
     }
     // 冲刺：按一下记 3 秒，往前推就跑（最多斜 45°）；开镜、开火或者停下来就作废
-    if (inp.ads || (inp.fire && !this.away) || (p.moved && !m) || this.gun?.bm >= 0) p.run = 0; p.moved = m > 0 && fy > -.5;
+    if (inp.ads || (inp.fire && !this.away) || (p.moved && !m) || this.gun?.bm >= 0 || this.sack?.use) p.run = 0; p.moved = m > 0 && fy > -.5;
     const on = fwd && p.run > 0; p.run = on ? 3 : Math.max(0, p.run - dt); this.ahead = m > 0 && fy > .3;
     if (p.sg) { p.sg.t += dt; if (first && inp.crouchHit) this.glide(p.sg.at && inp.crouchAt ? inp.crouchAt - p.sg.at : p.sg.t * 1000); else if (p.sg.t > .15 || p.ground) { this.ev.push({ k: 'sg', ok: false, why: p.sg.pre ? 'first' : 'none' }); p.sg = null; } }
     p.slideCd -= dt; p.slowCd -= dt; p.hurtT += dt; p.jumpT += dt; p.landT += dt; p.airT += dt; p.topT += dt; p.bump += dt; p.kickT += dt; p.mtT += dt; p.mbT += dt; p.rubT = (p.rubT || 0) + dt;
@@ -123,7 +124,7 @@ class Mover {
   }
   // 在空中碰到墙：够得着边缘就翻上去；够不着，等上升的速度慢下来就抓住墙往上爬。(ix, iz) 是撞上墙以前的速度
   reach(m, wx, wz, ix, iz) {
-    const p = this.pl, w = this.wallAt(4.5, MANTLE.view), was = p.rub; p.rub = null; if (!w) return; const { b, nx, nz } = w, up = b[4] - p.y, k = -(wx * nx + wz * nz);
+    const p = this.pl, w = this.wallAt(4.5, MANTLE.view), was = p.rub; p.rub = null; if (!w || this.sack?.use) return; const { b, nx, nz } = w, up = b[4] - p.y, k = -(wx * nx + wz * nz);
     // 推着方向的话要大致朝着墙；没推，就看是不是刚往墙上飞过去
     if (-(ix * nx + iz * nz) > 20) p.bump = 0;
     // 没往墙上推（松开了，或者推着侧面）：贴着的这一会儿按跳就蹬出去，墙多矮都行。没按的话，过了 CLIMB.rub 秒才挂到边上
