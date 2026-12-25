@@ -288,7 +288,7 @@ class Game extends Mover {
       mt: null, wall: null, base: 0, att: 1e9, bump: 9, mtT: 9, mbT: 9, topT: 9, kickT: 9, mb: false, hands: false, dip: 0, tip: 0, got: 0, sg: null, shoveT: 0 };          // mt 正在翻的边；wall 正在爬的墙；base 能爬的范围从哪算起；att 上次抓墙的高度；bump 上次撞墙到现在多久；mb 是 MB 弹出去还没落地；dip、tip 镜头往下点和侧倾几度；hands 手没空拿枪
     this.cover = spec.boxes.map(boxOf); this.boxes = WALLS.concat(this.cover); this.map = spec.arena || null; if (this.map) fitArena(this, this.map, 1); this.pl.y = this.pl.base = this.home.y = this.floorAt(this.pl.x, this.pl.z, sh != null ? sh * M : 1e6);
     this.shots = []; this.eshots = []; this.aa = { t: null, w: 0, on: false, e: 9, f: 0, dy: 0, dp: 0, R: 0, d: 0 }; this.over = false; this.on = false; this.elapsed = 0;
-    this.foeErr = {}; this.st = { foe: [0, 0], shots: 0, hits: 0, heads: 0, dmg: 0, kills: 0, deaths: 0, reach: 0, missed: 0, ttk: [], react: [], onT: 0, aimT: 0, mags: [], errN: 0, err: 0, lagN: 0, lag: 0, errY: 0, mb: { n: 0, ok: 0, early: 0, late: 0, miss: 0, at: 0 }, wb: { n: 0, ok: 0, early: 0, low: 0, high: 0, held: 0, up: 0, top: 0 }, got: 0 };
+    this.foeErr = {}; this.foeLost = {}; this.st = { foe: [0, 0], shots: 0, hits: 0, heads: 0, dmg: 0, kills: 0, deaths: 0, reach: 0, missed: 0, ttk: [], react: [], onT: 0, aimT: 0, mags: [], errN: 0, err: 0, lagN: 0, lag: 0, errY: 0, mb: { n: 0, ok: 0, early: 0, late: 0, miss: 0, at: 0 }, wb: { n: 0, ok: 0, early: 0, low: 0, high: 0, held: 0, up: 0, top: 0 }, got: 0 };
     this.clip = { shots: 0, hits: 0, marks: [] }; this.view = { yaw: sy, pitch: 0 }; this.recIdx = 0; this.jumpTry = this.taps = this.fdt = this.holdT = 0; this.away = this.stow = this.trig = false; this.still = 9; this.mel = { t: 9, n: 0, hit: true, next: 0, want: 0, go: false, to: null, stun: 0, push: null };
     const lvl = spec.lvl >= 0 ? spec.lvl : T.lvl, w1 = WBYID[spec.weapon || T.weapon], w2 = WBYID[T.weapon2], op = (w, i) => this.opticFor(w, spec.optic >= 0 ? spec.optic : i);
     this.slots = [this.arm(w1, lvl, op(w1, T.optic))]; if (!spec.weapon && w2) this.slots.push(this.arm(w2, lvl, op(w2, T.optic2)));
@@ -588,8 +588,8 @@ class Game extends Mover {
     // 落地接着跳，再换个方向
     if (!t.ground) t.flew = true; else if (t.flew) { t.flew = false; t.landed = this.now; if (t.more > 0 && t.slide <= 0) { t.more--; up(); if (this.rng() < .75) t.dir = -t.dir || 1; t.dirT = this.R(.2, .34); t.tap = Math.min(1, K.air || 0); const k = t.toy ? clamp(v, 250, TOY.air) : clamp(v * .9, MOVE.walk, MOVE.sprint); t.vx = (uz * t.dir + ux * t.fwd * .5) * k; t.vz = (-ux * t.dir + uz * t.fwd * .5) * k; } }
     if (t.dirT <= 0 && t.slide <= 0) {
-      let L = Object.entries(t.toy ? TOY.ways : K.ways).filter(([k]) => k !== t.way || k === 'side'); if (t.kind !== 'man') L = L.filter(([k]) => !['duck', 'hop', 'slide', 'leap', 'cut'].includes(k)); if (!t.ground || !L.length) L = [['side', 1]]; if (d > D * 1.25) L = L.filter(([k]) => k !== 'back'); if (d < D * .7) L = L.filter(([k]) => k !== 'push' && k !== 'cut'); let n = this.rng() * L.reduce((q, [, w]) => q + w, 0); const w = t.way = (L.find(([, w]) => (n -= w) <= 0) || L[0])[0], turn = () => { t.dir = t.dir ? (this.rng() < .86 ? -t.dir : t.dir) : this.rng() < .5 ? 1 : -1; };
-      t.gas = t.toy ? TOY.gas : 1; t.duckT = 0; t.wantC = 0; if (t.ground) t.more = 0; t.fwd = this.rng() < .4 ? R(-.7, .7) : 0; t.dirT = t.toy ? R(.15, .36) : R(K.a, K.b);
+      let L = Object.entries(t.toy ? TOY.ways : t.camp?.hot > this.now ? PUSH.ways : K.ways).filter(([k]) => k !== t.way || k === 'side'); if (t.kind !== 'man') L = L.filter(([k]) => !['duck', 'hop', 'slide', 'leap', 'cut'].includes(k)); if (!t.ground || !L.length) L = [['side', 1]]; if (d > D * 1.25) L = L.filter(([k]) => k !== 'back'); if (d < D * .7) L = L.filter(([k]) => k !== 'push' && k !== 'cut'); let n = this.rng() * L.reduce((q, [, w]) => q + w, 0); const w = t.way = (L.find(([, w]) => (n -= w) <= 0) || L[0])[0], turn = () => { t.dir = t.dir ? (this.rng() < .86 ? -t.dir : t.dir) : this.rng() < .5 ? 1 : -1; };
+      t.gas = t.toy ? TOY.gas : 1; t.duckT = 0; t.wantC = 0; if (t.ground) t.more = 0; t.fwd = this.rng() < .4 ? R(t.camp?.hot > this.now ? .1 : -.7, .7) : 0; t.dirT = t.toy ? R(.15, .36) : R(K.a, K.b);
       if (w === 'stop') { t.dir = 0; t.dirT = R(.12, .4); if (this.rng() < .4) t.wantC = 1; } else turn();
       if (w === 'jig') { t.jigs = 2 + Math.floor(this.rng() * 4); t.dirT = pro ? R(.13, .27) : R(.09, .2); } else if (w === 'fake') { t.jigs = 1; t.dirT = R(.07, .13); } else if (w === 'duck') { t.dirT = R(.5, 1.1); t.duckT = pro ? R(.08, .18) : R(.12, .3); t.wantC = 1; } else if (w === 'hop') { up(); t.dirT = K.air ? R(.14, .3) : R(.25, .5); if (t.toy) { const q = clamp(v, 250, TOY.air); t.vx = uz * t.dir * q; t.vz = -ux * t.dir * q; } t.tap = this.rng() < .5 + .2 * (K.air || 0) ? K.air || 0 : 0; t.more = K.hops && this.rng() < (t.toy ? .85 : .6) ? 1 + Math.floor(this.rng() * K.hops) : 0; }
       else if (w === 'slide' || w === 'leap') { t.gas = 1.7; t.dirT = R(.12, .22); t.next = w; } else if (w === 'push') { t.fwd = 1.2; t.gas = 1.6; t.dirT = R(.35, .8); } else if (w === 'back') { t.fwd = -1.1; t.gas = 1.35; t.dirT = R(.35, .75); } else if (w === 'loop') { t.gas = 1.4; t.dirT = R(.9, 1.6); }
@@ -658,7 +658,7 @@ class Game extends Mover {
     t.gunT += dt;
     while (t.gunT > 0 && t.ammo > 0) {
       t.gunT -= 1 / w.rof; t.ammo--; if (t.ammo % 9 === 0) t.gunT -= K ? this.R(...K.rest) : this.R(.15, .5);
-      const q = K ? this.foeErr[t.g.rank] ??= 9 / (1 - Math.sqrt(1 - K.acc)) : t.err * (.5 + t.D / 1200), W = K ? t.wob : [0, 0], z = K ? .55 : 1, lead = K ? K.lag + Math.hypot(p.x - mx, p.z - mz) / w.v : 0, tz = t.tz + (K ? t.gz * lead : 0), ax = t.tx + (K ? t.gx * lead : 0) + (W[0] * .5 + (this.rng() + this.rng() - 1) * z) * q, ay = t.ty + (W[1] * .3 + (this.rng() + this.rng() - 1) * z * (K ? .7 : 1)) * q, l = Math.hypot(ax - ox, ay - oy, tz - oz) || 1, v = w.v / l, by = t.toy ? t.toy.by || 0 : 0, bx = -(tz - oz) / l * by * v, bz = (ax - ox) / l * by * v;
+      const q = K ? this.foeErr[t.g.rank] ??= errOf(this.aimAt(t.g.rank)) : t.err * (.5 + t.D / 1200), W = K ? t.wob : [0, 0], z = K ? .55 : 1, lead = K ? K.lag + Math.hypot(p.x - mx, p.z - mz) / w.v : 0, tz = t.tz + (K ? t.gz * lead : 0), ax = t.tx + (K ? t.gx * lead : 0) + (W[0] * .5 + (this.rng() + this.rng() - 1) * z) * q, ay = t.ty + (W[1] * .3 + (this.rng() + this.rng() - 1) * z * (K ? .7 : 1)) * q, l = Math.hypot(ax - ox, ay - oy, tz - oz) || 1, v = w.v / l, by = t.toy ? t.toy.by || 0 : 0, bx = -(tz - oz) / l * by * v, bz = (ax - ox) / l * by * v;
       this.eshots.push({ x: ox, y: oy, z: oz, px: ox, py: oy, pz: oz, sx: mx, sy: my, sz: mz, vx: (ax - ox) * v + bx, vy: (ay - oy) * v, vz: (tz - oz) * v + bz, t: 0, from: t }); this.ev.push({ k: 'eshot', x: mx, y: my, z: mz });
     }
     if (t.ammo <= 0) t.gunT = 0;
@@ -672,7 +672,10 @@ class Game extends Mover {
     }
   }
   // 对手这一发打中没有。段位对手会照着自己该有的命中率慢慢校准：老打不中就瞄细一点，打得太准就放松一点。打在箱子上的不算
-  judge(s, hit) { const g = s.from?.g; if (g?.ai !== 'duel' || this.count > 0) return; const K = RANKS[g.rank]; this.st.foe[0]++; this.st.foe[1] += hit; if (s.from.toy) return; this.foeErr[g.rank] = clamp(this.foeErr[g.rank] * Math.exp(.22 * (hit - K.acc)), 3, 260); }
+  judge(s, hit) { const g = s.from?.g; if (g?.ai !== 'duel' || this.count > 0) return; this.st.foe[0]++; this.st.foe[1] += hit; if (s.from.toy) return; this.foeErr[g.rank] = clamp(this.foeErr[g.rank] * Math.exp(.22 * (hit - this.aimAt(g.rank))), 3, 260); }
+  // 这个段位现在该打中几成。天榜猎杀每输一次就准一点，手抖的幅度当场按比例缩小，不用再慢慢校准
+  aimAt(rank) { return aimOf(RANKS[rank], this.foeLost[rank]); }
+  learn(rank) { if (!RANKS[rank]?.grow) return; const was = this.aimAt(rank); this.foeLost[rank] = (this.foeLost[rank] || 0) + 1; if (this.foeErr[rank]) this.foeErr[rank] = clamp(this.foeErr[rank] * errOf(this.aimAt(rank)) / errOf(was), 3, 260); }
   hurt(d, s) {
     const p = this.pl, f = s.from; if (this.count > 0) return; this.slow(); p.hurtT = 0; p.got += d; this.st.got += d;
     const a = Math.min(p.sh, d), broke = p.sh > 0 && a >= p.sh; p.sh -= a; p.hp -= d - a; this.ev.push({ k: 'hurt', yaw: Math.atan2(f.x - p.x, -(f.z - p.z)) / DEG, x: f.x, z: f.z, from: f, broke, flesh: d > a, tier: this.shield, mel: !!s.mel });
@@ -809,7 +812,7 @@ class Game extends Mover {
     this.ev.push({ k: 'hit', t, d, head: part === 0, leg: part === 2, tier, broke, kill, mel: !!s.mel, x: s.x, y: s.y, z: s.z, id: s.id });
     if (kill) {
       if (t.g.fire) { const say = RANKS[t.g.rank]?.camp && !show ? lineBack(this) : ''; this.ev.push({ k: 'won', got: this.pl.got, say }); this.pl.got = 0; this.row = 0; this.won = true; this.life = null; }
-      st.kills++; if (st.ttk.length < 2000) { st.ttk.push(this.now - s.t - t.firstHit); st.react.push(this.now - t.born); } t.born = this.now;
+      st.kills++; if (t.g.ai === 'duel') this.learn(t.g.rank); if (st.ttk.length < 2000) { st.ttk.push(this.now - s.t - t.firstHit); st.react.push(this.now - t.born); } t.born = this.now;
       if (t.g.endless) t.refill(); else { t.alive = false; t.deadT = 0; if (t.g.fire) this.eshots.length = 0; } if (show && !this.over) { this.down = startFinish(this, t); this.chat = null; this.shots.length = this.eshots.length = 0; this.endClip(this.gun); this.on = false; this.ev.push({ k: 'fin', id: this.down.win, n: st.kills }); }
     }
   }

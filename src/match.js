@@ -82,13 +82,13 @@ class Board {
   }
   // 队友的名字，还有谁的网络卡住了。画完这一帧再放，用的就是这一帧的镜头，转得再快也不会慢一拍；对准头顶，人往前倾、滑铲、蹲下、跳起来都跟着头走
   tags(g) {
-    const R = App.room; if (!R?.mine) return; const seen = new Set(), k = App.dots * App.pace.q, top = t => { const J = t.rig.J, h = t.b.h; return J[10] > t.y + 8 ? App.R.project(J[9], J[10] + (7 + 7.6 * t.b.head) * h + 3, J[11]) : App.R.project(t.x, t.y + (82 - 25 * t.crouch) * h, t.z); }, put = (n, p) => { n.style.transform = `translate(${(p[0] / k).toFixed(1)}px, ${(p[1] / k).toFixed(1)}px) translate(-50%, -100%)`; n.hidden = false; };
+    const R = App.room; if (!R?.mine) return; const seen = new Set(), top = t => { const J = t.rig.J, h = t.b.h; return J[10] > t.y + 8 ? App.R.project(J[9], J[10] + (7 + 7.6 * t.b.head) * h + 3, J[11]) : App.R.project(t.x, t.y + (82 - 25 * t.crouch) * h, t.z); }, put = (n, p, up = 0) => { const [x, y] = App.onHud(p); n.style.transform = `translate(${x.toFixed(1)}px, ${(y - up).toFixed(1)}px) translate(-50%, -100%)`; n.hidden = false; };
     for (const t of g.mates) {
       if (!t.alive) continue; const p = top(t); if (!p) continue; seen.add(t.pid); let n = this.tagN.get(t.pid); if (!n) { n = el('div', 'v-tag', el('span', ''), el('i', '', el('b', ''))); this.tagN.set(t.pid, n); this.names.append(n); } if (n.name !== t.name) { n.name = t.name; n.firstChild.textContent = t.name; } const c = crewOf(R.P, t.pid); if (n.c !== c) { n.c = c; n.style.setProperty('--w', c); } const w = Math.round(100 * (t.hp + t.sh) / (100 + t.shMax)); if (n.w !== w) { n.w = w; n.lastChild.firstChild.style.width = w + '%'; } put(n, p);
     }
     for (const [id, n] of this.tagN) if (!seen.has(id)) n.hidden = true;
     // 头上写一声：这时候打他不算
-    for (const t of g.men.values()) { const p = t.alive && t.stuck && top(t); let n = this.lags.get(t.pid); if (!p) { if (n) n.hidden = true; continue; } if (!n) { n = el('div', 'v-tag lag', $t('网络卡住了')); this.lags.set(t.pid, n); this.names.append(n); } if (seen.has(t.pid)) p[1] -= 26 * k; put(n, p); }
+    for (const t of g.men.values()) { const p = t.alive && t.stuck && top(t); let n = this.lags.get(t.pid); if (!p) { if (n) n.hidden = true; continue; } if (!n) { n = el('div', 'v-tag lag', $t('网络卡住了')); this.lags.set(t.pid, n); this.names.append(n); } put(n, p, seen.has(t.pid) ? 26 : 0); }
   }
 }
 

@@ -37,8 +37,11 @@ const RANKS = [
   { n: '大师', c: '#b36bff', acc: .62, react: .24, lag: .09, rest: [0, .15], lvl: 3, speed: 1.05, a: .16, b: .58, dodge: 55, air: 1, hops: 1, ways: { side: 9, stop: .5, duck: 3.4, hop: 2.4, slide: .8, leap: 2, jig: 4.6, push: .7, back: 1, loop: .5, fake: 1.4, cut: 1.2 } },
   { n: '猎杀者', c: '#ff4a3d', acc: .7, react: .19, lag: .07, rest: [0, .06], lvl: 3, speed: 1.1, a: .1, b: .4, dodge: 82, air: 2, hops: 2, ways: { side: 10, stop: .4, duck: 4, hop: 3, slide: .8, leap: 3.6, jig: 5, push: .8, back: .8, loop: .8, fake: 2.4, cut: 2.6 } },
   // 比猎杀者还高一档：会找掩体、卡身位，场地固定有箱子（camp.js）
-  { n: '天榜猎杀', c: '#ff1424', suit: '#8d0b16', acc: .74, react: .17, lag: .06, rest: [0, .05], lvl: 3, speed: 1.1, a: .1, b: .4, dodge: 85, air: 2, hops: 2, camp: true, ways: { side: 10, stop: .4, duck: 4, hop: 3, slide: .8, leap: 3.6, jig: 5, push: .8, back: .8, loop: .8, fake: 2.4, cut: 2.6 } },
+  { n: '天榜猎杀', c: '#ff1424', suit: '#8d0b16', acc: .6, grow: .05, react: .17, lag: .06, rest: [0, .05], lvl: 3, speed: 1.1, a: .1, b: .4, dodge: 85, air: 2, hops: 2, camp: true, ways: { side: 10, stop: .4, duck: 4, hop: 3, slide: .8, leap: 3.6, jig: 5, push: .8, back: .8, loop: .8, fake: 2.4, cut: 2.6 } },
 ];
+// 天榜猎杀越输越准：开局六成，这一轮里你每打倒它一次加 5%，加到 95% 为止。重新开一局从头算
+const aimOf = (K, lost = 0) => (K.grow ? Math.min(.95, K.acc + lost * K.grow) : K.acc);
+const errOf = a => 9 / (1 - Math.sqrt(1 - a));          // 命中率该有这么高，瞄准一开始大约要偏多少
 const GROUP0 = { shape: 'man', body: 'mid', n: 1, size: 1, near: 10, far: 10, arc: 0, h: 0, hv: 0, pts: [], ai: 'strafe', speed: 1, span: 3, a: .45, b: 1.15, crouch: 0, jump: 0, slide: 0, hp: 100, shield: 2, endless: false, wait: .3, life: 0, fire: 0, rank: 3, roam: false };
 const SPEC0 = { v: 1, name: '未命名练习', by: '', desc: '', time: 60, goal: 0, score: 'kill', miss: 0, only: false, one: false, weapon: '', optic: -1, lvl: -1, inf: false, walk: true, shield: -1, start: [0, 0, 0], boxes: [], groups: [] };
 const LIMIT = { groups: 8, per: 12, total: 24, pts: 24, boxes: 40, x: 36, back: 15, front: 105 };

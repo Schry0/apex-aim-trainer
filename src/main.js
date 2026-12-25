@@ -102,6 +102,8 @@ const App = {
   // 自己导入的皮肤：拇指搭在哪要算一下，趁在菜单里先算好，开打以后换枪就不会卡。一次算一把
   fitGrip() { const g = Object.keys(WORN).find(g => !GRIPS[WORN[g].id] && !REFIT.has(WORN[g].parts)); if (!g || this.mode === 'play') return; gripsOf(WBYID[g]); this.fitAt = setTimeout(() => this.fitGrip(), 60); },
   layout() { const T = this.titled, a = T ? $('title').querySelector('.t-gun') : $('page').querySelector('.show'); this.gunIn = T || (this.gunOn && (innerWidth >= 1100 || LOOKS.some(x => x[0] === this.vm.show))); if (this.gunIn && a) { const r = a.getBoundingClientRect(), w = a.querySelector('.wpn')?.getBoundingClientRect(), h = Math.max(120, (w ? w.top : r.bottom) - r.top); this.sx = ((r.left + r.width / 2) / innerWidth - .5) * 2; this.vm.lift = -((r.top + h / 2) / innerHeight - .5) * 2; this.vm.fit = Math.min(r.width, 2.2 * h) / innerHeight * .94; this.vm.tall = h / innerHeight * .94; } else this.sx = 0; },
+  // 画布上的一点在界面上是哪里。比例拉伸以后，画布画的比屏幕窄，横着要跟着拉宽；face 是界面这一层有多大
+  onHud(p) { return [p[0] / this.R.w * this.face[0], p[1] / this.R.h * this.face[1]]; },
   // 画布的大小在下一次画之前才真正改，免得改完到画之间闪一下黑
   get dots() { return Math.min(GFX[this.gq].dot, devicePixelRatio || 1) * this.S.scale / 100; },
   // 现在用哪一档画质。自动的先看显卡的名字猜一档，打起来帧率不够再往下降
@@ -117,7 +119,7 @@ const App = {
   // 对局画面的形状：选了比例就按这个比例画，再拉伸铺满窗口，或者放在正中、旁边留黑。返回两边留空的 [横, 竖]。菜单和开始画面总是铺满
   get inset() { const W = innerWidth, H = innerHeight, a = this.mode === 'menu' ? 0 : ASPECT[this.S.asp]; return !a ? [0, 0] : W > H * a ? [Math.round((W - H * a) / 2), 0] : [0, Math.round((H - W / a) / 2)]; },
   resize() {
-    const d = this.dots * this.pace.q, W = innerWidth, H = innerHeight, [x, y] = this.inset, w = W - 2 * x, h = H - 2 * y, b = this.S.bars, css = document.documentElement.style; this.size = [w, h].map(v => Math.max(2, Math.round(v * d))); this.k = clamp(Math.min(W / 1500, h / 850), .6, 2.4) * d;
+    const d = this.dots * this.pace.q, W = innerWidth, H = innerHeight, [x, y] = this.inset, w = W - 2 * x, h = H - 2 * y, b = this.S.bars, css = document.documentElement.style; this.face = b ? [w, h] : [W, H]; this.size = [w, h].map(v => Math.max(2, Math.round(v * d))); this.k = clamp(Math.min(W / 1500, h / 850), .6, 2.4) * d;
     css.setProperty('--x', (b ? x : 0) + 'px'); css.setProperty('--y', (b ? y : 0) + 'px'); css.setProperty('--h', clamp(Math.min((b ? h : H) * .0195, (b ? w : W) * .018), 13, 30) + 'px'); this.touch?.place(); this.layout(); this.ed?.draw();
   },
 

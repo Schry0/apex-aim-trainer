@@ -11,6 +11,8 @@ const PIN = { max: 3, wheel: .2, twice: .34, reach: 160, near: 2.6, foe: 3.2, ra
 // 队友一人一种颜色：头顶的名字、小地图、左下角那一栏、标点上的名字都用它。按编号给，同一队里不重复，中途有人进出也不换
 const CREW = ['#6db4ff', '#7ee0a1', '#ffb86b', '#d9a5ff', '#f3e36b'];
 function crewOf(P, id) { const p = P.get(id), used = []; for (const q of [...P.values()].filter(q => q.team === p?.team).sort((a, b) => a.id - b.id)) { let i = q.id % CREW.length; while (used.includes(i) && used.length < CREW.length) i = (i + 1) % CREW.length; used.push(i); if (q === p) return CREW[i]; } return CREW[0]; }
+// 位置记到十分之一英寸：标在跟前的时候，差半英寸就能看出来
+const tenth = v => Math.round(v * 10) / 10;
 // 从 a 看过去，b 离看的方向差几度
 const offBy = (a, d, b) => { const x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2], l = Math.sqrt(x * x + y * y + z * z) || 1; return Math.acos(clamp((x * d[0] + y * d[1] + z * d[2]) / l, -1, 1)) / DEG; };
 
@@ -25,19 +27,19 @@ class Pins {
   }
   get eye() { const p = this.g.pl; return [p.x, p.y + p.eye, p.z]; }
   get dir() { return dirOf(this.g.view.yaw, this.g.view.pitch, []); }
-  // 准星指着哪：最先碰到的墙、箱子或者地。太远就停在半路；指着天上就落到那个方向的地上
-  spot() { const e = this.eye, d = this.dir, L = PIN.reach * M, h = this.g.sack.yard.ray(...e, d[0] * L, d[1] * L, d[2] * L), u = h ? Math.max(0, h[0] - 3 / L) : 1, p = [0, 1, 2].map(i => e[i] + d[i] * L * u); if (p[1] > PIN.sky) p[1] = this.g.sack.yard.floor(p[0], p[2], PIN.sky); return p; }
-  // 准星旁边看得见的敌人
-  foe() { const e = this.eye, d = this.dir; let b = null, m = 1; for (const t of this.g.targets) { if (!t.alive || t.stuck) continue; const h = this.g.tall(t), c = [t.x, t.y + h * .6, t.z], far = Math.hypot(c[0] - e[0], c[2] - e[2]) || 1, k = offBy(e, d, c) / Math.max(PIN.foe, Math.atan(26 / far) / DEG); if (k < m && (this.g.sack.yard.clear(...e, ...c) || this.g.sack.yard.clear(...e, t.x, t.y + h * .92, t.z))) { m = k; b = t; } } return b && [b.x, b.y + 4, b.z]; }
+  // 准星指着哪：最先碰到的墙、箱子或者地。指着天上就停在半空：场地边上，或者八米多高的地方。不管哪一种，都在准星正中
+  spot() { const e = this.eye, d = this.dir, L = PIN.reach * M, h = this.g.sack.yard.ray(...e, d[0] * L, d[1] * L, d[2] * L), m = this.g.map?.size || [1e4, 1e4], z = -AR.at * M, to = (i, lo, hi) => (d[i] > 1e-6 ? hi - e[i] : d[i] < -1e-6 ? lo - e[i] : 1e9) / (d[i] || 1), far = h ? Math.max(0, h[0] * L - 3) : Math.max(0, Math.min(L, to(0, -m[0] / 2 * M, m[0] / 2 * M), to(2, z - m[1] / 2 * M, z + m[1] / 2 * M), d[1] > 0 ? to(1, 0, Math.max(PIN.sky, e[1] + 90)) : L)); return [0, 1, 2].map(i => e[i] + d[i] * far); }
+  // 准星旁边看得见的敌人：和他一样远，还是在准星正中
+  foe() { const e = this.eye, d = this.dir; let b = null, m = 1; for (const t of this.g.targets) { if (!t.alive || t.stuck) continue; const h = this.g.tall(t), c = [t.x, t.y + h * .6, t.z], far = Math.hypot(c[0] - e[0], c[2] - e[2]) || 1, k = offBy(e, d, c) / Math.max(PIN.foe, Math.atan(26 / far) / DEG); if (k < m && (this.g.sack.yard.clear(...e, ...c) || this.g.sack.yard.clear(...e, t.x, t.y + h * .92, t.z))) { m = k; b = Math.min((c[0] - e[0]) * d[0] + (c[1] - e[1]) * d[1] + (c[2] - e[2]) * d[2], d[1] < -1e-6 ? (t.y + 2 - e[1]) / d[1] : 1e9); } } return b && [0, 1, 2].map(i => e[i] + d[i] * b); }
   // 准星旁边的标点
-  near() { const e = this.eye, d = this.dir; let b = null, m = PIN.near; for (const q of this.L) { if (!q.n) continue; const k = offBy(e, d, [q.p[0], q.p[1] + 10, q.p[2]]); if (k < m) { m = k; b = q; } } return b; }
+  near() { const e = this.eye, d = this.dir; let b = null, m = PIN.near; for (const q of this.L) { if (!q.n) continue; const k = offBy(e, d, q.p); if (k < m) { m = k; b = q; } } return b; }
   tap() {
     const g = this.g, two = g.now - this.at < PIN.twice; if (two) { this.at = -9; return this.put(1, true); } const q = this.near(); if (q) return q.by === g.room.me ? g.room.say({ k: 'unping', n: q.n }) : q.ok.includes(g.room.me) ? null : g.room.say({ k: 'gotit', n: q.n });
     this.at = g.now; this.put(-1);
   }
   // i 是哪一种，-1 是自己看着办。re：把刚才那一个换掉（连点两下）
   put(i, re = false) {
-    const g = this.g, f = i === -1 || i === 1 ? this.foe() : null, t = i < 0 ? +!!f : i, p = (f || this.spot()).map(Math.round), old = re ? this.L.filter(q => q.by === g.room.me).at(-1) : null; if (old) this.L.splice(this.L.indexOf(old), 1);
+    const g = this.g, f = i === -1 || i === 1 ? this.foe() : null, t = i < 0 ? +!!f : i, p = (f || this.spot()).map(tenth), old = re ? this.L.filter(q => q.by === g.room.me).at(-1) : null; if (old) this.L.splice(this.L.indexOf(old), 1);
     this.L.push({ n: 0, by: g.room.me, t, p, a: 0, ok: [] }); g.ev.push({ k: 'ping', t, by: g.room.me, mine: true }); g.room.say({ k: 'ping', t, p, ...(re && { re: 1 }) });
   }
   // ── 裁判转过来的 ──
@@ -52,7 +54,7 @@ const Pinner = {
   ping(p, m) {
     const now = this.now(), v = m.p, t = m.t | 0; if (this.st !== 'play' || !p.alive || !this.map || !PINGS[t] || !Array.isArray(v) || v.length !== 3 || !v.every(Number.isFinite)) return; p.pt = (p.pt || []).filter(x => now - x < PIN.rate[1]); if (p.pt.length >= PIN.rate[0]) return; p.pt.push(now);
     const X = this.map.size[0] / 2 * M, Z = this.map.size[1] / 2 * M, L = this.pins.filter(o => o.by === p.id), off = []; if (m.re && L.length && now - L.at(-1).at < PIN.wait) off.push(L.pop().n); while (L.length >= PIN.max) off.push(L.shift().n);
-    const o = { n: ++this.pinN, by: p.id, team: p.team, at: now, ok: [] }; this.pins = this.pins.filter(q => !off.includes(q.n) && now - q.at < 40); this.pins.push(o); this.crew(p.team, { k: 'ping', n: o.n, by: p.id, t, p: [Math.round(clamp(v[0], -X, X)), Math.round(clamp(v[1], 0, 1200)), Math.round(clamp(v[2], -AR.at * M - Z, -AR.at * M + Z))], ...(off.length && { off }) });
+    const o = { n: ++this.pinN, by: p.id, team: p.team, at: now, ok: [] }; this.pins = this.pins.filter(q => !off.includes(q.n) && now - q.at < 40); this.pins.push(o); this.crew(p.team, { k: 'ping', n: o.n, by: p.id, t, p: [clamp(v[0], -X, X), clamp(v[1], 0, 1200), clamp(v[2], -AR.at * M - Z, -AR.at * M + Z)].map(tenth), ...(off.length && { off }) });
   },
   unping(p, m) { const o = this.pins.find(q => q.n === m.n && q.by === p.id); if (!o) return; this.pins.splice(this.pins.indexOf(o), 1); this.crew(o.team, { k: 'unping', n: o.n }); },
   gotit(p, m) { const o = this.pins.find(q => q.n === m.n && q.team === p.team && q.by !== p.id && !q.ok.includes(p.id)); if (!o) return; o.ok.push(p.id); this.crew(o.team, { k: 'gotit', n: o.n, by: p.id }); },

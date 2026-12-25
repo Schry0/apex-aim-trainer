@@ -738,6 +738,12 @@ p.code { word-break: break-all; user-select: all; }
 .h-duel .foe { padding-right: 1.5em; clip-path: polygon(0 0, 100% 0, calc(100% - .9em) 100%, 0 100%); background: linear-gradient(270deg, rgba(112, 10, 20, .5), rgba(186, 18, 34, .94)); }
 .h-duel p b { min-width: 1.1em; font-size: 1.85em; line-height: 1; text-align: center; }
 .h-duel p small { font-size: 1em; opacity: .92; }
+.h-duel .foe small { display: grid; line-height: 1.12; }
+.h-duel .foe small i { font-style: normal; }
+.h-duel .foe em { font-style: normal; font-size: .82em; font-weight: 600; color: #ffd0cb; }
+.h-duel .foe em.up { animation: sharp 1.6s ease-out; }
+@media (max-width: 420px) { html[lang=ja] .h-duel { font-size: .9em; } html[lang=ja] .h-duel p { min-width: 4.6em; } }
+@keyframes sharp { 0%, 45% { color: #fff; background: #ff2b3a; box-shadow: 0 0 0 .2em #ff2b3a; } }
 .h-duel .lead b { color: #ffe08a; }
 .h-duel span { display: grid; place-items: center; min-width: 3.6em; padding: 0 .4em; font-size: 1.25em; font-weight: 700; background: rgba(12, 14, 18, .86); }
 .h-duel span.low { color: #ff8a7d; }
@@ -749,7 +755,7 @@ p.code { word-break: break-all; user-select: all; }
 #hud.vs1 .h-msg { top: calc((var(--bn) * 4.7em + 3.7em + var(--st)) / 1.25); }
 #hud.lying .h-duel { top: calc(.55em + var(--st)); }
 #hud.bossy .h-msg { top: calc((var(--bn) * 4.7em + 3.4em + var(--st)) / 1.25); }
-@media (prefers-reduced-motion: reduce) { .bo.low .bo-h, .bo.crk .bo-s, .h-duel .up b { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .bo.low .bo-h, .bo.crk .bo-s, .h-duel .up b, .h-duel .foe em.up { animation: none; } }
 .h-omen { inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 44%, transparent 36%, rgba(26, 0, 4, .5) 72%, rgba(8, 0, 2, .9) 100%); animation: gloom .3s ease-out; }
 .h-omen::after { content: ''; position: absolute; inset: 0; background: #0a0204; opacity: var(--o, 0); }
 .h-omen b, .h-omen p, .h-omen > i { position: absolute; left: 6%; margin: 0; white-space: nowrap; }
