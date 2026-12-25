@@ -170,10 +170,14 @@ class Arena extends Game {
     const ux = d > .5 ? dx / d : -Math.sin(p.yaw * DEG), uz = d > .5 ? dz / d : Math.cos(p.yaw * DEG), v = p.vx * ux + p.vz * uz, q = Math.min((r - d) * (1 - Math.exp(-dt / .05)), 170 * dt); p.x += ux * q; p.z += uz * q; if (v < 0) { p.vx -= ux * v; p.vz -= uz * v; } this.collide(p, MOVE.hull, p.y);
   }
   place() {}
+  // 隔着烟：看不见，辅助瞄准也没有
+  blocked(x, y, z, t) { const Y = this.sack.yard; return super.blocked(x, y, z, t) || (Y.S.length > 0 && Y.thick(x, y, z, t.x, t.y + this.tall(t) * .7, t.z) >= SMOKE.thick); }
   // 眼睛到这个人的头、胸口、小腿，有一处没被挡住就算看得见
-  inView(t) { const p = this.pl, h = this.tall(t); return [.92, .6, .15].some(k => this.sack.yard.clear(p.x, p.y + p.eye, p.z, t.x, t.y + h * k, t.z)); }
+  inView(t) { const p = this.pl, h = this.tall(t); return !t.hid && [.92, .6, .15].some(k => this.sack.yard.clear(p.x, p.y + p.eye, p.z, t.x, t.y + h * k, t.z)); }
   update(dt, inp) {
     const now = performance.now(), t0 = now - dt * 1000; this.clk = this.clk == null || Math.abs(t0 - this.clk) > 250 ? t0 : this.clk + (t0 - this.clk) * .1; if (this.dead) { this.dead.t += dt; this.switch9(inp); inp = { ...NOINP, pad: inp.pad, touch: inp.touch }; } if (this.room.host) this.room.ref.fly(); super.update(dt, this.sack.frame(dt, this.pins.frame(dt, inp)));
+    // 整个人都在烟后面的，不画出来
+    { const Y = this.sack.yard, p = this.pl; for (const t of this.targets) { const h = this.tall(t); t.hid = Y.S.length > 0 && !this.dead && [.92, .55, .12].every(k => Y.thick(p.x, p.y + p.eye, p.z, t.x, t.y + h * k, t.z) >= SMOKE.thick); } }
     // 挨打的人躲到掩体后面，血条马上收掉，不会隔着墙暴露位置
     for (const t of this.targets) if (t.reveal > .1 && !this.inView(t)) t.reveal = .1;
     if (this.hits.length) { this.room.say({ k: 'hit', L: this.hits }); this.hits = []; } if (!this.dead && beat(this, now)) { this.room.push(packState(this, now, this.shotN, this.mel.n)); }
@@ -208,7 +212,7 @@ class Arena extends Game {
   }
   // ── 裁判说的话 ──
   hear(m) {
-    const R = this.room, me = R.me, t = this.men.get(m.to ?? m.id); if (['use', 'cure', 'nade', 'toss', 'stick', 'fire', 'boom', 'knock'].includes(m.k)) return this.sack.hear(m); if (m.k === 'ping' || m.k === 'unping' || m.k === 'gotit') return this.pins.hear(m); if (m.k === 'round') { this.pins.L = []; this.sack.yard.L.length = this.sack.yard.F.length = 0; } if (m.k === 'spawn') { if (m.id === me) this.reborn(m); else if (t) { t.on = true; t.using = -1; t.hp = 100; t.sh = t.shMax; t.pend.length = 0; t.wipe(); t.wait = [m.x * M, -(m.z + AR.at) * M, performance.now()]; t.alive = false; } }
+    const R = this.room, me = R.me, t = this.men.get(m.to ?? m.id); if (['use', 'cure', 'nade', 'toss', 'stick', 'fire', 'boom', 'knock', 'smoke', 'blind'].includes(m.k)) return this.sack.hear(m); if (m.k === 'ping' || m.k === 'unping' || m.k === 'gotit') return this.pins.hear(m); if (m.k === 'round') { this.pins.L = []; this.sack.yard.L.length = this.sack.yard.F.length = this.sack.yard.S.length = 0; } if (m.k === 'spawn') { if (m.id === me) this.reborn(m); else if (t) { t.on = true; t.using = -1; t.hp = 100; t.sh = t.shMax; t.pend.length = 0; t.wipe(); t.wait = [m.x * M, -(m.z + AR.at) * M, performance.now()]; t.alive = false; } }
     else if (m.k === 'hurt') { if (m.to === me) this.struck(m); else if (t) { if (m.by === me && NID[m.w] != null) { const tier = t.sh > 0 ? t.shIdx : -1; this.st.dmg += m.d; t.hitT = 0; t.reveal = VS.bar; if (t.sh > 0 && m.sh <= 0) t.crackT = 0; this.ev.push({ k: 'hit', t, d: m.d, head: false, leg: false, tier, broke: t.sh > 0 && m.sh <= 0, kill: false, nade: true, x: t.x, y: t.y + 50, z: t.z, id: -2 }); } else if (m.by === me) t.pend = t.pend.filter(q => q.n > m.n); let sh = m.sh, hp = m.hp; for (const q of t.pend) { const a = Math.min(sh, q.d); sh -= a; hp -= q.d - a; } t.sh = sh; t.hp = Math.max(0, hp); } }
     else if (m.k === 'kill') {
       const by = this.men.get(m.by), from = m.by === me ? this.pl : by; if (m.to === me) { this.dead = { t: 0, by: m.by, w: m.w, h: m.h, yaw: this.view.yaw }; this.sack.stop(true); this.sack.shock = 0; this.drag = 1; this.pl.hp = this.pl.sh = 0; this.shots.length = 0; this.endClip(this.gun); this.ev.push({ k: 'die', by: m.by, w: m.w }); } else if (t) { if (t.alive) { const x = from ? t.x - from.x : 0, z = from ? t.z - from.z : 1, l = Math.hypot(x, z) || 1; this.fell(t, x / l, z / l); } t.on = t.alive = false; t.fellAt = this.now; t.using = -1; t.hp = t.sh = 0; t.pend.length = 0; }

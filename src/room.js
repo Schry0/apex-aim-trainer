@@ -32,7 +32,7 @@ class Ref {
   // ── 别人说的话 ──
   hear(id, m) {
     const p = this.P.get(id), host = id === this.boss; if (m.k === 'hi') return p ? null : this.join(id, m); if (!p) return;
-    if (m.k === 'hit') this.hits(p, m.L); else if (m.k === 'use') this.use(p, m.i | 0); else if (m.k === 'used') this.used(p, m.i | 0); else if (m.k === 'toss') this.toss(p, m); else if (m.k === 'ping' || m.k === 'unping' || m.k === 'gotit' || m.k === 'chat') this[m.k](p, m); else if (m.k === 'me') { if (m.name) p.name = this.free(cleanName(m.name, p.name), id); if (['pad', 'kb', 'touch'].includes(m.dev)) p.dev = m.dev; if (Object.hasOwn(BODY, m.body)) p.body = m.body; if (m.arms) p.arms = cleanArms(m.arms); if (m.mel) p.mel = cleanMel(m.mel); this.tell(); }
+    if (m.k === 'hit') this.hits(p, m.L); else if (m.k === 'use') this.use(p, m.i | 0); else if (m.k === 'used') this.used(p, m.i | 0); else if (m.k === 'toss') this.toss(p, m); else if (m.k === 'blind') { const T = clamp(+m.T || 0, 0, FLASH.T); if (T && p.alive && this.st === 'play' && this.now() - (p.dazed ?? -9) > .5) { p.dazed = this.now(); this.send(null, { k: 'blind', id: p.id, T, by: m.by | 0 }); } } else if (m.k === 'ping' || m.k === 'unping' || m.k === 'gotit' || m.k === 'chat') this[m.k](p, m); else if (m.k === 'me') { if (m.name) p.name = this.free(cleanName(m.name, p.name), id); if (['pad', 'kb', 'touch'].includes(m.dev)) p.dev = m.dev; if (Object.hasOwn(BODY, m.body)) p.body = m.body; if (m.arms) p.arms = cleanArms(m.arms); if (m.mel) p.mel = cleanMel(m.mel); this.tell(); }
     else if (m.k === 'team' && this.st !== 'play') this.move(p, m.t ? 1 : 0);
     else if (!host) return; else if (m.k === 'set') { if (this.st === 'play') return; const s = cleanSet(m.set); if (s.n * 2 < this.P.size) return; const q = m.map && (this.vet ? this.vet(m.map) : m.map); if (q) this.map = q; this.set = s; for (const t of [0, 1]) while (this.side(t).length > s.n) this.side(t).at(-1).team = 1 - t; this.seats(); this.send(null, { ...this.full0() }); }
     else if (m.k === 'move') { const q = this.P.get(m.id); if (q && this.st !== 'play') this.move(q, 1 - q.team); } else if (m.k === 'kick') { if (m.id !== id && this.P.has(m.id)) this.out?.(m.id, 'kick'); } else if (m.k === 'go') this.begin(); else if (m.k === 'lobby') { this.st = 'lobby'; for (const q of this.P.values()) q.alive = false; this.send(null, this.full0()); }
@@ -78,7 +78,8 @@ class Ref {
     Y.onKnock = q => { const r = L => L.map(v => Math.round(v * 10) / 10); this.send(null, { k: 'knock', n: q.id, t: Math.round(q.t * 1000) / 1000, p: r([q.x, q.y, q.z]), v: r([q.vx, q.vy, q.vz]) }); };
     Y.onLand = q => {
       q.gone = true; const p = this.P.get(q.by), N = q.N, at = [q.x, q.y, q.z], c = at.map(v => Math.round(v * 10) / 10); if (N.id === 'fire') { const S = Y.spread(q.x + q.n[0] * 3, q.y, q.z + q.n[2] * 3, q.dir); Y.F.push({ id: q.id, by: q.by, team: q.team, S, t: 0, next: FIRE.warm }); this.send(null, { k: 'fire', n: q.id, by: q.by, S: S.map(s => s.map(Math.round)) }); return; }
-      const L = []; if (!this.next) for (const m of this.P.values()) if (m.alive && m.pos && (m.team !== q.team || m.id === q.by)) { const [d, k] = Y.blast(N, ...at, { ...m.pos, h: 72 - 25 * m.pos.c }); if (d) L.push([m, d, Math.round(k * 100) / 100]); } this.send(null, { k: 'boom', n: q.id, by: q.by, i: q.i, at: c, L: L.map(([m, , k]) => [m.id, k]) }); if (p) for (const [m, d] of L) this.harm(m, p, d, N.id, { at: [q.x, q.z] });
+      if (N.id === 'smoke') { this.send(null, { k: 'smoke', n: q.id, by: q.by, at: c }); return; }
+      const L = []; if (N.dmg && !this.next) for (const m of this.P.values()) if (m.alive && m.pos && (m.team !== q.team || m.id === q.by)) { const [d, k] = Y.blast(N, ...at, { ...m.pos, h: 72 - 25 * m.pos.c }); if (d) L.push([m, d, Math.round(k * 100) / 100]); } this.send(null, { k: 'boom', n: q.id, by: q.by, i: q.i, at: c, L: L.map(([m, , k]) => [m.id, k]) }); if (p) for (const [m, d] of L) this.harm(m, p, d, N.id, { at: [q.x, q.z] });
     };
   }
   toss(p, m) {
@@ -90,7 +91,7 @@ class Ref {
   fly() {
     const Y = this.yard, now = this.now(); if (!Y || this.st !== 'play') return; const dt = Math.min(.3, now - this.flown); this.flown = now; Y.step(dt);
     for (const f of Y.F) while (f.t >= f.next) { f.next += FIRE.each; const by = this.P.get(f.by); if (!by) break; for (const m of [...this.P.values()]) if (m.alive && m.pos && (m.team !== f.team || m.id === f.by) && Y.burning(f, { ...m.pos, h: 72 - 25 * m.pos.c })) { const at = [f.S[0][0], f.S[0][2]]; m.burn ||= { by: f.by, n: FIRE.ticks, t: now + FIRE.burnT / FIRE.ticks, at }; this.harm(m, by, FIRE.dmg, 'fire', { at }); } }
-    for (const m of [...this.P.values()]) { while (m.burn && m.alive && now >= m.burn.t) { const b = m.burn, by = this.P.get(b.by); if (!by) { m.burn = null; break; } b.t += FIRE.burnT / FIRE.ticks; b.n--; if (!b.n) m.burn = null; this.harm(m, by, b.n % 2 ? 3 : 4, 'fire', { at: b.at }); } if (m.wait) for (let i = 0; i < 3; i++) if (m.wait[i] && now >= m.wait[i]) { m.wait[i] = 0; m.nade[i] = 1; this.send(m.id, { k: 'nade', i, n: 1 }); } }
+    for (const m of [...this.P.values()]) { while (m.burn && m.alive && now >= m.burn.t) { const b = m.burn, by = this.P.get(b.by); if (!by) { m.burn = null; break; } b.t += FIRE.burnT / FIRE.ticks; b.n--; if (!b.n) m.burn = null; this.harm(m, by, b.n % 2 ? 3 : 4, 'fire', { at: b.at }); } if (m.wait) for (let i = 0; i < NADES.length; i++) if (m.wait[i] && now >= m.wait[i]) { m.wait[i] = 0; m.nade[i] = 1; this.send(m.id, { k: 'nade', i, n: 1 }); } }
   }
   // 有没有分出胜负
   check() {

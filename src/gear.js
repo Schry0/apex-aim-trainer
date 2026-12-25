@@ -8,14 +8,21 @@ const HEALS = [
 ];
 // v 是扔出去多快（游戏单位每秒），up 是比准星抬高几度，g 是重力的倍数，fuse 是多少秒以后炸；hit 是直接砸中，dmg 是爆炸最多多少，r 是 [全部伤害, 伤害到头] 多少米以内
 const NADES = [
-  { id: 'frag', n: '手雷', d: '会弹会滚，扔出去 4 秒后爆炸', v: 1300, up: 9, g: 1, fuse: 4, hit: 10, dmg: 100, r: [2.4, 8], c: '#a8b86a' },
+  { id: 'frag', n: '手雷', d: '会弹会滚，扔出去 4 秒后爆炸', v: 1300, up: 9, g: 1, fuse: 4, pop: true, hit: 10, dmg: 100, r: [2.4, 8], c: '#a8b86a' },
   { id: 'fire', n: '铝热剂', d: '落地烧成一道 6 米宽的火墙，烧 8 秒', v: 1300, up: 9, g: 1, fuse: 0, hit: 0, dmg: 0, r: [0, 0], c: '#ff8a3c' },
   { id: 'arc', n: '电弧镖', d: '粘在墙上或人身上，2.8 秒后炸开，被炸到会变慢', v: 2200, up: 2, g: 1.6, fuse: 2.8, hit: 10, stick: 10, dmg: 75, r: [1.8, 8.75], c: '#58d8ff' },
+  { id: 'smoke', n: '烟雾弹', d: '1.5 秒后冒出一大团烟，挡住视线 12 秒', v: 1300, up: 9, g: 1, fuse: 1.5, pop: true, hit: 0, dmg: 0, r: [0, 0], c: '#c3ced8' },
+  { id: 'flash', n: '闪光弹', d: '1.6 秒后炸开，看着它的人眼前一片白，自己和队友也会', v: 1500, up: 9, g: 1, fuse: 1.6, pop: true, hit: 0, dmg: 0, r: [0, 0], c: '#fff0a6' },
 ], NID = Object.fromEntries(NADES.map((n, i) => [n.id, i]));
 // slow 是用药时走多快；tol 是裁判允许早多少秒说“用完了”；draw、toss 是拿出投掷物、扔出去各要多久，let 是松手以后多久脱手；wheel 是按住多久出轮盘；back 是“不限量”时投掷物多久补一个
 const GEAR = { slow: .6, tol: .35, draw: .28, toss: .42, let: .1, wheel: .22, back: 12, reach: 3.5 * M };
 const PACKS = [{ v: 0, n: '不带' }, { v: 1, n: '标准' }, { v: 2, n: '不限量' }];
 const FIRE = { n: 9, len: 6 * M, r: 34, h: 62, life: 8, warm: .35, each: .5, dmg: 4, burn: 25, burnT: 2.8, ticks: 7 }, SHOCK = { max: 5, slow: .5 };
+// 烟：一格一格从落点往外漫，一共 n 格，每格上下两团，每团半径 r；窄的地方会漫得更远。隔着 thick 这么厚就看不见了
+const SMOKE = { r: 1.55 * M, gap: 1.75 * M, n: 21, lo: 1.05 * M, hi: 2.65 * M, grow: .9, life: 12, fade: 1.7, thick: 1.4 * M };
+// 闪光：正对着、near 米以内最久，T 秒；背对着、far 米以外几乎没有；队友扔的只有一半
+const FLASH = { T: 3.4, near: 12, far: 55, mate: .5 };
+const smokeK = t => smooth(0, SMOKE.grow, t) * (1 - smooth(SMOKE.life - SMOKE.fade, SMOKE.life, t));
 // 一条命开始时带什么
 const packOf = v => ({ bag: HEALS.map(h => (v ? h.max : 0)), nade: NADES.map(() => (v ? 1 : 0)) });
 // 现在用得上吗：血和护盾至少有一样能补
@@ -40,7 +47,7 @@ function hitBox(ox, oy, oz, dx, dy, dz, b, r = 0) {
 
 // 投掷物飞的那一片地方。主机上有一份算伤害，每个人自己也有一份画给自己看；同样的出手，两边走的路线一样
 class Yard {
-  constructor(boxes, cover = boxes) { this.boxes = boxes; this.cover = cover; this.L = []; this.F = []; this.acc = 0; this.onHit = null; this.onLand = null; this.onBounce = null; }
+  constructor(boxes, cover = boxes) { this.boxes = boxes; this.cover = cover; this.L = []; this.F = []; this.S = []; this.acc = 0; this.onHit = null; this.onLand = null; this.onBounce = null; }
   // 一条线最先碰到什么：[比例, 法线]。y = 0 是地面
   ray(ox, oy, oz, dx, dy, dz, r = 0) { let best = null, u = 1; if (dy < 0 && oy - r + dy < 0) { const t = Math.max(0, (oy - r) / -dy); if (t <= 1) { u = t; best = [t, 0, 1, 0]; } } for (const b of this.boxes) { const h = hitBox(ox, oy, oz, dx, dy, dz, b, r); if (h && h[0] < u) { u = h[0]; best = h; } } return best; }
   // 中间有没有墙
@@ -51,10 +58,11 @@ class Yard {
   step(dt) {
     this.acc = Math.min(.25, this.acc + dt); const h = 1 / 120; while (this.acc >= h) { this.acc -= h; for (const q of this.L) if (!q.done) this.one(q, h); } for (let i = this.L.length - 1; i >= 0; i--) if (this.L[i].gone) this.L.splice(i, 1);
     for (let i = this.F.length - 1; i >= 0; i--) { const f = this.F[i]; f.t += dt; if (f.t > FIRE.life) this.F.splice(i, 1); }
+    for (let i = this.S.length - 1; i >= 0; i--) if ((this.S[i].t += dt) > SMOKE.life) this.S.splice(i, 1);
   }
   // 走一小步：先受重力，再一段一段地走，碰到东西就弹
   one(q, h) {
-    q.t += h; const N = q.N; if (q.stuck) { q.lit = true; q.st += h; if (q.stuck.at) { const [x, y, z] = q.stuck.at(); q.x = x; q.y = y; q.z = z; } if (q.st >= N.fuse) this.end(q); return; } if (N.id === 'frag' && q.t >= N.fuse) return this.end(q); if (q.t > 12) { q.done = q.gone = true; return; }
+    q.t += h; const N = q.N; if (q.stuck) { q.lit = true; q.st += h; if (q.stuck.at) { const [x, y, z] = q.stuck.at(); q.x = x; q.y = y; q.z = z; } if (q.st >= N.fuse) this.end(q); return; } if (N.pop && q.t >= N.fuse) return this.end(q); if (q.t > 12) { q.done = q.gone = true; return; }
     q.vy -= MOVE.g * N.g * h; q.roll += Math.sqrt(q.vx * q.vx + q.vz * q.vz) * h; let left = h;
     for (let k = 0; k < 4 && left > 1e-6; k++) {
       const dx = q.vx * left, dy = q.vy * left, dz = q.vz * left, w = this.ray(q.x, q.y, q.z, dx, dy, dz, 2.5), u = w ? w[0] : 1, m = this.onHit?.(q, dx * u, dy * u, dz * u);
@@ -77,6 +85,23 @@ class Yard {
   blast(N, x, y, z, m) {
     const P = [8, m.h * .5, m.h * .88].map(h => m.y + h); let d = 1e9, see = false; for (const h of P) { d = Math.min(d, Math.sqrt((m.x - x) ** 2 + (h - y) ** 2 + (m.z - z) ** 2) - 14); see ||= this.clear(x, y + 4, z, m.x, h, m.z); } d = Math.max(0, d) / M; if (!see || d >= N.r[1]) return [0, 1]; const k = clamp((d - N.r[0]) / (N.r[1] - N.r[0]), 0, 1); return [Math.max(1, Math.round(N.dmg * (1 - .9 * k))), k];
   }
+  // 一团烟漫成什么样：碰到墙就绕过去，太高的台阶不上，掉下去不超过两米。只看地图和落点，每个人算出来都一样
+  cloud(x, y, z) {
+    const g = SMOKE.gap, P = [], seen = new Set(['0,0']), Q = [[0, 0, 0, x, this.floor(x, z, y + 30), z]]; for (let n = 0; Q.length && n < SMOKE.n; n++) {
+      let b = 0; for (let i = 1; i < Q.length; i++) if (Q[i][0] < Q[b][0]) b = i; const [d, i, j, px, py, pz] = Q.splice(b, 1)[0], h = (i * 73 + j * 151 + 977) % 97 / 97, s = 1 - .16 * Math.min(1, d / (3 * g)); let q = [px + (h - .5) * 22, pz + ((h * 7.3) % 1 - .5) * 22]; if (!this.clear(px, py + SMOKE.lo, pz, q[0], py + SMOKE.lo, q[1])) q = [px, pz]; P.push([q[0], py + SMOKE.lo, q[1], SMOKE.r * s]); if (this.clear(px, py + 45, pz, px, py + SMOKE.hi, pz)) P.push([px + ((h * 3.7) % 1 - .5) * 30, py + SMOKE.hi * (1.02 - .18 * Math.min(1, d / (3 * g))), pz + (h - .5) * 30, SMOKE.r * s * .92]);
+      for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (i + a) + ',' + (j + c); if (seen.has(k)) continue; const nx = px + a * g, nz = pz + c * g; if (!this.clear(px, py + 45, pz, nx, py + 45, nz)) continue; seen.add(k); const f = this.floor(nx, nz, py + 45); if (py - f > 2 * M) continue; Q.push([Math.hypot(nx - x, nz - z) + (d ? .08 * d : 0), i + a, j + c, nx, f, nz]); }
+    } return { t: 0, P, x, y: P[0][1], z, R: Math.max(...P.map(p => Math.hypot(p[0] - x, p[2] - z))) + SMOKE.r, seed: (Math.abs(x * 3.1 + z * 1.7) % 100) };
+  }
+  // 从这里看到那里，中间隔着多厚的烟
+  thick(ax, ay, az, bx, by, bz) {
+    if (!this.S.length) return 0; const dx = bx - ax, dy = by - ay, dz = bz - az, L = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1; let all = 0; for (const c of this.S) {
+      const k = smokeK(c.t); if (k <= .02) continue; const u = clamp(((c.x - ax) * dx + (c.y - ay) * dy + (c.z - az) * dz) / (L * L), 0, 1); if ((ax + dx * u - c.x) ** 2 + (az + dz * u - c.z) ** 2 > c.R * c.R) continue; const I = [];
+      for (const [x, y, z, r0] of c.P) { const r = r0 * k, t = ((x - ax) * dx + (y - ay) * dy + (z - az) * dz) / L, h = (x - ax) ** 2 + (y - ay) ** 2 + (z - az) ** 2 - t * t; if (h >= r * r) continue; const w = Math.sqrt(r * r - h), a = Math.max(0, t - w), b = Math.min(L, t + w); if (b > a) I.push([a, b]); }
+      I.sort((p, q) => p[0] - q[0]); let e = 0; for (const [a, b] of I) if (b > e) { all += b - Math.max(a, e); e = b; }
+    } return all;
+  }
+  // 站在烟里有多深：0 在外面，1 在里面
+  inside(x, y, z) { let k = 0; for (const c of this.S) { const s = smokeK(c.t); if (s > 0) for (const p of c.P) k = Math.max(k, s * smooth(1.05, .5, Math.hypot(p[0] - x, p[1] - y, p[2] - z) / p[3])); } return k; }
   // 站在火里没有
   burning(f, m) { return f.t > FIRE.warm && f.S.some(([x, y, z]) => (m.x - x) ** 2 + (m.z - z) ** 2 < (FIRE.r + 12) ** 2 && m.y < y + FIRE.h && m.y + m.h > y - 8); }
 }
@@ -90,8 +115,8 @@ function tossPath(yard, i, p, v, T = 1.6) { const Y = new Yard(yard.boxes, yard.
 // 自己身上的那一份：选着哪种药、正在用什么、手上拿着哪个投掷物、有没有被电到。只有对战（Arena）里有
 // 点一下治疗键就用选着的那种，按住出轮盘挑；用着的时候再点一下，接着用下一个。切枪、近战、换弹键是取消
 class Satchel {
-  constructor(g) { this.g = g; this.yard = yardOf(g.map); this.gear = g.room.set.gear | 0; this.w = null; this.cn = 0; this.shock = this.shock0 = 0; this.arc = null; this.yard.onLand = q => { q.over = 0; }; this.yard.onBounce = (q, v, stick) => g.ev.push({ k: 'bounce', x: q.x, y: q.y, z: q.z, v, stick, i: q.i }); this.fill(); }
-  fill() { Object.assign(this, packOf(this.gear)); this.use = this.th = this.w = this.arc = null; this.shock = 0; this.g.drag = 1; }
+  constructor(g) { this.g = g; this.yard = yardOf(g.map); this.gear = g.room.set.gear | 0; this.w = null; this.cn = 0; this.shock = this.shock0 = 0; this.arc = this.blind = null; this.yard.onLand = q => { q.over = 0; }; this.yard.onBounce = (q, v, stick) => g.ev.push({ k: 'bounce', x: q.x, y: q.y, z: q.z, v, stick, i: q.i }); this.fill(); }
+  fill() { Object.assign(this, packOf(this.gear)); this.use = this.th = this.w = this.arc = this.blind = null; this.shock = 0; this.g.drag = 1; }
   get busy() { return !!(this.use || this.th); }
   get held() { const u = this.use, h = this.th; return u ? { k: 'heal', i: u.i, t: u.t, T: u.T } : h ? { k: 'nade', i: h.i, t: h.t, T: 0, st: h.st } : null; }
   get sel() { return clamp(this.g.S.healSel | 0, 0, HEALS.length - 1); } get pick() { return clamp(this.g.S.nadeSel | 0, 0, NADES.length - 1); }
@@ -102,7 +127,7 @@ class Satchel {
 
   // ── 每一帧：看按键。轮盘开着的时候，鼠标和右摇杆用来挑，不转视角 ──
   frame(dt, inp) {
-    const g = this.g; if (this.shock > 0) this.shock = Math.max(0, this.shock - dt); this.yard.step(dt); for (const q of this.yard.L) if (q.over != null && (q.over += dt) > 1.2) q.gone = true; if (!this.gear || g.dead || g.count > 0 || !g.room.on) { this.w = null; if (this.busy) this.stop(true); g.drag = 1; return inp; }
+    const g = this.g; if (this.shock > 0) this.shock = Math.max(0, this.shock - dt); if (this.blind && (this.blind.t += dt) >= this.blind.T) this.blind = null; this.yard.step(dt); for (const q of this.yard.L) if (q.over != null && (q.over += dt) > 1.2) q.gone = true; if (!this.gear || g.dead || g.count > 0 || !g.room.on) { this.w = null; if (this.busy) this.stop(true); g.drag = 1; return inp; }
     let o = inp; if (!this.w) for (const k of ['heal', 'nade']) if (inp[k + 'Hit']) { this.w = { k, t: 0, x: 0, y: 0, i: k === 'heal' ? this.sel : this.pick, open: false }; break; }
     const w = this.w; if (w) {
       const dn = !!inp[w.k]; w.t += dt; if (dn && w.t > GEAR.wheel && !w.open) { w.open = true; g.ev.push({ k: 'wheel' }); }
@@ -150,6 +175,15 @@ class Satchel {
     if (h.st === 'toss') { if (!h.go && h.t >= GEAR.let) { h.go = true; this.let(h.i); } if (h.t >= GEAR.toss) { this.th = null; this.back(); } } return true;
   }
 
+  // 闪光弹炸了：看得见它、又朝着它，眼前就一片白。墙和烟都挡得住，转过头去只白一下。白多久是自己算的，告诉裁判一声，扔的人就知道闪到了谁
+  dazzle(at, by) {
+    const g = this.g, p = g.pl, e = [p.x, p.y + p.eye, p.z], d = at.map((v, i) => v + (i === 1 ? 6 : 0) - e[i]), l = Math.hypot(...d) || 1; if (g.dead || !this.yard.clear(...e, ...at.map((v, i) => v + (i === 1 ? 6 : 0))) || this.yard.thick(...e, ...at) >= SMOKE.thick) return 0;
+    const v = dirOf(g.view.yaw, g.view.pitch, []), a = Math.acos(clamp((v[0] * d[0] + v[1] * d[1] + v[2] * d[2]) / l, -1, 1)) / DEG, k = lerp(1, .12, smooth(50, 115, a)) * lerp(1, .2, smooth(FLASH.near * M, FLASH.far * M, l)), mate = by !== g.room.me && g.men.get(by)?.team === g.room.mine.team, T = FLASH.T * k * (mate ? FLASH.mate : 1); if (T < .25 || (this.blind && this.blind.T - this.blind.t > T)) return 0;
+    this.blind = { t: 0, T, k }; g.room.say({ k: 'blind', T: Math.round(T * 100) / 100, by }); g.ev.push({ k: 'blind', T }); return T;
+  }
+  // 现在白到几成：先全白，后一半慢慢退
+  get glare() { const b = this.blind; return b ? Math.min(1, .45 + b.k) * (1 - smooth(.42, 1, b.t / b.T)) : 0; }
+
   // ── 裁判说的 ──
   spot(id) { const g = this.g, t = id === g.room.me ? g.pl : g.men.get(id); return t ? [t.x, t.y, t.z] : null; }
   find(n) { return this.yard.L.find(q => q.id === n); }
@@ -162,9 +196,11 @@ class Satchel {
     // 砸在人身上弹开了：照裁判说的位置和速度接着飞，路上花掉的时间补上
     else if (m.k === 'knock') { const q = this.find(m.n); if (!q || q.stuck || q.done) return; const late = clamp(q.t - m.t, 0, .4) * 120; [q.x, q.y, q.z] = m.p; [q.vx, q.vy, q.vz] = m.v; q.t = m.t; for (let i = 0; i < late && !q.done; i++) Y.one(q, 1 / 120); g.ev.push({ k: 'bounce', x: m.p[0], y: m.p[1], z: m.p[2], v: .5, i: q.i }); }
     else if (m.k === 'stick') { const q = this.find(m.n); if (q) { q.stuck = { to: m.to, at: () => { const s = this.spot(m.to); return s ? s.map((v, i) => v + m.o[i]) : [q.x, q.y, q.z]; } }; q.st = 0; } const s = this.spot(m.to); if (s) g.ev.push({ k: 'bounce', x: s[0], y: s[1] + 45, z: s[2], v: 1, stick: true, i: 2, to: m.to === me }); }
+    else if (m.k === 'smoke') { const q = this.find(m.n); if (q) q.gone = true; Y.S.push(Y.cloud(...m.at)); g.ev.push({ k: 'smoke', x: m.at[0], y: m.at[1], z: m.at[2] }); }
+    else if (m.k === 'blind') { const t = g.men.get(m.id); if (!t) return; t.dazed = m.T; t.dazedAt = g.now; if (m.by === me && t.team !== g.room.mine.team) this.say($t`闪到了 ${t.name}`); }
     else if (m.k === 'fire') { const q = this.find(m.n); if (q) q.gone = true; Y.F.push({ id: m.n, by: m.by, S: m.S, t: 0, seed: m.n * 7.3 }); g.ev.push({ k: 'blaze', x: m.S[0][0], y: m.S[0][1], z: m.S[0][2] }); }
     else if (m.k === 'boom') {
-      const q = this.find(m.n), [x, y, z] = m.at, N = NADES[m.i]; if (q) q.gone = true; const hit = (m.L || []).find(l => l[0] === me), p = g.pl; if (hit && !g.dead) { const k = hit[1], a = [p.x - x, p.y + 40 - y, p.z - z], l = Math.hypot(...a) || 1; if (N.id === 'arc') { this.shock = this.shock0 = Math.max(this.shock, SHOCK.max * (1 - .82 * k)); if (!p.ground || p.sliding) { p.vx *= .5; p.vz *= .5; p.sliding = false; } } else { const v = 230 * (1 - k); p.vx += a[0] / l * v; p.vz += a[2] / l * v; } } g.ev.push({ k: 'boom', i: m.i, x, y, z, me: hit ? 1 - hit[1] : 0 });
+      const q = this.find(m.n), [x, y, z] = m.at, N = NADES[m.i]; if (q) q.gone = true; if (N.id === 'flash') this.dazzle(m.at, m.by); const hit = (m.L || []).find(l => l[0] === me), p = g.pl; if (hit && !g.dead) { const k = hit[1], a = [p.x - x, p.y + 40 - y, p.z - z], l = Math.hypot(...a) || 1; if (N.id === 'arc') { this.shock = this.shock0 = Math.max(this.shock, SHOCK.max * (1 - .82 * k)); if (!p.ground || p.sliding) { p.vx *= .5; p.vz *= .5; p.sliding = false; } } else { const v = 230 * (1 - k); p.vx += a[0] / l * v; p.vz += a[2] / l * v; } } g.ev.push({ k: 'boom', i: m.i, x, y, z, me: hit ? 1 - hit[1] : 0 });
     }
   }
 }

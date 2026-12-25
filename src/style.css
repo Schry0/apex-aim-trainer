@@ -1117,3 +1117,5 @@ p.code { word-break: break-all; user-select: all; }
 .h-perf .h-use canvas { width: 150px; height: 40px; background: rgba(20, 21, 24, .45); } .pfg { grid-column: 1 / -1; } .pfg p { justify-content: flex-start; } .pfg p span { margin-left: auto; opacity: .75; } .pfg canvas { display: block; width: 100%; height: 84px; margin-top: 4px; background: rgba(20, 21, 24, .35); }
 #hud.vs.pf1 .v-feed { top: 9.4em; } #hud.vs.pf2 .v-feed { top: 16em; } #hud.tp.vs.pf1 .v-feed { top: calc(9em + var(--st)); } #hud.tp.vs.pf2 .v-feed { top: calc(15em + var(--st)); }
 .acc { align-items: center; } .acc span { font-weight: 700; margin-right: .6em; }
+/* 烟和闪光 */
+.q-fog, .q-glare { position: absolute; inset: 0; pointer-events: none; background: #a9afb5; } .q-glare { background: #fbfaf4; } .q-glare.dim { background: #17181b; }

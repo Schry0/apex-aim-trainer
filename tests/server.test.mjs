@@ -6,13 +6,13 @@ if (has) { S = fork(at('../server/main.mjs').pathname, [], { env: { ...process.e
 const base = () => `http://localhost:${port}/`, api = async p => (await fetch(base() + p)).json();
 // 一个假的玩家：连上来、报上名字，记下听到的话
 const join = async (q, name = '甲', hi = {}) => {
-  const w = new WebSocket(`ws://localhost:${port}/ws?v=4&${q}`), got = []; let n = 0; const P = { w, got, say: o => w.send(JSON.stringify({ ...o, _: ++n })), hear: async (f, ms = 4000) => { const t = Date.now(); for (;;) { const m = got.find(f); if (m) return m; if (Date.now() - t > ms) throw new Error('等不到：' + f); await sleep(8); } }, last: f => got.filter(f).at(-1), closed: new Promise(r => { w.onclose = r; }) };
+  const w = new WebSocket(`ws://localhost:${port}/ws?v=5&${q}`), got = []; let n = 0; const P = { w, got, say: o => w.send(JSON.stringify({ ...o, _: ++n })), hear: async (f, ms = 4000) => { const t = Date.now(); for (;;) { const m = got.find(f); if (m) return m; if (Date.now() - t > ms) throw new Error('等不到：' + f); await sleep(8); } }, last: f => got.filter(f).at(-1), closed: new Promise(r => { w.onclose = r; }) };
   w.onmessage = e => { if (typeof e.data === 'string') got.push(JSON.parse(e.data)); }; await new Promise((ok, no) => { w.onopen = ok; w.onerror = () => no(new Error('连不上')); }); const a = await P.hear(m => m.ok || m.no); if (a.no) { P.no = a.no; return P; } P.code = a.ok; P.say({ k: 'hi', name, uid: 'u' + name, dev: 'pad', body: 'mid', ...hi }); const r = await P.hear(m => m.k === 'room' && m.you); P.me = r.you; P.room = r; return P;
 };
 const bye = async (...L) => { for (const P of L) P.w.close(); await sleep(60); };
 
 test('常开的房间：列得出来；一个人先逛着，对手来了重新开始；打倒算分；走光了从头等人', { skip }, async () => {
-  const j = await api('api/hi'); assert.deepEqual([j.ok, j.v, j.rooms.length, j.on], [1, 4, 5, 0]); assert.ok(j.rooms.every(r => /^[A-HJ-NP-Z2-9]{6}$/.test(r.code)), '房间码要能手打');
+  const j = await api('api/hi'); assert.deepEqual([j.ok, j.v, j.rooms.length, j.on], [1, 5, 5, 0]); assert.ok(j.rooms.every(r => /^[A-HJ-NP-Z2-9]{6}$/.test(r.code)), '房间码要能手打');
   const A = await join('room=duel22', '甲'); assert.deepEqual([A.room.auto, A.room.boss, A.room.set.dep, A.room.title], [1, null, false, '单挑一号']); assert.equal((await A.hear(m => m.k === 'spawn')).wait, 0, '一个人不用倒数'); assert.equal((await api('api/hi')).rooms[0].on, 1);
   const n0 = A.got.length, B = await join('room=DUEL22', '乙'); await B.hear(m => m.k === 'spawn' && m.id === B.me && m.wait === 3); assert.ok(A.got.slice(n0).some(m => m.k === 'room' && m.st === 'play'), '对手来了，从头开始'); assert.equal((await join('room=DUEL22', '丙')).no, 'full');
   A.say({ k: 'set', set: { n: 5 } }); A.say({ k: 'kick', id: B.me }); A.say({ k: 'hit', L: [{ to: B.me, d: 250, w: 'r301', n: 1 }] }); const k = await B.hear(m => m.k === 'kill'); assert.deepEqual([k.to, k.by], [B.me, A.me]); await A.hear(m => m.k === 'won' && m.score[A.room.P.find(p => p.id === A.me).team] === 1); assert.equal(B.w.readyState, 1, '常开的房间里谁都不能踢人'); assert.equal((await api('api/hi')).rooms[0].n, 1, '也不能改设置');

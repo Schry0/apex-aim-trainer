@@ -407,7 +407,7 @@ class Renderer {
   draw(fr) {
     const gl = this.gl, { u, r, f, e } = this, K = this.look; if (gl.isContextLost()) return; this.camera(fr.v, fr.shift); gl.depthMask(true); gl.colorMask(true, true, true, true); gl.stencilMask(255); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE); gl.disable(gl.STENCIL_TEST);
     // 靶子实例
-    let n = 0; const I = this.inst, S = fr.S, men = fr.targets.filter(t => t.kind === 'man' && (t.alive || t.fall)); if (fr.game?.fallen?.length) men.push(...fr.game.fallen); { const q = fr.game?.gun; this.hot = q?.optic.dt && !fr.game.down && !fr.game.dead ? smooth(.6, 1, q.z) : 0; } this.crowd(men, S);
+    let n = 0; const I = this.inst, S = fr.S, men = fr.targets.filter(t => t.kind === 'man' && !t.hid && (t.alive || t.fall)); if (fr.game?.fallen?.length) men.push(...fr.game.fallen); { const q = fr.game?.gun; this.hot = q?.optic.dt && !fr.game.down && !fr.game.dead ? smooth(.6, 1, q.z) : 0; } this.crowd(men, S);
     for (const t of fr.targets) {
       if (t.kind === 'man') continue; const fade = shown(t); if (fade <= 0) continue; const near = Math.hypot(t.x - e[0], t.z - e[2]) < 20 * M, fl = t.alive ? Math.max(0, 1 - t.hitT / HITFX[S.hitFx].last) * glowOf(S) : glowOf(S) * 1.5, rim = near ? .95 : .55;
       for (let i = 0; i < t.n; i++) { const c = t.caps, a = i * 8, k = n++ * 12, ball = t.kind === 'ball'; I[k] = c[a]; I[k + 1] = c[a + 1]; I[k + 2] = c[a + 2]; I[k + 3] = c[a + 6]; I[k + 4] = c[a + 3]; I[k + 5] = c[a + 4]; I[k + 6] = c[a + 5]; I[k + 7] = ball ? 3 : c[a + 7]; I[k + 8] = fl; I[k + 9] = rim; I[k + 10] = t.yaw * DEG; I[k + 11] = fade; }

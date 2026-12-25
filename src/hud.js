@@ -5,7 +5,7 @@ class Hud {
   constructor() {
     const T = (id, tag = 'span') => (this[id] = el(tag, 'h-' + id)), Q = this.squad = new Squad(this), Z = this.radar = new Radar(); this.last = {};
     this.root = el('div', 'hud-in',
-      this.boss = el('div', 'h-boss'), this.duel = el('div', 'h-duel', el('p', 'me', el('small'), el('b')), el('span'), el('p', 'foe', el('b'), el('small', '', el('i'), el('em')))), el('div', 'h-top', T('time', 'b'), el('div', 'h-sc', T('score', 'b'), T('unit'))),
+      Q.fog, Q.glare, this.boss = el('div', 'h-boss'), this.duel = el('div', 'h-duel', el('p', 'me', el('small'), el('b')), el('span'), el('p', 'foe', el('b'), el('small', '', el('i'), el('em')))), el('div', 'h-top', T('time', 'b'), el('div', 'h-sc', T('score', 'b'), T('unit'))),
       el('div', 'h-left', T('name', 'b'), T('l1'), T('l2'), T('l3')),
       el('div', 'h-gun', el('div', 'h-am', T('ammo', 'b'), T('mag')), T('wpn'), T('alt'), T('bar', 'i'), Q.arms, Q.items),
       Q.zap, Z.pins, Z.box, Z.log, Q.mates, el('div', 'h-bl', el('div', 'h-ctl', this.stick = el('canvas', 'h-stick'), this.sens = el('div', 'h-sens', T('sn', 'b'), T('sd'), T('sp'))), Q.own, this.hpbox = el('div', 'h-hp', this.sh = el('div', 'h-sh'), el('div', 'h-hb', this.hp = el('i')))),

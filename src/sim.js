@@ -412,7 +412,7 @@ class Game extends Mover {
     // 键鼠、触屏的辅助瞄准和手柄完全一样。鼠标停下 0.15 秒就算松手；触屏上，右手的手指还按着就不算松手（inp.hold）
     this.still = mdx || mdy || Math.hypot(gx, gy) > 3 * dt ? 0 : this.still + dt;
     // 狙击镜（6 倍以上）、克莱伯、滋崩没有辅助瞄准：游戏的武器文件里就是关着的
-    const able = (A.rot > 0 || A.slow > 0) && !this.away && !this.sack?.busy && !gun.optic.far && !gun.w.raw && (!A.when || (A.when === 1) === gun.z > .5);
+    const able = (A.rot > 0 || A.slow > 0) && !this.away && !this.sack?.busy && !(this.sack?.glare > .35) && !gun.optic.far && !gun.w.raw && (!A.when || (A.when === 1) === gun.z > .5);
     const aa = this.scan(ex, ey, ez, pl.yaw + this.recoil.y, pl.pitch + this.recoil.p - pl.dip, A.ring, dt), active = able && aa.w > 0 && (Math.max(this.look.t, moveT) > A.min || (!inp.pad && this.still < .15) || !!inp.hold);
     aa.on = active;
     if (active) {
