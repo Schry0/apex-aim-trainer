@@ -37,7 +37,8 @@ const S_DEF = {
   // 声音
   vol: 70, volShot: 70, volHit: 100, volUi: 60, volVoice: 90,
   // 天榜猎杀的声音：voice 是 voice.js 里 VOICES 的编号，off 只有字幕；voLang 说哪种话，auto 是跟界面一样
-  voice: 'king', voLang: 'auto',
+  // finish 打倒天榜以后放不放处决短片；voiceMe 是玩家自己的声音，编号在 MYVOICES 里
+  voice: 'king', voLang: 'auto', finish: true, voiceMe: 'ace',
   // 防晕 3D：easy 是总开关，后面几项开着总开关才算。easyDark 四周压暗几档，0 不压；easyRest 连着练几分钟提醒歇一歇，0 不提醒
   easy: false, easyCam: true, easyGun: true, easyFov: true, easyDark: 2, easyDot: true, easyBox: true, easyRest: 30,
   // 界面语言：auto 是没选过，跟着浏览器走
@@ -60,7 +61,7 @@ function smooth21(s) { const { smoothRecoil: a = 2, smoothMul: b = 2.5, smoothWa
 function wideS(r) { if (!isObj(r)) return r; const o = { ...r }; for (const k of ['adsLv', 'mouseMul', 'tMul']) if (o[k]) o[k] = wide7(o[k]); if (Array.isArray(o.bugMul)) o.bugMul = o.bugMul.map(wide7); if (isObj(o.alc) && o.alc.mul) o.alc = { ...o.alc, mul: wide7(o.alc.mul) }; return o; }
 function cleanS(raw) {
   if (isObj(raw) && Object.hasOwn(raw, 'smoothRecoil') && !Object.hasOwn(raw, 'smooth21')) raw = smooth21(raw); const s = fit(S_DEF, wideS(raw)); s.smooth21 = true; for (const k in S_RANGE) { s[k] = clamp(s[k], ...S_RANGE[k]); if (Number.isInteger(S_DEF[k]) && !['mouse', 'mouseAds', 'flash'].includes(k)) s[k] = Math.round(s[k]) + 0; }
-  const mul = v => Math.round(clamp(v, MUL.min, MUL.max) * 100) / 100; s.bugMul = s.bugMul.map(a => a.map(mul)); s.alc.mul = s.alc.mul.map(mul); s.adsLv = s.adsLv.map(v => clamp(Math.round(v), 1, 8)); if (!['num', 'alc', 'bug'].includes(s.sensMode)) s.sensMode = S_DEF.sensMode; if (!BTN_SETS.some(b => b.id === s.btn)) s.btn = 'def'; if (!['off', 'king', 'queen', 'rogue'].includes(s.voice)) s.voice = 'king'; if (!['auto', 'zh', 'en', 'ja'].includes(s.voLang)) s.voLang = 'auto'; if (s.glyph !== 'pad' && !Object.hasOwn(GLYPH, s.glyph)) s.glyph = 'xbox';          // 以前的 auto 是默认值，不是玩家选的
+  const mul = v => Math.round(clamp(v, MUL.min, MUL.max) * 100) / 100; s.bugMul = s.bugMul.map(a => a.map(mul)); s.alc.mul = s.alc.mul.map(mul); s.adsLv = s.adsLv.map(v => clamp(Math.round(v), 1, 8)); if (!['num', 'alc', 'bug'].includes(s.sensMode)) s.sensMode = S_DEF.sensMode; if (!BTN_SETS.some(b => b.id === s.btn)) s.btn = 'def'; if (!['off', 'ace', 'nova'].includes(s.voiceMe)) s.voiceMe = 'ace'; if (!['off', 'king', 'queen', 'rogue'].includes(s.voice)) s.voice = 'king'; if (!['auto', 'zh', 'en', 'ja'].includes(s.voLang)) s.voLang = 'auto'; if (s.glyph !== 'pad' && !Object.hasOwn(GLYPH, s.glyph)) s.glyph = 'xbox';          // 以前的 auto 是默认值，不是玩家选的
   if (!MB_BY.some(k => k.v === s.mb)) s.mb = S_DEF.mb; s.keys = cleanKeys(raw); fixMb(s); if (raw && typeof raw === 'object' && !Object.hasOwn(raw, 'kSprint')) s.kSprint = s.autoSprint;          // 以前自动冲刺两边共用
   for (const k of ['aaSlow', 'kaaSlow']) if (raw?.[k] === false) s[k] = 0;          // 以前是开关，关着的就是 0
   // 以前全屏能用键盘 F 打开，挨着 WASD 很容易误按，还会记住。换成新按键以后，旧存档里的全屏先关掉一次

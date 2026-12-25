@@ -20,7 +20,7 @@ function nook(p, b, s) {
   const dx = cx - p.x, dz = cz - p.z, L = Math.hypot(dx, dz) || 1, u = dx / L, w = dz / L; return { L, u, w, x: cx, z: cz, at: (a, o) => [cx + u * a - w * s * o, cz + w * a + u * s * o] };
 }
 // 角后面第一个站得下人的地方：过了角多远。was 是现在用的，还行就不换，免得来回跳
-function tuckIn(G, q, was) { const ok = a => G.nav.floor(...q.at(a, -CAMP.in)) >= 0; if (was && ok(was)) return was; for (const a of [18, 32, 48, 66, 88, 112, 140]) if (ok(a)) return a; return 0; }
+function tuckIn(G, q, was, y = null) { const ok = a => G.nav.floor(...q.at(a, -CAMP.in), y) >= 0; if (was && ok(was)) return was; for (const a of [18, 32, 48, 66, 88, 112, 140]) if (ok(a)) return a; return 0; }
 // 被逼到跟前时往哪跑：随便看十几个地方，挑离你远、过去又不用从你身上踩过去的
 function escape(G, t) {
   const N = G.nav, p = G.pl, want = Math.max(t.D * .75, 250); let best = null, m = 1e9; for (let i = 0; i < 18; i++) { const k = Math.floor(G.rng() * N.ok.length); if (!N.ok[k] || Math.abs(N.H[k] - t.y) > 60) continue; const [x, z] = N.xz(k), ex = x - t.x, ez = z - t.z, e = Math.hypot(ex, ez), dp = Math.hypot(x - p.x, z - p.z); if (e < 150 || dp < 170) continue; const u = clamp(((p.x - t.x) * ex + (p.z - t.z) * ez) / (e * e), 0, 1), by = Math.hypot(t.x + ex * u - p.x, t.z + ez * u - p.z); const c = e * .7 - Math.min(dp, want) * 1.4 + (by < 70 ? 400 : 0) + G.R(0, 90); if (c < m) { m = c; best = [x, z, N.H[k]]; } } return best;
@@ -29,12 +29,20 @@ function escape(G, t) {
 // 能藏住一个站着的人的地方：高箱子的每一面，离墙一步远、站得下人、从出生点走得到。[x, z, 地面高, 哪个箱子]，一张场地只算一次。tall 是箱子至少多高，gap 是离墙多远，先试宽松的；calm 是你重生以后它先老实待多久，rest 是它自己重生以后待多久（秒）
 const NEST = { tall: 78, gap: [46, 30], calm: 1.2, rest: .35 };
 function nests(G) {
-  if (G.nestL) return G.nestL; const L = G.nestL = [], N = G.nav, go = new Uint8Array(N.ok.length), Q = [N.cell(G.home.x, G.home.z, 0)]; if (Q[0] < 0) return L; go[Q[0]] = 1;
-  for (let q = 0; q < Q.length; q++) { const k = Q[q], i = k % N.nx; for (const m of [i ? k - 1 : -1, i < N.nx - 1 ? k + 1 : -1, k - N.nx, k + N.nx]) if (m >= 0 && m < go.length && !go[m] && N.ok[m] && N.H[m] <= N.H[k] + NAV.up) { go[m] = 1; Q.push(m); } }
-  for (const b of G.cover) for (const [X, s] of [[true, -1], [true, 1], [false, -1], [false, 1]]) {
-    const lo = X ? b[2] : b[0], w = (X ? b[5] : b[3]) - lo, n = Math.max(1, Math.round(w / 130)); if (w < 36) continue;
-    for (let i = 0; i < n; i++) for (const gap of NEST.gap) { const u = lo + w * (i + .5) / n, v = X ? (s < 0 ? b[0] : b[3]) + s * gap : (s < 0 ? b[2] : b[5]) + s * gap, [x, z] = X ? [v, u] : [u, v], y = N.floor(x, z); if (y < 0 || b[4] - y < NEST.tall || !go[Math.floor((z - N.z0) / NAV.cell) * N.nx + Math.floor((x - N.x0) / NAV.cell)]) continue; L.push([x, z, y, b]); break; }
-  } return L;
+  if (G.nestL) return G.nestL; const L = G.nestL = [], N = G.nav, go = N.reach(G.home.x, G.home.z, G.home.y || 0);
+  for (const b of G.cover) {
+    if (b[7]) continue;
+    for (const [X, s] of [[true, -1], [true, 1], [false, -1], [false, 1]]) {
+      const lo = X ? b[2] : b[0], w = (X ? b[5] : b[3]) - lo, n = Math.max(1, Math.round(w / 130)); if (w < 36) continue;
+      for (let i = 0; i < n; i++) for (const gap of NEST.gap) {
+        const u = lo + w * (i + .5) / n, v = X ? (s < 0 ? b[0] : b[3]) + s * gap : (s < 0 ? b[2] : b[5]) + s * gap, [x, z] = X ? [v, u] : [u, v], y = N.floor(x, z, b[1]);
+        if (y < 0 || b[1] > y + 20 || b[4] - y < NEST.tall) continue;
+        const k = N.cell(x, z, y); if (k < 0 || !go[k]) continue;
+        L.push([x, z, y, b]); break;
+      }
+    }
+  }
+  return L;
 }
 // 眼睛在 a（高 e）的人，一点也看不见站在 b 的人：头、胸口，再往两边各让出半个身子
 function unseen(G, a, e, b) { const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, sx = -dz / l * 15, sz = dx / l * 15; return [[0, 68], [0, 44], [1, 60], [-1, 60]].every(([o, h]) => G.cover.some(c => segBox(a[0], a[2] + e, a[1], dx + sx * o, b[2] + h - a[2] - e, dz + sz * o, c) <= 1)); }
@@ -47,6 +55,31 @@ function nestFoe(G, t, me, e) {
 function nestMe(G, t) {
   const p = G.pl, at = G.map ? [p.x, p.z] : [G.home.x, G.home.z], L = nests(G).map(n => [Math.hypot(n[0] - at[0], n[1] - at[1]) + (n === G.nestAt ? 200 : 0) + G.R(0, 170), n]).sort((a, b) => a[0] - b[0]);
   for (const [, n] of L.slice(0, 14)) { const foe = nestFoe(G, t, n, MOVE.eye); if (!foe) continue; let m = 1e9, yaw = 0; for (const s of [-1, 1]) { const q = nook({ x: foe[0], z: foe[1] }, n[3], s), [x, z] = q.at(0, 6), e = Math.hypot(x - n[0], z - n[1]); if (e < m) { m = e; yaw = Math.atan2(x - n[0], -(z - n[1])) / DEG; } } G.nestAt = n; return { me: n, foe, yaw }; } return null;
+}
+// ── 边打边嘲讽 ──
+// 它血还多、你只剩一丝血又没有甲的时候，它不急着打死你：在你面前把身法拉满，子弹只擦着你打。晃一阵你还没倒，就原地蹲起几下；再晃一阵，一路滑铲起跳冲到你脸上，用拳头把你打倒
+//   me 你最多剩多少血才开始；foe、off 它的血至少要有几成才开始、掉到几成就不玩了；near 离你多远晃；dance 晃多久（秒）：先是蹲起之前，再是冲脸之前；tea 蹲起几下、每下多久；gas 跑多快（1 是走，1.73 是冲刺），quick 起步、变向比平时快几倍，air 空中折返以后最多多快
+//   burst 隔多久打一小串、一串多久；by 故意从你身边多远擦过去，real 是有多少串是真打你的
+//   hit 一拳多疼，reach 够得着多远，at 出拳以后多久打到，gap 两拳隔多久，T 最多冲多久，ways 晃的时候做哪些动作、各占多少份
+const TOY = { me: 35, foe: .6, off: .45, near: 300, dance: [[5, 6.5], [4.2, 5.4]], tea: [4, .15], gas: 1.8, quick: 1.6, air: 335, burst: [[1.1, 1.9], [.2, .3]], by: [30, 58], real: .14, hit: 30, reach: 68, at: .2, gap: .85, T: 7, ways: { leap: 6, hop: 6, jig: 3, fake: 3, loop: .4, slide: 2, cut: 1.2, side: 1 } };
+// 返回 undefined 是没在玩，照常打；返回空是在你面前晃，走位用对枪那一套
+function toying(G, t, dt, d, k, hurry) {
+  const p = G.pl, hp = (t.hp + t.sh) / (t.hpMax + t.shMax), way = () => (G.cover.some(b => b[4] > t.y + 20 && b[1] < t.y + 40 && segBox(t.x, t.y + 22, t.z, p.x - t.x, 0, p.z - t.z, [b[0] - 15, b[1], b[2] - 15, b[3] + 15, b[4], b[5] + 15]) <= 1) ? steer(G, t, p.x, p.z, p.y, dt) || [p.x, p.z] : [p.x, p.z]); let y = t.toy;          // way：中间没东西挡着就直直冲过来，挡着就绕 if (y && y.id !== t.born) y = t.toy = null;
+  if (!y) { if (!t.g.fire || p.sh > 0 || p.hp > TOY.me || hp < TOY.foe) return undefined; y = t.toy = { id: t.born, ph: 'dance', T: G.R(...TOY.dance[0]), n: 0, gun: G.R(.6, 1.1), on: 0, s: 0, jab: 0, due: 0 }; t.dirT = 0; speak(G, pickOf(G, 't'), .3); }
+  else if (p.sh > 0 || p.hp > TOY.me + 20 || hp < TOY.off) { t.toy = null; t.near = 0; t.wantC = 0; Object.assign(k, { ph: 'pick', todo: '', press: 0, last: null }); k.plan.length = 0; return undefined; }
+  t.near = TOY.near; if (y.ph === 'dance') {
+    if (k.see) y.T -= dt; else if (d > 90) return hurry(way(), d);          // 你躲起来了，它就找过来接着晃
+    if (y.T <= 0 && k.see && t.ground && t.slide <= 0 && d > 120) { y.s = 0; if (y.n++ % 2) { y.ph = 'dive'; y.T = TOY.T; speak(G, pickOf(G, 'f')); } else { y.ph = 'tea'; speak(G, pickOf(G, 'u')); speak(G, pickOf(G, 'c', spoke), 2.1); } } return null;
+  }
+  t.hush = G.now + .1; if (y.ph === 'tea') {
+    y.s += dt; t.way = 'camp'; t.dirT = 0; t.wantC = Math.floor(y.s / TOY.tea[1]) % 2 ? 0 : 1; if (y.s > TOY.tea[0] * 2 * TOY.tea[1]) { y.ph = 'dance'; y.T = G.R(...TOY.dance[1]); t.wantC = 0; } return [0, 0];
+  }
+  // 冲脸：到了跟前绕着你晃，够得着就出拳。拳头也要够得着才算，躲得开
+  y.T -= dt; y.jab -= dt; if (y.due > 0 && (y.due -= dt) <= 0 && d < TOY.reach + 16 && k.see && Math.abs(p.y - t.y) < 60) { const l = d || 1; p.vx += (p.x - t.x) / l * 130; p.vz += (p.z - t.z) / l * 130; G.hurt(TOY.hit, { from: t, mel: true }); if (G.down) return [0, 0]; }
+  if (y.jab <= 0 && d < TOY.reach && k.see) { y.jab = TOY.gap; y.due = TOY.at; t.act = new Act('jab'); if (t.ground) { t.vx += (p.x - t.x) / d * 110; t.vz += (p.z - t.z) / d * 110; } G.ev.push({ k: 'jab', x: t.x, z: t.z }); }
+  if (y.T <= 0 && y.due <= 0) { y.ph = 'dance'; y.T = G.R(...TOY.dance[1]); y.n = 0; return null; }
+  if (d > TOY.reach - 6 || !t.ground || t.slide > 0) return hurry(way(), d);
+  if ((k.zig -= dt) <= 0) { k.zig = G.R(.18, .4); k.zag = -k.zag; } const ux = (p.x - t.x) / (d || 1), uz = (p.z - t.z) / (d || 1), f = (d - 46) / 20, v = MOVE.walk * 1.35; t.way = 'camp'; t.dirT = 0; t.wantC = 0; return [(uz * k.zag + ux * f) * v, (-ux * k.zag + uz * f) * v];
 }
 // 每一小步：返回想往哪走、多快；返回空就是这会儿在外面对打，走位用猎杀者那一套。ph 是在做什么：
 //   pick 挑一个墙角，go 跑过去，hide 躲着想下一步，jig 晃身，head 小头位，wide 大拉出来，swing 站到外面打一会儿，rush 进攻的最后一步，冲到跟前贴着打，dash 被逼近了，滑铲接跳拉开
@@ -66,12 +99,13 @@ function camp(G, t, dt, K, d) {
   // 赶路的身法：w 是眼下该朝哪走，left 是还剩多远。看得见你就左右晃着跑，横着跑过你面前的时候会急停往回晃一下；跑起来滑一段，滑完接着跳，在空中再折一次方向。冲刺的时候和玩家一样开不了枪
   const hurry = (w, left, v = MOVE.sprint * .98) => {
     let ex = w[0] - t.x, ez = w[1] - t.z; const e = Math.hypot(ex, ez) || 1; ex /= e; ez /= e; t.way = 'camp'; t.dirT = 0; const bend = q => { const l = Math.hypot(1, q); return [(ex - ez * q) / l, (ez + ex * q) / l]; };
-    if (!t.ground) { if (k.air > 0 && (k.air -= dt) <= 0) { k.zag = -k.zag; const [x, z] = bend(.75 * k.zag), W = Math.min(V * .92, 275); t.vx = x * W; t.vz = z * W; } return [t.vx, t.vz]; }
+    if (!t.ground) { if (k.air > 0 && (k.air -= dt) <= 0) { k.zag = -k.zag; const [x, z] = bend((t.toy ? .42 : .75) * k.zag), W = t.toy ? clamp(V, 270, TOY.air) : Math.min(V * .92, 275); t.vx = x * W; t.vz = z * W; } return [t.vx, t.vz]; }
     if (t.slide > 0) { if ((t.slide -= dt) <= 0) { t.wantC = 0; if (k.leap) { t.vy = MOVE.jumpV; t.ground = false; k.air = R(.14, .3); } k.leap = false; } return [t.vx, t.vz]; } t.wantC = 0;
-    if (V > 200) t.hush = G.now + .08; if (V > 185 && G.now > k.hop && left > 115 && !(k.back > 0)) { boost(R(.15, .3)); k.leap = odds(k.see ? .75 : .4); k.hop = G.now + R(.6, 1.3); return [t.vx, t.vz]; }
-    if (k.back > 0) { k.back -= dt; return [-ex * v, -ez * v]; } if (k.see && left > 80 && Math.abs(ex * (p.z - t.z) - ez * (p.x - t.x)) > .55 * d && (k.juke -= dt) <= 0) { k.juke = R(.5, .95); k.back = R(.15, .24); }
-    if (k.see) { if ((k.zig -= dt) <= 0) { k.zig = R(.16, .36); if (odds(.85)) k.zag = -k.zag; } const [x, z] = bend(.7 * k.zag * Math.min(1, left / 130)); return [x * v, z * v]; } return [ex * v, ez * v];
+    if (V > 200) t.hush = G.now + .08; if (V > 185 && G.now > k.hop && left > 115 && !(k.back > 0) && (!t.toy || t.vx * ex + t.vz * ez > V * .82)) { boost(R(.15, .3)); k.leap = odds(t.toy ? .92 : k.see ? .75 : .4); k.hop = G.now + (t.toy ? R(.25, .55) : R(.6, 1.3)); return [t.vx, t.vz]; }
+    if (k.back > 0) { k.back -= dt; return [-ex * v, -ez * v]; } if (k.see && !t.toy && left > 80 && Math.abs(ex * (p.z - t.z) - ez * (p.x - t.x)) > .55 * d && (k.juke -= dt) <= 0) { k.juke = R(.5, .95); k.back = R(.15, .24); }
+    if (k.see) { if ((k.zig -= dt) <= 0) { k.zig = R(.16, .36); if (odds(.85)) k.zag = -k.zag; } const [x, z] = bend((t.toy ? .55 : .7) * k.zag * Math.min(1, left / 130)); return [x * v, z * v]; } return [ex * v, ez * v];
   };
+  { const r = toying(G, t, dt, d, k, hurry); if (r !== undefined) return r; }          // 你只剩一丝血，它开始玩你
   // 大拉：从 s 那边拉出去。先在箱子后面助跑，到了边上多半接滑铲跳，出去以后就是猎杀者那一套走位，一直打到时间到、挨够了或者子弹打空
   const big = s => { k.ph = 'wide'; k.wide = s; k.lead = 1; k.T = R(...MOVES.wide); k.hp = hp; k.blind = 0; t.near = 0; }, burst = () => { const next = odds(.68) ? 'leap' : odds(.62) ? 'slide' : null; k.lead = 0; t.near = clamp(d, 200, 760); Object.assign(t, { way: 'wide', dir: k.wide, fwd: R(-.1, .35), gas: 1.75, dirT: next ? .04 : R(.34, .52), next, duckT: 0, wantC: 0, more: 0, jigs: 0, leap: false, slide: 0 }); return null; };
   if (k.ph !== 'dash' && !k.press && k.see && t.ground && t.slide <= 0 && d < Math.max(170, t.D * .5) && G.now - (k.dashed ?? -9) > .9 && odds(dt * 5)) { const P = escape(G, t); if (P) { k.ph = 'dash'; k.to = P; k.T = 2.4; k.hop = 0; } }
@@ -92,15 +126,15 @@ function camp(G, t, dt, K, d) {
     if (G.map && !k.press && !k.see && d > t.D * 1.7 + 200) return swing(R(1.2, 2));          // 大地图上离得太远又看不见，先按路线找过去
     let best = null, m = 1e9;
     for (const b of G.cover) {
-      if (b[4] < CAMP.low || Math.hypot(clamp(t.x, b[0], b[3]) - t.x, clamp(t.z, b[2], b[5]) - t.z) > 760) continue;
+      if (b[7] || b[4] < CAMP.low || Math.hypot(clamp(t.x, b[0], b[3]) - t.x, clamp(t.z, b[2], b[5]) - t.z) > 760) continue;
       for (const s of [-1, 1]) {
-        const q = nook(p, b, s); const a = tuckIn(G, q, 0); if (!a || q.L + a < 190) continue; const [x, z] = q.at(a, -CAMP.in), walk = Math.hypot(x - t.x, z - t.z), far = q.L + a; if (k.press && far > d + 30) continue; let c = walk * (N.clear(t.x, t.z, x, z) ? 1.2 : 1.6) + Math.abs(far - want) * .9 + (b === k.last ? k.again : 0) + R(0, 130); if (k.press) { const turn = Math.abs(wrap180(Math.atan2(x - p.x, -(z - p.z)) / DEG - k.brg)); c -= 230 * smooth(10, 45, turn) * (turn > 125 ? .4 : 1); } if (c >= m) continue;          // 进攻的时候只往近处挑，能从侧面看到你的优先
-        const y = Math.max(0, N.floor(x, z)), H = b[4] - y, tall = H >= CAMP.tall; if (H < CAMP.low) continue; if (!tall) c -= !line(x, y + 66, z) ? -40 : k.last && k.last[4] - y < CAMP.tall ? 60 : 210; const [X, Z] = q.at(a, CAMP.out + 4), Y = N.floor(X, Z); if (c >= m || line(x, y + 40, z) || (Y >= 0 ? !line(X, Y + 60, Z) : tall)) continue; m = c; best = { b, s, a, y };          // 站着只露个头的箱子最好用
+        const q = nook(p, b, s); const a = tuckIn(G, q, 0, t.y); if (!a || q.L + a < 190) continue; const [x, z] = q.at(a, -CAMP.in), walk = Math.hypot(x - t.x, z - t.z), far = q.L + a; if (k.press && far > d + 30) continue; let c = walk * (N.clear(t.x, t.z, x, z, t.y) ? 1.2 : 1.6) + Math.abs(far - want) * .9 + (b === k.last ? k.again : 0) + R(0, 130); if (k.press) { const turn = Math.abs(wrap180(Math.atan2(x - p.x, -(z - p.z)) / DEG - k.brg)); c -= 230 * smooth(10, 45, turn) * (turn > 125 ? .4 : 1); } if (c >= m) continue;          // 进攻的时候只往近处挑，能从侧面看到你的优先
+        const y = Math.max(0, N.floor(x, z, t.y)), H = b[4] - y, tall = H >= CAMP.tall; if (H < CAMP.low || b[1] > y + 24) continue; if (!tall) c -= !line(x, y + 66, z) ? -40 : k.last && k.last[4] - y < CAMP.tall ? 60 : 210; const [X, Z] = q.at(a, CAMP.out + 4), Y = N.floor(X, Z, y); if (c >= m || line(x, y + 40, z) || (Y >= 0 ? !line(X, Y + 60, Z) : tall)) continue; m = c; best = { b, s, a, y };          // 站着只露个头的箱子最好用
       }
     }
     if (!best) return k.press ? rush() : swing(R(.7, 1.2)); if (best.b !== k.b) k.n = 0; Object.assign(k, { b: best.b, side: best.s, a: best.a, y: best.y, ph: 'go', T: 1.6 + m / 130 });
   }
-  const q = nook(p, k.b, k.side), a = k.a = tuckIn(G, q, k.a), tall = k.b[4] - k.y >= CAMP.tall * t.b.h * t.size; if (!a) { leave(false, true); return [0, 0]; } const [hx, hz] = q.at(a, -CAMP.in), away = Math.hypot(hx - t.x, hz - t.z); let to = [hx, hz], duck = false, free = null, v = MOVE.walk * K.speed;
+  const q = nook(p, k.b, k.side), a = k.a = tuckIn(G, q, k.a, k.y), tall = k.b[4] - k.y >= CAMP.tall * t.b.h * t.size; if (!a) { leave(false, true); return [0, 0]; } const [hx, hz] = q.at(a, -CAMP.in), away = Math.hypot(hx - t.x, hz - t.z); let to = [hx, hz], duck = false, free = null, v = MOVE.walk * K.speed;
   if (k.ph !== 'go' && k.ph !== 'head' && k.ph !== 'wide' && !k.todo && away > 95) { k.ph = 'go'; k.T = 4; }          // 你绕过去了，躲的地方跟着换到了另一个角
   if (k.ph === 'go') {
     if (away < 13 && t.ground) tuck(); else if (k.T <= 0) { leave(false, true); return swing(R(.6, 1)); } else { const w = steer(G, t, hx, hz, k.y, dt); if (!w) { leave(false, true); return swing(R(.6, 1)); } if (away > 60 || !t.ground || t.slide > 0) return hurry(w, away); to = w; }
@@ -108,7 +142,7 @@ function camp(G, t, dt, K, d) {
   // 大拉的助跑：在箱子后面跑起来，快到边上的时候甩出去
   if (k.ph === 'wide') { const [cx, cz] = q.at(a, 0), [ex, ez] = q.at(a, 1), at = (t.x - cx) * (ex - cx) + (t.z - cz) * (ez - cz); k.T += dt; t.hush = G.now + .05; if (at > -14 || k.see && at > -30 || (k.lead -= dt) <= 0) return burst(); to = at < -70 && steer(G, t, hx, hz, k.y, dt) || q.at(a, 70); v = MOVE.sprint * .98; }
   if (k.ph === 'hide') {
-    duck = !tall; k.seen = k.see ? k.seen + dt : 0; const o = nook(p, k.b, -k.side), a2 = tuckIn(G, o, 0), [ox, oz] = o.at(a2, -CAMP.in), sees = (o, a) => { const [x, z] = o.at(a, CAMP.out + 5), y = N.floor(x, z); return y >= 0 && line(x, y + 58, z); };
+    duck = !tall; k.seen = k.see ? k.seen + dt : 0; const o = nook(p, k.b, -k.side), a2 = tuckIn(G, o, 0, k.y), [ox, oz] = o.at(a2, -CAMP.in), sees = (o, a) => { const [x, z] = o.at(a, CAMP.out + 5), y = N.floor(x, z, k.y); return y >= 0 && line(x, y + 58, z); };
     // 换弹的时候也不闲着：晃一下身子骗你开枪
     if (dry && !k.todo && k.T <= 0) { k.T = R(.4, .8); if (!low && t.gunT < WBYID.r301.re[0] - .7 && odds(.5) && (sees(q, a) || a2 && sees(o, a2) && Math.hypot(ox - t.x, oz - t.z) < 230)) { if (!sees(q, a)) { k.side = -k.side; k.a = a2; } Object.assign(k, { todo: 'jig', over: false, T: .9, from: null }); return [0, 0]; } }
     if (!k.todo && (k.seen > .4 || k.T <= 0) && !dry) {
@@ -124,12 +158,12 @@ function camp(G, t, dt, K, d) {
       // 从哪边出去：要真的看得见你，外面也站得下人。大拉挑拉得开的一边，多半躲开你准星正对着的那边，还会左右换着来
       const here = sees(q, a), there = a2 && Math.hypot(ox - t.x, oz - t.z) < 230 && !line(ox, k.y + 40, oz) && sees(o, a2), over = !tall && line(hx, k.y + 66, hz) && !line(hx, k.y + 34, hz); let m = k.plan.shift(), side = k.side;
       if (m === 'wide') {
-        const room = (o, a, on) => { if (!on) return 0; let n = 0; for (let e = 30; e <= MOVES.reach[1]; e += 30) { const [x, z] = o.at(a, e), y = N.floor(x, z); if (y < 0 || y > k.y + 30 || (G.area && (x < G.area[0] || x > G.area[2] || z < G.area[1] || z > G.area[3]))) break; n = e; } return n; }, r1 = room(q, a, here), r2 = room(o, a2, there), aim = (o, a) => { const [x, z] = o.at(a, 70); return Math.abs(wrap180(Math.atan2(x - p.x, -(z - p.z)) / DEG - p.yaw)); }, turn = s => (k.wide === s ? .5 : 1), w1 = r1 < MOVES.reach[0] ? 0 : r1 * (.4 + smooth(0, 12, aim(q, a))) * turn(k.side), w2 = r2 < MOVES.reach[0] ? 0 : r2 * (.4 + smooth(0, 12, aim(o, a2))) * turn(-k.side);
+        const room = (o, a, on) => { if (!on) return 0; let n = 0; for (let e = 30; e <= MOVES.reach[1]; e += 30) { const [x, z] = o.at(a, e), y = N.floor(x, z, k.y); if (y < 0 || y > k.y + 30 || (G.area && (x < G.area[0] || x > G.area[2] || z < G.area[1] || z > G.area[3]))) break; n = e; } return n; }, r1 = room(q, a, here), r2 = room(o, a2, there), aim = (o, a) => { const [x, z] = o.at(a, 70); return Math.abs(wrap180(Math.atan2(x - p.x, -(z - p.z)) / DEG - p.yaw)); }, turn = s => (k.wide === s ? .5 : 1), w1 = r1 < MOVES.reach[0] ? 0 : r1 * (.4 + smooth(0, 12, aim(q, a))) * turn(k.side), w2 = r2 < MOVES.reach[0] ? 0 : r2 * (.4 + smooth(0, 12, aim(o, a2))) * turn(-k.side);
         if (w1 + w2 <= 0) m = 'head'; else if (G.rng() * (w1 + w2) < w2) side = -side;
       }
       if (m !== 'wide') { if (!here && !there && !over) { leave(false, true); return [0, 0]; } if (there && (!here || odds(m === 'jig' ? .4 : .6))) side = -side; }
       // 大拉要助跑：从另一边的角后面跑过来。那边太远或者站不了人，就往后退几步
-      k.from = null; if (m === 'wide') { if (side !== k.side) k.from = [t.x, t.z]; else if (a2 && Math.hypot(ox - hx, oz - hz) < MOVES.run && !line(ox, k.y + 40, oz)) k.from = [ox, oz]; else { const P = q.at(a, -CAMP.in - 55); if (N.floor(...P) >= 0 && !line(P[0], k.y + 40, P[1])) k.from = P; } }
+      k.from = null; if (m === 'wide') { if (side !== k.side) k.from = [t.x, t.z]; else if (a2 && Math.hypot(ox - hx, oz - hz) < MOVES.run && !line(ox, k.y + 40, oz)) k.from = [ox, oz]; else { const P = q.at(a, -CAMP.in - 55); if (N.floor(...P, k.y) >= 0 && !line(P[0], k.y + 40, P[1])) k.from = P; } }
       if (side !== k.side) { k.side = side; k.a = a2; } Object.assign(k, { todo: m, over: m === 'head' && over, T: .9 }); return [0, 0];
     }
     // 要做的事定好了，走到那一边就开始

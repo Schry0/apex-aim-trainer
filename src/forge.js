@@ -97,10 +97,10 @@ function capsOf(h, M, who) {
 }
 const nullGL = () => ({ gl: { bindVertexArray() {}, uniformMatrix4fv() {}, drawArrays() {}, TRIANGLES: 4 }, W: { u: {} }, gunMesh: {}, hands(a) { this.L = [...a]; } });
 // 两只手拿着枪时在哪。z 是开镜几成，sp 是冲刺几成
-function handCaps(w, z = 0, sp = 0) { const G = buildGun(w, OPTICS[0]), vm = new Viewmodel(), M = new Float32Array(16), fake = nullGL(); G.hold = gripsOf(w); vm.show = null; vm.z = z; vm.sp = sp; vm.matrix(M, G, 1); vm.arms(fake, M, 1); return fake.L.flatMap((h, k) => capsOf(h, M, k ? '左手' : '右手')); }
+function handCaps(w, z = 0, sp = 0) { const G = buildGun(w, OPTICS[0]), vm = new Viewmodel(), M = new Float32Array(16), fake = nullGL(); G.hold = gripsOf(w, true); vm.show = null; vm.z = z; vm.sp = sp; vm.matrix(M, G, 1); vm.arms(fake, M, 1); return fake.L.flatMap((h, k) => capsOf(h, M, k ? '左手' : '右手')); }
 // 换弹时两只手一路经过哪里：[做到几成, 左手的胶囊, 右手的胶囊]。一发一发塞的枪没有弹匣，不用查
 function sweepOf(w, n = 16) {
-  if (w.seg || w.dual) return []; const G = buildGun(w, OPTICS[1]), vm = new Viewmodel(), M = new Float32Array(16), out = []; G.hold = gripsOf(w); vm.show = null;
+  if (w.seg || w.dual) return []; const G = buildGun(w, OPTICS[1]), vm = new Viewmodel(), M = new Float32Array(16), out = []; G.hold = gripsOf(w, true); vm.show = null;
   for (const ammo of [0, 1]) { vm.load = new Load(); const q = { w, reloading: true, t: 0, dur: 1, ammo, magMax: w.mag[3], rel: 1, state: 'reload' }; for (let i = 0; i <= n; i++) { q.t = i / n * .999; vm.load.update(1 / n, q, G); vm.matrix(M, G, 1); const f = nullGL(); vm.arms(f, M, 1); if (f.L[1]) out.push([q.t, capsOf(f.L[1], M, '左手'), capsOf(f.L[0], M, '右手')]); } } return out;
 }
 // 一段时间里先穿上这个皮肤
@@ -114,7 +114,7 @@ function fitSkin(skin) {
     const G = forge([p], { [p.color]: '#808080' }), V = Object.values(G)[0]?.v || [], P = [], say = t => bad.push($t`第 ${p.no || i + 1} 个零件（${p.type + ', ' + p.color}）：${t}`); tris += V.length / 42; for (let k = 0; k < V.length; k += 42) { const T = [0, 14, 28].map(o => [V[k + o], V[k + o + 1], -V[k + o + 2]]), l = Math.max(...[[0, 1], [1, 2], [2, 0]].map(([a, b]) => Math.hypot(T[a][0] - T[b][0], T[a][1] - T[b][1], T[a][2] - T[b][2]))), n = Math.min(24, Math.ceil(l / .45)); for (let a = 0; a <= n; a++) for (let b = 0; b <= n - a; b++) P.push([0, 1, 2].map(j => (T[0][j] * a + T[1][j] * b + T[2][j] * (n - a - b)) / (n || 1))); }
     const ext = j => [Math.min(...P.map(q => q[j])), Math.max(...P.map(q => q[j]))], [x, y, z] = [ext(0), ext(1), ext(2)]; if (!P.length) return say($t('没有画出东西，检查一下点的顺序和尺寸')); if (z[0] < B.z[0] || z[1] > B.z[1] || y[0] < B.y[0] || y[1] > B.y[1] || x[0] < -B.x || x[1] > B.x) say($t`太大或者太远了。x 要在 ${'±' + B.x} 以内，y 在 ${B.y.join(' ~ ')}，z 在 ${B.z.join(' ~ ')}`);
     const grp = groupOf(p); if (!['sight', 'stock'].includes(grp)) { const h = P.filter(q => Math.abs(q[0]) < .5 && q[1] > X.sh - .22 && q[2] > -3).reduce((m, q) => Math.max(m, q[1]), -99); if (h > -99) say($t`高到 ${h.toFixed(2)}，会挡住瞄准线。中间 1 英寸宽的地方，y 不要超过 ${(X.sh - .22).toFixed(2)}`); }
-    if (grp === 'sight') return; const W = {}; for (const [zi, L] of H.entries()) for (const c of L) { if (zi && grp === 'stock') continue; for (const q of P) { const d = D(q, c); if (d < -.22 && d < (W[c[0]] ?? 0)) W[c[0]] = d; } } const s = Object.entries(W).sort((a, b) => a[1] - b[1]); if (s.length) say($t`伸进了${s.slice(0, 3).map(([k, d]) => $t`${$t(k.slice(0, 2))}（${$t(k.slice(2))}）${(-d).toFixed(1)} 英寸`).join(' / ')}`);
+    if (grp === 'sight') return; const W = {}; for (const [zi, L] of H.entries()) for (const c of L) { if (zi && grp === 'stock') continue; for (const q of P) { const d = D(q, c); if (d < (c[0].endsWith('拇指') ? -.6 : -.22) && d < (W[c[0]] ?? 0)) W[c[0]] = d; } } const s = Object.entries(W).sort((a, b) => a[1] - b[1]); if (s.length) say($t`伸进了${s.slice(0, 3).map(([k, d]) => $t`${$t(k.slice(0, 2))}（${$t(k.slice(2))}）${(-d).toFixed(1)} 英寸`).join(' / ')}`);
     // 换弹时左手要从旁边过：跟着弹匣走的、枪栓、瞄具不算
     if (['mag', 'bolt', 'lever', 'cyl'].includes(grp)) return; let deep = 0; for (const [, L] of path) for (const c of L) { const r = c[7] - .5, box = [0, 1, 2].every(j => [x, y, z][j][0] < Math.max(c[1 + j], c[4 + j]) + r && [x, y, z][j][1] > Math.min(c[1 + j], c[4 + j]) - r); if (box) for (const q of P) deep = Math.min(deep, D(q, c)); } if (deep < -.7) say($t`换弹时左手会从它中间穿过去 ${(-deep).toFixed(1)} 英寸。往里收一点；要是弹匣上的装饰，group 写 mag 让它跟着弹匣走`);
   });

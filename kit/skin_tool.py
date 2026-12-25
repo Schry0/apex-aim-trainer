@@ -261,7 +261,8 @@ def fit(s):
             if z and g == 'stock': continue
             for c in L:
                 a, b, r = np.array(c[1:4]), np.array(c[4:7]), c[7]; u = b - a; k = np.clip(((P - a) @ u) / (u @ u or 1), 0, 1)[:, None]; d = (np.linalg.norm(P - a - u * k, axis=1) - r).min()
-                if d < -.22 and d < worst.get(c[0], 0): worst[c[0]] = d
+                # 大拇指会自己照着皮肤的外形重新搭，陷得很深才算
+                if d < (-.6 if c[0].endswith('拇指') else -.22) and d < worst.get(c[0], 0): worst[c[0]] = d
         if worst: bad.append(n + '伸进了' + '、'.join('%s %.1f 英寸' % (k, -d) for k, d in sorted(worst.items(), key=lambda q: q[1])[:3]))
     bad += reload(s)
     if total > MAX['tris']: bad.append('三角形太多：%d 个，最多 %d 个' % (total, MAX['tris']))

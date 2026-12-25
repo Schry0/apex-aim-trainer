@@ -17,6 +17,12 @@ function tread(o, wx, wz, want, dt, k = 1, low = false) {
 function skid(o, dt, D) { const v = Math.hypot(o.vx, o.vz); if (v < 1e-6) return; const k = Math.max(0, v - D * dt) * MOVE.slideKeep ** dt / v; o.vx *= k; o.vz *= k; }
 // 往上窜 h 高要多快；每过一成时间记一个数的曲线，取中间的值
 const upTo = h => Math.sqrt(2 * MOVE.g * h), along = (L, u) => { const x = clamp(u, 0, 1) * (L.length - 1), i = Math.min(L.length - 2, Math.floor(x)); return lerp(L[i], L[i + 1], x - i); };
+// 箱子或斜坡在 (x, z) 处的顶面高度
+function boxTop(b, x, z) {
+  const r = b[7]; if (!r) return b[4];
+  const t = r.d === '+x' ? (x - b[0]) / (b[3] - b[0]) : r.d === '-x' ? (b[3] - x) / (b[3] - b[0]) : r.d === '+z' ? (z - b[2]) / (b[5] - b[2]) : (b[5] - z) / (b[5] - b[2]);
+  return r.h0 + (b[4] - r.h0) * clamp(t, 0, 1);
+}
 
 class Mover {
   // 收起武器跑得更快，滑铲和空中转向也一起放大
@@ -65,9 +71,11 @@ class Mover {
       skid(p, dt, !p.crouchOn || a < -.05 ? MOVE.slideDrag : MOVE.slideD); if (l > .01) thrust(p, qx / l, qz / l, MOVE.crouch * l * sh * hs, MOVE.slideA * dt);
     } else tread(p, wx, wz, sh * (low ? MOVE.crouch : p.sprinting ? MOVE.sprint : MOVE.walk) * hs * lerp(1, g.w.ms ?? g.cls.ms, g.z), dt, hs, low);
     // 位置。空中下蹲是把脚收上来，站直是把脚伸下去
-    const ix = p.vx, iz = p.vz; p.x += ix * dt; p.z += iz * dt; this.collide(p, MOVE.hull, p.y); if (!p.ground) p.y += (p.crouch - c0) * MOVE.tuck;
-    const fl = this.floorAt(p.x, p.z, p.y); if (p.ground && p.y > fl + .01) { p.ground = p.jumped = p.tired = false; p.airT = p.vy = 0; }
-    if (p.ground) p.y = fl; else if (p.wall) p.y += p.vy * dt; else { p.y += (p.vy - .5 * MOVE.g * dt) * dt; p.vy -= MOVE.g * dt; } if (!p.ground && p.y <= fl) { if (p.vy > 0) p.y = fl; else this.touch(fl); }
+    const ix = p.vx, iz = p.vz, tall = lerp(MOVE.h, MOVE.hC, p.crouch) - 2; p.x += ix * dt; p.z += iz * dt; this.collide(p, MOVE.hull, p.y, tall); if (!p.ground) p.y += (p.crouch - c0) * MOVE.tuck;
+    const fl = this.floorAt(p.x, p.z, p.y); if (p.ground && p.y > fl + .01) { if (p.y - fl <= 12 && this.onRamp(p.x, p.z, fl)) p.y = fl; else { p.ground = p.jumped = p.tired = false; p.airT = p.vy = 0; } }
+    if (p.ground) p.y = fl; else if (p.wall) p.y += p.vy * dt; else { p.y += (p.vy - .5 * MOVE.g * dt) * dt; p.vy -= MOVE.g * dt; }
+    if (!p.ground) { const cl = this.ceilAt(p.x, p.z, p.y) - (tall + 2); if (p.y > cl) { p.y = Math.max(fl, cl); if (p.vy > 0) p.vy = 0; } }
+    if (!p.ground && p.y <= fl) { if (p.vy > 0) p.y = fl; else this.touch(fl); }
     // 能爬的范围从脚下算起：站着就跟着脚走，掉到下面去了也跟着往下
     if (p.ground || p.y < p.base) p.base = p.y; if (p.ground) p.att = 1e9; if (live && (!p.ground || (inp.jump && m > 0))) this.reach(m, wx, wz, ix, iz);          // 按住跳靠近箱子，会直接翻上去
     p.eye = lerp(MOVE.eye, MOVE.eyeC, smooth(0, 1, p.crouch)); p.hands = !!p.wall || (!!p.mt && !p.mt.gun); if (p.kickT < .38) this.nod(dt, 4.5 * Math.sin(Math.PI * p.kickT / .38) ** 2, .93); else { const x = p.mbT / .15; this.nod(dt, x < 4 ? 3.5 * x * Math.exp(1 - x) * (1 - smooth(2, 4, x)) : 0, .2); }
@@ -107,7 +115,7 @@ class Mover {
   wallAt(far, view) {
     const p = this.pl, r = MOVE.hull, q = r + far, s = Math.sin(p.yaw * DEG), c = -Math.cos(p.yaw * DEG); let best = null, bd = far + 1;
     for (const b of this.cover) {
-      if (p.y >= b[4] - .5 || p.x < b[0] - q || p.x > b[3] + q || p.z < b[2] - q || p.z > b[5] + q) continue; const inX = p.x > b[0] - 10 && p.x < b[3] + 10, inZ = p.z > b[2] - 10 && p.z < b[5] + 10;
+      if (b[7] || p.y >= b[4] - .5 || p.y + MOVE.h < b[1] || p.x < b[0] - q || p.x > b[3] + q || p.z < b[2] - q || p.z > b[5] + q) continue; const inX = p.x > b[0] - 10 && p.x < b[3] + 10, inZ = p.z > b[2] - 10 && p.z < b[5] + 10;
       const at = (ok, nx, nz, d) => { if (ok && d > -4 && d <= far && d < bd && -(nx * s + nz * c) >= view) { bd = d; best = { b, nx, nz, d }; } };
       at(inZ, -1, 0, b[0] - r - p.x); at(inZ, 1, 0, p.x - r - b[3]); at(inX, 0, -1, b[2] - r - p.z); at(inX, 0, 1, p.z - r - b[5]);
     }
@@ -129,7 +137,7 @@ class Mover {
   climb(dt, m, wx, wz) {
     const p = this.pl, w = p.wall, { b, nx, nz } = w, k = m > 0 ? -(wx * nx + wz * nz) : 0, tx = -nz, tz = nx, hs = this.hs, look = -(nx * Math.sin(p.yaw * DEG) - nz * Math.cos(p.yaw * DEG)); w.t += dt;
     // 按下蹲、往回推、扭头、爬出墙边、贴太久，都会掉下来
-    if (p.crouchOn || k < -.5 || look < CLIMB.view || p.x < b[0] - 22 || p.x > b[3] + 22 || p.z < b[2] - 22 || p.z > b[5] + 22 || p.y >= b[4] || (w.t > CLIMB.hold && p.vy < 10)) return this.let(CLIMB.drop);
+    if (p.crouchOn || k < -.5 || look < CLIMB.view || p.x < b[0] - 22 || p.x > b[3] + 22 || p.z < b[2] - 22 || p.z > b[5] + 22 || p.y >= b[4] || p.y + MOVE.h < b[1] || (w.t > CLIMB.hold && p.vy < 10)) return this.let(CLIMB.drop);
     if (p.y - w.y0 >= CLIMB.h || p.y - p.base >= CLIMB.top) { this.let(CLIMB.drop); p.vy = Math.max(p.vy, upTo(CLIMB.end)); return; }
     // 手松开方向：往上的劲很快没了，往下滑只会慢慢减
     const go = k > .3, want = go ? lerp(CLIMB.v0, CLIMB.v1, (p.y - w.y0) / CLIMB.h) * hs : 0, d = want - p.vy, side = p.vx * tx + p.vz * tz, to = m * (wx * tx + wz * tz) * CLIMB.side * hs, s = side + clamp(to - side, -CLIMB.acc * dt, CLIMB.acc * dt);
@@ -161,7 +169,7 @@ class Mover {
   // 开始翻，先看上面站不站得下。on 是有没有推着方向：没推的话只能挂在高一点的边上
   grab({ b, nx, nz }, up, on) {
     const p = this.pl, K = MANTLE, e = p.eye - up, s = e < -10 ? 0 : e < 10 ? 1 : e < 30 ? 2 : 3, r = MOVE.hull, x1 = p.x - nx * K.go[s], z1 = p.z - nz * K.go[s], y1 = b[4]; if (!on && s > 1) return false;
-    for (const q of this.boxes) if (q[4] - MOVE.step > y1 && x1 > q[0] - r && x1 < q[3] + r && z1 > q[2] - r && z1 < q[5] + r) return false;
+    for (const q of this.boxes) if (boxTop(q, clamp(x1, q[0], q[3]), clamp(z1, q[2], q[5])) - MOVE.step > y1 && q[1] < y1 + MOVE.h - 4 && x1 > q[0] - r && x1 < q[3] + r && z1 > q[2] - r && z1 < q[5] + r) return false;
     const p0 = clamp((K.h - up) / K.h, 0, 1) * K.mid, rate = (1 - K.from[s] * K.mid) / K.dur[s];
     p.mt = { b, nx, nz, s, x0: p.x, y0: p.y, z0: p.z, x1, y1, z1, p: p0, p0, rate, last: on, T: 0, hung: false, auto: false, arm: false, at: 0, early: 0, gun: y1 - Math.max(p.base, 0) <= K.low && !p.wall }; p.wall = null; p.sliding = p.sprinting = false; p.ts = null; p.mb = false; p.vx = p.vy = p.vz = 0; this.ev.push({ k: 'grab' }); return true;
   }
@@ -212,11 +220,14 @@ class Mover {
   // 被打中：在地上跑得比 189 快就掉到 189，3 秒内只掉一次
   slow() { const p = this.pl, v = Math.hypot(p.vx, p.vz), s = MOVE.slowV * this.hs; if (p.slowCd > 0) return; p.slowCd = MOVE.slowCd; if (p.ground && v > s) { p.vx *= s / v; p.vz *= s / v; } }
   // 脚下最高的可站立面；y 是当前高度，只有不高于一级台阶的面才能站上去
-  floorAt(x, z, y) { let f = 0; for (const b of this.cover) if (x > b[0] - 6 && x < b[3] + 6 && z > b[2] - 6 && z < b[5] + 6 && b[4] <= y + MOVE.step && b[4] > f) f = b[4]; return f; }
-  collide(o, r, feet) {
+  floorAt(x, z, y) { let f = 0; for (const b of this.cover) { if (x <= b[0] - 6 || x >= b[3] + 6 || z <= b[2] - 6 || z >= b[5] + 6) continue; const t = boxTop(b, x, z); if (t <= y + MOVE.step && t > f) f = t; } return f; }
+  onRamp(x, z, y) { return this.cover.some(b => b[7] && x > b[0] - 12 && x < b[3] + 12 && z > b[2] - 12 && z < b[5] + 12 && Math.abs(boxTop(b, x, z) - y) < 4); }
+  ceilAt(x, z, y) { let c = 1e9; for (const b of this.cover) if (b[1] >= y + 20 && b[1] < c && x > b[0] - 12 && x < b[3] + 12 && z > b[2] - 12 && z < b[5] + 12) c = b[1]; return c; }
+  collide(o, r, feet, tall = 68) {
     let hit = false;
     for (const b of this.boxes) {
-      if (feet >= b[4] - MOVE.step || feet + 50 < b[1]) continue;
+      const top = b[7] ? boxTop(b, clamp(o.x, b[0], b[3]), clamp(o.z, b[2], b[5])) : b[4];
+      if (feet >= top - MOVE.step || feet + tall <= b[1]) continue;
       const a = o.x - b[0] + r, c = b[3] + r - o.x, d = o.z - b[2] + r, e = b[5] + r - o.z; if (a <= 0 || c <= 0 || d <= 0 || e <= 0) continue;
       const m = Math.min(a, c, d, e); hit = true;
       if (m === a) { o.x -= a; o.vx = Math.min(0, o.vx); } else if (m === c) { o.x += c; o.vx = Math.max(0, o.vx); } else if (m === d) { o.z -= d; o.vz = Math.min(0, o.vz); } else { o.z += e; o.vz = Math.max(0, o.vz); }

@@ -2,18 +2,25 @@
 // 自带的地图在仓库的 maps 文件夹里，一个文件一张，拼网页的时候放进来。别人做的也能导入，开房间的人把地图发给大家
 // deco 是只给人看的东西（屋顶、横梁、吊着的箱子）：离地至少 2.8 米，不挡人也不挡子弹。marks 是写在地上的字母和数字，比如 A 点、B 点
 // 坐标单位是米：地图正中是 (0, 0)，x 往右，z 往前。A 队在后面（z 是负的），B 队在对面
-const AR = { w: [20, 120], l: [20, 120], boxes: 90, deco: 60, up: [2.8, 20], marks: 6, h: [.2, 8], at: 48, fence: 5.2, edge: 1.2, text: 40000 };          // 宽、长、最多几个箱子、多高；地图正中在场地前方 48 米；围墙多高；出生点离围墙至少多远
+const AR = { w: [20, 120], l: [20, 120], boxes: 400, deco: 160, up: [2.8, 24], marks: 12, h: [.2, 16], at: 48, fence: 5.2, edge: 1.2, text: 120000 };          // 宽、长、最多几个箱子、多高；地图正中在场地前方 48 米；围墙多高；出生点离围墙至少多远
 const HUES = { crate: '#c9863f', metal: '#8b98a6', dark: '#4d5662', light: '#dfe3e6', wall: '', red: '#c4473d', blue: '#3f78c4', green: '#5d9a5a', yellow: '#d9b343', tree: '#5b4332' };
+const RAMPS = ['+x', '-x', '+z', '-z'];
+const flipRamp = (r, m) => (!r ? '' : m === 'turn' ? ({ '+x': '-x', '-x': '+x', '+z': '-z', '-z': '+z' }[r]) : ({ '+z': '-z', '-z': '+z' }[r] || r));
 const boxed = (b, x, z, r) => Math.abs(x - b.x) < b.w / 2 + r && Math.abs(z - b.z) < b.d / 2 + r;
 // 写一半，另一半自动放：turn 是转 180 度，flip 是前后翻过来。正中间自己和自己重合的不重复放
 const twin = (m, x, z) => (m.mirror === 'turn' ? [-x, -z] : [x, -z]);
 function fullArena(m) {
-  if (m.mirror === 'none') return m.boxes; const L = [...m.boxes]; for (const b of m.boxes) { const [x, z] = twin(m, b.x, b.z); if (Math.hypot(x - b.x, z - b.z) > .05) L.push({ ...b, x, z, c: b.c === 'red' ? 'blue' : b.c === 'blue' ? 'red' : b.c }); } return L;
+  if (m.mirror === 'none') return m.boxes; const L = [...m.boxes]; for (const b of m.boxes) { const [x, z] = twin(m, b.x, b.z); if (Math.hypot(x - b.x, z - b.z) > .05) L.push({ ...b, x, z, r: flipRamp(b.r, m.mirror), c: b.c === 'red' ? 'blue' : b.c === 'blue' ? 'red' : b.c }); } return L;
 }
 // 只给人看的那些，另一半也自动放
 const fullDeco = m => (m.deco || []).flatMap(b => { if (m.mirror === 'none') return [b]; const [x, z] = twin(m, b.x, b.z); return Math.hypot(x - b.x, z - b.z) > .05 ? [b, { ...b, x, z }] : [b]; });
-// 第 k 队的第 i 个出生点：[x, z, 朝向]。1v1 用离得近的那一对
-function spawnOf(m, k, i, duel) { const p = duel && m.duel || m.spawns[i % m.spawns.length], [x, z] = k ? (m.mirror === 'none' ? (duel && m.duel2) || m.spawns2[i % m.spawns2.length] : twin(m, ...p)) : p; return [x, z, k ? 180 : 0]; }
+// 第 k 队的第 i 个出生点：[x, z, 朝向, 可选高度 y]。1v1 用离得近的那一对
+function spawnOf(m, k, i, duel) {
+  const p = duel && m.duel || m.spawns[i % m.spawns.length];
+  const q = k ? (m.mirror === 'none' ? (duel && m.duel2) || m.spawns2[i % m.spawns2.length] : [...twin(m, p[0], p[1]), ...(p[2] != null ? [p[2]] : [])]) : p;
+  return [q[0], q[1], k ? 180 : 0, q[2] ?? null];
+}
+const arenaBox = b => [b.x, b.z + AR.at, b.w, b.d, b.h, b.y0 || 0, b.r || '', b.h0 ?? (b.y0 || 0)];
 // 检查一张地图。返回 { map, bad, note }：bad 是要改的，note 是提醒。数字超出范围的夹回来，能用的部分照样用
 function vetArena(raw) {
   const bad = [], note = [], num = v => typeof v === 'number' && Number.isFinite(v), r2 = v => Math.round(v * 100) / 100 + 0; let o = raw; const fail = t => ({ map: null, bad: [t], note });
@@ -23,28 +30,60 @@ function vetArena(raw) {
   const X = size[0] / 2, Z = size[1] / 2, text = (v, n) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, n) : ''), mirror = ['turn', 'flip', 'none'].includes(o.mirror) ? o.mirror : 'turn'; if (o.mirror !== mirror) note.push($t('mirror 只能是 turn、flip 或者 none，这里当成 turn'));
   const list = Array.isArray(o.boxes) ? o.boxes : [], boxes = []; if (list.length > AR.boxes) bad.push($t`箱子太多：${list.length} 个，最多 ${AR.boxes} 个`);
   list.slice(0, AR.boxes).forEach((b, i) => {
-    const q = Array.isArray(b) ? { at: [b[0], b[1]], size: [b[2], b[3]], h: b[4], color: b[5] } : b, say = t => bad.push($t`第 ${i + 1} 个箱子：${t}`); if (!q || typeof q !== 'object' || !Array.isArray(q.at) || !Array.isArray(q.size) || ![...q.at.slice(0, 2), ...q.size.slice(0, 2), q.h].every(num) || q.at.length < 2 || q.size.length < 2) return say($t('要有 at [x, z]、size [宽, 深]、h 高，都是数字'));
-    const w = clamp(q.size[0], .3, size[0]), d = clamp(q.size[1], .3, size[1]), h = clamp(q.h, ...AR.h), x = clamp(q.at[0], -X, X), z = clamp(q.at[1], -Z, Z); if (x !== q.at[0] || z !== q.at[1]) say($t`放到围墙外面了。x 在 ±${X} 以内，z 在 ±${Z} 以内`); if (h !== q.h) say($t`高度要在 ${AR.h.join(' ~ ')} 米之间`); const c = typeof q.color === 'string' && (Object.hasOwn(HUES, q.color) || /^#[0-9a-f]{6}$/i.test(q.color)) ? q.color : ''; if (q.color && !c) note.push($t`第 ${i + 1} 个箱子的颜色 ${JSON.stringify(q.color)} 不认识，用场景的颜色`); boxes.push({ x: r2(x), z: r2(z), w: r2(w), d: r2(d), h: r2(h), c: c || 'wall' });
+    const q = Array.isArray(b) ? { at: [b[0], b[1]], size: [b[2], b[3]], h: b[4], color: b[5], y0: b[6], ramp: b[7], h0: b[8] } : b, say = t => bad.push($t`第 ${i + 1} 个箱子：${t}`);
+    const hasY = q && typeof q === 'object' && Array.isArray(q.y) && q.y.length > 1 && num(q.y[0]) && num(q.y[1]);
+    const rawY0 = hasY ? q.y[0] : num(q?.y0) ? q.y0 : 0, rawH = hasY ? q.y[1] : q?.h;
+    if (!q || typeof q !== 'object' || !Array.isArray(q.at) || !Array.isArray(q.size) || ![...q.at.slice(0, 2), ...q.size.slice(0, 2), rawH].every(num) || q.at.length < 2 || q.size.length < 2) return say($t('要有 at [x, z]、size [宽, 深]、h 高，都是数字'));
+    const w = clamp(q.size[0], .2, size[0]), d = clamp(q.size[1], .2, size[1]), y0 = clamp(rawY0, 0, AR.h[1] - .15), h = clamp(rawH, Math.max(AR.h[0], y0 + .15), AR.h[1]), x = clamp(q.at[0], -X, X), z = clamp(q.at[1], -Z, Z);
+    if (x !== q.at[0] || z !== q.at[1]) say($t`放到围墙外面了。x 在 ±${X} 以内，z 在 ±${Z} 以内`);
+    if (rawH < AR.h[0] || rawH > AR.h[1] || rawY0 < 0 || rawY0 >= rawH) say($t`高度要在 ${AR.h.join(' ~ ')} 米之间`);
+    const r = typeof q.ramp === 'string' && RAMPS.includes(q.ramp) ? q.ramp : '', h0 = r ? clamp(num(q.h0) ? q.h0 : y0, y0, h - .05) : y0;
+    const c = typeof q.color === 'string' && (Object.hasOwn(HUES, q.color) || /^#[0-9a-f]{6}$/i.test(q.color)) ? q.color : ''; if (q.color && !c) note.push($t`第 ${i + 1} 个箱子的颜色 ${JSON.stringify(q.color)} 不认识，用场景的颜色`);
+    const item = { x: r2(x), z: r2(z), w: r2(w), d: r2(d), h: r2(h), c: c || 'wall' };
+    if (y0 > 0) item.y0 = r2(y0);
+    if (r) { item.r = r; item.h0 = r2(h0); }
+    boxes.push(item);
   });
-  const pts = v => (Array.isArray(v) ? v : []).filter(p => Array.isArray(p) && num(p[0]) && num(p[1])).slice(0, 8).map(p => [r2(p[0]), r2(p[1])]), map = { name: text(o.name, 16) || $t('没起名的地图'), about: text(o.about, 80), size: size.map(r2), mirror, boxes, deco: [], marks: [], spawns: pts(o.spawns), duel: pts([o.duel])[0] || null }; if (map.spawns.length < 5) bad.push($t`spawns 至少要五个点，现在能用的有 ${map.spawns.length} 个`); if (!map.spawns.length) map.spawns = [[0, -Z + 2]]; if (mirror === 'none') { map.spawns2 = pts(o.spawns2); map.duel2 = pts([o.duel2])[0] || null; if (map.spawns2.length < 5) bad.push($t('mirror 是 none 的时候，B 队的出生点 spawns2 也要写五个')); if (!map.spawns2.length) map.spawns2 = [[0, Z - 2]]; if (!map.duel2) map.duel = null; }
+  const pts = v => (Array.isArray(v) ? v : []).filter(p => Array.isArray(p) && num(p[0]) && num(p[1])).slice(0, 8).map(p => (num(p[2]) ? [r2(p[0]), r2(p[1]), r2(clamp(p[2], 0, AR.h[1]))] : [r2(p[0]), r2(p[1])]));
+  const fence = num(o.fence) ? r2(clamp(o.fence, AR.fence, AR.h[1])) : undefined;
+  const map = { name: text(o.name, 16) || $t('没起名的地图'), about: text(o.about, 80), size: size.map(r2), mirror, boxes, deco: [], marks: [], spawns: pts(o.spawns), duel: pts([o.duel])[0] || null, ...(fence ? { fence } : {}) };
+  if (map.spawns.length < 5) bad.push($t`spawns 至少要五个点，现在能用的有 ${map.spawns.length} 个`); if (!map.spawns.length) map.spawns = [[0, -Z + 2]];
+  if (mirror === 'none') { map.spawns2 = pts(o.spawns2); map.duel2 = pts([o.duel2])[0] || null; if (map.spawns2.length < 5) bad.push($t('mirror 是 none 的时候，B 队的出生点 spawns2 也要写五个')); if (!map.spawns2.length) map.spawns2 = [[0, Z - 2]]; if (!map.duel2) map.duel = null; }
   (Array.isArray(o.deco) ? o.deco : []).slice(0, AR.deco).forEach((q, i) => {
     if (!q || typeof q !== 'object' || ![q.at, q.size, q.y].every(v => Array.isArray(v) && v.length > 1 && v.slice(0, 2).every(num))) return note.push($t`第 ${i + 1} 个装饰写得不对，没有放进来`); const y0 = clamp(q.y[0], AR.up[0], AR.up[1]), c = typeof q.color === 'string' && (Object.hasOwn(HUES, q.color) && HUES[q.color] || /^#[0-9a-f]{6}$/i.test(q.color)) ? q.color : 'metal'; map.deco.push({ x: r2(clamp(q.at[0], -X, X)), z: r2(clamp(q.at[1], -Z, Z)), w: r2(clamp(q.size[0], .1, size[0])), d: r2(clamp(q.size[1], .1, size[1])), y: [r2(y0), r2(clamp(q.y[1], y0 + .05, AR.up[1] + 4))], c });
   });
-  for (const q of (Array.isArray(o.marks) ? o.marks : []).slice(0, AR.marks)) if (Array.isArray(q) && /^[AB0-9]{1,2}$/.test(q[0]) && num(q[1]) && num(q[2])) map.marks.push([q[0], r2(clamp(q[1], -X, X)), r2(clamp(q[2], -Z, Z)), num(q[3]) ? clamp(q[3], 1, 8) : 3.5]);
+  for (const q of (Array.isArray(o.marks) ? o.marks : []).slice(0, AR.marks)) if (Array.isArray(q) && /^[AB0-9]{1,2}$/.test(q[0]) && num(q[1]) && num(q[2])) map.marks.push(num(q[4]) ? [q[0], r2(clamp(q[1], -X, X)), r2(clamp(q[2], -Z, Z)), num(q[3]) ? clamp(q[3], 1, 8) : 3.5, r2(clamp(q[4], 0, AR.h[1]))] : [q[0], r2(clamp(q[1], -X, X)), r2(clamp(q[2], -Z, Z)), num(q[3]) ? clamp(q[3], 1, 8) : 3.5]);
   // 出生点：不能在箱子里、不能贴着墙，两队不能一出来就看见对方，走得到对面
   const all = fullArena(map), A = map.spawns.map((_, i) => spawnOf(map, 0, i)), B = (map.spawns2 || map.spawns).map((_, i) => spawnOf(map, 1, i)), D = map.duel ? [spawnOf(map, 0, 0, true), spawnOf(map, 1, 0, true)] : [];
-  for (const [n, L] of [[$t('A 队'), A], [$t('B 队'), B], [$t('1v1 的'), D]]) L.forEach(([x, z], i) => { if (Math.abs(x) > X - AR.edge || Math.abs(z) > Z - AR.edge) bad.push($t`${n}第 ${i + 1} 个出生点离围墙太近，至少留 ${AR.edge} 米`); const k = all.findIndex(b => boxed(b, x, z, .6)); if (k >= 0) bad.push($t`${n}第 ${i + 1} 个出生点卡在箱子里（${all[k].x}, ${all[k].z}）`); });
-  const sees = (p, q) => !all.some(b => b.h > 1.55 && segBox(p[0], 1.55, p[1], q[0] - p[0], 0, q[1] - p[1], [b.x - b.w / 2, 0, b.z - b.d / 2, b.x + b.w / 2, b.h, b.z + b.d / 2]) <= 1); let seen = 0; for (const p of A) for (const q of B) if (sees(p, q)) seen++; if (seen) note.push($t`两队的出生点之间有 ${seen} 条直线能互相看见，中间加一堵 2 米以上的墙`); if (D.length && sees(...D)) note.push($t('1v1 的两个出生点能互相看见'));
-  const S = .5, nx = Math.ceil(size[0] / S), nz = Math.ceil(size[1] / S), ok = (i, j) => { const x = (i + .5) * S - X, z = (j + .5) * S - Z; return Math.abs(x) < X - .4 && Math.abs(z) < Z - .4 && !all.some(b => b.h > .45 && boxed(b, x, z, .42)); }, at = ([x, z]) => [clamp(Math.floor((x + X) / S), 0, nx - 1), clamp(Math.floor((z + Z) / S), 0, nz - 1)], seen2 = new Uint8Array(nx * nz), Q = [at(A[0])]; seen2[Q[0][1] * nx + Q[0][0]] = 1; for (let k = 0; k < Q.length; k++) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const i = Q[k][0] + a, j = Q[k][1] + b; if (i >= 0 && j >= 0 && i < nx && j < nz && !seen2[j * nx + i] && ok(i, j)) { seen2[j * nx + i] = 1; Q.push([i, j]); } }
-  if ([...A, ...B, ...D].some(p => { const [i, j] = at(p); return !seen2[j * nx + i]; })) bad.push($t('有的出生点走不到，被箱子围住了。路至少留 1 米宽')); return { map, bad, note };
+  const mb = all.map(b => { const q = [b.x - b.w / 2, b.y0 || 0, b.z - b.d / 2, b.x + b.w / 2, b.h, b.z + b.d / 2]; if (b.r) q[7] = { d: b.r, h0: b.h0 ?? (b.y0 || 0) }; return q; });
+  const floorM = (x, z, lim = 1e6) => { let f = 0; for (const q of mb) { if (x < q[0] - .15 || x > q[3] + .15 || z < q[2] - .15 || z > q[5] + .15) continue; const t = boxTop(q, x, z); if (t <= lim + .55 && t > f) f = t; } return f; };
+  for (const [n, L] of [[$t('A 队'), A], [$t('B 队'), B], [$t('1v1 的'), D]]) L.forEach(([x, z, , py], i) => {
+    if (Math.abs(x) > X - AR.edge || Math.abs(z) > Z - AR.edge) bad.push($t`${n}第 ${i + 1} 个出生点离围墙太近，至少留 ${AR.edge} 米`);
+    const sy = floorM(x, z, py ?? 0);
+    const k = mb.findIndex(q => x > q[0] - .6 && x < q[3] + .6 && z > q[2] - .6 && z < q[5] + .6 && boxTop(q, clamp(x, q[0], q[3]), clamp(z, q[2], q[5])) > sy + .55 && q[1] < sy + 1.8);
+    if (k >= 0) bad.push($t`${n}第 ${i + 1} 个出生点卡在箱子里（${all[k].x}, ${all[k].z}）`);
+  });
+  const sees = (p, q) => { const py = floorM(p[0], p[1], p[3] ?? 0) + 1.55, qy = floorM(q[0], q[1], q[3] ?? 0) + 1.55; return !mb.some(b => segBox(p[0], py, p[1], q[0] - p[0], qy - py, q[1] - p[1], b) <= 1); };
+  let seen = 0; for (const p of A) for (const q of B) if (sees(p, q)) seen++; if (seen) note.push($t`两队的出生点之间有 ${seen} 条直线能互相看见，中间加一堵 2 米以上的墙`); if (D.length && sees(...D)) note.push($t('1v1 的两个出生点能互相看见'));
+  // 2.5D 连通性检查：与 Nav 一致，支持立交桥上下穿行与斜坡
+  const wb = all.map(b => boxOf(arenaBox(b))), yard = [-X * M + 18, -(AR.at + Z) * M + 18, X * M - 18, -(AR.at - Z) * M - 18];
+  const toW = p => [p[0] * M, -(p[1] + AR.at) * M, floorM(p[0], p[1], p[3] ?? 0) * M];
+  const wA = A.map(toW), wAll = [...A, ...B, ...D].map(toW), nav = new Nav(wb, yard, wAll), go = nav.reach(...wA[0]);
+  if (wAll.some(p => { const k = nav.cell(...p); return k < 0 || !go[k]; })) bad.push($t('有的出生点走不到，被箱子围住了。路至少留 1 米宽'));
+  return { map, bad, note };
 }
 // 存过的、别人发来的地图再检查一遍：先写回文件里的样子
-const rawArena = m => ({ ...m, format: 'apex-map-1', boxes: m?.boxes?.map(b => [b.x, b.z, b.w, b.d, b.h, b.c]), deco: m?.deco?.map?.(b => ({ at: [b.x, b.z], size: [b.w, b.d], y: b.y, color: b.c })) });
+const rawArena = m => ({ ...m, format: 'apex-map-1', boxes: m?.boxes?.map(b => (b.y0 || b.r ? [b.x, b.z, b.w, b.d, b.h, b.c, b.y0 || 0, b.r || '', b.h0 ?? (b.y0 || 0)] : [b.x, b.z, b.w, b.d, b.h, b.c])), deco: m?.deco?.map?.(b => ({ at: [b.x, b.z], size: [b.w, b.d], y: b.y, color: b.c })) });
 const ARENAS = (/*MAPS*/[]).map(([id, raw]) => ({ id, ...vetArena(raw).map })).sort((a, b) => a.size[0] * a.size[1] - b.size[0] * b.size[1]);          // 小的排前面
 // 从上往下看的小图。me 是自己在哪一队，自己那边蓝、对面红
 function drawArena(cv, m, me = 0) {
   const k = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth || 260, H = cv.clientHeight || 200; cv.width = Math.round(W * k); cv.height = Math.round(H * k); const x = cv.getContext('2d'); x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, W, H); if (!m) return; const turn = m.size[1] > m.size[0] * 1.2 && W > H, s = turn ? Math.min((W - 16) / m.size[1], (H - 16) / m.size[0]) : Math.min((W - 16) / m.size[0], (H - 16) / m.size[1]), P = (a, b) => (turn ? [W / 2 + b * s, H / 2 + a * s] : [W / 2 + a * s, H / 2 - b * s]), R = (a, b, w, d, c) => { const [p, q] = P(a, b), [u, v] = turn ? [d, w] : [w, d]; x.fillStyle = c; x.fillRect(p - u * s / 2, q - v * s / 2, u * s, v * s); };
-  R(0, 0, ...m.size, '#2a2d32'); x.strokeStyle = '#6a7079'; x.lineWidth = 1.5; { const [u, v] = turn ? [m.size[1], m.size[0]] : m.size; x.strokeRect(W / 2 - u * s / 2, H / 2 - v * s / 2, u * s, v * s); } for (const b of [...fullArena(m)].sort((a, b) => a.h - b.h)) { const g = Math.round(lerp(92, 214, clamp(b.h / 4, 0, 1))); R(b.x, b.z, b.w, b.d, `rgb(${g},${g},${Math.round(g * 1.02)})`); } for (const t of [0, 1]) for (let i = 0; i < 5; i++) { const [a, b] = P(...spawnOf(m, t, i)); x.fillStyle = t === me ? '#4da3ff' : '#ff6a5c'; x.beginPath(); x.arc(a, b, 3.2, 0, TAU); x.fill(); }
+  R(0, 0, ...m.size, '#2a2d32'); x.strokeStyle = '#6a7079'; x.lineWidth = 1.5; { const [u, v] = turn ? [m.size[1], m.size[0]] : m.size; x.strokeRect(W / 2 - u * s / 2, H / 2 - v * s / 2, u * s, v * s); }
+  for (const b of [...fullArena(m)].sort((a, b) => a.h - b.h)) {
+    const g = Math.round(lerp(92, 218, clamp(b.h / 8, 0, 1)));
+    R(b.x, b.z, b.w, b.d, b.r ? `rgb(${Math.round(g * .95)},${Math.round(g * .9)},${Math.round(g * .78)})` : b.y0 ? `rgba(${g},${Math.round(g * 1.03)},${Math.min(255, Math.round(g * 1.08))},.85)` : `rgb(${g},${g},${Math.round(g * 1.02)})`);
+  }
+  for (const t of [0, 1]) for (let i = 0; i < 5; i++) { const [a, b] = P(...spawnOf(m, t, i)); x.fillStyle = t === me ? '#4da3ff' : '#ff6a5c'; x.beginPath(); x.arc(a, b, 3.2, 0, TAU); x.fill(); }
 }
 
 // ── 位置包：每人每秒发 60 次，一份 24 个字节，前面带着这一包是什么；每一包里还捎上前面几份 ──
@@ -98,16 +137,16 @@ const MATE = '#2f9bff', NOINP = { lx: 0, ly: 0, rx: 0, ry: 0, fire: false, ads: 
 
 // 把地图装进一局里：箱子上色；四周的围墙爬不上去，靠自己这边的涂蓝条，靠对面的涂红条。s 是自己在哪头
 function fitArena(G, m, s) {
-  const X = m.size[0] / 2, Z = m.size[1] / 2, at = AR.at, mk = (x0, z0, x1, z1, c) => [x0 * M, 0, -(at + z1) * M, x1 * M, AR.fence * M, -(at + z0) * M, c], all = fullArena(m); G.fence = [mk(-X - 1, -Z - 1, X + 1, -Z, s > 0 ? 'blue' : 'red'), mk(-X - 1, Z, X + 1, Z + 1, s > 0 ? 'red' : 'blue'), mk(-X - 1, -Z, -X, Z, 'fence'), mk(X, -Z, X + 1, Z, 'fence')];
+  const X = m.size[0] / 2, Z = m.size[1] / 2, at = AR.at, fh = m.fence || AR.fence, mk = (x0, z0, x1, z1, c) => [x0 * M, 0, -(at + z1) * M, x1 * M, fh * M, -(at + z0) * M, c], all = fullArena(m); G.fence = [mk(-X - 1, -Z - 1, X + 1, -Z, s > 0 ? 'blue' : 'red'), mk(-X - 1, Z, X + 1, Z + 1, s > 0 ? 'red' : 'blue'), mk(-X - 1, -Z, -X, Z, 'fence'), mk(X, -Z, X + 1, Z, 'fence')];
   G.cover.forEach((b, i) => { b[6] = all[i].c; }); G.boxes = G.fence.concat(G.cover); G.paint = G.cover.concat(G.fence); G.paint.deco = fullDeco(m).map(b => [(b.x - b.w / 2) * M, b.y[0] * M, -(at + b.z + b.d / 2) * M, (b.x + b.w / 2) * M, b.y[1] * M, -(at + b.z - b.d / 2) * M, b.c]); G.yard = [-X * M + 18, -(at + Z) * M + 18, X * M - 18, -(at - Z) * M - 18];
 }
 // 打人机也能用对战的地图：训练项目不变，场地换成这张图，两边站在 1v1 的出生点
-function onArena(spec, m) { const [x, z, yaw] = spawnOf(m, 0, 0, true); return { ...spec, boxes: fullArena(m).map(b => [b.x, b.z + AR.at, b.w, b.d, b.h]), start: [x, z + AR.at, yaw], arena: m }; }
+function onArena(spec, m) { const [x, z, yaw, y] = spawnOf(m, 0, 0, true); return { ...spec, boxes: fullArena(m).map(arenaBox), start: [x, z + AR.at, yaw, y], arena: m }; }
 // ── 对战的那一局。自己怎么走、怎么开枪都在自己电脑上算，所以手感和练枪时一样；打没打中由开枪的人说了算，扣多少血听裁判的 ──
 class Arena extends Game {
   constructor(S, T, room, seed) {
-    const set = room.set, map = room.map, me = room.mine, [x, z, yaw] = spawnOf(map, me.team, 0, set.n === 1), all = fullArena(map), at = AR.at;
-    super(S, T, { ...SPEC0, name: map.name, time: 0, goal: 0, walk: true, lvl: 3, shield: set.shield, weapon: set.gun, boxes: all.map(b => [b.x, b.z + at, b.w, b.d, b.h]), groups: [], start: [x, z + at, yaw], vs: true }, seed);
+    const set = room.set, map = room.map, me = room.mine, [x, z, yaw, y] = spawnOf(map, me.team, 0, set.n === 1), all = fullArena(map);
+    super(S, T, { ...SPEC0, name: map.name, time: 0, goal: 0, walk: true, lvl: 3, shield: set.shield, weapon: set.gun, boxes: all.map(arenaBox), groups: [], start: [x, z + AR.at, yaw, y], vs: true }, seed);
     fitArena(this, map, me.team ? -1 : 1); Object.assign(this, { room, net: true, map, mates: [], men: new Map(), hits: [], hn: 0, shotN: 0, dead: null, sendAt: 0, clk: null, feed: [], hide: null }); this.crowd();
   }
   // 名单变了：谁是对手，谁是队友
@@ -169,7 +208,7 @@ class Arena extends Game {
   }
   // 重生：换到新位置，子弹装满，枪按现在选的换
   reborn(m) {
-    const p = this.pl, L = this.room.load(), x = m.x * M, z = -(m.z + AR.at) * M, y = this.floorAt(x, z, 1e6); this.stand({ x, y, z, base: y, yaw: m.yaw, hp: 100, sh: SHIELDS[this.shield].v, got: 0 }); if (!this.sc.weapon) { const op = (w, i) => this.opticFor(w, i); this.slots = [this.arm(WBYID[L.w1], 3, op(WBYID[L.w1], L.o1)), this.arm(WBYID[L.w2], 3, op(WBYID[L.w2], L.o2))]; } else this.slots = [this.arm(this.slots[0].w, 3, this.slots[0].optic)]; this.cur = 0; this.swapTo = -1; this.stow = this.away = false; this.dead = null; this.hide = null; this.shots.length = this.eshots.length = 0; this.clip = { shots: 0, hits: 0, marks: [] }; this.count = m.wait || 0; this.gun.state = 'draw'; this.gun.t = 0; this.gun.z = 0; this.ev.push({ k: 'draw' }, { k: 'born' });
+    const p = this.pl, L = this.room.load(), x = m.x * M, z = -(m.z + AR.at) * M, y = this.floorAt(x, z, m.y != null ? m.y * M : 1e6); this.stand({ x, y, z, base: y, yaw: m.yaw, hp: 100, sh: SHIELDS[this.shield].v, got: 0 }); if (!this.sc.weapon) { const op = (w, i) => this.opticFor(w, i); this.slots = [this.arm(WBYID[L.w1], 3, op(WBYID[L.w1], L.o1)), this.arm(WBYID[L.w2], 3, op(WBYID[L.w2], L.o2))]; } else this.slots = [this.arm(this.slots[0].w, 3, this.slots[0].optic)]; this.cur = 0; this.swapTo = -1; this.stow = this.away = false; this.dead = null; this.hide = null; this.shots.length = this.eshots.length = 0; this.clip = { shots: 0, hits: 0, marks: [] }; this.count = m.wait || 0; this.gun.state = 'draw'; this.gun.t = 0; this.gun.z = 0; this.ev.push({ k: 'draw' }, { k: 'born' });
   }
   // 倒下以后镜头看哪：先倒在地上，慢慢转向打倒自己的人；回合制里过两秒，换成看还活着的队友
   eyes(v) {

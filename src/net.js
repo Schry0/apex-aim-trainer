@@ -3,7 +3,7 @@
 // 只有“找到对方”这一步要借公共的免费中转：双方各放一张纸条（怎么连到我），用房间码加密，中转看不懂。
 // 几家中转同时用，哪家先送到算哪家，坏了一两家也不要紧。对局里不靠它们。
 const ROOM = {
-  abc: 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', len: 6, v: 2,          // 没有 I、O、0、1，念出来不会听错；v 是联机的版本，不一样就进不来
+  abc: 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', len: 6, v: 3,          // 没有 I、O、0、1，念出来不会听错；v 是联机的版本，不一样就进不来
   relays: ['peer://0.peerjs.com', 'mqtt://broker.emqx.io:8084/mqtt', 'mqtt://broker-cn.emqx.io:8084/mqtt', 'mqtt://broker.hivemq.com:8884/mqtt', 'mqtt://mqtt.eclipseprojects.io/mqtt'],
   // 问自己在外面的地址是什么。小米、哔哩哔哩的在国内快，另两个在国外快。浏览器建议不超过四个。
   // 自己租的中转（TURN）不写在这里：开房间的人在“对战”页里填中转码，见 wire.js 和 relay 文件夹

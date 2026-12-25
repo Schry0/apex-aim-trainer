@@ -5,7 +5,7 @@ class Hud {
   constructor() {
     const T = (id, tag = 'span') => (this[id] = el(tag, 'h-' + id)); this.last = {};
     this.root = el('div', 'hud-in',
-      this.boss = el('div', 'h-boss'), el('div', 'h-top', T('time', 'b'), el('div', 'h-sc', T('score', 'b'), T('unit'))),
+      this.boss = el('div', 'h-boss'), this.duel = el('div', 'h-duel', el('p', 'me', el('small'), el('b')), el('span'), el('p', 'foe', el('b'), el('small'))), el('div', 'h-top', T('time', 'b'), el('div', 'h-sc', T('score', 'b'), T('unit'))),
       el('div', 'h-left', T('name', 'b'), T('l1'), T('l2'), T('l3')),
       el('div', 'h-gun', el('div', 'h-am', T('ammo', 'b'), T('mag')), T('wpn'), T('alt'), T('bar', 'i')),
       el('div', 'h-bl', el('div', 'h-ctl', this.stick = el('canvas', 'h-stick'), this.sens = el('div', 'h-sens', T('sn', 'b'), T('sd'), T('sp'), T('sk'))), this.hpbox = el('div', 'h-hp', this.sh = el('div', 'h-sh'), el('div', 'h-hb', this.hp = el('i')))),
@@ -18,7 +18,7 @@ class Hud {
     this.grab.hidden = this.om.hidden = this.sq.hidden = true; $('hud').classList.remove('lying'); this.last = {}; const g = App.game, s = SCORE[run.spec.score]; this.set('name', run.title); for (const k of ['time', 'score', 'unit', 'l1', 'l2', 'l3', 'ammo', 'mag', 'wpn', 'alt', 'sn', 'sd', 'sp', 'count', 'clip', 'msg', 'fps', 'rt']) this.set(k, '');
     this.mbOn = run.spec.score === 'mb'; this.wbOn = run.spec.score === 'wb'; this.combo = 0; this.lesson(g, run); this.gh = 100; this.gs = SHIELDS[g.shield].v; this.show('mbx', false); this.fire = !!run.vs || run.spec.groups.some(q => q.fire > 0); $('hud').classList.toggle('vs', !!run.vs); this.show('hpbox', this.fire); this.guide = run.id === 'recoil' && App.T.guide; this.show('rec', this.guide); this.show('beat', false); this.barOf = null; this.show('clip', false); this.show('msg', false); this.show('fps', App.S.showFps || App.S.showHz); this.t = 0; this.sT = 1; this.device();
     // 天榜猎杀在正上方有一条大血条：名字、一格一格的护盾、一整条血
-    this.bosses = run.vs ? [] : g.targets.filter(t => t.g.ai === 'duel' && RANKS[t.g.rank].camp).slice(0, 3).map(t => { const tier = SHIELDS.find(q => q.v === t.shMax) || SHIELDS.at(-1), s = el('div', 'bo-s', ...Array.from({ length: Math.round(t.shMax / 25) }, () => el('i'))), h = el('div', 'bo-h', el('i')), n = el('div', 'bo', el('p', '', crestIcon(), el('b', '', $t(RANKS[t.g.rank].n)), crestIcon()), s, h); s.style.setProperty('--c', tier.c); return { t, n, s, h, born: null, up: 0, gh: 0, gs: 0, key: '' }; }); this.boss.replaceChildren(...this.bosses.map(o => o.n)); this.show('boss', this.bosses.length > 0); $('hud').style.setProperty('--bn', this.bosses.length); $('hud').classList.toggle('bossy', this.bosses.length > 0);
+    this.bosses = run.vs ? [] : g.targets.filter(t => t.g.ai === 'duel' && RANKS[t.g.rank].camp).slice(0, 3).map(t => { const tier = SHIELDS.find(q => q.v === t.shMax) || SHIELDS.at(-1), s = el('div', 'bo-s', ...Array.from({ length: Math.round(t.shMax / 25) }, () => el('i'))), h = el('div', 'bo-h', el('i')), n = el('div', 'bo', el('p', '', crestIcon(), el('b', '', $t(RANKS[t.g.rank].n)), crestIcon()), s, h); s.style.setProperty('--c', tier.c); return { t, n, s, h, born: null, up: 0, gh: 0, gs: 0, key: '' }; }); this.boss.replaceChildren(...this.bosses.map(o => o.n)); this.show('boss', this.bosses.length > 0); $('hud').style.setProperty('--bn', this.bosses.length); $('hud').classList.toggle('bossy', this.bosses.length > 0); this.vs1 = this.bosses.length > 0 && run.spec.score === 'kill'; this.show('duel', this.vs1); $('hud').classList.toggle('vs1', this.vs1); if (this.vs1) { const [a, , b] = this.duel.children; a.className = 'me'; b.className = 'foe'; a.children[0].textContent = $t('你'); b.children[1].textContent = $t(RANKS.at(-1).n); }
     if (this.fire) { const n = Math.round(SHIELDS[g.shield].v / 25); this.sh.replaceChildren(...Array.from({ length: n }, () => el('i'))); this.sh.style.setProperty('--c', SHIELDS[g.shield].c); }
     this.clipT = 0; this.msgT = 0; this.countT = 0; if (this.mbOn && !g.elapsed) this.message(App.S.mb === 'off' ? $t('攀爬加速是关着的，在“设置”里打开') : $t`翻箱子时，括号碰到圆圈就按${App.input.mbName}`, 5000); if (this.wbOn && !g.elapsed) this.message($t('橙线滑铲，绿线起跳，松开前推，括号碰到圆圈（碰到墙）再按跳跃'), 5000);
   }
@@ -45,7 +45,7 @@ class Hud {
     else if (e.k === 'beat') { if (this.ear) App.sfx.fx(e.d > 0 ? 'left' : 'right', 'ui', 1.6, -.8 * e.d, false); }
     else if (e.k === 'reload' && this.eye && App.game.beat.back && !this.toldBack) { this.toldBack = true; this.message($t('换弹时顺着白箭头走回中间'), 2600); }
     else if (e.k === 'clip' && ['recoil', 'range', 'sway'].includes(App.run.id)) { const r = e.r, own = App.run.id === 'sway', b = (own || this.cue < 3) && r.beat.p != null ? r.beat : null, big = App.run.id !== 'range'; this.clip.replaceChildren(el('b', '', (own && b ? b.p : Math.round(r.acc * 100)) + '%'), b ? el('span', '', own ? $t('跟对节奏') : $t`跟对节奏 ${b.p}%`) : '', b && b.off != null ? el('span', '', offText(b.off)) : '', el('span', '', $t`${r.hits} / ${r.shots} 发命中`), big ? Chart.marks(el('canvas'), r, 190, 150) : ''); this.show('clip', true); this.clipT = big ? 6 : 3; }
-    else if (e.k === 'hurt') this.flinch(e); else if (e.k === 'die' && e.top) this.lying(true, e.left, e.say); else if (e.k === 'rise') this.lying(false); else if (e.k === 'die') { if (e.left != null) this.message($t`你被打倒了，对手还剩 ${e.left} 血`, 2000); } else if (e.k === 'won') { if (e.say) this.quip(e.say); if (App.run.id === 'duel') this.message(e.got ? $t`打赢了，挨了 ${e.got} 伤害` : $t('打赢了，一枪没挨'), 1500); }
+    else if (e.k === 'hurt') this.flinch(e); else if (e.k === 'talk') this.talk(e); else if (e.k === 'fin') this.beaten(e); else if (e.k === 'die' && e.top) this.lying(true, e.left, e.say); else if (e.k === 'rise') this.lying(false); else if (e.k === 'die') { if (e.left != null) this.message($t`你被打倒了，对手还剩 ${e.left} 血`, 2000); } else if (e.k === 'won') { if (e.say) this.quip(e.say); if (App.run.id === 'duel') this.message(e.got ? $t`打赢了，挨了 ${e.got} 伤害` : $t('打赢了，一枪没挨'), 1500); }
     else if (e.k === 'mb') {
       this.combo = e.ok ? this.combo + 1 : 0; const ms = Math.max(1, Math.round(Math.abs(e.by || 0) * 1000)); if (!this.mbOn && !(App.game.sc.tech === 'surf' && !e.ok)) return;
       this.message(e.ok ? (this.combo > 1 ? $t`MB 成功，连续 ${this.combo} 次` : $t('MB 成功')) : e.by > 0 ? $t`按早了 ${ms} 毫秒` : $t`按晚了 ${ms} 毫秒`, 1300);
@@ -57,6 +57,11 @@ class Hud {
     else if (e.k === 'tech') { const d = this.J.d; this.message(e.ok ? (e.row > 1 && d.id !== 'hop' ? $t`${d.good(e)}，连续 ${e.row} 次` : d.good(e)) : d.bad[e.why][0](e.by || 0), e.ok ? 1500 : 2200); }
     else if (e.k === 'sg' && e.ok && App.game.sc.tech !== 'sg') this.message($t`超级滑翔。按这个间隔，在游戏里有 ${Math.round(e.odds * 100)}% 的机会成`, 2200);
     else if (e.k === 'top') this.combo = 0; else if (e.k === 'reach') this.message($t('被贴到了，扣 1 分'), 1200); else if (e.k === 'flee') this.message($t('跑掉了一个'), 1000); else if (e.k === 'ts' && e.a >= 45 && App.game.sc.tech !== 'ts') this.message($t`TS 转了 ${Math.round(e.a)}°，速度留下 ${Math.round(100 * e.v1 / Math.max(1, e.v0))}%`, 2200);
+  }
+  // 和天榜的记分版：左边你打倒它几次，右边它打倒你几次，中间是时间。谁得分谁跳一下
+  tally(me, foe) {
+    const [a, m, b] = this.duel.children; if (this.last.vt !== this.last.time) { m.textContent = this.last.vt = this.last.time; m.classList.toggle('low', this.time.classList.contains('low')); }
+    for (const [n, i, v, k] of [[a, 1, me, 'vm'], [b, 0, foe, 'vf']]) if (this.last[k] !== v) { const was = this.last[k]; this.last[k] = v; n.children[i].textContent = v; n.classList.remove('up'); if (was != null && v > was) { void n.offsetWidth; n.classList.add('up'); } a.classList.toggle('lead', me > foe); b.classList.toggle('lead', foe > me); }
   }
   // 天榜的大血条：掉的那一截先留一层浅的，再慢慢跟上；倒下就空了，换下一条命从左到右充满
   life(dt) {
@@ -74,16 +79,20 @@ class Hud {
     if (on && this.mbK !== st) { this.mbK = st; this.mbx.replaceChildren(...(st === 'early' ? [$t('按早了！')] : st === 'late' ? [$t('按晚了！')] : st === 'wall' ? [$t('碰到墙就按'), App.input.jumpHint] : st === 'wok' ? [App.input.jumpHint, $t('蹬墙')] : st === 'sg' ? [App.input.jumpHint, App.input.hintOf('crouch')] : [App.input.mbHint, $t('加速')]).filter(Boolean)); } if (on) this.mbx.style.opacity = m ? 1 - smooth(.45, 1, Math.max(0, m.t)) : 1; this.show('mbx', !!on);
   }
   // 被天榜猎杀击倒的那两秒多：别的都收起来，只留它的名字、它还剩多少血、还要躺多久
-  lying(on, left, say) { $('hud').classList.toggle('lying', on); this.om.hidden = !on; if (!on) return; this.quip(''); const [b, p, , q] = this.om.children; q.textContent = say ? $t(BARBS[say][0]) : ''; q.hidden = !say; b.textContent = $t(RANKS.at(-1).n); p.textContent = $t`把你击倒了，它还剩 ${left} 血`; this.show('msg', false); this.msgT = 0; }
+  lying(on, left, say) { $('hud').classList.toggle('lying', on); this.om.hidden = !on; this.om.classList.remove('win'); if (!on) return; this.quip(''); const [b, p, , q] = this.om.children; q.textContent = say ? $t(BARBS[say][0]) : ''; q.hidden = !say; b.textContent = $t(RANKS.at(-1).n); p.textContent = $t`把你击倒了，它还剩 ${left} 血`; this.show('msg', false); this.msgT = 0; }
   // 他被你打倒的时候说的话，小一点，写在下面
-  quip(say) { clearTimeout(this.sqT); this.sq.hidden = !say; if (!say) return; this.sq.replaceChildren(el('b', '', $t(RANKS.at(-1).n)), el('q', '', $t(BARBS[say][0]))); this.sqT = setTimeout(() => { this.sq.hidden = true; }, 2600); }
+  quip(say, me) { clearTimeout(this.sqT); this.sq.hidden = !say; if (!say) return; this.sq.classList.toggle('me', !!me); this.sq.replaceChildren(el('b', '', me ? $t('你') : $t(RANKS.at(-1).n)), el('q', '', $t(wordsOf(say)))); this.sqT = setTimeout(() => { this.sq.hidden = true; }, 2600); }
+  // 对话：处决短片里两句都留在画面下面，平时只是一行小字
+  talk(e) { if (!e.fin) return this.quip(e.say, e.who === 'me'); this.om.children[3].append(el('span', e.who, el('small', '', e.who === 'me' ? $t('你') : $t(RANKS.at(-1).n)), $t(wordsOf(e.say)))); }
+  // 你把天榜打倒了：名字换成你的
+  beaten(e) { $('hud').classList.add('lying'); this.om.hidden = false; this.om.classList.add('win'); this.quip(''); const I = App.input, [b, p, , q] = this.om.children; q.hidden = false; q.replaceChildren(); b.textContent = $t('反杀天榜'); p.textContent = App.tp ? $t`第 ${e.n} 次打倒它，点一下屏幕跳过` : $t`第 ${e.n} 次打倒它，按 ${App.kb ? I.keyName('jump') : I.glyph(I.btnOf('jump'))} 跳过`; this.show('msg', false); this.msgT = 0; }
   // 枪架前面的提示：按哪里，换成哪一把
   atRack() {
     const q = App.stand?.hot, I = App.input, k = q ? [q.id, App.kb, App.tp, I.face, String(I.S.keys.use), I.btnOf('reload')].join() : ''; if (this.last.tk === k) return; this.last.tk = k; this.grab.hidden = !q; if (!q) return; const w = WBYID[q.id];
     this.grab.replaceChildren(App.kb ? I.cap(I.S.keys.use.length ? 'use' : 'reload') : App.tp ? el('kbd', '', tIcon('reload')) : UI.glyph(I.btnOf('reload')), el('span', '', el('b', '', $t`换成 ${$t(w.n)}`), el('small', '', $t(CLS[w.c].n))));
   }
   // 触屏：直接点这条提示也能拿
-  tap(x, y) { const q = App.stand?.hot, r = !this.grab.hidden && q && this.grab.getBoundingClientRect(); if (!r || x < r.left - 10 || x > r.right + 10 || y < r.top - 8 || y > r.bottom + 8) return false; if (App.game.swapTo < 0) App.take(q.id); return true; }
+  tap(x, y) { const D = App.game?.down; if (D?.win) { if (App.touch.pick(x, y)?.id === 'pause') return false; D.tap = D.real > FINS.skip; return true; } const q = App.stand?.hot, r = !this.grab.hidden && q && this.grab.getBoundingClientRect(); if (!r || x < r.left - 10 || x > r.right + 10 || y < r.top - 8 || y > r.bottom + 8) return false; if (App.game.swapTo < 0) App.take(q.id); return true; }
   update(dt, g, run) {
     this.atRack(); if (g.down) { const T = g.down.t; this.om.style.setProperty('--k', clamp(1 - T / g.down.all, 0, 1).toFixed(3)); this.om.style.setProperty('--o', smooth(g.down.all - OMEN.out, g.down.all, T).toFixed(3)); }
     if (run.vs) App.board.update(dt, g); const S = App.S, st = g.st, q = g.gun, sp = run.spec, sc = SCORE[sp.score]; this.t += dt; if (this.t > 1.5 && !this.told && App.sfx.muted && S.vol) { this.told = true; this.message($t('没有声音的话，用鼠标点一下画面'), 4500); }
@@ -94,7 +103,7 @@ class Hud {
     const pc = (a, b) => (b ? Math.round(100 * a / b) + '%' : '—'); if (this.mbOn) { const q = st.mb; this.set('l1', $t`成功率 ${pc(q.ok, q.n)}`); this.set('l2', $t`按早 ${q.early}，按晚 ${q.late}，没按 ${q.miss}`); } else if (this.wbOn) { const q = st.wb; this.set('l1', $t`成功率 ${pc(q.ok, q.n + q.early)}`); this.set('l2', $t`按早 ${q.early}，太低 ${q.low}，太高 ${q.high}，没松前推 ${q.held}`); } else if (this.J?.d.unit) { const J = this.J; this.set('l1', $t`成功率 ${pc(J.ok, J.n)}`); this.set('l2', $t`连续 ${J.row} 次，最多 ${J.top} 次`); } else { this.set('l1', $t`命中率 ${pc(st.hits, st.shots)}`); this.set('l2', $t`准星停留 ${pc(st.onT, st.aimT)}`); } this.boost(g); this.teach(g, run); const off = run.id === 'sway' ? Beat.sums(g.beat.sum).off : null; this.set('l3', this.J?.d.unit ? (this.J.ok ? $t`最好 ${techSay(this.J.d, this.J.best)}` : '') : this.wbOn ? (st.wb.top ? $t`最高弹到 ${(st.wb.top / M).toFixed(1)} 米` : '') : this.mbOn ? $t`命中率 ${pc(st.hits, st.shots)}` : off != null ? offText(off) : st.errN > 20 ? $t`平均偏差 ${(st.err / st.errN).toFixed(1)}°` : '');
     // 枪
     if (!this.tp) this.set('ammo', String(q.ammo)); this.set('mag', `/ ${q.magMax}`); this.ammo.classList.toggle('low', q.ammo <= q.magMax * .25); this.set('wpn', g.away ? (S.heir === 'none' ? $t('武器已收起') : $t(HID[S.heir].n)) : $t(q.w.s) + ' · ' + $t(q.optic.s)); const o = g.slots[1 - g.cur]; this.set('alt', o ? $t(o.w.s) : ''); const rt = q.reloading ? clamp(q.t / q.dur, 0, 1) : 0, rw = Math.round(rt * 100); if (this.last.rw !== rw) { this.last.rw = rw; this.bar.style.width = rw + '%'; }
-    if (this.bosses.length) this.life(dt);
+    if (this.bosses.length) this.life(dt); if (this.vs1) this.tally(st.kills, st.deaths);
     // 当前灵敏度
     if (this.tp) { /* 触屏的灵敏度在暂停里看，画面上地方要留给按钮 */ } else if (this.kb) { this.set('sn', $t`鼠标 ${decText(S.mouse)}`); this.set('sd', $t`${$t(q.optic.s)} 开镜 ${decText(mouseMul(S, q.optic))}`); if ((this.sT += dt) > .066) { this.sT = 0; this.set('sp', $t`速度 ${(Math.hypot(g.pl.vx, g.pl.vz) / M).toFixed(1)} 米/秒`); } } else { this.set('sn', $r(sensName(S, q.optic))); this.set('sd', $t`${$t(q.optic.s)} 开镜 ${Math.round(g.sens.ads[0])}°/秒`); }
     if (this.fire) {

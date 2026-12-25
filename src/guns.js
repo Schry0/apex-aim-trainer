@@ -10,10 +10,25 @@ class Mesh {
     [a, b, c].forEach((p, i) => this.v.push(p[0], p[1], p[2], ...(Array.isArray(n[0]) ? n[i] : n), col[0], col[1], col[2], m, ...(e ? e[i] : [9, 9, 18, 18])));
   }
   quad(a, b, c, d, col, m, n, w, h) { const e = w ? [[0, 0, w, h], [w, 0, w, h], [w, h, w, h], [0, h, w, h]] : null; this.tri(a, b, c, col, m, n, e && [e[0], e[1], e[2]]); this.tri(a, c, d, col, m, n, e && [e[0], e[2], e[3]]); }
-  box(x0, y0, z0, x1, y1, z1, col, m = 0) {
+  box(x0, y0, z0, x1, y1, z1, col, m = 0, bot = false) {
     const w = x1 - x0, h = y1 - y0, d = z1 - z0, q = this.quad.bind(this);
     q([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], col, m, [0, 0, 1], w, h); q([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], col, m, [0, 0, -1], w, h);
     q([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], col, m, [1, 0, 0], d, h); q([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], col, m, [-1, 0, 0], d, h); q([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], col, m, [0, 1, 0], w, d);
+    if (bot) q([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], col, m, [0, -1, 0], w, d);
+  }
+  ramp(x0, y0, z0, x1, y1, z1, h0, dir, col, top, m = 0, bot = false) {
+    const w = x1 - x0, d = z1 - z0, q = this.quad.bind(this), a00 = dir === '-x' || dir === '-z' ? y1 : h0, a10 = dir === '+x' || dir === '-z' ? y1 : h0, a11 = dir === '+x' || dir === '+z' ? y1 : h0, a01 = dir === '-x' || dir === '+z' ? y1 : h0;
+    const sw = dir[1] === 'x' ? Math.hypot(w, y1 - h0) : w, sd = dir[1] === 'z' ? Math.hypot(d, y1 - h0) : d;
+    q([x0, a01, z1], [x1, a11, z1], [x1, a10, z0], [x0, a00, z0], top || col, m, null, sw, sd);
+    const side = (ax, az, bx, bz, ya, yb, n, len) => {
+      if (ya <= y0 + 1e-4 && yb <= y0 + 1e-4) return;
+      if (ya <= y0 + 1e-4) this.tri([ax, y0, az], [bx, y0, bz], [bx, yb, bz], col, m, n);
+      else if (yb <= y0 + 1e-4) this.tri([ax, y0, az], [bx, y0, bz], [ax, ya, az], col, m, n);
+      else q([ax, y0, az], [bx, y0, bz], [bx, yb, bz], [ax, ya, az], col, m, n, len, Math.max(ya, yb) - y0);
+    };
+    side(x0, z1, x1, z1, a01, a11, [0, 0, 1], w); side(x1, z0, x0, z0, a10, a00, [0, 0, -1], w);
+    side(x1, z1, x1, z0, a11, a10, [1, 0, 0], d); side(x0, z0, x0, z1, a00, a01, [-1, 0, 0], d);
+    if (bot) q([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], col, m, [0, -1, 0], w, d);
   }
   // 侧面轮廓 [z, y, z, y, ...] 向 x 方向拉伸，边缘带倒角
   prism(f, w, col, bev = .16) {

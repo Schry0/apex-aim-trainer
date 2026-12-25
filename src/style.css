@@ -707,8 +707,25 @@ p.code { word-break: break-all; user-select: all; }
 @keyframes ember { to { background: #fff; } }
 #hud.bossy .h-top { top: calc(var(--bn) * 4.7em + .5em + var(--st)); }
 #hud.bossy :is(.h-time, .h-score) { font-size: 1.7em; }
+/* 和天榜猎杀的记分版：左边是你，右边是它，中间是时间 */
+.h-duel { left: 50%; top: calc(var(--bn) * 4.7em + .3em + var(--st)); z-index: 2; transform: translateX(-50%); display: grid; grid-template-columns: 1fr auto 1fr; width: max-content; height: 2.5em; white-space: nowrap; }
+.h-duel p { display: flex; align-items: center; gap: .7em; margin: 0; padding: 0 .75em; min-width: 5.4em; font-weight: 700; background: linear-gradient(90deg, rgba(22, 74, 140, .5), rgba(28, 98, 184, .94)); }
+.h-duel .me { justify-content: flex-end; padding-left: 1.5em; clip-path: polygon(0 0, 100% 0, 100% 100%, .9em 100%); }
+.h-duel .foe { padding-right: 1.5em; clip-path: polygon(0 0, 100% 0, calc(100% - .9em) 100%, 0 100%); background: linear-gradient(270deg, rgba(112, 10, 20, .5), rgba(186, 18, 34, .94)); }
+.h-duel p b { min-width: 1.1em; font-size: 1.85em; line-height: 1; text-align: center; }
+.h-duel p small { font-size: 1em; opacity: .92; }
+.h-duel .lead b { color: #ffe08a; }
+.h-duel span { display: grid; place-items: center; min-width: 3.6em; padding: 0 .4em; font-size: 1.25em; font-weight: 700; background: rgba(12, 14, 18, .86); }
+.h-duel span.low { color: #ff8a7d; }
+.h-duel .up { animation: got .7s ease-out; }
+.h-duel .up b { animation: pop2 .55s cubic-bezier(.2, 1.5, .35, 1); }
+@keyframes got { from { filter: brightness(2.6); } }
+@keyframes pop2 { from { transform: scale(2.3); } }
+#hud.vs1 .h-top, #hud.vs1.tp .h-name { display: none; }
+#hud.vs1 .h-msg { top: calc((var(--bn) * 4.7em + 3.7em + var(--st)) / 1.25); }
+#hud.lying .h-duel { top: calc(.55em + var(--st)); }
 #hud.bossy .h-msg { top: calc((var(--bn) * 4.7em + 3.4em + var(--st)) / 1.25); }
-@media (prefers-reduced-motion: reduce) { .bo.low .bo-h, .bo.crk .bo-s { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .bo.low .bo-h, .bo.crk .bo-s, .h-duel .up b { animation: none; } }
 .h-omen { inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 44%, transparent 36%, rgba(26, 0, 4, .5) 72%, rgba(8, 0, 2, .9) 100%); animation: gloom .3s ease-out; }
 .h-omen::after { content: ''; position: absolute; inset: 0; background: #0a0204; opacity: var(--o, 0); }
 .h-omen b, .h-omen p, .h-omen > i { position: absolute; left: 6%; margin: 0; white-space: nowrap; }
@@ -722,7 +739,23 @@ p.code { word-break: break-all; user-select: all; }
 .h-omen > i { top: calc(50% + 2.4em); width: 11em; height: 3px; background: rgba(255, 255, 255, .18); }
 @media (max-aspect-ratio: 1/1) { .h-omen b { top: 9%; } .h-omen p { top: calc(9% + 3em); } .h-omen > i { top: calc(9% + 5.2em); } .h-omen q { bottom: 13%; font-size: 2.3em; } }
 .h-omen > i i { position: absolute; inset: 0; background: #ff2b33; transform: scaleX(var(--k, 1)); transform-origin: left; }
-.lying .hud-in > :not(.h-omen) { visibility: hidden; }
+.lying .hud-in > :not(.h-omen, .h-duel) { visibility: hidden; }
+/* 反杀天榜：处决短片。上下两条黑边，两句话一上一下 */
+.h-omen.win { background: linear-gradient(180deg, #05070b 0 6.5%, transparent 6.5% 93.5%, #05070b 93.5%), radial-gradient(ellipse at 50% 46%, transparent 46%, rgba(4, 7, 12, .55) 88%); }
+.h-omen.win b { top: 11%; color: #fff6df; text-shadow: 0 0 .3em #d99a2b, 0 0 .9em #d99a2b; animation-delay: .1s; }
+.h-omen.win p { top: calc(11% + 3.1em); color: #f2e2bd; animation-delay: .25s; }
+.h-omen.win > i { top: calc(11% + 5.2em); }
+.h-omen.win > i i { background: #ffce6b; }
+.h-omen.win q { bottom: 10.5%; display: grid; gap: .12em; justify-items: center; font-size: 2.5em; text-shadow: none; animation: none; quotes: none; }
+.h-omen.win q span { animation: bark2 .34s cubic-bezier(.16, .9, .3, 1); }
+.h-omen.win q small { display: inline-block; margin-right: .7em; font-size: .52em; font-weight: 600; letter-spacing: .06em; vertical-align: .22em; }
+.h-omen.win q .me { text-shadow: 0 .04em .1em rgba(0, 0, 0, .85), 0 0 .5em #2b7bd9, 0 0 1.1em rgba(43, 123, 217, .7); }
+.h-omen.win q .me small { color: #9ccbff; }
+.h-omen.win q .foe { font-size: .72em; color: #ffd9d2; text-shadow: 0 .04em .1em rgba(0, 0, 0, .85), 0 0 .5em #b3141f; }
+.h-omen.win q .foe small { color: #ff8a7d; }
+.h-say.me b { color: #9ccbff; }
+@keyframes bark2 { from { opacity: 0; transform: scale(1.14); } }
+@media (max-aspect-ratio: 1/1) { .h-omen.win q { bottom: 13%; font-size: 1.9em; } }
 #hud.lying ~ #touch:not(.ed) .tb:not([data-b=pause]) { opacity: 0; transition: opacity .15s; }
 @keyframes gloom { from { opacity: 0; } }
 @keyframes slam { from { opacity: 0; transform: translateX(-.4em) scale(1.35); } }

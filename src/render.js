@@ -107,6 +107,7 @@ void main(){
 #if Q>0
  float q=ns(vO.yz*2.3+vO.x)*.7+ns(vO.zy*vec2(6.,1.1))*.3;g+=(q-.5)*.22;c*=.97+.06*q;ed*=.55+.9*q;
 #endif
+ if(vC.a>1.5){mt=0.;g=.1;ed=0.;c*=.84+.2*ns(vO.xz*2.2+vO.y*1.7)+.14*ns(vec2(atan(vO.y,vO.x)*16.,vO.z*13.));float s=abs(atan(vO.y,vO.x)-.95)*length(vO.xy),t=step(-3.3,vO.z);c*=1.-(.3*smoothstep(.07,.03,s)+.22*smoothstep(.05,.02,abs(s-.11)))*(1.-t);}
  c=mix(c,c*1.7+.035,ed*.62);float l=max(dot(n,uL),0.),nv=max(dot(n,v),0.);vec3 F0=mix(vec3(.04),c*1.1,mt),F=F0+(1.-F0)*rim(nv,5.)*(.35+.65*g),w=uIV*n;
  vec3 k=c*(1.-mt*.72)*(max(mix(uGnd,uSky,w.y*.5+.5)*1.25,vec3(uPop*.75))+uSun*l*.62);
 #if Q>0
@@ -297,18 +298,21 @@ class Renderer {
     { let x = 0; for (const q of boxes) if (q[6] === 'fence') x = Math.max(x, Math.abs(q[0]), Math.abs(q[3])); const w = Math.max(0, Math.ceil(x + 70 - 1500)); if (w !== (this.wide || 0)) { this.wide = w; if (this.land0) this.plant(); } }
     this.boxes = boxes; this.kick = kick; this.drop(this.cover); const m = new Mesh(), [a, b, c] = this.look.box.map(hex);
     for (const q of boxes) {
+      const y0 = q[1], h = q[4], th = h - y0;
       // 树：树干是箱子那么大，挡人挡子弹；树冠只是样子，三层，越往上越小
-      if (q[6] === 'tree') { const x = (q[0] + q[3]) / 2, z = (q[2] + q[5]) / 2, H = q[4]; m.box(q[0], 0, q[2], q[3], H, q[5], hex(HUES.tree)); for (const [y0, y1, r, c] of [[.6, .8, 66, '#3c6638'], [.76, .95, 50, '#4a7a41'], [.91, 1.12, 31, '#5d9150']]) m.box(x - r, H * y0, z - r, x + r, H * y1, z + r, hex(c)); continue; }
+      if (q[6] === 'tree') { const x = (q[0] + q[3]) / 2, z = (q[2] + q[5]) / 2; m.box(q[0], y0, q[2], q[3], h, q[5], hex(HUES.tree)); for (const [a0, a1, r, c] of [[.6, .8, 66, '#3c6638'], [.76, .95, 50, '#4a7a41'], [.91, 1.12, 31, '#5d9150']]) m.box(x - r, y0 + th * a0, z - r, x + r, y0 + th * a1, z + r, hex(c), 0, true); continue; }
       // q[6] 是颜色，只有对战地图的箱子有。围墙不整面涂，只涂腰上一条；写成 #rrggbb 的再高也整面涂
-      const h = q[4], cap = Math.min(5, h * .2), k = q[6] && HUES[q[6]] !== '' && q[6] !== 'fence' ? hex(HUES[q[6]] || q[6]) : null, wall = h > 190 && q[6]?.[0] !== '#', own = k && !wall, A = own ? k : a, B = own ? k.map(v => v + (1 - v) * .28) : b, C = own ? k.map(v => v * .45) : c; if (k && wall) m.box(q[0] - .4, 88, q[2] - .4, q[3] + .4, 106, q[5] + .4, k);
-      m.box(q[0], 0, q[2], q[3], h - cap, q[5], A); m.box(q[0] - .8, h - cap, q[2] - .8, q[3] + .8, h, q[5] + .8, B); if (h > 60) m.box(q[0] - .3, h - cap - 5, q[2] - .3, q[3] + .3, h - cap - 2.4, q[5] + .3, C); if (kick && h > 140) this.brick(m, q, h - cap); }
-    for (const d of boxes.deco || []) m.box(...d.slice(0, 6), hex(HUES[d[6]] || d[6]));          // 屋顶、横梁这些只给人看的
+      const cap = Math.min(5, th * .2), k = q[6] && HUES[q[6]] !== '' && q[6] !== 'fence' ? hex(HUES[q[6]] || q[6]) : null, wall = h > 190 && q[6]?.[0] !== '#', own = k && !wall, A = own ? k : a, B = own ? k.map(v => v + (1 - v) * .28) : b, C = own ? k.map(v => v * .45) : c;
+      if (q[7]) { m.ramp(q[0], y0, q[2], q[3], h, q[5], q[7].h0, q[7].d, A, B, 0, y0 > 1); continue; }
+      if (k && wall) m.box(q[0] - .4, 88, q[2] - .4, q[3] + .4, 106, q[5] + .4, k);
+      m.box(q[0], y0, q[2], q[3], h - cap, q[5], A, 0, y0 > 1); m.box(q[0] - .8, h - cap, q[2] - .8, q[3] + .8, h, q[5] + .8, B); if (th > 60 && y0 < 1) m.box(q[0] - .3, h - cap - 5, q[2] - .3, q[3] + .3, h - cap - 2.4, q[5] + .3, C); if (kick && h > 140) this.brick(m, q, h - cap); }
+    for (const d of boxes.deco || []) m.box(...d.slice(0, 6), hex(HUES[d[6]] || d[6]), 0, true);          // 屋顶、横梁这些只给人看的
     this.cover = m.v.length ? this.vbo(new Float32Array(m.v)) : null; this.dim(boxes);
   }
   // 箱子和墙脚下一圈淡淡的暗，光照不进去的地方。看着才像真的放在地上
   dim(boxes) {
     this.drop(this.shadeM); const v = [], p = (x, z, a) => v.push(x, .3, z, WHITE[0], WHITE[1], 0, 0, 0, a), q = (a, b, c, d, k) => { p(...a, k); p(...b, k); p(...c, 0); p(...a, k); p(...c, 0); p(...d, 0); }, ring = (x0, z0, x1, z1, w, k) => { const A = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], N = [[0, -1], [1, 0], [0, 1], [-1, 0]]; for (let i = 0; i < 4; i++) { const a = A[i], b = A[(i + 1) % 4], n = N[i], e = N[(i + 1) % 4], o = (t, d) => [t[0] + d[0] * w, t[1] + d[1] * w]; q(a, b, o(b, n), o(a, n), k); p(...b, k); p(...o(b, n), 0); p(b[0] + (n[0] + e[0]) * w * .7, b[1] + (n[1] + e[1]) * w * .7, 0); p(...b, k); p(b[0] + (n[0] + e[0]) * w * .7, b[1] + (n[1] + e[1]) * w * .7, 0); p(...o(b, e), 0); } };
-    for (const b of boxes) { const h = b[4]; ring(b[0], b[2], b[3], b[5], clamp(h * .5, 7, 34), .46); ring(b[0], b[2], b[3], b[5], clamp(h * .12, 3, 8), .30); }
+    for (const b of boxes) { if (b[1] > 4) continue; const h = b[4]; ring(b[0], b[2], b[3], b[5], clamp(h * .5, 7, 34), .46); ring(b[0], b[2], b[3], b[5], clamp(h * .12, 3, 8), .30); }
     const w = 90, k = .40; q([-1500, 700], [-1500, -4500], [-1500 + w, -4500], [-1500 + w, 700], k); q([1500, -4500], [1500, 700], [1500 - w, 700], [1500 - w, -4500], k); q([1500, 700], [-1500, 700], [-1500, 700 - w], [1500, 700 - w], k); q([-1500, -4500], [1500, -4500], [1500, -4500 + w], [-1500, -4500 + w], k);
     const gl = this.gl, a = gl.createVertexArray(), b = gl.createBuffer(); gl.bindVertexArray(a); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW); this.quadPtr(); gl.bindVertexArray(null); this.shadeM = { a, b, n: v.length / 9 };
   }
@@ -428,7 +432,7 @@ class Renderer {
     gl.polygonOffset(-2, -6); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); this.qp = Qw; gl.useProgram(Qw.p); gl.uniform1i(Qw.u.uT, 0); gl.uniformMatrix4fv(Qw.u.uVP, false, this.VP); if (this.shadeM) { gl.bindVertexArray(this.shadeM.a); gl.drawArrays(gl.TRIANGLES, 0, this.shadeM.n); }
     if (!fr.game?.map) for (const d of [10, 20, 30, 40, 50, 75, 100]) for (const s of [-1, 1]) { const t = d + 'm', h = 46 + d * .7, W = this.textW(t, h); let x = s * (210 + d * 3) - W / 2; const z = -d * M - 8; for (const ch of t) { const g = this.gly[ch], w = g[4] * h; this.quad(x, .5, z, x + w, .5, z, x + w, .5, z - h * 1.5, x, .5, z - h * 1.5, K.mark, K.mark[3], 0, g); x += w; } }
     // 地图上写在地上的字：A 点、B 点
-    for (const [t, mx, mz, size] of fr.game?.map?.marks || []) { const h = size * M, X = mx * M, Z = -(mz + AR.at) * M, y = fr.game.floorAt(X, Z, 1e6) + .5, W = this.textW(t, h), s = f[2] > 0 ? -1 : 1; let x = X - s * W / 2; for (const ch of t) { const g = this.gly[ch], w = g[4] * h * s; this.quad(x, y, Z + s * h / 2, x + w, y, Z + s * h / 2, x + w, y, Z - s * h / 2, x, y, Z - s * h / 2, K.mark, .5, 0, g); x += w; } }
+    for (const [t, mx, mz, size, my] of fr.game?.map?.marks || []) { const h = size * M, X = mx * M, Z = -(mz + AR.at) * M, y = fr.game.floorAt(X, Z, my != null ? my * M : 1e6) + .5, W = this.textW(t, h), s = f[2] > 0 ? -1 : 1; let x = X - s * W / 2; for (const ch of t) { const g = this.gly[ch], w = g[4] * h * s; this.quad(x, y, Z + s * h / 2, x + w, y, Z + s * h / 2, x + w, y, Z - s * h / 2, x, y, Z - s * h / 2, K.mark, .5, 0, g); x += w; } }
     fr.fx.world(this, fr); this.flush(this.VP); gl.disable(gl.POLYGON_OFFSET_FILL);
     // 枪
     const mel = fr.vm?.mel, wear = fr.vm?.show === 'hand', show = fr.vm?.show === 'heir' || wear, melee = mel && this.blade && (wear ? this.glove : show ? this.blade.item : fr.game && (mel.on || mel.grip));
@@ -493,7 +497,7 @@ class Viewmodel {
       // 双持：按住瞄准键两把枪往中间收一点；左手那把是右手的镜像，只有惯性晃动两边同向
       if (G.dual) { x -= aim * 1.1; y += aim * .5; if (side < 0) { const w = this.sx * .055, q = this.sx * .5; x = -(x - w) + w; a = -(a - q) + q; c = -c; } }
       // 绕瞄准线抬头，开镜时准星不会跑偏
-      const S = G.sh * k; const B = b * DEG; y += S - S * Math.cos(B); z -= S * Math.sin(B) * -1;
+      const S = G.sh * k; const B = b * DEG; y += S - S * Math.cos(B); z -= S * Math.sin(B);
     }
     const A = -a * DEG, B = b * DEG, C = -c * DEG, ca = Math.cos(A), sa = Math.sin(A), cb = Math.cos(B), sb = Math.sin(B), cc = Math.cos(C), sc = Math.sin(C);
     o[0] = ca * cc + sa * sb * sc; o[1] = cb * sc; o[2] = -sa * cc + ca * sb * sc; o[3] = 0; o[4] = -ca * sc + sa * sb * cc; o[5] = cb * cc; o[6] = sa * sc + ca * sb * cc; o[7] = 0; o[8] = sa * cb; o[9] = -sb; o[10] = ca * cb; o[11] = 0; o[12] = x; o[13] = y; o[14] = z; o[15] = 1; if (side === this.side) this.m.set(o); this.info = G; return o;
@@ -504,7 +508,7 @@ class Viewmodel {
   limb(k, G) {
     const L = this.Lm ||= new Float32Array(16), Q = this.load, set = (x, y, z, deg = 0, py = 0, pz = 0) => { const c = Math.cos(deg * DEG), s = Math.sin(deg * DEG); L.fill(0); L[0] = L[15] = 1; L[5] = c; L[6] = s; L[9] = -s; L[10] = c; L[12] = x; L[13] = y + py - c * py + s * pz; L[14] = -z + pz - s * py - c * pz; return L; };
     // 狙击镜端在手里的时候小一圈，开镜时跟着凑到眼前长到原来的大小，不然没开镜的时候挡住半边屏幕
-    if (k === 'tube' || k === 'ring') { if (k === 'tube' && !this.show && this.z > .6) return HIDE; const q = this.show ? .6 : lerp(.56, 1, smooth(.2, .8, this.z)); if (q > .999) return null; const [y, z] = G.rail; L.fill(0); L[0] = L[5] = L[10] = q; L[15] = 1; L[13] = (1 - q) * y; L[14] = -(1 - q) * z; return L; } if (k === 'mag' || k === 'prop' || k === 'brass') return this.show ? (k === 'mag' ? null : HIDE) : Q.on ? Q.part(k, L) : k === 'mag' ? null : HIDE;
+    if (k === 'tube' || k === 'ring') { if (k === 'tube' && !this.show && this.z > .6) return HIDE; const q = this.show ? .52 : lerp(.48, 1, smooth(.2, .8, this.z)); if (q > .999) return null; const [y, z] = G.rail; L.fill(0); L[0] = L[5] = L[10] = q; L[15] = 1; L[13] = (1 - q) * y; L[14] = -(1 - q) * z; return L; } if (k === 'mag' || k === 'prop' || k === 'brass') return this.show ? (k === 'mag' ? null : HIDE) : Q.on ? Q.part(k, L) : k === 'mag' ? null : HIDE;
     if (k === 'bolt' && BOLTS[G.id]) { const b = this.bt, B = BOLTS[G.id]; if (!b || b.up + b.out < .002) return null; const a = B.lift * b.up * DEG, c = Math.cos(a), s = Math.sin(a), [X, Y] = B.axis; L.fill(0); L[10] = L[15] = 1; L[0] = L[5] = c; L[1] = s; L[4] = -s; L[12] = X - c * X + s * Y; L[13] = Y - s * X - c * Y; L[14] = B.back * b.out; return L; }
     if (k === 'bolt') { const d = Math.max(this.fl < .07 ? 1 - this.fl / .07 : 0, Q.d.bolt); return d > .01 ? set(0, 0, -1.7 * d) : null; }
     if (k === 'lever') { const d = Math.max(clamp(this.cyc[4] / 13, 0, 1), Q.d.lever); return d > .01 ? set(0, 0, 0, 46 * d, -1, -2.4) : null; }
@@ -517,13 +521,13 @@ class Viewmodel {
   arms(R, M, side) {
     const H = this.hands ||= [new Hand(), new Hand()], h = this.info.hold, L = [], F = this.Mf ||= new Float32Array(16), go = (i, m, q, e) => { L.push(H[i].set(m, q.G, q.pose, e)); }; F.set(M); F[0] = -F[0]; F[1] = -F[1]; F[2] = -F[2];
     let hr = h.r; const b = side > 0 && this.bt, B = b && b.go > 0 && BOLTS[this.info.id]; if (B) { const a = B.lift * b.up * DEG, c = Math.cos(a), s = Math.sin(a), dx = B.knob[0] - B.axis[0], dy = B.knob[1] - B.axis[1], K = [B.axis[0] + dx * c - dy * s + B.hand[0], B.axis[1] + dx * s + dy * c + B.hand[1], -(B.knob[2] - B.back * b.out + B.hand[2])], G = [...h.r.G], arc = Math.sin(Math.PI * smooth(.06, 1, b.go)) * 1.8; const go = smooth(.16, 1, b.go), off = [arc * .9, arc * -.1, arc * 1.1]; for (let i = 0; i < 3; i++) G[i * 4 + 3] = lerp(G[i * 4 + 3], K[i], go) + off[i]; hr = { ...h.r, G, pose: mixPose(mixPose(mixPose(h.r.pose, LOOSE, smooth(0, .2, b.go)), CLAW, smooth(.35, .7, b.go)), FIST, smooth(.8, 1, b.go) * .85) }; }          // 拉枪栓的时候右手先松开握把，再跟着圆球走
-    if (side < 0) go(1, F, h.r, flipX(ELBOW_LOW)); else { { const u = h.r.g.yaw ? 1 : clamp(Math.max(this.off[4] + this.cyc[4], -this.off[5] * .6) / 8, 0, 1); go(0, M, hr, ELBOW_LOW.map((v, i) => lerp(v, ELBOW_WIDE[i], u))); }          // 枪口抬起来、枪往左倒的时候，枪托会压过来，手肘要往外让
+    if (side < 0) go(1, F, h.r, flipX(ELBOW_LOW)); else { { const u = h.r.g.yaw > 0 ? 1 : clamp(Math.max(this.off[4] + this.cyc[4], -this.off[5] * .6) / 8, 0, 1); go(0, M, hr, ELBOW_LOW.map((v, i) => lerp(v, ELBOW_WIDE[i], u))); }          // 枪口抬起来、枪往左倒的时候，枪托会压过来，手肘要往外让
       // 左手：平时托着护木；换弹时跟着 load.js 走，做完或者被打断了，从当时的地方滑回来
       { const e = ELBOW_FORE, Q = this.load, k = Q.k, u = 1 - this.lh; let l = h.l; if (l && u > 0) { const G = [...l.G]; for (let i = 0; i < 3; i++) G[i * 4 + 3] += REACH[i] * u; l = { G, pose: mixPose(l.pose, OPEN, Math.min(1, u * 2.5)) }; } if (Q.hand && Q.gone < 1) l = l || Q.on ? Q.on ? Q.hand : Q.mix(Q.hand, l, smooth(0, 1, Q.gone)) : null; if (l) go(1, F, l, [lerp(e[0], -10, k), lerp(e[1], -17, k), lerp(e[2], 3, k)]); } } const gl = R.gl, a = R.blade?.arm; if (a) { gl.bindVertexArray(a.a); for (const q of L) { gl.uniformMatrix4fv(R.W.u.uM, false, q.S); gl.drawArrays(gl.TRIANGLES, 0, a.n); } } R.hands(L); gl.bindVertexArray(R.gunMesh.a);
   }
   // 瞄具上的弹药数字：一格一格画在枪的坐标里，跟着枪走。剩四分之一以下变红
   gauge(R, fr) {
-    const N = this.info.num, q = fr.game?.gun; if (!N || !q || this.show) return; const m = this.m, [x0, y0, z0, s] = N, t = String(q.ammo), W = t.length * 4 - 1, c = q.ammo <= q.magMax / 4 ? [1, .36, .28] : [.62, .93, 1], at = (x, y) => [m[0] * x + m[4] * y + m[8] * -z0 + m[12], m[1] * x + m[5] * y + m[9] * -z0 + m[13], m[2] * x + m[6] * y + m[10] * -z0 + m[14]];
+    const N = this.info.num, q = fr.game?.gun; if (!N || !q || this.show) return; const m = this.m, [x0, y0, z0, s] = N, t = String(q.ammo), W = t.length * 4 - 1, c = q.ammo <= q.magMax / 4 ? [1, .36, .28] : [1, .85, .65], at = (x, y) => [m[0] * x + m[4] * y + m[8] * -z0 + m[12], m[1] * x + m[5] * y + m[9] * -z0 + m[13], m[2] * x + m[6] * y + m[10] * -z0 + m[14]];
     [...t].forEach((d, i) => { const D = DIGIT35[+d]; for (let r = 0; r < 5; r++) for (let k = 0; k < 3; k++) if (D[r * 3 + k] === '#') { const x = x0 + (i * 4 + k - W / 2) * s, y = y0 + (2.5 - r) * s, e = s * .04; R.quad(...at(x - e, y - s - e), ...at(x + s + e, y - s - e), ...at(x + s + e, y + e), ...at(x - e, y + e), c, .95, 0); } });
   }
   flashes(R, fr) {
@@ -551,6 +555,8 @@ class Fx {
     else { add(26, (a, r) => ({ vx: Math.cos(a) * 46 * r, vy: 60 + 130 * r, vz: Math.sin(a) * 46 * r, g: -40, l: .8 + r * .6, s: 1.8 + r * 1.8, c: some(['#ffd772', '#fff2c4', '#ffb938']) })); add(9, (a, r) => ({ vx: Math.cos(a) * 70, vy: 70 + 40 * r, vz: Math.sin(a) * 70, g: 130, l: 1.3, s: 6 + r * 2, c: rgb('#ffd772'), kind: 2 })); this.rings.push({ x, y: 0, z, t: 0, m: .7, beam: y + 110, c: rgb('#ffc93c') }); }
   }
   event(e, g, S) {
+    if (e.k === 'fin' || e.k === 'rise') { this.nums = []; this.stack.clear(); this.hit.t = 9; this.blasts = []; this.hurts = []; for (const p of this.parts) p.l = 0; }
+    if (e.k === 'strike') { if (S.particles) { this.burst(e.x, e.y, e.z, e.id === 'crush' ? 30 : 46, 330, rgb('#ff5a3c'), 2.6, .6, 1, 420); this.burst(e.x, e.y - 34, e.z, 26, 170, rgb(LOOK[S.scene].dust), 5, .6, 0, 260); } return; }
     if ((e.k === 'shot' && e.to) || e.k === 'zap') { let a = e.a; const b = e.to || e.b; if (!a) { const p = g.pl, y = g.view.yaw, d = dirOf(y, g.view.pitch, []), q = 4.4 * (1 - e.ads), low = this.scopedBy ? 36 * Math.tan(g.gun.fov * DEG / 2) : 4.2 * (1 - .55 * e.ads); a = [p.x + Math.cos(y * DEG) * q + d[0] * 30, p.y + p.eye - low + d[1] * 30, p.z + Math.sin(y * DEG) * q + d[2] * 30]; } this.blasts.push({ t: 0, a, b }); if (S.particles) this.burst(b[0], b[1], b[2], 20, 300, ZAP[1], 2.2, .34, 1, 380); return; }
     if (e.k === 'hit') {
       const col = rgb(e.head ? HEAD : tierHex(e.tier)); Object.assign(this.hit, { t: 0, c: e.kill ? rgb('#ff4b3a') : e.broke ? rgb(tierHex(e.tier)) : col, kill: e.kill, head: e.head, broke: e.broke, x: e.d > 0 });
@@ -586,7 +592,7 @@ class Fx {
     // 跳伞塔的绳子；大招升空拖出来的两条尾迹，越往下越淡
     for (const [x, z] of g.ropes) this.beam(R, x, z, 2, LIFT.top + 40, 1.1, ROPE, .85, .85, 1, 0);
     for (const t of g.targets) if (t.alive && t.fly && t.g.ai === 'valk') { const y = t.y + 34 * t.size, L = Math.min(y - t.ay, 40 + t.vy * .7), q = 5.5 * t.size; for (const s of [-1, 1]) this.beam(R, t.x + r[0] * s * q, t.z + r[2] * s * q, y - L, y, 2.6, JET, 0, .8, 6, 1); }
-    auraDraw(R, g); if (g.down) omenDraw(R, g); const z = g.gun.z, f = R.f, mx = 4.4 * (1 - z), my = -4.2 * (1 - .55 * z);
+    auraDraw(R, g); if (g.down) (g.down.win ? finishDraw : omenDraw)(R, g); const z = g.gun.z, f = R.f, mx = 4.4 * (1 - z), my = -4.2 * (1 - .55 * z);
     this.scopedBy = !!g.gun.optic.far && z > .8; this.zaps(R, g, mx, my); for (const s of g.shots) if (!s.w.beam) this.tracer(R, s, r[0] * mx + u[0] * my, r[1] * mx + u[1] * my, r[2] * mx + u[2] * my, rgb(WORN[s.w.id]?.effects.tracer || AMMO[s.w.am].c), 30, z); for (const s of g.eshots) this.tracer(R, s, 0, 0, 0, s.ally ? LEFT : ENEMY, 0, 0);
   }
   // 方块和羽毛：不是圆点，有自己的朝向。羽毛是一头尖的长片，翻着落
@@ -628,7 +634,7 @@ class Fx {
   }
   // 准星、命中、伤害数字。坐标是物理像素，k 是界面缩放
   screen(R, fr) {
-    const g = fr.game, S = fr.S, k = fr.k, cx = R.w * (.5 + R.shift / 2), cy = R.h / 2, q = g.gun, z = q.w.dual ? 0 : q.z, px = R.pxDeg, col = rgb(S.cross), ref = rgb(S.reticle), T = d => Math.tan(d * DEG) * px; if (S.easy && !g.down) this.ease.draw(R, S, k, cx, cy, smooth(.72, 1, z));
+    if (fr.game.down?.win) return; const g = fr.game, S = fr.S, k = fr.k, cx = R.w * (.5 + R.shift / 2), cy = R.h / 2, q = g.gun, z = q.w.dual ? 0 : q.z, px = R.pxDeg, col = rgb(S.cross), ref = rgb(S.reticle), T = d => Math.tan(d * DEG) * px; if (S.easy && !g.down) this.ease.draw(R, S, k, cx, cy, smooth(.72, 1, z));
     // 血条：被打中后显示几秒
     for (const t of g.targets) if (t.alive && t.reveal > 0) { const p = R.project(t.x, (t.kind === 'man' ? t.y + (78 - 25 * t.crouch) * t.size * t.b.h : t.y + t.r + 6), t.z); if (!p) continue; const w = clamp(4200 / p[2] * 9 * (R.h / 1080), 34 * k, 92 * k), h = Math.max(2 * k, w * .065), a = clamp(t.reveal, 0, 1) * .95, x = p[0] - w / 2, y = p[1] - h * 2.6; if (t.shMax) { const n = Math.round(t.shMax / 25), c = rgb(SHIELDS[t.shIdx].c); for (let i = 0; i < n; i++) { const s = clamp((t.sh - i * 25) / 25, 0, 1), W = w / n; R.rect(x + i * W + .5, y - h * 1.35, W - 1, h, BLACK, a * .55); if (s) R.rect(x + i * W + .5, y - h * 1.35, (W - 1) * s, h, c, a); } } R.rect(x, y, w, h, BLACK, a * .55); R.rect(x, y, w * clamp(t.hp / t.hpMax, 0, 1), h, WHITE3, a); }
     // 辅助瞄准范围

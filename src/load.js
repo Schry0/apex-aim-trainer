@@ -51,7 +51,7 @@ function boltOf(G, at) { const q = G.part.bolt; if (!q) return at; let x = 0, a 
 // 左手在这把枪上能去的几个地方，手指怎么握着。g 是握着的东西：竖着的弹匣、横着的弹
 function spotsOf(w, G) {
   if (G.spots) return G.spots; const L = LOADS[w.id], hold = gripsOf(w), mk = g => ({ G: seat(g), pose: clasp(g) }), S = {}, slim = [48, 22, 146, 0, 0];
-  if (L.way === 'mag' && G.part.mag) { const b = sizeOf(G, 'mag'); const h = Math.min(1.25, (b.hi - b.lo) / 2 + .1); S.mag = mk({ c: [0, b.lo + h * Math.cos(b.lean * DEG) + .02, -b.foot], tilt: -b.lean, under: true, lean: L.turn ?? 34, hx: h, hd: b.w + .02, rd: .2, cz: -.62, thumb: [34, 30, 120, 0, 0], tip: 16 }); S.size = b; }
+  if (L.way === 'mag' && G.part.mag) { const b = sizeOf(G, 'mag'); const h = Math.min(1.25, (b.hi - b.lo) / 2 + .1); S.mag = mk({ c: [0, b.lo + h * Math.cos(b.lean * DEG) + .02, -b.foot], tilt: -b.lean, under: true, lean: L.turn ?? 34, hx: h, hd: b.w + .02, rd: .2, cz: -.62 }); S.size = b; }
   if (L.way === 'cell' && G.part.mag) { const b = S.size = sizeOf(G, 'mag'); S.mag = mk({ c: [L.cx ?? .75, (b.lo + b.hi) / 2, -(b.z0 + b.z1) / 2], turn: 52, lean: -38, hx: .9, hd: 1.1, rd: .8, cz: -1.3, thumb: slim, tip: 14 }); }
   // 横着的弹：手从下面、从左边过来
   if (L.way === 'tube') S.prop = mk({ c: [0, -2.8, -4.5], turn: 56, lean: -34, hx: .37, hd: .37, rd: .36, cz: -2.1, yaw: 12, thumb: slim, tip: 24 }); if (L.way === 'gate') S.prop = mk({ c: [2.1, -.3, -2.4], turn: 60, lean: -30, hx: .22, hd: .22, rd: .2, cz: -2.5, yaw: 24, thumb: slim, tip: 26 }); if (L.way === 'lever') S.prop = mk({ c: [0, -1.65, -3.3], turn: 50, lean: -40, hx: .42, hd: .6, rd: .3, cz: -1.7, yaw: 8, thumb: slim, tip: 18 }); if (L.way === 'cyl') S.prop = mk({ c: [0, .6, .5], turn: 40, lean: -50, hx: .37, hd: .37, rd: .36, cz: -2.6, yaw: 38, thumb: slim, tip: 26 });

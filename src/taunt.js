@@ -33,9 +33,9 @@ const TAUNTS = {
 };
 
 class Act {
-  constructor(id) { this.id = id; this.k = TAUNTS[id]; this.keys = []; let p = { ...REST0 }; for (const [t, o] of this.k.keys) { p = { ...p, w: REST0.w, ...o }; this.keys.push([t, flat3(p), p.w]); } this.x = [...this.keys[0][1]]; this.v = new Float64Array(POSEN); this.x[POSEI.gun] = -13; this.x[POSEI.gun + 1] = -24; this.x[POSEI.held] = 1; this.t = 0; this.w = 0; this.i = 0; }
+  constructor(id) { this.id = id; this.k = TAUNTS[id] || POSES3[id]; this.keys = []; let p = { ...REST0 }; for (const [t, o] of this.k.keys) { p = { ...p, w: REST0.w, ...o }; this.keys.push([t, flat3(p), p.w]); } this.x = [...this.keys[0][1]]; this.v = new Float64Array(POSEN); this.x[POSEI.gun] = -13; this.x[POSEI.gun + 1] = -24; this.x[POSEI.held] = 1; this.t = 0; this.w = 0; this.i = 0; }
   step(h) {
-    this.t += h; while (this.i < this.keys.length - 1 && this.keys[this.i + 1][0] <= this.t) this.i++; const [, to, w] = this.keys[this.i], x = this.x, v = this.v; this.w = smooth(0, .24, this.t);
+    this.t += h; while (this.i < this.keys.length - 1 && this.keys[this.i + 1][0] <= this.t) this.i++; const [, to, w] = this.keys[this.i], x = this.x, v = this.v; this.w = smooth(0, this.k.in || .24, this.t) * (this.k.end ? 1 - smooth(this.k.end - .16, this.k.end, this.t) : 1);
     for (let i = 0; i < POSEN; i++) { v[i] += ((to[i] - x[i]) * w * w - 2 * .74 * w * v[i]) * h; x[i] += v[i] * h; }
   }
   g(k, i = 0) { return this.x[POSEI[k] + i]; }
@@ -80,6 +80,7 @@ function knuckles(t, B, out, P) {
 const BARBS = {
   g1: ['起来，我准你再输一次。', 'come'], g2: ['你的极限，是我的热身。', 'rest cross'], g3: ['就这？', 'shrug'], g4: ['下一个。', 'dust'], g5: ['抬头看。这就是天榜。', 'up'], g6: ['枪不错，可惜在你手里。', 'rest shrug'], g7: ['别急着起来，你还得躺下。', 'duck cross'], g8: ['傲慢是铁驭的原罪。我，罪无可赦。', 'bow rest'], g9: ['你能看见的，只有我的背影。', 'cross dust'], g10: ['我还没认真。', 'dust clap'], g11: ['跪着看，更清楚。', 'cross up'], g12: ['天榜上，没有你的位置。', 'wag up down'],
   z1: ['一枪没中？你在瞄风吗？', 'shrug clap'], z2: ['我的甲，还是新的。', 'dust'], n1: ['差一点？差一点，也是输。', 'wag'], n2: ['你刚才，差点让我认真了。', 'clap bow'], q1: ['我还没数到三。', 'shrug wag'], r1: ['刚才那次，是我赏你的。', 'bow rest'], s3: ['第三次了。你在等奇迹吗？', 'cross shrug'], s5: ['第五次。我都替你累。', 'clap dust'], s10: ['第十次。我开始同情你了。', 'bow clap'], m1: ['换弹？我准了吗？', 'wag'], e1: ['跑什么？我还没尽兴。', 'come down'],
+  x1: ['一拳而已。', 'dust rest'], x2: ['你连让我开枪都不配。', 'shrug cross'],          // 用拳头把你打倒的
   k1: ['哼，让你一次。', ''], k2: ['记住这一刻，没有第二次。', ''], k3: ['不错，别让我太无聊。', ''],
 };
 // 最近说过的、做过的先不重复

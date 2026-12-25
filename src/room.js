@@ -37,7 +37,7 @@ class Ref {
   round() { this.no++; this.next = 0; this.lone = !this.side(0).length || !this.side(1).length; this.send(null, { k: 'round', no: this.no, score: this.score }); for (const p of this.P.values()) this.born(p, this.lone ? 0 : VS.start); }
   born(p, wait = 0) {
     const s = this.set, duel = s.n === 1, foes = this.side(1 - p.team).filter(q => q.alive && q.at); let best = p.seat, far = -1; const n = (p.team && this.map.spawns2 || this.map.spawns).length; if (s.rule === 'tdm' && !duel && !wait) for (let i = 0; i < n; i++) { const q = spawnOf(this.map, p.team, i), d = Math.min(99, ...foes.map(f => Math.hypot(f.at[0] - q[0], f.at[1] - q[1]))) + Math.random() * 3; if (d > far) { far = d; best = i; } }
-    const [x, z, yaw] = spawnOf(this.map, p.team, best, duel); Object.assign(p, { alive: true, hp: 100, sh: SHIELDS[s.shield].v, back: 0, hurt: -99, at: [x, z] }); p.by.clear(); this.send(null, { k: 'spawn', id: p.id, x, z, yaw, wait });
+    const [x, z, yaw, y] = spawnOf(this.map, p.team, best, duel); Object.assign(p, { alive: true, hp: 100, sh: SHIELDS[s.shield].v, back: 0, hurt: -99, at: [x, z] }); p.by.clear(); this.send(null, { k: 'spawn', id: p.id, x, z, yaw, ...(y != null ? { y } : {}), wait });
   }
   // 打中了。开枪的人说打中就算，只查合不合理：两边都在场、是对手、伤害没有大得离谱
   hits(p, L) {

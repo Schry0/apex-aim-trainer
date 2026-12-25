@@ -1,7 +1,7 @@
 // 穿模检查：两只手的手指、手掌、袖口、袖子，对着 23 把枪和 5 把传家宝的表面一点一点量。
-// 贴着没关系，陷进去超过 0.2 英寸（5 毫米）就算穿模；握着的手指离开握把太远也不行。换弹在 load.test.mjs，左右手的东西互相碰在 spin.test.mjs。node --test tests/clip.test.mjs
-import { test } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { ORDER } from '../build.mjs';
-const rd = f => readFileSync(new URL(`../src/${f}.js`, import.meta.url), 'utf8'), NAMES = 'WEAPONS,OPTICS,buildGun,gripsOf,Viewmodel,Blade,Game,Mesh,hex,BUILD,PIECES,HOLD,holdOf,HEIRS,KIND,SPEC0,cleanSpec,S_DEF,T_DEF,WRIST,blob,boneSeg,palmD,cuffD,inv34,on34,buildArm,skinMesh,bonesOf,REST,GLOVES,GID,gloveOf,ownOf,OWN,CLOTHS,cleanS';
+// 贴着没关系，陷进去超过 0.2 英寸（5 毫米）就算穿模；握着的手指、搭在枪上的大拇指离开枪面太远也不行。改了枪或者手的形状，先跑 node kit/grips.mjs 重新算握法。换弹在 load.test.mjs，左右手的东西互相碰在 spin.test.mjs。node --test tests/clip.test.mjs
+import { test } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync, readdirSync } from 'node:fs'; import { ORDER } from '../build.mjs';
+const rd = f => readFileSync(new URL(`../src/${f}.js`, import.meta.url), 'utf8'), NAMES = 'WEAPONS,OPTICS,buildGun,gripsOf,Viewmodel,Blade,Game,Mesh,hex,BUILD,PIECES,HOLD,holdOf,HEIRS,KIND,SPEC0,cleanSpec,S_DEF,T_DEF,WRIST,blob,boneSeg,palmD,cuffD,inv34,on34,buildArm,skinMesh,bonesOf,REST,GLOVES,GID,gloveOf,ownOf,OWN,CLOTHS,cleanS,WORN,WBYID,vetSkin,MODELS,GRIPS';
 const X = new Function('window', 'document', 'matchMedia', 'localStorage', ORDER.filter(f => f !== 'main').map(rd).join('\n') + `;return{${NAMES}}`)({}, {}, () => ({}), {}), MAX = .2;
 // 模型表面撒点，隔 0.3 英寸一个
 const points = V => { const S = new Set(), P = []; for (let i = 0; i < V.length; i += 42) { const [a, b, c] = [0, 14, 28].map(o => [V[i + o], V[i + o + 1], V[i + o + 2]]), d = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]), n = Math.min(30, Math.max(1, Math.ceil(Math.max(d(a, b), d(b, c), d(c, a)) / .3))); for (let u = 0; u <= n; u++) for (let v = 0; v <= n - u; v++) { const p = [0, 1, 2].map(j => (a[j] * u + b[j] * v + c[j] * (n - u - v)) / n), k = p.map(q => Math.round(q * 8)).join(); if (!S.has(k)) { S.add(k); P.push(p); } } } return P; };
@@ -26,6 +26,11 @@ test('23 把枪：站着、开镜、跑，手和袖子都不陷进枪里，三�
       vm.z = z; vm.sp = sp; vm.dr = 0; for (const s of w.dual ? [1, -1] : [1]) { const M = vm.matrix(new Float32Array(16), G, s); vm.arms(R, M, s); R.L.forEach((h, i) => probe(P, M, h, (k, d) => { const n = (i || s < 0 ? '左' : '右') + k; if (d < -MAX && d < (worst[n] ?? 0)) worst[n] = d; if (!i && s > 0) near[k] = Math.min(near[k] ?? 9, d); })); }
     } if (Object.keys(worst).length) bad.push(w.n + '：' + said(worst)); for (const k of FINGER.slice(1, 4)) if (near[k] > MAX) bad.push(`${w.n}：${k}悬空 ${near[k].toFixed(2)}`);
   } assert.deepEqual(bad, []);
+});
+test('每把枪、每款自带的皮肤：两只手的大拇指都贴着枪面，不悬空；自己导入的皮肤外形不一样，也会贴上去', () => {
+  const bad = [], thumb = (w, who) => { const G = X.buildGun(w, X.OPTICS[0]), h = X.gripsOf(w); for (const k of ['r', 'l']) { if (!h[k]) continue; const I = X.inv34(h[k].G), tip = X.blob([X.boneSeg(X.bonesOf(h[k].pose), 4)[2]], .07), all = X.blob(X.boneSeg(X.bonesOf(h[k].pose), 4), .07); let near = 9, deep = 9; for (const [x, y, z] of points(solidOf(G))) { const q = X.on34(I, k === 'l' ? -x : x, y, z); if (Math.hypot(...q) > 8) continue; near = Math.min(near, tip(...q)); deep = Math.min(deep, all(...q)); } if (near > .16 || deep < -MAX) bad.push(`${who} ${k === 'l' ? '左' : '右'}手拇指：最近 ${near.toFixed(2)}，最深 ${(-deep).toFixed(2)}`); } };
+  for (const w of X.WEAPONS) thumb(w, w.n); for (const f of readdirSync(new URL('../skins/', import.meta.url))) { const s = X.vetSkin(readFileSync(new URL('../skins/' + f, import.meta.url), 'utf8')).skin, id = f.slice(0, -5); assert.ok(X.GRIPS[id], f + ' 还没算握法：node kit/grips.mjs'); X.WORN[s.gun] = { id, ...s }; thumb(X.WBYID[s.gun], s.name); delete X.WORN[s.gun]; }
+  for (const x of [1.35, 1.7]) { X.WORN.r301 = { id: 'my-x', gun: 'r301', colors: {}, effects: {}, motion: {}, parts: [...X.MODELS.r301.parts, { type: 'box', color: 'dark', from: [-x, -1.6, 8], to: [-.9, .6, 17] }] }; const old = JSON.stringify(X.GRIPS.r301); thumb(X.WBYID.r301, `护木加宽到 ${x}`); assert.equal(JSON.stringify(X.GRIPS.r301), old); delete X.WORN.r301; } assert.deepEqual(bad, []);
 });
 test('23 把枪：掏出来的时候，左手搭上护木不从枪里穿过去；打完一枪上膛时手也不陷进去', () => {
   const bad = []; for (const w of X.WEAPONS) {
