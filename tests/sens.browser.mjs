@@ -2,7 +2,7 @@
 import { chromium, open } from './pad.mjs'; import assert from 'node:assert/strict';
 const b = await chromium.launch(); const P = await open(b, { w: 640, h: 400, web: true }); await P.eval(() => { const A = __AIM__; A.S.scale = 40; A.S.smoothRecoil = 0; A.resize(); A.T.id = 'range'; A.T.rangeMove = false; A.T.weapon = 'r301'; });
 // 用手柄在灵敏度页选 41bug，再把倍率从 3.2 调到 3.3
-await P.tap(5, 6); await P.wait(80); assert.deepEqual([await P.eval(() => __AIM__.page), await P.focus()], ["pad", "cat:sens"]); await P.tap(3); assert.equal(await P.focus(), 'pre:41bug'); await P.tap(0); await P.wait(120);
+await P.tap(5, 7); await P.wait(80); assert.deepEqual([await P.eval(() => __AIM__.page), await P.focus()], ["pad", "cat:sens"]); await P.tap(3); assert.equal(await P.focus(), 'pre:41bug'); await P.tap(0); await P.wait(120);
 assert.deepEqual(await P.eval(() => [__AIM__.S.sensMode, __AIM__.S.bugBase, __AIM__.S.look, __AIM__.S.curve, __AIM__.S.bugMul[0][0]]), ['bug', 1, 4, 4, 3.2]);
 for (let i = 0; i < 8 && await P.focus() !== 'mulA'; i++) await P.tap(13); assert.equal(await P.focus(), 'mulA'); const row = () => P.eval(() => { const e = document.activeElement; return [e.querySelector('.vl').textContent, e.querySelector('.nt').textContent]; }); assert.deepEqual(await row(), ['3.2', '112°/秒']); await P.tap(15); assert.deepEqual(await row(), ['3.3', '115.5°/秒']); await P.tap(14, 2); assert.deepEqual(await row(), ['3.1', '108.5°/秒']); await P.tap(15, 2); console.log('菜单里调倍率：', await row());
 await P.wait(350); assert.equal(await P.eval(() => JSON.parse(localStorage.getItem('aim.s')).bugMul[0][0]), 3.3); await P.page.reload(); await P.page.waitForFunction(() => window.__AIM__?.input && document.getElementById('boot').hidden); assert.equal(await P.eval(() => __AIM__.sensName(__AIM__.S)), '41bug 3.3'); console.log('刷新页面后仍是 41bug 3.3');
@@ -19,9 +19,8 @@ const T = [
 ];
 for (const [n, set, dir, f, l, full] of T) { const r = await spin(set, true, dir); console.log(n.padEnd(16), `起始 ${r.first}°/秒，稳定 ${r.last}°/秒，转一圈 ${r.full} 秒`); near(r.first, f, 1.2, n + ' 起始'); if (l) near(r.last, l, 1.2, n + ' 稳定'); if (full) near(r.full, full, .015, n + ' 一圈'); }
 { const h = await spin({ ...base, sensMode: 'num', ads: 3 }, false); console.log('4-3 腰射'.padEnd(16), h); near(h.first, 240, 3, '腰射起始'); const half = await spin({ ...base, bugBase: 1, bugMul: M(3.2) }, true, [1, 0], .5); const want = 112 * (.5 - .15) / (.98 - .15); console.log('推一半'.padEnd(16), half, '应为', want.toFixed(1)); near(half.last, want, 1, '推一半'); }
-// 对局里用方向键调倍率，屏幕上的提示和实际转速同时变
-await P.eval(() => { const S = __AIM__.S; Object.assign(S, { sensMode: 'bug', bugBase: 1, bugMul: [[3.2, 3.2, 3.2, 3.2], [1.8, 1.8, 1.8, 1.8], [1, 1, 1, 1]], bugSplit: false, bugExtra: true }); __AIM__.T.id = 'range'; __AIM__.play(); __AIM__.game.count = 0; }); await P.wait(200); await P.tap(15); await P.wait(80);
-const live = await P.eval(() => ({ msg: document.querySelector('.h-msg').textContent, name: document.querySelector('.h-sn').textContent, ads: __AIM__.game.sens.ads.slice(0, 3), cur: __AIM__.game.gun.optic.id })); console.log('对局中：', live); assert.match(live.msg, /41bug 3\.2 → 3\.3（115\.5°\/秒）/); assert.equal(live.name, '41bug 3.3'); near(live.ads[0], 115.5, .01, 'live');
-// 每个倍镜分开调：只动当前倍镜
-await P.eval(() => { __AIM__.S.bugSplit = true; }); await P.tap(12); await P.wait(80); await P.tap(15, 2); await P.wait(60); assert.deepEqual(await P.eval(() => __AIM__.S.bugMul[0]), [3.3, 3.5, 3.3, 3.3]); console.log('分开调后：', await P.eval(() => __AIM__.S.bugMul[0]));
+// 对局里方向键什么都不调：灵敏度、瞄具都不变。在设置里改了，屏幕上的写法和实际转速同时变
+await P.eval(() => { const S = __AIM__.S; Object.assign(S, { sensMode: 'bug', bugBase: 1, bugMul: [[3.2, 3.2, 3.2, 3.2], [1.8, 1.8, 1.8, 1.8], [1, 1, 1, 1]], bugSplit: false, bugExtra: true }); __AIM__.T.id = 'range'; __AIM__.play(); __AIM__.game.count = 0; }); await P.wait(200);
+const live = () => P.eval(() => ({ mul: __AIM__.S.bugMul[0][0], name: document.querySelector('.h-sn').textContent, ads: __AIM__.game.sens.ads.slice(0, 3), cur: __AIM__.game.gun.optic.id })), was = await live(); for (const i of [12, 13, 14, 15]) await P.tap(i); await P.wait(80); assert.deepEqual(await live(), was, '方向键还在改东西');
+await P.eval(() => { __AIM__.S.bugMul[0].fill(3.3); __AIM__.changed(); }); await P.wait(80); { const q = await live(); console.log('对局中：', q); assert.equal(q.name, '41bug 3.3'); near(q.ads[0], 115.5, .01, 'live'); }
 assert.deepEqual(P.errors, []); console.log('通过'); await b.close();

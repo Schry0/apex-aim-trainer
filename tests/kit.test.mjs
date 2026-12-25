@@ -9,7 +9,7 @@ test('枪械皮肤制作包：说明、提示词、工具、23 把枪的白模�
   const z = unzip('downloads/aimpex-skin-kit.zip'), D = mkdtempSync(tmpdir() + '/white-'); same(z, '0-先看我.txt', 'kit/START.txt'); for (const f of ['PROMPT.txt', 'FIX.txt', 'skin_tool.py']) same(z, f, 'kit/' + f); const S = readdirSync(at('skins')); for (const f of S) { same(z, 'skins/' + f, 'skins/' + f); assert.ok(png(z.get('example/' + f.replace('.json', '.png'))), f + ' 没有图'); } assert.equal([...z.keys()].filter(k => k.startsWith('skins/')).length, S.length, '包里多了旧皮肤');
   execFileSync('node', [at('kit/white.mjs'), D]); const W = readdirSync(D).filter(f => f.endsWith('.json')); assert.ok(W.length >= 19); for (const f of W) { assert.ok(z.get('white/' + f)?.equals(readFileSync(D + '/' + f)), f + ' 的白模变了，要重新打包'); assert.ok(png(z.get('white/' + f.replace('.json', '.png'))) && z.has('white/' + f.replace('.json', '.obj'))); } rmSync(D, { recursive: true, force: true }); const names = z.get('PROMPT.txt').toString(); for (const f of W) assert.ok(names.includes(f.slice(0, -5)), '提示词里没写 ' + f);
 });
-test('对战地图制作包：说明、提示词、工具、四张做好的地图和图都在，而且是最新的', () => {
+test('对战地图制作包：说明、提示词、工具、五张做好的地图和图都在，而且是最新的', () => {
   const z = unzip('downloads/aimpex-map-kit.zip'); same(z, '0-先看我.txt', 'kit/map/START.txt'); for (const f of ['PROMPT.txt', 'map_tool.py']) same(z, f, 'kit/map/' + f); const L = readdirSync(at('maps')); for (const f of L) { same(z, 'example/' + f, 'maps/' + f); assert.ok(png(z.get('example/' + f.replace('.json', '.png'))), f + ' 没有图'); } assert.equal([...z.keys()].filter(k => k.endsWith('.json')).length, L.length);
 });
 test('传家宝制作包、手套制作包：说明、提示词、工具、白模、例子都在，而且是最新的；例子自己过得了检查', () => {

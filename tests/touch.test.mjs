@@ -5,6 +5,9 @@ const X = new Function('localStorage', 'window', 'addEventListener', 'document',
 const near = (a, b, e, m = '') => assert.ok(Math.abs(a - b) <= e, `${m} ${a} ≠ ${b}`), make = (o = {}) => { const S = X.cleanS({ ...o, lang: 'zh' }), I = new X.Input(S, {}), T = new X.Touch(I); I.dev = 'touch'; return { S, I, T, at: k => [T.at[k].x, T.at[k].y], frame: (dt = 1 / 60) => { const r = Object.fromEntries(Object.entries(I.frame(dt)).map(([k, v]) => [k, v === 0 ? 0 : v])); I.end(); return r; } }; };
 const SIZES = [[844, 390], [667, 375], [568, 320], [932, 430], [736, 414], [1194, 834], [1024, 768], [1366, 1024], [390, 844], [360, 740], [768, 1024]];
 
+test('手柄自定义键位：以前没有的“标点”不和别的动作挤在一个键上', () => {
+  const S = X.cleanS({}), I = new X.Input(S); assert.equal(I.btnOf('ping'), 5); S.btn = 'lbrb'; assert.deepEqual([I.btnOf('crouch'), I.btnOf('ping')], [5, 13]); S.btn = 'cus'; S.binds = {}; assert.equal(I.btnOf('ping'), 5); S.binds = { crouch: 5 }; assert.deepEqual([I.btnOf('crouch'), I.btnOf('ping')], [5, 13]); S.binds = { crouch: 5, melee: 13, reload: 14 }; const L = ['fire', 'ads', 'jump', 'crouch', 'reload', 'swap', 'sprint', 'melee', 'heal', 'nade', 'ping'].map(a => I.btnOf(a)); assert.equal(new Set(L).size, L.length, String(L)); S.binds = { ping: 3 }; assert.equal(I.btnOf('ping'), 3, '自己设的照自己的');
+});
 test('按钮：手机、平板、竖着拿，都在屏幕里，互相不挨着；刘海那一边让开', () => {
   for (const [W, H] of SIZES) for (const safe of [[0, 0, 0, 0], W > H ? [0, 47, 21, 47] : [47, 0, 34, 0]]) for (const two of [true, false]) {
     const { T } = make(); T.two = two; T.lay(W, H, safe); const L = X.TBTN.filter(b => b.id === 'stick' || T.shown(b.id)).map(b => ({ id: b.id, w: b.w, ...T.at[b.id] })), tag = `${W}×${H} ${safe}`;

@@ -3,9 +3,11 @@
 const MYTHIC = (/*SKINS*/[]).map(([id, raw]) => ({ id, ...vetSkin(raw).skin }));
 // 设置里记的是 枪 → “皮肤:第几套配色”，0 是原来的颜色
 const WORNRE = /^([\w-]{1,40}):([0-8])$/, wornOf = v => { const m = WORNRE.exec(typeof v === 'string' ? v : ''); return m ? [m[1], +m[2]] : null; };
+// 这款皮肤的第几套配色，穿在枪上是什么样
+const dressed = (s, i, key) => { const c = s.variants[i - 1]; return { ...s, colors: c ? { ...s.colors, ...c.colors } : s.colors, key }; };
 function putOn(worn, all) {
   for (const k in WORN) delete WORN[k];
-  for (const [g, v] of Object.entries(worn)) { const q = wornOf(v), s = q && all.find(x => x.id === q[0] && x.gun === g); if (!s) continue; const c = s.variants[q[1] - 1]; WORN[g] = { ...s, colors: c ? { ...s.colors, ...c.colors } : s.colors, key: v }; }
+  for (const [g, v] of Object.entries(worn)) { const q = wornOf(v), s = q && all.find(x => x.id === q[0] && x.gun === g); if (s) WORN[g] = dressed(s, q[1], v); }
 }
 // 自己导入的，最多存多少款。编号由枪和名字算出来
 const shortHash = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = (Math.imul(h, 33) ^ t.charCodeAt(i)) >>> 0; return h.toString(36); };

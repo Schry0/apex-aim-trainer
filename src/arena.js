@@ -153,12 +153,12 @@ class Arena extends Game {
   constructor(S, T, room, seed) {
     const set = room.set, map = room.map, me = room.mine, [x, z, yaw, y] = spawnOf(map, me.team, 0, set.n === 1), all = fullArena(map);
     super(S, T, { ...SPEC0, name: map.name, time: 0, goal: 0, walk: true, lvl: 3, shield: set.shield, weapon: set.gun, boxes: all.map(arenaBox), groups: [], start: [x, z + AR.at, yaw, y], vs: true }, seed);
-    fitArena(this, map, me.team ? -1 : 1); Object.assign(this, { room, net: true, map, mates: [], men: new Map(), hits: [], hn: 0, shotN: 0, dead: null, sendAt: 0, clk: null, feed: [], hide: null }); this.sack = new Satchel(this); this.crowd();
+    fitArena(this, map, me.team ? -1 : 1); Object.assign(this, { room, net: true, map, mates: [], men: new Map(), hits: [], hn: 0, shotN: 0, dead: null, sendAt: 0, clk: null, feed: [], watch: null }); this.sack = new Satchel(this); this.pins = new Pins(this); this.crowd();
   }
   // 名单变了：谁是对手，谁是队友
   crowd() {
     const R = this.room, me = R.mine, sh = SHIELDS[R.set.shield].v; if (!me) return; for (const id of [...this.men.keys()]) if (!R.P.has(id) || id === R.me) this.men.delete(id);
-    for (const p of R.P.values()) { if (p.id === R.me) continue; let t = this.men.get(p.id); if (!t) this.men.set(p.id, t = Object.assign(new Rival(p), { alive: false, on: p.alive, hp: p.hp, sh: p.sh, pend: [] })); Object.assign(t, { b: BODY[p.body] || BODIES[0], team: p.team, name: p.name, hpMax: 100, shMax: sh, shIdx: R.set.shield, tint: p.team === me.team ? MATE : '' }); if (!p.on) t.on = false; }
+    for (const p of R.P.values()) { if (p.id === R.me) continue; let t = this.men.get(p.id); if (!t) this.men.set(p.id, t = Object.assign(new Rival(p), { alive: false, on: p.alive, hp: p.hp, sh: p.sh, pend: [] })); Object.assign(t, { b: BODY[p.body] || BODIES[0], team: p.team, name: p.name, hpMax: 100, shMax: sh, shIdx: R.set.shield, tint: p.team === me.team ? MATE : '', arms: p.arms || [] }); if (!p.on) t.on = false; }
     const L = [...this.men.values()]; this.targets = L.filter(t => t.team !== me.team); this.mates = L.filter(t => t.team === me.team);
   }
   // 收到别人的位置
@@ -173,7 +173,7 @@ class Arena extends Game {
   // 眼睛到这个人的头、胸口、小腿，有一处没被挡住就算看得见
   inView(t) { const p = this.pl, h = this.tall(t); return [.92, .6, .15].some(k => this.sack.yard.clear(p.x, p.y + p.eye, p.z, t.x, t.y + h * k, t.z)); }
   update(dt, inp) {
-    const now = performance.now(), t0 = now - dt * 1000; this.clk = this.clk == null || Math.abs(t0 - this.clk) > 250 ? t0 : this.clk + (t0 - this.clk) * .1; if (this.dead) { this.dead.t += dt; inp = { ...NOINP, pad: inp.pad, touch: inp.touch }; } if (this.room.host) this.room.ref.fly(); super.update(dt, this.sack.frame(dt, inp));
+    const now = performance.now(), t0 = now - dt * 1000; this.clk = this.clk == null || Math.abs(t0 - this.clk) > 250 ? t0 : this.clk + (t0 - this.clk) * .1; if (this.dead) { this.dead.t += dt; this.switch9(inp); inp = { ...NOINP, pad: inp.pad, touch: inp.touch }; } if (this.room.host) this.room.ref.fly(); super.update(dt, this.sack.frame(dt, this.pins.frame(dt, inp)));
     // 挨打的人躲到掩体后面，血条马上收掉，不会隔着墙暴露位置
     for (const t of this.targets) if (t.reveal > .1 && !this.inView(t)) t.reveal = .1;
     if (this.hits.length) { this.room.say({ k: 'hit', L: this.hits }); this.hits = []; } if (!this.dead && beat(this, now)) { this.room.push(packState(this, now, this.shotN, this.mel.n)); }
@@ -208,7 +208,7 @@ class Arena extends Game {
   }
   // ── 裁判说的话 ──
   hear(m) {
-    const R = this.room, me = R.me, t = this.men.get(m.to ?? m.id); if (['use', 'cure', 'nade', 'toss', 'stick', 'fire', 'boom', 'knock'].includes(m.k)) return this.sack.hear(m); if (m.k === 'round') { this.sack.yard.L.length = this.sack.yard.F.length = 0; } if (m.k === 'spawn') { if (m.id === me) this.reborn(m); else if (t) { t.on = true; t.using = -1; t.hp = 100; t.sh = t.shMax; t.pend.length = 0; t.wipe(); t.wait = [m.x * M, -(m.z + AR.at) * M, performance.now()]; t.alive = false; } }
+    const R = this.room, me = R.me, t = this.men.get(m.to ?? m.id); if (['use', 'cure', 'nade', 'toss', 'stick', 'fire', 'boom', 'knock'].includes(m.k)) return this.sack.hear(m); if (m.k === 'ping' || m.k === 'unping' || m.k === 'gotit') return this.pins.hear(m); if (m.k === 'round') { this.pins.L = []; this.sack.yard.L.length = this.sack.yard.F.length = 0; } if (m.k === 'spawn') { if (m.id === me) this.reborn(m); else if (t) { t.on = true; t.using = -1; t.hp = 100; t.sh = t.shMax; t.pend.length = 0; t.wipe(); t.wait = [m.x * M, -(m.z + AR.at) * M, performance.now()]; t.alive = false; } }
     else if (m.k === 'hurt') { if (m.to === me) this.struck(m); else if (t) { if (m.by === me && NID[m.w] != null) { const tier = t.sh > 0 ? t.shIdx : -1; this.st.dmg += m.d; t.hitT = 0; t.reveal = VS.bar; if (t.sh > 0 && m.sh <= 0) t.crackT = 0; this.ev.push({ k: 'hit', t, d: m.d, head: false, leg: false, tier, broke: t.sh > 0 && m.sh <= 0, kill: false, nade: true, x: t.x, y: t.y + 50, z: t.z, id: -2 }); } else if (m.by === me) t.pend = t.pend.filter(q => q.n > m.n); let sh = m.sh, hp = m.hp; for (const q of t.pend) { const a = Math.min(sh, q.d); sh -= a; hp -= q.d - a; } t.sh = sh; t.hp = Math.max(0, hp); } }
     else if (m.k === 'kill') {
       const by = this.men.get(m.by), from = m.by === me ? this.pl : by; if (m.to === me) { this.dead = { t: 0, by: m.by, w: m.w, h: m.h, yaw: this.view.yaw }; this.sack.stop(true); this.sack.shock = 0; this.drag = 1; this.pl.hp = this.pl.sh = 0; this.shots.length = 0; this.endClip(this.gun); this.ev.push({ k: 'die', by: m.by, w: m.w }); } else if (t) { if (t.alive) { const x = from ? t.x - from.x : 0, z = from ? t.z - from.z : 1, l = Math.hypot(x, z) || 1; this.fell(t, x / l, z / l); } t.on = t.alive = false; t.fellAt = this.now; t.using = -1; t.hp = t.sh = 0; t.pend.length = 0; }
@@ -220,13 +220,16 @@ class Arena extends Game {
   }
   // 重生：换到新位置，子弹装满，枪按现在选的换
   reborn(m) {
-    const p = this.pl, L = this.room.load(), x = m.x * M, z = -(m.z + AR.at) * M, y = this.floorAt(x, z, m.y != null ? m.y * M : 1e6); this.stand({ x, y, z, base: y, yaw: m.yaw, hp: 100, sh: SHIELDS[this.shield].v, got: 0 }); if (!this.sc.weapon) { const op = (w, i) => this.opticFor(w, i); this.slots = [this.arm(WBYID[L.w1], 3, op(WBYID[L.w1], L.o1)), this.arm(WBYID[L.w2], 3, op(WBYID[L.w2], L.o2))]; } else this.slots = [this.arm(this.slots[0].w, 3, this.slots[0].optic)]; this.cur = 0; this.swapTo = -1; this.stow = this.away = false; this.dead = null; this.hide = null; this.shots.length = this.eshots.length = 0; this.clip = { shots: 0, hits: 0, marks: [] }; this.count = m.wait || 0; this.gun.state = 'draw'; this.gun.t = 0; this.gun.z = 0; this.sack.fill(); this.ev.push({ k: 'draw' }, { k: 'born' });
+    const p = this.pl, L = this.room.load(), x = m.x * M, z = -(m.z + AR.at) * M, y = this.floorAt(x, z, m.y != null ? m.y * M : 1e6); this.stand({ x, y, z, base: y, yaw: m.yaw, hp: 100, sh: SHIELDS[this.shield].v, got: 0 }); if (!this.sc.weapon) { const op = (w, i) => this.opticFor(w, i); this.slots = [this.arm(WBYID[L.w1], 3, op(WBYID[L.w1], L.o1)), this.arm(WBYID[L.w2], 3, op(WBYID[L.w2], L.o2))]; } else this.slots = [this.arm(this.slots[0].w, 3, this.slots[0].optic)]; this.cur = 0; this.swapTo = -1; this.stow = this.away = false; this.dead = null; this.watch = null; this.shots.length = this.eshots.length = 0; this.clip = { shots: 0, hits: 0, marks: [] }; this.count = m.wait || 0; this.gun.state = 'draw'; this.gun.t = 0; this.gun.z = 0; this.arms9(L); this.sack.fill(); this.ev.push({ k: 'draw' }, { k: 'born' });
   }
-  // 倒下以后镜头看哪：先倒在地上，慢慢转向打倒自己的人；回合制里过两秒，换成看还活着的队友
+  // 告诉大家自己带着哪两把，变了才说
+  arms9(L) { const a = this.sc.weapon ? [[this.sc.weapon, L.o1, L.s1 || '']] : [[L.w1, L.o1, L.s1 || ''], [L.w2, L.o2, L.s2 || '']], k = JSON.stringify(a); if (k !== this.told9) { this.told9 = k; this.room.say({ k: 'me', arms: a }); } }
+  // 倒下以后镜头看哪：先倒在地上，慢慢转向打倒自己的人；过一会儿换成跟在别人身后看
   eyes(v) {
-    const D = this.dead, p = this.pl; this.hide = null; if (!D) return; const E = eased(this.S, 'easyCam'), m = !E && this.room.set.rule === 'round' && D.t > 2 ? this.mates.find(t => t.alive) : null; if (m) { this.hide = m; Object.assign(v, { x: m.x, y: m.y + (61 - 22 * m.crouch) * m.b.h, z: m.z, yaw: m.yaw, pitch: m.look, roll: 0 }); return; }
+    const D = this.dead, p = this.pl; this.watch = null; if (!D) return; const E = eased(this.S, 'easyCam'), L = this.onAir(), m = L.find(t => t.pid === D.on) || L[0]; if (m) { D.on = m.pid; this.watch = m; return this.behind(v, m); }
     // 防晕 3D：镜头停在原地不动，不倒、不转、也不切到队友那里
     if (E) { Object.assign(v, { yaw: this.view.yaw, pitch: this.view.pitch, roll: 0 }); return; }
     const k = this.men.get(D.by), e = smooth(0, .45, D.t); v.y = p.y + lerp(p.eye, 13, e); v.roll = -14 * e; if (k?.alive) { const a = Math.atan2(k.x - p.x, -(k.z - p.z)) / DEG; D.yaw += wrap180(a - D.yaw) * .06; } v.yaw = D.yaw; v.pitch = lerp(this.view.pitch, 9, e);
   }
 }
+Object.assign(Arena.prototype, Watcher);          // 观战那几样在 carry.js

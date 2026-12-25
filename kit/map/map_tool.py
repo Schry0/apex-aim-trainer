@@ -419,7 +419,7 @@ def main(a):
     except (OSError, ValueError) as e: print('打不开或者不是正确的 JSON：', e); return 1
     m, bad, note = vet(o)
     if m: print(f'{m["name"]}：{m["size"][0]:g} × {m["size"][1]:g} 米，写了 {len(m["boxes"])} 个箱子，一共 {len(full(m))} 个')
-    if m and a[0] == 'draw': draw(m, a[2]); print('图片存在', a[2])
+    if m and a[0] == 'draw': draw(m, a[2]); print('图片存到了', a[2])
     for t in bad: print('要改：', t)
     for t in note: print('提醒：', t)
     print('检查全部通过' if not bad and not note else f'还有 {len(bad)} 处要改，{len(note)} 处提醒'); return 1 if bad else 0

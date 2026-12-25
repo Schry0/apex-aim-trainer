@@ -224,7 +224,7 @@ const RGB = {}; const rgb = s => RGB[s] ||= hex(s);
 class Renderer {
   // aa 要不要抗锯齿；q 是第几档画质，也可以是看了显卡再决定的函数。fast 是画完就直接送到屏幕，不等网页的下一次刷新：Windows 上的 Chrome 和 Edge 有这条路（浏览器源码 d3d_image_backing.cc 的 PresentSwapChain）
   constructor(cv, aa = true, id = 'canyon', q = 1, fast = false) {
-    this.cv = cv; this.sync = []; const gl = this.gl = cv.getContext('webgl2', { alpha: false, antialias: aa, stencil: true, depth: true, powerPreference: 'high-performance', desynchronized: fast }); if (!gl) throw new Error('webgl'); this.vram = vramOf(gl);
+    this.cv = cv; this.sync = []; this.carry = new Carry(); const gl = this.gl = cv.getContext('webgl2', { alpha: false, antialias: aa, stencil: true, depth: true, powerPreference: 'high-performance', desynchronized: fast }); if (!gl) throw new Error('webgl'); this.vram = vramOf(gl);
     this.flt = gl.getExtension('EXT_color_buffer_float') ? gl.R11F_G11F_B10F : gl.getExtension('EXT_color_buffer_half_float') ? gl.RGBA16F : 0; gl.getExtension('KHR_parallel_shader_compile'); this.kits = new Map(); this.top = 3; this.q = -1; this.boxes = []; this.cover = this.shadeM = null; this.gunMesh = null; this.gunKey = '';
     // 胶囊体网格 + 实例缓冲
     const D = [], seg = 16, rings = []; for (let i = 0; i <= 5; i++) rings.push([Math.PI - i / 5 * Math.PI / 2, 0]); for (let i = 0; i <= 5; i++) rings.push([Math.PI / 2 - i / 5 * Math.PI / 2, 1]);
@@ -268,7 +268,7 @@ class Renderer {
   }
   // 把这一帧要画的人记下来：骨头算一次，画影子和画人都用
   crowd(L, S) {
-    const M = this.men ||= []; let n = 0; for (const t of L) { const f = shown(t); if (f <= 0) continue; const m = M[n++] ||= { B: new Float32Array(BONES * 12), F: [0, 0, 0, 0] }, far = Math.hypot(t.x - this.e[0], t.z - this.e[2]) / M * Math.tan(this.fov * DEG / 2) * 1.8, near = far < 20; m.suit = this.suit(t.b, this.q < 1 || far > (this.q < 2 ? 9 : 26)); m.tint = t.tint; m.aura = !!t.aura && !t.fall; bones(t, m.B, m.suit.rest); m.F[0] = Math.max(0, 1 - t.hitT / HITFX[S.hitFx].last) * glowOf(S) * (t.fall ? 1.5 : 1); m.F[1] = t.aura ? .2 : near ? .95 : .7; m.F[2] = t.fall ? smooth(.1, .6, t.deadT) * .75 : 0; m.F[3] = f; if (t.act) { const h = M[n++] ||= { B: new Float32Array(BONES * 12), F: [0, 0, 0, 0] }; h.suit = this.suit(t.b, false, true); h.tint = m.tint; h.aura = m.aura; h.F = [...m.F]; knuckles(t, m.B, h.B, h.suit); } } this.menN = n;
+    const M = this.men ||= []; let n = 0; for (const t of L) { const f = shown(t); if (f <= 0) continue; const m = M[n++] ||= { B: new Float32Array(BONES * 12), F: [0, 0, 0, 0] }, far = Math.hypot(t.x - this.e[0], t.z - this.e[2]) / M * Math.tan(this.fov * DEG / 2) * 1.8, near = far < 20; m.suit = this.suit(t.b, this.q < 1 || far > (this.q < 2 ? 9 : 26)); m.tint = t.tint; m.aura = !!t.aura && !t.fall; bones(t, m.B, m.suit.rest); m.arm = heldBy(t); m.long = t.gunL || 1; m.far = far; m.F[0] = Math.max(0, 1 - t.hitT / HITFX[S.hitFx].last) * glowOf(S) * (t.fall ? 1.5 : 1); m.F[1] = t.aura ? .2 : near ? .95 : .7; m.F[2] = t.fall ? smooth(.1, .6, t.deadT) * .75 : 0; m.F[3] = f; if (t.act) { const h = M[n++] ||= { B: new Float32Array(BONES * 12), F: [0, 0, 0, 0] }; h.suit = this.suit(t.b, false, true); h.tint = m.tint; h.aura = m.aura; h.F = [...m.F]; h.arm = null; knuckles(t, m.B, h.B, h.suit); } } this.menN = n;
   }
   men3(P, tint) { const gl = this.gl, u = P.u; let was = null; for (let i = 0; i < this.menN; i++) { const m = this.men[i]; if (was !== m.suit) { gl.bindVertexArray(m.suit.a); was = m.suit; } gl.uniform4fv(u['uB[0]'], m.B); if (u.uF) gl.uniform4fv(u.uF, m.F); if (tint && u.uTint) { gl.uniform3fv(u.uTint, m.tint ? rgb(m.tint) : tint); gl.uniform1f(u.uHot, this.hot || 0); gl.uniform1f(u.uAura, m.aura ? (calm.matches ? 1.4 : 1 + performance.now() / 1000 % 600) : 0); } gl.drawElements(gl.TRIANGLES, m.suit.n, gl.UNSIGNED_SHORT, 0); } }
   // 皮肤网格算一次，画面丢了再回来时重新传给显卡就行
@@ -421,7 +421,7 @@ class Renderer {
     // 地形与掩体
     this.light(this.L); gl.uniformMatrix4fv(this.L.u.uVP, false, this.VP); gl.uniform1f(this.L.u.uMode, 0); for (const m of [this.cover, this.near, this.land]) if (m) { gl.bindVertexArray(m.a); gl.drawArrays(gl.TRIANGLES, 0, m.n); }
     if (n) { this.light(this.C); gl.uniformMatrix4fv(this.C.u.uVP, false, this.VP); gl.uniform3fv(this.C.u.uTint, rgb(S.tint)); gl.uniform1f(this.C.u.uMode, 0); gl.bindVertexArray(this.capVao); gl.drawArraysInstanced(gl.TRIANGLES, 0, this.capN, n); }
-    if (this.menN) { this.light(this.B); gl.uniformMatrix4fv(this.B.u.uVP, false, this.VP); gl.uniform1f(this.B.u.uMode, 0); this.men3(this.B, rgb(S.tint)); }
+    if (this.menN) { this.light(this.B); gl.uniformMatrix4fv(this.B.u.uVP, false, this.VP); gl.uniform1f(this.B.u.uMode, 0); const real = this.carry.pick(this, fr.hot); this.men3(this.B, rgb(S.tint)); if (real) this.carry.draw(this); }
     fr.stand?.draw(this); if (fr.game?.sack) gearDraw(this, fr.game);
     // 天空最后画：只有没被挡住的像素要算，高帧率时省下不少显卡时间
     const th = Math.tan(this.fov * DEG / 2), tw = th * this.asp; this.light(this.Y); gl.depthMask(false); gl.uniform3f(this.Y.u.uF, f[0] - r[0] * tw * this.shift, f[1] - r[1] * tw * this.shift, f[2] - r[2] * tw * this.shift); gl.uniform3f(this.Y.u.uR, r[0] * tw, r[1] * tw, r[2] * tw); gl.uniform3f(this.Y.u.uU, u[0] * th, u[1] * th, u[2] * th); gl.bindVertexArray(this.qVao); gl.drawArrays(gl.TRIANGLES, 0, 3);

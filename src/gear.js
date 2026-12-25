@@ -106,13 +106,13 @@ class Satchel {
     let o = inp; if (!this.w) for (const k of ['heal', 'nade']) if (inp[k + 'Hit']) { this.w = { k, t: 0, x: 0, y: 0, i: k === 'heal' ? this.sel : this.pick, open: false }; break; }
     const w = this.w; if (w) {
       const dn = !!inp[w.k]; w.t += dt; if (dn && w.t > GEAR.wheel && !w.open) { w.open = true; g.ev.push({ k: 'wheel' }); }
-      if (w.open) { o = { ...inp, rx: 0, ry: 0, mdx: 0, mdy: 0, gx: 0, gy: 0, fire: false, ads: false, fireHit: false }; this.point(w, inp); } if (!dn) { this.w = null; if (w.open) this.choose(w.k, w.i); else this.tap(w.k); }
+      if (w.open) { o = { ...inp, rx: 0, ry: 0, mdx: 0, mdy: 0, gx: 0, gy: 0, fire: false, ads: false }; this.point(w, inp); } if (!dn) { this.w = null; if (w.open) this.choose(w.k, w.i); else this.tap(w.k); }
     }
     const h = this.th; this.arc = h && h.st === 'aim' ? tossPath(this.yard, h.i, ...this.from(h.i)) : null; return o;
   }
   // 往哪边指。鼠标是攒起来的，摇杆、手指是直接的方向；正上方是第一个，顺时针排
   point(w, inp) {
-    const n = w.k === 'heal' ? HEALS.length : NADES.length; let x = inp.wx || 0, y = inp.wy || 0; if (Math.hypot(inp.rx, inp.ry) > .45) { x = inp.rx; y = inp.ry; w.x = w.y = 0; } else if (inp.mdx || inp.mdy) { w.x += inp.mdx; w.y += inp.mdy; const l = Math.hypot(w.x, w.y); if (l > 4) { w.x *= 4 / l; w.y *= 4 / l; } }
+    const n = w.m || (w.k === 'heal' ? HEALS.length : NADES.length); let x = inp.wx || 0, y = inp.wy || 0; if (Math.hypot(inp.rx, inp.ry) > .45) { x = inp.rx; y = inp.ry; w.x = w.y = 0; } else if (inp.mdx || inp.mdy) { w.x += inp.mdx; w.y += inp.mdy; const l = Math.hypot(w.x, w.y); if (l > 4) { w.x *= 4 / l; w.y *= 4 / l; } }
     if (!x && !y && Math.hypot(w.x, w.y) > 1.2) { x = w.x; y = w.y; } if (Math.hypot(x, y) < .3) return; const i = (Math.round(Math.atan2(x, y) / TAU * n) + n) % n; if (i !== w.i) { w.i = i; this.g.ev.push({ k: 'wheel', i }); }
   }
   choose(k, i) { if (k === 'heal') { this.keep('healSel', i); if (this.use) this.chain(i); else this.start(i, true); } else { this.keep('nadeSel', i); this.equip(i, true); } }

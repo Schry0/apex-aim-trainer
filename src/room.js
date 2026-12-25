@@ -7,9 +7,9 @@ const cleanName = (v, d) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u
 
 // 裁判：只有主机上有。只管规则，不碰画面和网络。send(给谁, 说什么)，给谁是 null 就是所有人
 class Ref {
-  constructor(send, now = () => performance.now() / 1000) { this.send = send; this.now = now; this.P = new Map(); this.set = cleanSet({}); this.map = null; this.st = 'lobby'; this.score = [0, 0]; this.gone = new Map(); this.next = 0; this.left = 0; this.no = 0; this.yard = null; this.nid = 0; }
+  constructor(send, now = () => performance.now() / 1000) { this.send = send; this.now = now; this.P = new Map(); this.set = cleanSet({}); this.map = null; this.st = 'lobby'; this.score = [0, 0]; this.gone = new Map(); this.next = 0; this.left = 0; this.no = 0; this.yard = null; this.nid = 0; this.pins = []; this.pinN = 0; }
   // ── 人 ──
-  view(p) { const { id, name, team, dev, body, k, d, a, dmg, ping, loss, way, via, alive, hp, sh, on, gun } = p; return { id, name, team, dev, body, k, d, a, dmg, ping, loss, way, via, alive, hp, sh, on, gun }; }
+  view(p) { const { id, name, team, dev, body, k, d, a, dmg, ping, loss, way, via, alive, hp, sh, on, gun, arms } = p; return { id, name, team, dev, body, k, d, a, dmg, ping, loss, way, via, alive, hp, sh, on, gun, arms }; }
   who() { return [...this.P.values()].map(p => this.view(p)); }
   side(t) { return [...this.P.values()].filter(p => p.team === t); }
   get full() { return this.P.size >= this.set.n * 2; }
@@ -26,15 +26,15 @@ class Ref {
   // ── 别人说的话。id 0 是主机自己 ──
   hear(id, m) {
     const p = this.P.get(id), host = id === 0; if (m.k === 'hi') return p ? null : this.join(id, m); if (!p) return;
-    if (m.k === 'hit') this.hits(p, m.L); else if (m.k === 'use') this.use(p, m.i | 0); else if (m.k === 'used') this.used(p, m.i | 0); else if (m.k === 'toss') this.toss(p, m); else if (m.k === 'me') { if (m.name) p.name = this.free(cleanName(m.name, p.name), id); if (['pad', 'kb', 'touch'].includes(m.dev)) p.dev = m.dev; if (Object.hasOwn(BODY, m.body)) p.body = m.body; this.tell(); }
+    if (m.k === 'hit') this.hits(p, m.L); else if (m.k === 'use') this.use(p, m.i | 0); else if (m.k === 'used') this.used(p, m.i | 0); else if (m.k === 'toss') this.toss(p, m); else if (m.k === 'ping' || m.k === 'unping' || m.k === 'gotit') this[m.k](p, m); else if (m.k === 'me') { if (m.name) p.name = this.free(cleanName(m.name, p.name), id); if (['pad', 'kb', 'touch'].includes(m.dev)) p.dev = m.dev; if (Object.hasOwn(BODY, m.body)) p.body = m.body; if (m.arms) p.arms = cleanArms(m.arms); this.tell(); }
     else if (m.k === 'team' && this.st !== 'play') this.move(p, m.t ? 1 : 0);
     else if (!host) return; else if (m.k === 'set') { if (this.st === 'play') return; const s = cleanSet(m.set); if (s.n * 2 < this.P.size) return; this.set = s; if (m.map) this.map = m.map; for (const t of [0, 1]) while (this.side(t).length > s.n) this.side(t).at(-1).team = 1 - t; this.seats(); this.send(null, { ...this.full0() }); }
     else if (m.k === 'move') { const q = this.P.get(m.id); if (q && this.st !== 'play') this.move(q, 1 - q.team); } else if (m.k === 'go') this.begin(); else if (m.k === 'lobby') { this.st = 'lobby'; for (const q of this.P.values()) q.alive = false; this.send(null, this.full0()); }
   }
   move(p, t) { if (p.team === t) return; const L = this.side(t); if (L.length >= this.set.n) { const q = L.at(-1); q.team = p.team; } p.team = t; this.seats(); this.tell(); }
   // ── 开打 ──
-  begin() { if (!this.map) return; this.st = 'play'; this.score = [0, 0]; this.no = 0; this.lone = false; this.left = this.set.time * 60; this.t0 = this.now(); this.gone.clear(); this.field(); for (const p of this.P.values()) Object.assign(p, { k: 0, d: 0, a: 0, dmg: 0, alive: false, back: 0 }); this.send(null, this.full0()); if (this.set.rule === 'round') this.round(); else for (const p of this.P.values()) this.born(p, VS.start); }
-  round() { this.no++; this.next = 0; if (this.yard) this.yard.L.length = this.yard.F.length = 0; this.lone = !this.side(0).length || !this.side(1).length; this.send(null, { k: 'round', no: this.no, score: this.score }); for (const p of this.P.values()) this.born(p, this.lone ? 0 : VS.start); }
+  begin() { if (!this.map) return; this.st = 'play'; this.score = [0, 0]; this.no = 0; this.lone = false; this.left = this.set.time * 60; this.t0 = this.now(); this.gone.clear(); this.field(); this.pins = []; for (const p of this.P.values()) Object.assign(p, { k: 0, d: 0, a: 0, dmg: 0, alive: false, back: 0 }); this.send(null, this.full0()); if (this.set.rule === 'round') this.round(); else for (const p of this.P.values()) this.born(p, VS.start); }
+  round() { this.no++; this.next = 0; this.pins = []; if (this.yard) this.yard.L.length = this.yard.F.length = 0; this.lone = !this.side(0).length || !this.side(1).length; this.send(null, { k: 'round', no: this.no, score: this.score }); for (const p of this.P.values()) this.born(p, this.lone ? 0 : VS.start); }
   born(p, wait = 0) {
     const s = this.set, duel = s.n === 1, foes = this.side(1 - p.team).filter(q => q.alive && q.at); let best = p.seat, far = -1; const n = (p.team && this.map.spawns2 || this.map.spawns).length; if (s.rule === 'tdm' && !duel && !wait) for (let i = 0; i < n; i++) { const q = spawnOf(this.map, p.team, i), d = Math.min(99, ...foes.map(f => Math.hypot(f.at[0] - q[0], f.at[1] - q[1]))) + Math.random() * 3; if (d > far) { far = d; best = i; } }
     const [x, z, yaw, y] = spawnOf(this.map, p.team, best, duel); Object.assign(p, { alive: true, hp: 100, sh: SHIELDS[s.shield].v, back: 0, hurt: -99, at: [x, z], pos: null, ...packOf(s.gear), wait: [0, 0, 0], use: null, burn: null }); p.by.clear(); this.send(null, { k: 'spawn', id: p.id, x, z, yaw, ...(y != null ? { y } : {}), wait });
@@ -103,6 +103,7 @@ class Ref {
 // 隔一会儿叫一次。放在后台线程里，主机切到别的标签页时也不会变慢；开不了后台线程就用普通的。返回停下来的方法
 function ticker(f, ms) { try { const u = URL.createObjectURL(new Blob([`setInterval(() => postMessage(0), ${ms})`], { type: 'text/javascript' })), w = new Worker(u); w.onmessage = f; let t = 0; w.onerror = () => { t ||= setInterval(f, ms); }; return () => { w.terminate(); clearInterval(t); URL.revokeObjectURL(u); }; } catch { const t = setInterval(f, ms); return () => clearInterval(t); } }
 
+Object.assign(Ref.prototype, Pinner);          // 标点那几样在 guide.js
 // 房间。自己开的带着裁判，加入别人的就只有一条连到主机的线。界面和对局都从这里拿数据
 class Room {
   constructor(o) { Object.assign(this, { host: false, code: '', st: 'lobby', me: -1, P: new Map(), set: cleanSet({}), map: null, score: [0, 0], left: 0, leftAt: 0, feed: [], on: false, links: new Map(), bytes: 0, onChange: () => {}, onSay: () => {}, onEnd: () => {}, ...o }); }

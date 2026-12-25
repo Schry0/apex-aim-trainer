@@ -26,7 +26,7 @@ const Match = {
   // 一个人进去看看地图：不找人，也不计分
   tour(m) { if (this.room) return; this.sfx.wake(); const R = Room.open(this.hi(), { ...SET0, rule: 'tdm', time: 0 }, m, { door: { up: 1, close() {} } }); R.solo = true; this.sit(R); queueMicrotask(() => R.say({ k: 'go' })); },
   sit(R) {
-    this.room = R; const T = this.T; R.load = () => ({ w1: T.weapon, w2: T.weapon2, o1: T.optic, o2: T.optic2 }); R.onChange = () => this.onRoom?.(); R.onSay = m => this.heard(m); R.onEnd = why => this.unsit(why); if (!R.host) try { history.replaceState(history.state, '', '#room=' + R.code); } catch { /* 沙盒里改不了地址 */ }
+    this.room = R; const T = this.T; R.load = () => ({ w1: T.weapon, w2: T.weapon2, o1: T.optic, o2: T.optic2, s1: this.S.worn[T.weapon], s2: this.S.worn[T.weapon2] }); R.onChange = () => this.onRoom?.(); R.onSay = m => this.heard(m); R.onEnd = why => this.unsit(why); if (!R.host) try { history.replaceState(history.state, '', '#room=' + R.code); } catch { /* 沙盒里改不了地址 */ }
   },
   unsit(why) { const R = this.room; if (!R) return; this.room = null; if (!R.host) try { history.replaceState(history.state, '', location.pathname + location.search); } catch { /* 无妨 */ } if (this.game?.net) this.quit(true); if (this.page === 'vs' && this.mode === 'menu') this.render(); else this.tab('vs'); if (WHY[why]) UI.toast($t(WHY[why]), 5000); },
   leaveRoom(then) { const R = this.room; if (!R) return; const go = () => { R.onEnd = () => {}; this.unsit(''); R.close(); then?.(); }; if (R.host && R.P.size > 1) UI.dialog($t('关掉房间？'), el('p', '', $t('你是主机，关掉以后所有人都会退出。')), [{ n: $t('关掉房间'), k: 'pri', f: go }, { n: $t('取消') }]); else go(); },
@@ -51,8 +51,8 @@ const Match = {
 // 用什么打倒的：枪、拳头、投掷物
 const killedBy = w => (w === 'fist' ? $t('拳头') : NID[w] != null ? $t(NADES[NID[w]].n) : $t(WBYID[w]?.s || ''));
 class Board {
-  constructor(root) { const T = (k, tag = 'div') => (this[k] = el(tag, 'v-' + k)); this.bar = el('div', 'v-bar', T('a', 'b'), el('div', 'v-mid', T('clock', 'b'), T('goal', 'span')), T('b', 'b')); this.root = el('div', 'h-vs', this.bar, T('net'), T('feed'), T('names'), T('dead'), T('list'), T('big', 'b')); root.append(this.root); this.last = {}; this.tags = new Map(); this.lags = new Map(); }
-  start() { this.last = {}; this.feed.replaceChildren(); this.names.replaceChildren(); this.tags.clear(); this.lags.clear(); this.big.hidden = this.list.hidden = this.dead.hidden = true; this.pin = false; }
+  constructor(root) { const T = (k, tag = 'div') => (this[k] = el(tag, 'v-' + k)); this.bar = el('div', 'v-bar', T('a', 'b'), el('div', 'v-mid', T('clock', 'b'), T('goal', 'span')), T('b', 'b')); this.root = el('div', 'h-vs', this.bar, T('net'), T('feed'), T('names'), T('dead'), this.wat = el('div', 'v-watch', el('i'), el('div', '', el('p'), el('div', 'q-sh'), el('div', 'q-hp', el('i')), el('small'))), T('list'), T('big', 'b')); root.append(this.root); this.last = {}; this.tagN = new Map(); this.lags = new Map(); }
+  start() { this.last = {}; this.feed.replaceChildren(); this.names.replaceChildren(); this.tagN.clear(); this.lags.clear(); this.big.hidden = this.list.hidden = this.dead.hidden = this.wat.hidden = true; this.wasOn = false; $('hud').classList.remove('watching'); this.wk = ''; this.pin = false; }
   set(k, v) { if (this.last[k] !== v) { this.last[k] = v; this[k].textContent = v; } }
   say(t, ms = 1500) { this.big.textContent = t; this.big.hidden = !t; clearTimeout(this.bt); this.bt = setTimeout(() => { this.big.hidden = true; }, ms); }
   hear(m) { const R = App.room; if (!R?.mine) return; if (m.k === 'won') this.say(m.t < 0 ? $t('这回合平手') : m.t === R.mine.team ? $t('这回合赢了') : $t('这回合输了'), 2600); else if (m.k === 'round' && m.no > 1) this.say($t`第 ${m.no} 回合`, 1400); else if (m.k === 'kill') this.news(); }
@@ -68,15 +68,27 @@ class Board {
     const R = App.room; if (!R?.mine) return; const me = R.mine.team, c = R.clock, D = g.dead, tdm = R.set.rule === 'tdm', I = App.input; this.set('a', String(R.score[me])); this.set('b', String(R.score[1 - me])); this.set('clock', R.set.time ? `${Math.floor(Math.ceil(c) / 60)}:${String(Math.ceil(c) % 60).padStart(2, '0')}` : $t(RULES.find(x => x.id === R.set.rule).n)); this.set('goal', tdm ? $t`先到 ${R.set.goal}` : $t`先赢 ${R.set.goal} 回合`);
     if (this.fT > 0 && (this.fT -= dt) <= 0) { R.feed.length = 0; this.feed.replaceChildren(); }
     // 倒下了：被谁打倒的，还有几秒重生
-    const show = this.pin || I.keys.has('Tab') || (I.dev === 'pad' && !!I.on[8]); this.dead.hidden = !D || R.st === 'end' || (show && (App.tp || innerHeight < 560 || innerWidth < 600)); if (D) { const k = R.P.get(D.by), t = D.by == null ? $t('等着进场') : D.by === R.me ? $t`被自己的${killedBy(D.w)}炸倒了` : D.w === 'fist' || (!WBYID[D.w] && NID[D.w] == null) ? $t`${k?.name || '?'} 一拳打倒了你` : $t`${k?.name || '?'} 用 ${killedBy(D.w)} 打倒了你`, s = tdm && D.by != null ? Math.max(0, Math.ceil(VS.again - D.t)) : 0; this.set('dead', g.hide ? $t`在看 ${g.hide.name}` : s ? t + ' · ' + $t`${s} 秒后重生` : t); }
+    const show = this.pin || I.keys.has('Tab') || (I.dev === 'pad' && !!I.on[8]); this.dead.hidden = !D || R.st === 'end' || (show && (App.tp || innerHeight < 560 || innerWidth < 600)); if (D) { const k = R.P.get(D.by), t = D.by == null ? $t('等着进场') : D.by === R.me ? $t`被自己的${killedBy(D.w)}炸倒了` : D.w === 'fist' || (!WBYID[D.w] && NID[D.w] == null) ? $t`${k?.name || '?'} 一拳打倒了你` : $t`${k?.name || '?'} 用 ${killedBy(D.w)} 打倒了你`, s = tdm && D.by != null ? Math.max(0, Math.ceil(VS.again - D.t)) : 0; this.set('dead', s ? t + ' · ' + $t`${s} 秒后重生` : t); } this.see(g, this.dead); 
     if (show !== !this.list.hidden) this.list.hidden = !show; if (show && (this.lt = (this.lt || 0) - dt) <= 0) { this.lt = .4; this.list.replaceChildren(this.table(R)); } if (!show) this.lt = 0;
-    // 队友的名字
-    const seen = new Set(), k = App.dots * App.pace.q, [ox, oy] = App.inset; for (const t of g.mates) { if (!t.alive || t === g.hide) continue; const p = App.R.project(t.x, t.y + (82 - 25 * t.crouch) * t.b.h, t.z); if (!p) continue; seen.add(t.pid); let n = this.tags.get(t.pid); if (!n) { n = el('div', 'v-tag', el('span', ''), el('i', '', el('b', ''))); this.tags.set(t.pid, n); this.names.append(n); } if (n.name !== t.name) { n.name = t.name; n.firstChild.textContent = t.name; } const w = Math.round(100 * (t.hp + t.sh) / (100 + t.shMax)); if (n.w !== w) { n.w = w; n.lastChild.firstChild.style.width = w + '%'; } n.style.transform = `translate(${(p[0] / k).toFixed(1)}px, ${(p[1] / k).toFixed(1)}px) translate(-50%, -100%)`; n.hidden = false; }
-    for (const [id, n] of this.tags) if (!seen.has(id)) n.hidden = true;
-    // 谁的网络卡住了：头上写一声，这时候打他不算
-    for (const t of g.men.values()) { const p = t.alive && t.stuck && t !== g.hide && App.R.project(t.x, t.y + (92 - 25 * t.crouch) * t.b.h, t.z); let n = this.lags.get(t.pid); if (!p) { if (n) n.hidden = true; continue; } if (!n) { n = el('div', 'v-tag lag', $t('网络卡住了')); this.lags.set(t.pid, n); this.names.append(n); } n.style.transform = `translate(${(p[0] / k).toFixed(1)}px, ${(p[1] / k).toFixed(1)}px) translate(-50%, -100%)`; n.hidden = false; }
     // 自己这边的网络：客人看到主机的，主机看最差的那个客人
     if ((this.nt = (this.nt || 0) - dt) <= 0) { this.nt = .5; const w = R.host ? [...R.links.values()].filter(l => l.up).sort((a, b) => b.g.score - a.g.score)[0] : R.link; this.net.hidden = !w; if (w) { const ms = w.ping, l = lossPct(w.g?.worst ?? 0); const q = !R.host && w.via != null && R.P.get(w.via); this.set('net', ms + ' ms' + (l ? ' · ' + $t`丢包 ${l}%` : '') + (q ? ' · ' + $t`经 ${q.name} 转发` : '')); this.net.className = 'v-net n' + netBad(ms, l); } }
+  }
+  // 在看谁：名字、他手上那把枪、护甲和血。还有别人能看的话，写按哪个键换
+  see(g, line) {
+    const t = line.hidden ? null : g.watch, W = this.wat; if (this.wasOn !== !!t) { this.wasOn = !!t; W.hidden = !t; $('hud').classList.toggle('watching', !!t); } if (!t) return; line.hidden = true; const [w, o, v] = heldBy(t) || [WBYID.r301, 1, ''], I = App.input, many = g.onAir().length > 1, k = [t.pid, t.name, w.id, o, v, many, App.kb, App.tp, I.face, String(App.S.keys.fire), I.btnOf('fire')].join(), [pic, box] = W.children, [p, sh, hp, tip] = box.children;
+    if (k !== this.wk) { this.wk = k; this.wpic = false; pic.replaceChildren(); W.style.setProperty('--w', t.team === App.room.mine.team ? crewOf(App.room.P, t.pid) : '#ff6a5c'); p.replaceChildren(el('small', '', $t('在看')), el('b', '', t.name), el('span', '', `${$t(w.n)} · ${$t(OPTICS[o].s)}`)); sh.style.setProperty('--c', SHIELDS[t.shIdx].c); sh.replaceChildren(...Array.from({ length: Math.round(t.shMax / 25) }, () => el('i'))); tip.hidden = !many; tip.replaceChildren(...(App.tp ? [$t('点开火，换一个人看')] : [I.hintOf('fire'), $t('换一个人看')])); }
+    if (!this.wpic) { const q = App.R.carry.L.get([w.id, o, v].join(':')); if (q) { this.wpic = true; const c = gunPic(w, OPTICS[o], q), n = document.createElement('canvas'); n.width = c.width; n.height = c.height; n.getContext('2d').drawImage(c, 0, 0); pic.replaceChildren(n); } }
+    const h = Math.round(clamp(t.hp, 0, 100)), s = Math.round(t.sh); if (W.v !== h * 1000 + s) { W.v = h * 1000 + s; hp.firstChild.style.width = h + '%'; } [...sh.children].forEach((q, i) => q.style.setProperty('--f', clamp((s - i * 25) / 25, 0, 1) * 100 + '%'));
+  }
+  // 队友的名字，还有谁的网络卡住了。画完这一帧再放，用的就是这一帧的镜头，转得再快也不会慢一拍；对准头顶，人往前倾、滑铲、蹲下、跳起来都跟着头走
+  tags(g) {
+    const R = App.room; if (!R?.mine) return; const seen = new Set(), k = App.dots * App.pace.q, top = t => { const J = t.rig.J, h = t.b.h; return J[10] > t.y + 8 ? App.R.project(J[9], J[10] + (7 + 7.6 * t.b.head) * h + 3, J[11]) : App.R.project(t.x, t.y + (82 - 25 * t.crouch) * h, t.z); }, put = (n, p) => { n.style.transform = `translate(${(p[0] / k).toFixed(1)}px, ${(p[1] / k).toFixed(1)}px) translate(-50%, -100%)`; n.hidden = false; };
+    for (const t of g.mates) {
+      if (!t.alive) continue; const p = top(t); if (!p) continue; seen.add(t.pid); let n = this.tagN.get(t.pid); if (!n) { n = el('div', 'v-tag', el('span', ''), el('i', '', el('b', ''))); this.tagN.set(t.pid, n); this.names.append(n); } if (n.name !== t.name) { n.name = t.name; n.firstChild.textContent = t.name; } const c = crewOf(R.P, t.pid); if (n.c !== c) { n.c = c; n.style.setProperty('--w', c); } const w = Math.round(100 * (t.hp + t.sh) / (100 + t.shMax)); if (n.w !== w) { n.w = w; n.lastChild.firstChild.style.width = w + '%'; } put(n, p);
+    }
+    for (const [id, n] of this.tagN) if (!seen.has(id)) n.hidden = true;
+    // 头上写一声：这时候打他不算
+    for (const t of g.men.values()) { const p = t.alive && t.stuck && top(t); let n = this.lags.get(t.pid); if (!p) { if (n) n.hidden = true; continue; } if (!n) { n = el('div', 'v-tag lag', $t('网络卡住了')); this.lags.set(t.pid, n); this.names.append(n); } if (seen.has(t.pid)) p[1] -= 26 * k; put(n, p); }
   }
 }
 
@@ -121,7 +133,7 @@ Object.assign(Pages, {
 Object.assign(Panels, {
   // 对战里按暂停：对局不会停，只是把鼠标还给你
   vsPause(why) {
-    const R = App.room, n = $('panel'), acts = el('div', 'acts v', UI.btn($t('继续'), () => App.resume(), 'pri'), !R.set.gun && UI.btn($t('换武器'), () => Pages.weaponGrid(App.game.cur ? 'weapon2' : 'weapon', id => { App.T[App.game.cur ? 'weapon2' : 'weapon'] = id; App.changed(); UI.toast($t('下次重生换上')); App.resume(); }), '', { k: 'gun' }), UI.btn($t('操作设置'), () => App.openCtl(), '', { k: 'ctl' }), fsBtn(), R.host && !R.solo && UI.btn($t('结束这一局'), () => R.say({ k: 'lobby' }), '', { k: 'stop' }), UI.btn(R.solo ? $t('逛完了') : R.host ? $t('关掉房间') : $t('离开房间'), () => App.leaveRoom(), '', { k: 'leave' }), UI.btn($t('回到主页'), () => App.leaveRoom(() => App.home()), '', { k: 'home' })); acts.querySelector('button').dataset.first = '';
+    const R = App.room, n = $('panel'), acts = el('div', 'acts v', UI.btn($t('继续'), () => App.resume(), 'pri'), UI.btn($t('换武器和倍镜'), () => App.openCtl('arms'), '', { k: 'arms' }), UI.btn($t('操作设置'), () => App.openCtl(), '', { k: 'ctl' }), fsBtn(), R.host && !R.solo && UI.btn($t('结束这一局'), () => R.say({ k: 'lobby' }), '', { k: 'stop' }), UI.btn(R.solo ? $t('逛完了') : R.host ? $t('关掉房间') : $t('离开房间'), () => App.leaveRoom(), '', { k: 'leave' }), UI.btn($t('回到主页'), () => App.leaveRoom(() => App.home()), '', { k: 'home' })); acts.querySelector('button').dataset.first = '';
     n.className = 'panel pause'; n.replaceChildren(el('div', 'box wide', el('h2', '', why || (R.solo ? $t('已暂停') : $t('对局还在继续'))), el('p', 'sm', R.solo ? $t(R.map.name) : App.run.title + ' · ' + $t`房间 ${R.code}`), el('div', 'pp', acts, this.fine()))); UI.open(n, () => App.resume());
   },
   fought() {
