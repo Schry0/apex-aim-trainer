@@ -683,6 +683,8 @@ const WORDS = [
   ["狙击倍镜：6 倍、4–8 倍、4–10 倍", "狙擊倍鏡：6 倍、4–8 倍、4–10 倍", "Sniper scopes: 6x, 4x–8x and 4x–10x", "スナイパースコープ：6倍、4〜8倍、4〜10倍"],
   ["对战：左下角看得到队友，右下角画出你的两把枪", "對戰：左下角看得到隊友，右下角畫出你的兩把槍", "Online: your squad bottom left, your two guns bottom right", "対戦：左下に味方の状態、右下に自分の銃2丁を表示"],
   ["对战能打药了", "對戰能打藥了", "Online: healing items", "対戦：回復アイテムを追加"],
+  ["对战：线路差的时候，不再越打越晚", "對戰：線路差的時候，不再越打越慢", "Versus: a poor connection no longer makes everyone lag further behind", "対戦：回線が悪くても遅れが積み重ならないように"],
+  ["按 1 出左边的枪，按 2 出右边的枪", "按 1 出左邊的槍，按 2 出右邊的槍", "Press 1 for the weapon on the left, 2 for the one on the right", "1 で左の武器、2 で右の武器"],
   ["背包：换枪、换倍镜单独一个地方", "背包：換槍、換倍鏡單獨一個地方", "Backpack: weapons and optics in one place", "バックパック：武器とスコープをまとめて変更"],
   ["猎兽的新皮肤：裂空刃翼", "獵獸的新造型：裂空刃翼", "New Prowler skin: Skyrend Bladewing", "プラウラーの新スキン：裂空の刃翼"],
   ["标点正好落在准星上", "標點正好落在準心上", "Pings land exactly on your crosshair", "ピンが照準の位置にぴったり出ます"],

@@ -5,6 +5,7 @@
 #   2. 从公开网站拿一整套游戏放到 /var/lib/aimpex，以后有新版本自己会换
 #   3. 开一个叫 aimpex 的服务：网页、常开的房间、裁判都在里面。它用一个没有登录权限的账号跑，只能写自己的文件夹
 #   4. 自动向 Let's Encrypt 申请免费的 https 证书。跑这个脚本就是同意它的使用条款：https://letsencrypt.org/repository/
+#   5. 打开系统自带的 BBR：线路丢包的时候，网页和 TCP 不会慢到底。写在 /etc/sysctl.d/60-aimpex.conf
 # 云服务商网页上的防火墙要自己放行：TCP 80、TCP 443、UDP 49160-49200
 # 再跑一次不会弄丢东西。看状态：sudo aimpex   不要了：sudo aimpex remove
 set -euo pipefail
@@ -79,17 +80,30 @@ D=/var/lib/aimpex; get() { sed -n "s/.*\"$1\":\"\{0,1\}\([^\",}]*\).*/\1/p" "$D/
 case "${1:-}" in
   '') systemctl is-active --quiet aimpex && echo '服务：开着' || echo '服务：没开。看看原因：sudo aimpex log'
       echo "链接：$(get url)"; echo "版本：$(get ver)"; echo "在线：$(get on) 个人"; c=$(get cert); [ "$c" = ok ] && echo "证书：正常，$(date -d "@$(($(get until) / 1000))" '+%-m 月 %-d 日') 到期，会自己换新的" || echo "证书：${c:-还在办}"
-      u=$(get udp); [ "${u:-0}" != 0 ] && echo "UDP：$u" || echo 'UDP：没开，只走 TCP'; echo; echo '其他：sudo aimpex update（现在就更新） restart（重启） log（看日志） remove（卸载）' ;;
+      u=$(get udp); [ "${u:-0}" != 0 ] && echo "UDP：$u" || echo 'UDP：没开，只走 TCP'; [ ! -s "$D/lines.txt" ] || { echo; echo '现在在玩的人，线路怎么样：'; sed 's/^/  /' "$D/lines.txt"; }; echo; echo '其他：sudo aimpex update（现在就更新） restart（重启） log（看日志） remove（卸载）' ;;
   update) systemctl kill -s SIGUSR2 --kill-who=main aimpex; echo '正在看有没有新版本。有的话会自己拿下来，等没人玩的时候换上。'; timeout 60 journalctl -u aimpex -n 0 -f -o cat || true ;;
   restart | stop | start) systemctl "$1" aimpex && echo '好了' ;;
   log) journalctl -u aimpex -n "${2:-60}" --no-pager -o cat ;;
-  remove) read -rp '要卸载吗？房间和网页都会停掉。输入 yes 继续：' a < /dev/tty; [ "$a" = yes ] || exit 0; systemctl disable --now aimpex || true; rm -f /etc/systemd/system/aimpex.service /etc/aimpex.env /usr/local/bin/aimpex; systemctl daemon-reload; rm -rf /opt/aimpex /var/lib/aimpex; userdel aimpex 2> /dev/null || true; echo '卸载好了' ;;
+  remove) read -rp '要卸载吗？房间和网页都会停掉。输入 yes 继续：' a < /dev/tty; [ "$a" = yes ] || exit 0; systemctl disable --now aimpex || true; if [ -f /etc/sysctl.d/60-aimpex.conf ]; then rm -f /etc/sysctl.d/60-aimpex.conf /etc/modules-load.d/aimpex.conf; sysctl -q -w net.ipv4.tcp_congestion_control=cubic net.core.default_qdisc=fq_codel net.ipv4.tcp_notsent_lowat=4294967295 net.ipv4.tcp_thin_linear_timeouts=0 net.ipv4.tcp_slow_start_after_idle=1 2> /dev/null || true; fi; rm -f /etc/systemd/system/aimpex.service /etc/aimpex.env /usr/local/bin/aimpex; systemctl daemon-reload; rm -rf /opt/aimpex /var/lib/aimpex; userdel aimpex 2> /dev/null || true; echo '卸载好了' ;;
   *) echo '不认识这个。只写 sudo aimpex 看状态。'; exit 1 ;;
 esac
 C
 chmod 755 /usr/local/bin/aimpex
 if command -v ufw > /dev/null && ufw status 2> /dev/null | grep -q '^Status: active'; then ufw allow "$HTTP/tcp" > /dev/null; ufw allow "$HTTPS/tcp" > /dev/null; ufw allow "$LOW:$UDP/udp" > /dev/null; fi
 if command -v firewall-cmd > /dev/null && firewall-cmd --state > /dev/null 2>&1; then firewall-cmd -q --permanent --add-port="$HTTP/tcp" --add-port="$HTTPS/tcp" --add-port="$LOW-$UDP/udp"; firewall-cmd -q --reload; fi
+modprobe tcp_bbr 2> /dev/null || true
+if sysctl -n net.ipv4.tcp_available_congestion_control 2> /dev/null | grep -qw bbr; then
+  mkdir -p /etc/modules-load.d /etc/sysctl.d; echo tcp_bbr > /etc/modules-load.d/aimpex.conf
+  cat > /etc/sysctl.d/60-aimpex.conf << 'N'
+# aimpex：香港到大陆这样的线路常丢包，系统原来的算法一丢包就慢到底，BBR 不会。后三行让 TCP 里排队的东西少一点、丢了补得快一点
+net.core.default_qdisc = fq
+net.ipv4.tcp_congestion_control = bbr
+net.ipv4.tcp_notsent_lowat = 16384
+net.ipv4.tcp_thin_linear_timeouts = 1
+net.ipv4.tcp_slow_start_after_idle = 0
+N
+  sysctl -q -p /etc/sysctl.d/60-aimpex.conf 2> /dev/null || true; echo "丢包时的速度算法：$(sysctl -n net.ipv4.tcp_congestion_control 2> /dev/null || true)"
+fi
 rm -f "$DATA/status.json"; systemctl daemon-reload; systemctl enable aimpex > /dev/null 2>&1 || true; systemctl restart aimpex
 
 say '5/5 办 https 证书，一般要半分钟…'

@@ -4,6 +4,7 @@
 // 2. 位置：每一包都带上前面几份，丢一两包也补得回来
 // 3. 命中、倒下、重生这些事：保证送到的那条路丢一次包要等 0.4 秒以上才重发，所以另外再从快的那条路发，没回音就隔几十毫秒再发一次，先到的算，每件事只算一次、次序不乱
 // 4. 一条路断了，马上换到另一条，对局不停
+// 5. 路堵了（来回的时间比最快的时候多出一截）就少发几包，免得越排越长；通了再加回来。少发的那几份，下一包里都带着
 const WIRE = {
   ping: 200, stale: 1300, look: 900, dead: 10000, small: 900,          // 隔多久量一次；多久没回音算不通；连上多久以后去试别的路；试多久算不行；多大的事才走快的路（毫秒、字节）
   again: [0, 40, 90, 160, 260, 400, 600, 900], lan: 6,                 // 没回音的事在这些时候再发一次；延迟小于这么多就是在一个屋子里，不用试别的路
@@ -36,14 +37,16 @@ async function tryRelay(r, ms = 3000) {
 
 // 一条路的体检：延迟、抖动、丢包，都是最近几秒的
 class Gauge {
-  constructor() { this.rtt = null; this.jit = 0; this.out = 0; this.in = 0; this.sent = 0; this.got = 0; this.n = 0; this.at = performance.now(); this.back = this.at; this.S0 = null; this.loss = 0; }
+  constructor() { this.rtt = null; this.jit = 0; this.out = 0; this.in = 0; this.sent = 0; this.got = 0; this.n = 0; this.at = performance.now(); this.back = this.at; this.S0 = null; this.loss = 0; this.m0 = this.m1 = 1e9; this.mAt = this.at; this.every = 1; this.tok = 1; }
   // 量一次：[3, 序号, 时间(2), 这条路一共发了多少(2), 我这边收到的丢包(1), 0]
   ask(now) { const v = new DataView(new ArrayBuffer(8)); v.setUint8(0, PV.ping); v.setUint8(1, this.n = this.n + 1 & 255); v.setUint16(2, now & 65535); v.setUint16(4, this.sent & 65535); v.setUint8(6, Math.min(200, Math.round(this.in * 200))); return v.buffer; }
   // 对方在量：记下它说发了多少，和收到的一比就是丢包。攒够二十来个再算，太少的不准
   heard(v) {
     const s = v.getUint16(4), q = this.S0; this.out += (v.getUint8(6) / 200 - this.out) * .35; if (!q) { this.S0 = [s, this.got]; return; } const n = s - q[0] & 65535, g = this.got - q[1]; if (n < 50) return; if (n < 4000) this.in += (clamp(1 - g / n, 0, 1) - this.in) * .3; this.S0 = [s, this.got];
   }
-  pong(v, now) { const r = (now - v.getUint16(2) + 65536) % 65536; if (r > 9000) return; this.back = performance.now(); if (this.rtt == null) this.rtt = r; else { this.jit += (Math.abs(r - this.rtt) - this.jit) * .12; this.rtt += (r - this.rtt) * (r < this.rtt ? .25 : .12); } }
+  pong(v, now) { const r = (now - v.getUint16(2) + 65536) % 65536; if (r > 9000) return; const t = this.back = performance.now(); if (t - this.mAt > 8000) { this.m1 = this.m0; this.m0 = 1e9; this.mAt = t; } this.m0 = Math.min(this.m0, r); const over = r - Math.min(this.m0, this.m1); if (over > 45) this.every = Math.min(4, this.every * 1.4 + .1); else if (over < 20) this.every = Math.max(1, this.every * .93); if (this.rtt == null) this.rtt = r; else { this.jit += (Math.abs(r - this.rtt) - this.jit) * .12; this.rtt += (r - this.rtt) * (r < this.rtt ? .25 : .12); } }
+  // 位置这一包该不该发：every 是几份里发一份
+  due() { this.tok += 1 / this.every; if (this.tok < 1) return false; this.tok = Math.min(1, this.tok - 1); return true; }
   get worst() { return Math.max(this.in, this.out); }
   // 越小越好：单程的时间，加上抖动和丢包要多等的时间
   get score() { return (this.rtt ?? 400) / 2 + this.jit * 1.5 + this.worst * 260 + (performance.now() - this.back > WIRE.stale ? 2000 : 0); }
@@ -120,7 +123,7 @@ class Wire {
   thank() { this.owe = false; const v = new DataView(new ArrayBuffer(5)); v.setUint8(0, PV.ack); v.setUint32(1, this.next); this.send(v.buffer); }
 
   // ── 发位置、量线路 ──
-  push(b) { this.send(b); }
+  push(b) { for (const l of this.pair || []) if (l.g.due()) { l.g.sent++; l.push(b); } }
   // 帮别人转手：只走自己最好的那条，id 是给谁的，或者是谁发的
   hop(id, b) { const l = this.best && !this.best.hop ? this.best : this.L.find(x => !x.hop); if (!l) return; l.g.sent++; l.push(wrapHop(id, b)); }
   send(b) { for (const l of this.pair || []) { l.g.sent++; l.push(b); } }

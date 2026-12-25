@@ -81,7 +81,8 @@ class Link {
   push(b) { const f = this.fast; if (f?.readyState === 'open' && f.bufferedAmount < 20000) try { f.send(b); } catch { /* 正在断开 */ } }
   // 等找齐了能连到自己的地址，或者等够了时间。先找到的先送，后找到的随后补上
   gather(ms) { const p = this.pc; return new Promise(r => { if (p.iceGatheringState === 'complete') return r(); const t = setTimeout(r, ms); p.addEventListener('icegatheringstatechange', () => { if (p.iceGatheringState === 'complete') { clearTimeout(t); r(); } }); }); }
-  async offer() { this.wire(this.pc.createDataChannel('sure')); this.wire(this.pc.createDataChannel('fast', { ordered: false, maxRetransmits: 0 })); await this.pc.setLocalDescription(await this.pc.createOffer()); await this.gather(900); this.more.length = 0; return this.pc.localDescription.sdp; }
+  // fast 是位置：0.06 秒还没发出去的就不要了。这种线自己会“怕堵”：一丢包就放慢，后面的排着队等，不扔的话会越压越晚，能晚出好几秒
+  async offer() { this.wire(this.pc.createDataChannel('sure')); this.wire(this.pc.createDataChannel('fast', { ordered: false, maxPacketLifeTime: 60 })); await this.pc.setLocalDescription(await this.pc.createOffer()); await this.gather(900); this.more.length = 0; return this.pc.localDescription.sdp; }
   async answer(sdp) { this.pc.ondatachannel = e => { if (e.channel.label === 'fast' || e.channel.label === 'sure') this.wire(e.channel); }; await this.pc.setRemoteDescription({ type: 'offer', sdp }); await this.pc.setLocalDescription(await this.pc.createAnswer()); await this.gather(900); this.more.length = 0; return this.pc.localDescription.sdp; }
   // 现在走的是哪条路：fam 是 IPv4 还是 IPv6（看不出来是 0），relay 是不是从中转走，lan 是不是在一个屋子里
   async kind() {

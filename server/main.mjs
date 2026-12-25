@@ -22,7 +22,7 @@ const X = core(), VER = X.VER, NAME = (E.NAME || '香港').slice(0, 20);
 // ── UDP：所有人共用一个端口 ──
 const lan = () => Object.values(os.networkInterfaces()).flat().find(x => x.family === 'IPv4' && !x.internal)?.address || '127.0.0.1', IP = E.IP || lan(); let ndc = null, UDP = 0, hold = null;
 const free = p => new Promise(ok => { const s = dgram.createSocket('udp4'); s.once('error', () => ok(false)); s.bind(p, () => s.close(() => ok(true))); });
-async function openUdp() { if (E.UDP === '0') return; const hi = +(E.UDP || 49200), lo = +(E.UDP_LOW || Math.max(1024, hi - 40)); try { ndc = (await import('node-datachannel')).default; } catch (e) { return log('UDP 的库装不上，只走 TCP：', e.message); } for (let p = hi; p >= lo; p--) if (await free(p)) try { hold = new ndc.IceUdpMuxListener(p); if (!(await free(p))) { UDP = p; return; } hold.stop(); } catch { /* 换下一个 */ } hold = null; log('UDP 端口都被占了，只走 TCP'); }          // hold 一开张就把端口占住：中转（coturn）也用这一段，不占住会被它拿走
+async function openUdp() { if (E.UDP === '0') return; const hi = +(E.UDP || 49200), lo = +(E.UDP_LOW || Math.max(1024, hi - 40)); try { ndc = (await import('node-datachannel')).default; ndc.setSctpSettings({ minRetransmitTimeout: 120, maxRetransmitTimeout: 800 }); } catch (e) { return log('UDP 的库装不上，只走 TCP：', e.message); } for (let p = hi; p >= lo; p--) if (await free(p)) try { hold = new ndc.IceUdpMuxListener(p); if (!(await free(p))) { UDP = p; return; } hold.stop(); } catch { /* 换下一个 */ } hold = null; log('UDP 端口都被占了，只走 TCP'); }          // hold 一开张就把端口占住：中转（coturn）也用这一段，不占住会被它拿走
 // 一条 UDP 线。浏览器先说，这边答。答的时候把自己的公网地址写进去：云服务器自己只知道内网地址
 class UdpLink {
   constructor() {
@@ -56,6 +56,13 @@ function open(code, o = {}) {
 const shut = R => { clearInterval(R.timer); HALL.delete(R.code); };
 for (const h of X.HALL) open(h.code, { ...h, auto: true });
 const online = () => { let n = 0; for (const R of HALL.values()) n += R.ref.P.size; return n; };
+// 每个人的线路好不好，写成一行一行的字，sudo aimpex 直接拿来看。名字是玩家自己起的，里面的控制符去掉
+const pct = v => (v < .001 ? '0' : (v * 100).toFixed(v < .1 ? 1 : 0)) + '%';
+function lines() {
+  const L = []; for (const R of HALL.values()) for (const [id, w] of R.links) {
+    const p = R.ref.P.get(id), b = w.best, g = b?.g; if (!p || !g || g.rtt == null) continue; const u = w.L.some(l => l.w === 'u'), bad = !u ? '只有 TCP：防火墙的 UDP 没放行，或者他那边的网络不让走' : g.out > .03 ? '香港到他那边在丢包：看看优选流量包开着没有、用完没有' : g.rtt > 120 ? '绕路了或者离得远：看看优选流量包开着没有、用完没有' : '';
+    L.push(`${String(p.name).replace(/[^\p{L}\p{N}\p{P}\p{S} ]/gu, '').slice(0, 20)}（${R.ref.title || R.code}）：${b.w === 'u' ? 'UDP' : 'TCP'}，来回 ${Math.round(g.rtt)} 毫秒，发给他丢 ${pct(g.out)}，他发来丢 ${pct(g.in)}${bad ? '  ← ' + bad : ''}`); } return L;
+}
 const list = () => ({ ok: 1, v: X.ROOM.v, ver: VER, name: NAME, on: online(), udp: UDP > 0, rooms: [...HALL.values()].filter(R => R.ref.auto).map(R => { const s = R.ref.set; return { code: R.code, name: R.ref.title, n: s.n, rule: s.rule, goal: s.goal, gear: s.gear, map: R.ref.map.id, on: R.ref.P.size, st: R.ref.st }; }) });
 
 // 有人连上来。先答他进没进得去，进得去就把这条线交给房间
@@ -96,7 +103,7 @@ else {
   let S = null; const plain = http.createServer((q, r) => { const m = /^\/\.well-known\/acme-challenge\/([\w-]+)$/.exec(q.url); if (m) { const t = WORD.get(m[1]); return t ? send(r, 200, 'text/plain', t) : send(r, 404, 'text/plain', '404'); } if (S) { r.writeHead(301, { location: URL_ + (q.url.startsWith('/') ? q.url : '/') }); return r.end(); } send(r, 503, TYPE['.html'], `<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="10"><title>Aimpex</title><p style="font:18px sans-serif;margin:3em">证书还没办好，过一会儿自动刷新。<br>${String(STATE.cert).replace(/[<&]/g, '')}</p>`); });
   await listen(plain, WEB); log('80 端口开了，等证书');
   await keepCert({ dir: path.join(DATA, 'tls'), names: [E.DOMAIN || IP], word: WORD, log, on: async ({ key, cert, until }) => { if (S) S.setSecureContext({ key, cert }); else { S = serve(https.createServer({ key, cert, minVersion: 'TLSv1.2' })); await listen(S, TLS); log('开张了：' + URL_ + '/'); } note({ ok: true, cert: 'ok', until, tcp: TLS }); }, bad: t => note({ cert: t }) });
-  keepFresh({ root: ROOT, data: DATA, from: E.UPDATE ?? 'https://schry0.github.io/apex-aim-trainer/', busy: online, log, bye: () => { for (const R of HALL.values()) for (const l of R.links.values()) l.say({ k: 'bye', why: 'reboot' }); } }); setInterval(() => note({}), 60000).unref();
+  keepFresh({ root: ROOT, data: DATA, from: E.UPDATE ?? 'https://schry0.github.io/apex-aim-trainer/', busy: online, log, bye: () => { for (const R of HALL.values()) for (const l of R.links.values()) l.say({ k: 'bye', why: 'reboot' }); } }); setInterval(() => note({}), 60000).unref(); let had = false; setInterval(() => safe(() => { const L = lines(); if (L.length || had) fs.writeFileSync(path.join(DATA, 'lines.txt'), L.join('\n') + (L.length ? '\n' : '')); had = L.length > 0; }), 4000).unref();
 }
 for (const s of ['SIGTERM', 'SIGINT']) process.once(s, () => { for (const R of HALL.values()) for (const l of R.links.values()) l.say({ k: 'bye', why: 'reboot' }); setTimeout(() => process.exit(0), 400); });
 let hurt = 0; setInterval(() => { hurt = Math.max(0, hurt - 1); }, 5000).unref(); for (const s of ['uncaughtException', 'unhandledRejection']) process.on(s, e => { log('没接住的错：', e?.stack || e); if (++hurt > 40) process.exit(1); });          // 偶尔一个错不停下；一直错就让系统重新拉起来
