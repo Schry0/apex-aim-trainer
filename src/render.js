@@ -254,7 +254,7 @@ class Renderer {
   // 换场景、换画质。这块显卡编不过的画质就自动低一档
   dress(id, q) {
     q = Math.min(q, this.top); if (this.sid === id && this.q === q) return; let K; for (;;) try { K = this.kit(id, q); break; } catch (e) { if (!q) throw e; console.warn(e); this.top = --q; } Object.assign(this, { Z: null, ZC: null, ZB: null, QH: null, D: null, U: null, F: null }, K); this.look = LOOK[id]; const lv = Math.min(q, 2), gl = this.gl;
-    if (this.landKey !== id + lv) { this.landKey = id + lv; this.drop(this.land); this.drop(this.near); const m = new Site(20), n = BUILDS[id](m, lv); this.land = this.vbo(new Float32Array(m.v)); this.near = n?.v.length ? this.vbo(new Float32Array(n.v)) : null; }
+    if (this.landKey !== id + lv) { this.landKey = id + lv; const m = new Site(20), n = BUILDS[id](m, lv); this.land0 = [new Float32Array(m.v), n?.v.length ? new Float32Array(n.v) : null]; this.plant(); }
     const s = GFX[q].sh; if (s && this.shSize !== s) { const t = this.shTex ||= gl.createTexture(); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, s, s, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]]) gl.texParameteri(gl.TEXTURE_2D, k, v); this.shFbo ||= gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, this.shFbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, t, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.activeTexture(gl.TEXTURE0); this.shSize = s; }
     if (!K.hd) this.unstage(); this.sid = id; this.q = q; this.setCover(this.boxes, this.kick);
   }
@@ -288,7 +288,10 @@ class Renderer {
     // 地上两条线，画在朝着场地中间的那一面：橙线滑铲，绿线起跳
     if (this.kick === 2) return; const s0 = z0 + z1 < 0 ? 1 : -1, z = s0 > 0 ? z1 : z0; for (const [d, c] of [[CLIMB.run[0], hex('#ff8a3d')], [CLIMB.run[1], e]]) { const at = z + s0 * (d + MOVE.hull); m.box(x0, 0, at - 2, x1, .3, at + 2, c); }
   }
+  // 山、楼、树放到位。场地两边的山离中线 1500 寸（38 米）；对战地图比这宽的时候，两边的往外挪 wide，中间的地面和远处的山跟着拉宽
+  plant() { this.drop(this.land); this.drop(this.near); const w = this.wide || 0, put = a => { if (!a) return null; if (!w) return this.vbo(a); const b = a.slice(); for (let i = 0; i < b.length; i += 14) b[i] += clamp(b[i] / 1500, -1, 1) * w; return this.vbo(b); }; [this.land, this.near] = this.land0.map(put); }
   setCover(boxes, kick) {
+    { let x = 0; for (const q of boxes) if (q[6] === 'fence') x = Math.max(x, Math.abs(q[0]), Math.abs(q[3])); const w = Math.max(0, Math.ceil(x + 70 - 1500)); if (w !== (this.wide || 0)) { this.wide = w; if (this.land0) this.plant(); } }
     this.boxes = boxes; this.kick = kick; this.drop(this.cover); const m = new Mesh(), [a, b, c] = this.look.box.map(hex);
     for (const q of boxes) {
       // 树：树干是箱子那么大，挡人挡子弹；树冠只是样子，三层，越往上越小

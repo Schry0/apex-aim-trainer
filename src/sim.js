@@ -583,7 +583,7 @@ class Game extends Mover {
   // 在地图上从哪出来：第一次在对面的出生点，以后挑一个你看不见、不太近的
   seat(t, first) {
     const m = this.map, p = this.pl, at = q => [q[0] * M, -(q[1] + AR.at) * M]; if (first) return at(spawnOf(m, 1, 0, true)); const L = [...m.spawns.map((_, i) => spawnOf(m, 0, i)), ...(m.spawns2 || m.spawns).map((_, i) => spawnOf(m, 1, i)), spawnOf(m, 0, 0, true), spawnOf(m, 1, 0, true)], want = this.R(t.g.near, t.g.far) * M, e = p.y + p.eye; let best = L[0], c0 = 1e9;
-    for (const q of L) { const [x, z] = at(q), d = Math.hypot(x - p.x, z - p.z), y = this.floorAt(x, z, 1e6) + 60, c = Math.abs(d - want) + (d < 320 ? 900 : 0) + (this.cover.some(b => segBox(p.x, e, p.z, x - p.x, y - e, z - p.z, b) <= 1) ? 0 : 700) + this.R(0, 450); if (c < c0) { c0 = c; best = q; } } return at(best);
+    for (const q of L) { const [x, z] = at(q), d = Math.hypot(x - p.x, z - p.z), y = this.floorAt(x, z, 1e6) + 60, c = Math.abs(d - want) * .7 + (d < 320 ? 1200 : 0) + (this.cover.some(b => segBox(p.x, e, p.z, x - p.x, y - e, z - p.z, b) <= 1) ? 0 : 1600) + this.R(0, 450); if (c < c0) { c0 = c; best = q; } } return at(best);
   }
   // 天榜猎杀不走出箱子那一片：到了边上就沿着边跑开，跳着、滑着的也停在边上
   hem(t, wx, wz) {

@@ -10,7 +10,7 @@
 import json, math, re, sys
 import numpy as np
 
-W, L, BOXES, H, EDGE, FENCE = (20, 72), (20, 100), 90, (.2, 8), 1.2, 5.2
+W, L, BOXES, H, EDGE, FENCE = (20, 120), (20, 120), 90, (.2, 8), 1.2, 5.2
 HUES = dict(crate='#c9863f', metal='#8b98a6', dark='#4d5662', light='#dfe3e6', wall='#cdbfa6', red='#c4473d', blue='#3f78c4', green='#5d9a5a', yellow='#d9b343', tree='#5b4332')
 num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
 clamp = lambda v, a, b: max(a, min(b, v))

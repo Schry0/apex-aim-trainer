@@ -39,9 +39,14 @@ class Nav {
     while (i < L.length - 1) { let j = Math.min(L.length - 1, i + 60); while (j > i + 1 && !this.clear(x, z, ...this.xz(L[j]))) j--; [x, z] = this.xz(L[j]); P.push([x, z]); i = j; } if (this.clear(x, z, bx, bz)) { if (P.length) P.pop(); P.push([bx, bz]); } return P.length ? P : [[bx, bz]];
   }
 }
+// 身子蹭在箱子角上，往前差半寸过不去：往旁边让一步。w 是本来要去的地方；没有东西挡着就返回 null
+function aside(G, t, w) {
+  const ex = w[0] - t.x, ez = w[1] - t.z, X = Math.abs(ez) >= Math.abs(ex); for (const b of G.boxes) { if (b[4] <= t.y + NAV.up || t.x < b[0] - 18 || t.x > b[3] + 18 || t.z < b[2] - 18 || t.z > b[5] + 18) continue; return X ? [t.x + (t.x * 2 < b[0] + b[3] ? -14 : 14), t.z + Math.sign(ez) * 2] : [t.x + Math.sign(ex) * 2, t.z + (t.z * 2 < b[2] + b[5] ? -14 : 14)]; } return null;
+}
 // 往 (x, z) 走：返回眼下该朝哪走。隔一会儿、目标挪远了、或者卡住了就重新找路。走不到返回 null
 function steer(G, t, x, z, y, dt) {
-  const q = t.trip ||= { T: 0, P: null, x: 1e9, z: 1e9, px: 0, pz: 0, still: 0 }; q.T -= dt; q.still = Math.hypot(t.x - q.px, t.z - q.pz) < 25 * dt ? q.still + dt : 0; q.px = t.x; q.pz = t.z;
+  const q = t.trip ||= { T: 0, P: null, x: 1e9, z: 1e9, px: 0, pz: 0, still: 0, slip: 0 }; q.T -= dt; q.slip -= dt; q.still = Math.hypot(t.x - q.px, t.z - q.pz) < 25 * dt ? q.still + dt : 0; q.px = t.x; q.pz = t.z;
+  if (q.still > .2 && q.slip <= 0 && q.P) { q.slip = .16; q.still = 0; q.w = aside(G, t, q.P[0]); } if (q.slip > 0 && q.w) return q.w;
   if (q.T <= 0 || q.still > .35 || Math.hypot(q.x - x, q.z - z) > 45) { q.P = G.nav.path(t.x, t.z, t.y, x, z, y); q.x = x; q.z = z; q.T = .6 + G.rng() * .3; q.still = 0; } if (!q.P) return null; while (q.P.length > 1 && Math.hypot(q.P[0][0] - t.x, q.P[0][1] - t.z) < 13) q.P.shift(); return q.P[0];
 }
 // 看不看得见你：从头到头连一条线，每 0.06 秒看一次

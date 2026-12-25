@@ -581,6 +581,7 @@ const WORDS = [
   ["性能检测和性能测试", "效能檢測和效能測試", "Performance page and benchmark", "パフォーマンス表示とベンチマーク"],
   ["平滑后坐力放进“辅助瞄准”", "平滑後座力放進「輔助瞄準」", "Recoil smoothing moved into Aim Assist", "リコイルスムージングを「エイムアシスト」に"],
   ["1v1 能换地图、换距离", "1v1 能換地圖、換距離", "1v1: pick a map and a range", "1v1：マップと距離を選べる"],
+  ["四张地图都放大到 1.5 倍", "四張地圖都放大到 1.5 倍", "All four maps are 1.5 times larger", "4つのマップを1.5倍に拡大"],
   ["操作设置合成一个窗口", "操作設定合成一個視窗", "All controls in one window", "操作設定をひとつの画面に"],
   ["两张新地图：沙二、军港", "兩張新地圖：沙二、軍港", "Two new maps: Sand Two and Naval Dock", "新マップ2つ：サンド2と軍港"],
   ["天榜猎杀：不再跑出场地，击倒你会亮魂环", "天榜獵殺：不再跑出場地，擊倒你會亮魂環", "Top Predator stays in its arena, and shows its rings when it downs you", "トッププレデター：ステージから出なくなり、倒すと光の輪が出現"],
