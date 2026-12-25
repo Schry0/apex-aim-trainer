@@ -1,6 +1,6 @@
 // 天榜猎杀的嘲讽：动作在每种体型上都做得出来，台词按你怎么输的来挑，语音包和台词对得上。node --test tests/taunt.test.mjs
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync, readdirSync } from 'node:fs'; import { ORDER } from '../build.mjs'; import { seconds } from '../voice/pack.mjs';
-const rd = f => readFileSync(new URL(`../src/${f}.js`, import.meta.url), 'utf8'), X = new Function('window', 'document', 'matchMedia', 'localStorage', 'addEventListener', ORDER.slice(0, ORDER.indexOf('ui')).map(rd).join('\n') + ';return{Game,Target,Act,TAUNTS,BARBS,VOICES,lineFor,actFor,palmOf,suitOf,knuckles,bones,BODIES,BONES,GROUP0,SPEC0,cleanSpec,cleanS,cleanT,BID,RANKS,OMEN,said,makeRng,POSEN,WORDS}')({ addEventListener() {} }, { addEventListener() {} }, () => ({ matches: false, addEventListener() {} }), {}, () => {}), TOP = X.RANKS.length - 1, I0 = { lx: 0, ly: 0, rx: 0, ry: 0, fire: false, ads: false, pad: true };
+const rd = f => readFileSync(new URL(`../src/${f}.js`, import.meta.url), 'utf8'), X = new Function('window', 'document', 'matchMedia', 'localStorage', 'addEventListener', ORDER.slice(0, ORDER.indexOf('ui')).map(rd).join('\n') + ';const App={S:cleanS({})};return{Game,Target,Act,TAUNTS,BARBS,VOICES,lineFor,actFor,palmOf,suitOf,knuckles,bones,BODIES,BONES,GROUP0,SPEC0,cleanSpec,cleanS,cleanT,BID,RANKS,OMEN,said,makeRng,POSEN,WORDS,bloodWings,spine}')({ addEventListener() {} }, { addEventListener() {} }, () => ({ matches: false, addEventListener() {} }), {}, () => {}), TOP = X.RANKS.length - 1, I0 = { lx: 0, ly: 0, rx: 0, ry: 0, fire: false, ads: false, pad: true };
 const duel = (seed = 3, o = {}) => { const T = X.cleanT({ fireback: true, infinite: true, rank: TOP, ...o }), sp = X.cleanSpec(X.BID.duel.make({ ...T, d: 14 })); sp.time = 0; const g = new X.Game(X.cleanS({}), T, sp, seed); g.count = 0; return g; }, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 // 点到线段多远
 const near = (p, a, b) => { const d = b.map((v, i) => v - a[i]), l = d.reduce((s, v) => s + v * v, 0) || 1, u = Math.max(0, Math.min(1, d.reduce((s, v, i) => s + v * (p[i] - a[i]), 0) / l)); return dist(p, a.map((v, i) => v + d[i] * u)); };
@@ -17,6 +17,16 @@ test('每种动作在五种体型上：手不穿进身子和头里，胳膊够�
     }
     // 张开的手：十二根手骨都有数，手指长短不变
     const s = X.suitOf(b), P = X.palmOf(b), B = new Float32Array(X.BONES * 12), K = new Float32Array(X.BONES * 12); X.bones(t, B, s.rest); X.knuckles(t, B, K, P); for (let k = 0; k < 12; k++) { const m = K.subarray(k * 12, k * 12 + 12), c = Math.hypot(m[0], m[4], m[8]); assert.ok(Math.abs(c - 1) < .02, `${name} 第 ${k} 根手骨走样了 ${c}`); } assert.ok(B.subarray(72, 84).every(v => v === 0), '原来的拳头收起来');
+  }
+});
+test('血翼长在背后：做哪种动作、镜头从哪边看，都不会露到人前面来；背后是墙就贴着墙，不埋进去', () => {
+  for (const id of Object.keys(X.TAUNTS)) for (const wall of [0, 1]) {
+    const g = duel(6); for (let i = 0; i < 90; i++) { g.pl.hp = g.pl.sh = 100; g.update(1 / 60, I0); } const t = g.targets[0]; g.pl.hp = 1; g.pl.sh = 0; g.hurt(15, { from: t }); const D = g.down, a = D.cam, F = [-Math.sin(a), -Math.cos(a)]; t.act = new X.Act(id); if (wall) { const d = 19; g.boxes = [[-1, 0], [1, 0], [0, -1], [0, 1]].filter(([x, z]) => x * F[0] + z * F[1] > .9).map(([x, z]) => [t.x + (x > 0 ? d : x < 0 ? -d - 40 : -150), 0, t.z + (z > 0 ? d : z < 0 ? -d - 40 : -150), t.x + (x > 0 ? d + 40 : x < 0 ? -d : 150), 150, t.z + (z > 0 ? d + 40 : z < 0 ? -d : 150)]); } else g.boxes = [];
+    let worst = 99, deep = 0, n = 0; while (g.down && D.t < 2) {
+      g.lie(1 / 60); if (D.t < .5 || g.ev.length > 1e4) continue; const C = t.caps, to = (x, z) => (x - t.x) * F[0] + (z - t.z) * F[1]; let back = 0; for (let i = 0; i < t.n * 8; i += 8) if (C[i + 7] !== 2) back = Math.max(back, to(C[i], C[i + 2]), to(C[i + 3], C[i + 5]));          // 身子、头、胳膊的中线最靠后到哪
+      const R = { q: 2, dot: null, quad: (...v) => { n++; if (v[14] > 0 || v[13] < .1) return; for (let i = 0; i < 12; i += 3) { const x = (v[i] - t.x) * -F[1] + (v[i + 2] - t.z) * F[0], y = v[i + 1] - t.y, d = to(v[i], v[i + 2]); if (Math.abs(x) < 20 && y > 24 && y < 80) worst = Math.min(worst, d - back); if (y > 4) for (const q of g.boxes) deep = Math.max(deep, Math.min(v[i] - q[0], q[3] - v[i], v[i + 2] - q[2], q[5] - v[i + 2], q[4] - v[i + 1])); } } }; X.bloodWings(R, g, 1, 0);
+    }
+    assert.ok(n > 2000, id + ' 没有画翅膀'); if (!wall) assert.ok(worst > 1, `${id}：翅膀露到身子前面了 ${worst.toFixed(1)}`); else assert.ok(deep < 1.5, `${id}：翅膀埋进墙里了 ${deep.toFixed(1)}`);
   }
 });
 test('台词：连输、差一点、一枪没中、换弹、正在跑、刚赢过，都有专门的话；最近说过的不重复', () => {

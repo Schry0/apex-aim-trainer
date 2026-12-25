@@ -58,7 +58,7 @@ const App = {
   // ── 语言：换了以后把界面重写一遍，不用刷新 ──
   words() {
     const l = setLang(this.S.lang); this.said = this.S.lang; document.documentElement.lang = l.tag; document.title = $('menu').querySelector('h1').textContent = GAME; $('menu').querySelector('nav').setAttribute('aria-label', $t('页面')); $('title').setAttribute('aria-label', $t('开始画面'));
-    for (const [id, L] of [['tabs', TABS], ['ctabs', CTL]]) $(id).querySelectorAll('button').forEach((b, i) => { b.textContent = $t(L[i][1]); }); $('ctl').querySelector('h2').textContent = $t('操作设置'); $('cdone').textContent = $t('完成'); this.padState();
+    for (const [id, L] of [['tabs', TABS], ['ctabs', CTL]]) $(id).querySelectorAll('button').forEach((b, i) => { (b.querySelector('span') || b).textContent = b.title = $t(L[i][1]); }); $('ctl').querySelector('h2').textContent = $t('操作设置'); $('cdone').textContent = $t('完成'); this.padState();
   },
   setLang(v) { this.S.lang = v; this.store.saveS(); this.words(); if (this.titled) { Panels.title(); UI.first(); this.hint(); } else this.render(true); UI.sync(); },
 
@@ -92,7 +92,7 @@ const App = {
   showGun(on) { if (this.mode !== 'menu') return; this.gunOn = !!on; this.vm.show = on; if (on === 'heir' || on === 'hand') this.arm(); else if (on) this.preview(); this.layout(); },
   // 传家宝、手套换了哪一样、什么颜色，把模型换上
   arm() { const S = this.S; this.vm.mel.id = S.heir; this.R.setBlade(S.heir, S.skin[S.heir]); this.vm.mel.fit = this.R.blade.fit; this.R.setGlove(S.glove, S.own); },
-  // 外观页里看的是选中的那一把，不装瞄具，机瞄也看得到
+  // 皮肤页里看的是选中的那一把，不装瞄具，机瞄也看得到
   preview() { if (this.mode !== 'menu') return; this.putOn(); const s = this.page === 'gun' && !this.titled ? { w: WBYID[this.rack], o: OPTICS[0] } : this.selected(); this.R.setGun(s.w, s.o, false); this.gunKey = null; },
   get rack() { return this.racked ||= this.selected().w.id; }, set rack(id) { this.racked = id; },
   skins() { return [...MYTHIC, ...this.store.skins]; },
@@ -149,7 +149,7 @@ const App = {
 
   // ── 对局 ──
   play(back = 'menu', watch) { const s = this.selected(), at = this.moving ? 'mv' : ''; if (this.T.at !== at) { this.T.at = at; this.store.saveS(); } this.begin({ ...s, back, watch: !!watch, spec: watch ? { ...s.spec, time: 0 } : s.spec }); },
-  // 外观、灵敏度这些页面里的“去靶场试试”
+  // 皮肤、灵敏度这些页面里的“去靶场试试”
   toRange() { Object.assign(this.T, { id: 'range', map: '', at: '' }); this.changed(); },
   playSpec(r, back = 'menu') { if (!r) return; if (back !== 'edit' && !r.net) { this.T.map = r.key; this.T.at = ''; this.changed(); return this.play(back); } const s = r.spec, w = WBYID[s.weapon || this.T.weapon], o = this.fitOptic(w, s.optic >= 0 ? s.optic : this.T.optic); this.begin({ id: 'x', spec: s, name: s.name, title: nameOf(s), desc: s.desc, cfg: `${s.time ? s.time + ' 秒 · ' : ''}${w.s} ${o.s}`, key: r.net ? ['n', r.net.k, r.net.t, w.id, o.id, s.lvl >= 0 ? s.lvl : this.T.lvl].join('|') : '', back }); },
   playTp(back) { this.input.dev = 'touch'; this.play(back); },
@@ -307,7 +307,7 @@ const App = {
     setLang(this.S.lang); try { this.R = new Renderer(cv, !this.flat, this.S.scene, gl => { this.guess = guessGfx(gl); return this.gq; }, this.fast); } catch (e) { $('boot').textContent = $t('浏览器没有开启 WebGL2，画面出不来。请换新版 Chrome 或 Edge，或者在浏览器设置里打开硬件加速。'); $('boot').hidden = false; console.warn(e); return; }
     this.quick = this.fast; this.hook(cv); this.pump = new Pump(() => this.spin()); this.probe = new Probe(); this.probe.attach(this.R.gl);
     this.hud = new Hud(); this.voice = new Speaker(this.sfx); this.board = new Board(this.hud.root); this.maps3 = (disk.get('v') || []).map(m => ({ id: m?.id, ...vetArena(rawArena(m)).map })).filter(m => typeof m.id === 'string' && m.size); this.demo = new Game(this.S, { ...T_DEF, d: 0 }, cleanSpec({ ...SPEC0, time: 0, groups: [{ ...GROUP0, n: 3, ai: 'patrol', span: 9, wait: 1, pts: [[5, 13], [-7, 22], [13, 30]] }], boxes: [[13, 17, 2.4, 1.6, 1.2], [-4, 26, 2, 2, 1.2], [20, 24, 3, 1.4, 1.7]] }), 11); this.R.setCover(this.demo.cover); this.crew();
-    $('cdone').onclick = () => { this.sfx.wake(); this.closeCtl(); }; $('menu').addEventListener('pointerdown', e => { if (this.ctl && e.target === $('menu')) this.closeCtl(); }); for (const [id, L] of [['tabs', TABS], ['ctabs', CTL]]) $(id).replaceChildren(...L.map(([k]) => { const b = el('button'); b.type = 'button'; b.dataset.t = k; b.setAttribute('role', 'tab'); b.hidden = k === 'tp' && !TOUCH; b.addEventListener('click', () => { this.sfx.wake(); this.sfx.fx('ok'); this.tab(k); }); return b; })); this.cloud = new Cloud(this.store); this.cloud.on(() => this.onCloud?.());
+    $('cdone').onclick = () => { this.sfx.wake(); this.closeCtl(); }; $('menu').addEventListener('pointerdown', e => { if (this.ctl && e.target === $('menu')) this.closeCtl(); }); for (const [id, L] of [['tabs', TABS], ['ctabs', CTL]]) $(id).replaceChildren(...L.map(([k, , ic], i) => { const b = el('button'); if (ic) { b.className = 'rt' + (L[i - 1][2] ? '' : ' r0'); b.append(tIcon(ic), el('span')); } b.type = 'button'; b.dataset.t = k; b.setAttribute('role', 'tab'); b.hidden = k === 'tp' && !TOUCH; b.addEventListener('click', () => { this.sfx.wake(); this.sfx.fx('ok'); this.tab(k); }); return b; })); this.cloud = new Cloud(this.store); this.cloud.on(() => this.onCloud?.());
     this.input.onPad = () => { this.padState(); this.onPadChange?.(); this.hint(); }; this.input.onWheel = () => UI.sync(); this.input.onSteal = () => this.stolen(); this.input.onUnlock = () => { if (this.mode !== 'play' || !this.kb) return; if (this.entering) this.ready(); else this.pause(); }; this.cloud.onPull = () => this.renew();
     addEventListener('pointerdown', () => { this.tapped = !!this.actor && this.mode === 'play'; }); addEventListener('resize', () => { this.pace.reset(); this.pace.measure(performance.now() + 500); this.resize(); }); document.addEventListener('fullscreenchange', () => this.onFull()); { const b = $('home'); b.onclick = () => { this.sfx.wake(); this.sfx.fx('ok'); this.home(); }; UI.bind(b, () => { b.textContent = $t('主页'); b.title = $t('回到主页'); }); } { const b = $('fs'); b.onclick = () => { this.sfx.wake(); this.sfx.fx('ok'); this.toggleFull(); }; UI.bind(b, () => { b.textContent = this.full ? $t('退出全屏') : $t('全屏'); b.hidden = this.noFs; }); } for (const k of ['pointerdown', 'pointerup', 'pointercancel', 'click']) addEventListener(k, () => { UI.held = k === 'pointerdown'; UI.hitAt = performance.now(); if (UI.held) this.sfx.wake(); }, true);
     // 点完再换样式，免得按下时布局一跳、点空

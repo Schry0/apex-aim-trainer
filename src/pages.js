@@ -1,5 +1,5 @@
 // ───────────────────────── 页面：训练、灵敏度、手柄、设置、成绩、暂停、结算 ─────────────────────────
-const TABS = [['train', '训练'], ['mv', '身法'], ['vs', '对战'], ['work', '创意工坊'], ['ctl', '操作设置'], ['look', '外观'], ['pix', '画质'], ['set', '设置'], ['rec', '成绩']];
+const TABS = [['train', '训练'], ['mv', '身法'], ['vs', '对战'], ['work', '创意工坊'], ['look', '皮肤#页面'], ['rec', '成绩', 'chart'], ['ctl', '操作#设置', 'pad'], ['pix', '画质', 'screen'], ['set', '设置', 'gear']];          // 左边是玩的；带图标的是成绩和各种设置，靠到右上角
 const bug = (o, k) => ({ get: () => o()[k], set: v => { o()[k] = v; App.changed(); } });
 const MIXED = '中途改过';                                                    // 一局里换过灵敏度，不参与对比
 const deg = v => $t`${Math.round(v * 10) / 10}°/秒`;
@@ -16,7 +16,7 @@ const byKey = i => OPTICS.find(o => o.key === i && o.id !== 'iron');
 // 嵌在别的网页里不让全屏时，请玩家改开这个网址
 // “操作设置”是一个窗口，里面这几页，上面一排切换。菜单里、对局暂停时都从这里调
 const CTL = [['pad', '手柄'], ['kb', '键鼠#页面'], ['tp', '触屏'], ['aim', '辅助瞄准']];
-// “外观”里分三页，上面一排按钮切换；tabOf 是某一页算在哪一栏
+// “皮肤”里分四页，上面一排按钮切换；tabOf 是某一页算在哪一栏
 const LOOKS = [['gun', '枪械'], ['heir', '传家宝'], ['hand', '手套'], ['xhair', '准星']], tabOf = k => (LOOKS.some(x => x[0] === k) ? 'look' : CTL.some(x => x[0] === k) ? 'ctl' : k);
 const SITE = 'https://schry0.github.io/apex-aim-trainer/';
 const Pages = {
@@ -315,7 +315,7 @@ const Pages = {
   },
   // 手机上展示的那一块只放得下模型，说明挪到选项下面
   thin(show) { return el('div', 'hk thin', [...show.querySelectorAll('.hk > p')].map(p => p.cloneNode(true))); },
-  // 外观三页最上面的切换按钮
+  // 皮肤四页最上面的切换按钮
   looks(list) { list.append(el('div', 'seg3', LOOKS.map(([k, n]) => { const on = App.page === k, b = UI.btn($t(n), () => App.tab(k), 'sm' + (on ? ' on' : ''), { k: 'look:' + k }); b.setAttribute('aria-pressed', on); return b; }))); },
   // ── 枪的皮肤：左边选哪一把，中间选皮肤和配色，右边看样子 ──
   gun(p) {

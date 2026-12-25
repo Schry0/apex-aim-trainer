@@ -33,15 +33,20 @@ kbd.g4, kbd.g5, kbd.g6, kbd.g7 { border-radius: 4px; }
 #menu { position: absolute; inset: 0 0 44px; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
 #menu > header, #edit > header { display: flex; align-items: center; gap: 20px; min-height: 60px; padding: 0 20px; background: rgba(19, 20, 23, .92); }
 h1 { font-size: 20px; font-weight: 700; white-space: nowrap; }
-.nav { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.nav { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
 .nav kbd { visibility: hidden; flex: none; margin: 0; }
 body[data-dev=pad] .nav kbd { visibility: visible; }
 #tabs, #ctabs { display: flex; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 #tabs::-webkit-scrollbar, #ctabs::-webkit-scrollbar { display: none; }
 #tabs button { height: 60px; padding: 0 18px; font-size: 18px; color: var(--mut); white-space: nowrap; }
+#tabs { flex: 1; }
+/* 右上角：成绩和各种设置，小一号，前面有图标 */
+#tabs .r0 { margin-left: auto; }
+#tabs .rt { display: flex; align-items: center; gap: 6px; padding: 0 11px; font-size: 16px; }
+#tabs .rt .ti { width: 18px; height: 18px; }
 #tabs button:hover { color: var(--ink); }
 #tabs button.on { color: var(--dark); background: var(--ink); clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
-#padst { margin-left: auto; font-size: 14px; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#padst { font-size: 14px; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #padst::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border: 2px solid var(--mut); }
 #fs, #home { flex: none; min-height: 36px; margin-left: -4px; }
 #padst.on { color: var(--ink); }
@@ -726,10 +731,11 @@ p.code { word-break: break-all; user-select: all; }
 .h-take small { display: block; color: var(--mut); font-size: .9em; line-height: 1.3; }
 @keyframes pop { from { opacity: 0; transform: translate(-50%, -6px); } }
 
-/* 九个页面的名字在窄一点的窗口里排紧一些 */
-@media (max-width: 1400px) { #menu > header { gap: 14px; } #tabs button { padding: 0 13px; font-size: 17px; } }
-@media (max-width: 959px) { #padst span { display: none; } #padst::before { margin: 0; } }
-@media (max-width: 1239px) { html:is([lang=en], [lang=ja]) #padst span { display: none; } html:is([lang=en], [lang=ja]) #padst::before { margin: 0; } }
+/* 窄一点的窗口里排紧一些：先收手柄的名字，再把右上角收成图标 */
+@media (max-width: 1400px) { #menu > header { gap: 14px; } #tabs button { padding: 0 13px; font-size: 17px; } #tabs .rt { padding: 0 9px; font-size: 15px; } }
+@media (max-width: 1239px) { #padst span { display: none; } #padst::before { margin: 0; } }
+@media (max-width: 1099px) { #tabs .rt span { display: none; } #tabs .rt .ti { width: 21px; height: 21px; } }
+@media (max-width: 1400px) { html:is([lang=en], [lang=ja]) #padst span { display: none; } html:is([lang=en], [lang=ja]) #padst::before { margin: 0; } }
 @media (max-width: 1500px) { html:is([lang=en], [lang=ja]) #tabs button { padding: 0 11px; font-size: 16px; } html[lang=ja] #padst { font-size: 13px; } }
 @media (min-width: 900px) and (max-width: 1099px) { #tabs button { padding: 0 9px; font-size: 16px; } html[lang=ja] #tabs button { padding: 0 7px; font-size: 15px; } }
 /* ── 辅助瞄准的三块，放不下时第三块换到下一行 ── */
@@ -761,9 +767,7 @@ p.code { word-break: break-all; user-select: all; }
   #menu > header, #edit > header { padding: 0 8px; gap: 10px; min-height: 52px; flex: none; }
   #tabs button { height: 52px; padding: 0 10px; font-size: 16px; }
   .nav kbd { display: none; }
-  #padst { margin-left: auto; padding-right: 4px; }
-  #padst span { display: none; }
-  #padst::before { margin: 0; }
+  #padst { padding-right: 4px; }
   .page, .page.train, .page.two, .page.even, .page.tri, #edit .page.two { display: flex; flex-direction: column; gap: 10px; padding: 10px; overflow-y: auto; overflow-x: hidden; flex: 1; }
   .page > * { flex: none; }
   .list, .opts, .main, .side, .work .main { overflow: visible; }
@@ -789,6 +793,20 @@ p.code { word-break: break-all; user-select: all; }
   .page.train.heir > .list { align-content: start; grid-auto-rows: max-content; }
   .page.train.heir > .show .wpn { display: none; }
   .page.train.heir .thin { display: grid; }
+}
+/* 手机竖着拿：顶栏分两行，上面一行靠右是设置，下面一行是玩的 */
+@media (max-width: 599px) {
+  #menu > header { flex-wrap: wrap; justify-content: flex-end; gap: 0 6px; padding: 0 8px; }
+  #menu > header::after { content: ''; order: 5; flex-basis: 100%; }
+  .nav, #tabs { display: contents; }
+  .nav kbd { display: none; }
+  #tabs button { order: 6; height: 44px; flex: 1 1 auto; }
+  #tabs .rt { order: 1; flex: none; width: 40px; padding: 0; justify-content: center; }
+  html[lang=ja] #tabs button { padding: 0 3px; font-size: 14px; }
+  #padst { order: 2; }
+  #home { order: 3; }
+  #fs { order: 4; }
+  #home, #fs { margin: 0; padding: 0 9px; min-height: 34px; font-size: 14px; }
 }
 @media (max-width: 480px) { .t-in { gap: 12px; } .t-keys p { gap: 6px 12px; } .sg button { padding: 3px 9px; } .rg .ct { flex-basis: 170px; } .h-left { display: none; } }
 @media (max-height: 640px) and (min-width: 900px) { #menu > header, #tabs button { min-height: 48px; height: 48px; } .page { padding: 10px 14px; } .row, .it { min-height: 44px; } .h-rec { top: 7em; } }
