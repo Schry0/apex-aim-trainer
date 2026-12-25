@@ -1,4 +1,4 @@
-// ───────────────────────── 音效：全部用代码合成，没有音频文件 ─────────────────────────
+// ───────────────────────── 音效：全部用代码合成。只有天榜猎杀说的话是单独的声音文件（voice.js） ─────────────────────────
 class Sfx {
   constructor(S) { this.S = S; this.buf = {}; this.n = 0; }
   // 必须由用户操作触发；没有声音设备时静默
@@ -7,7 +7,14 @@ class Sfx {
     if (this.c.state !== 'running') this.c.resume().catch(() => {});
   }
   get muted() { return !this.c || this.c.state !== 'running'; }
-  mix() { if (!this.c) return; const S = this.S, q = v => (v / 100) ** 2; this.master.gain.value = q(S.vol) * 1.2; this.bus.shot.gain.value = q(S.volShot); this.bus.hit.gain.value = q(S.volHit) * 1.15; this.bus.ui.gain.value = q(S.volUi) * .8; }
+  mix() { if (!this.c) return; const S = this.S, q = v => (v / 100) ** 2; this.master.gain.value = q(S.vol) * 1.2; this.bus.shot.gain.value = q(S.volShot); this.bus.hit.gain.value = q(S.volHit) * 1.15; this.bus.ui.gain.value = q(S.volUi) * .8; if (this.gullet) this.gullet[1].gain.value = q(S.volVoice) * 1.5; }
+  // 说话走单独的一路：去掉低频的闷响，加一点像大场子里的回声
+  throat() {
+    if (this.gullet) return this.gullet[0]; const c = this.c, hp = c.createBiquadFilter(), pk = c.createBiquadFilter(), out = c.createGain(), hall = c.createConvolver(), wet = c.createGain(), r = c.sampleRate, n = Math.round(1.15 * r), b = c.createBuffer(2, n, r), R = makeRng(77); hp.type = 'highpass'; hp.frequency.value = 80; pk.type = 'peaking'; pk.frequency.value = 2700; pk.Q.value = .8; pk.gain.value = 2.5;
+    for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); let l = 0; for (let i = 0; i < n; i++) { const t = i / r; l += ((R() * 2 - 1) - l) * (.5 - .32 * Math.min(1, t)); d[i] = t < .012 ? 0 : l * Math.exp(-t * 5.2); } } hall.buffer = b; wet.gain.value = .3; hp.connect(pk); pk.connect(out); pk.connect(hall); hall.connect(wet); wet.connect(out); out.connect(this.master); this.gullet = [hp, out]; this.mix(); return hp;
+  }
+  // 说话的时候别的声音让一让
+  duck(at, sec) { if (!this.c) return; const g = this.bus.hit.gain, v = (this.S.volHit / 100) ** 2 * 1.15, now = this.c.currentTime; g.cancelScheduledValues(now); if (!sec) return g.setTargetAtTime(v, now, .05); g.setTargetAtTime(v * .38, Math.max(now, at - .05), .06); g.setTargetAtTime(v, at + sec, .16); }
   make(sec, fn) { const r = this.c.sampleRate, n = Math.ceil(sec * r), b = this.c.createBuffer(1, n, r), d = b.getChannelData(0); fn(d, r, n); for (let i = 0, f = Math.min(n, 200); i < f; i++) d[n - 1 - i] *= i / f; return b; }
   // 一枪 = 高频爆裂 + 中频主体 + 低频冲击 + 峡谷回声；能量武器再加一段下滑的电流声
   gun(w, v) {
@@ -55,6 +62,7 @@ class Sfx {
       thud: [.24, () => { const f = nz(2.6), g = ring([[210, .5, 34], [520, .28, 60]], .9); return (t, x) => Math.sin(TAU * (96 - 120 * t) * t) * .9 * Math.exp(-t * 20) + f(x, .16) * Math.exp(-t * 60) + g(t); }],
       // 天榜猎杀：把你击倒时低沉的一声，魂环升起来，标砸出来
       doom: [1.6, () => { const f = nz(2.6); let p = 0; return (t, x, r) => { p += TAU * (33 + 66 * Math.exp(-t * 5)) / r; return Math.sin(p) * 1.05 * Math.exp(-t * 2.3) + f(x, .035) * .9 * Math.exp(-t * 3.4) + x * .22 * Math.exp(-t * 60); }; }], soul: [.62, () => { const f = nz(1.5), g = ring([[147, .5, 7], [220, .34, 8], [441, .2, 10], [884, .08, 13]], .85); return (t, x) => (g(t) + f(x, .12) * .35 * Math.exp(-t * 14)) * Math.min(1, t * 45); }],
+      clap: [.16, () => { const f = nz(1.8), g = ring([[1120, .34, 55], [1730, .22, 70], [640, .3, 45]], .9); return (t, x) => g(t) + f(x, .5) * (Math.exp(-t * 75) + .5 * Math.exp(-Math.max(0, t - .012) * 60) * (t > .012 ? 1 : 0)); }],
       crest: [1.7, () => { const f = nz(2.4), g = ring([[65, .95, 2.4], [98, .5, 3], [196, .32, 4], [311, .2, 5], [523, .13, 6], [831, .08, 7]], .9); return (t, x) => g(t) + f(x, .06) * Math.exp(-t * 9) + x * .4 * Math.exp(-t * 48); }],
       bump: [.18, () => { const f = nz(2.8); return (t, x) => Math.sin(TAU * (118 - 190 * t) * t) * .8 * Math.exp(-t * 26) + f(x, .1) * Math.exp(-t * 44); }],          // 拳套碰拳套
       spring: [.6, () => { let p = 0; const g = ring([[1180, .16, 9], [1770, .1, 13]], .8); return (t, x, r) => { p += TAU * (190 + 150 * Math.exp(-t * 5) * (1 + .55 * Math.sin(TAU * 15 * t))) / r; return (Math.sin(p) * .5 + Math.sin(p * 2) * .22) * Math.exp(-t * 6.5) * Math.min(1, t * 90) + g(t) * Math.min(1, t * 200); }; }],          // 拳头弹出去
@@ -80,7 +88,7 @@ class Sfx {
       case 'shot': this.shot(e.w); break; case 'eshot': { const d = Math.hypot(e.x - g.pl.x, e.z - g.pl.z) / M; this.shot(e.w || WBYID.r301, clamp(.75 - d / 90, .15, .6) * (e.ally ? .6 : 1), P(e.x, e.z)); break; }
       case 'estep': { const d = Math.hypot(e.x - g.pl.x, e.z - g.pl.z) / M, v = e.v * clamp(1 - d / 22, 0, 1) ** 1.6 * (e.ally ? .35 : 1.5); if (v > .03) this.fx('step', 'shot', v, P(e.x, e.z)); break; } case 'eswing': this.fx('swing', 'shot', clamp(1 - Math.hypot(e.x - g.pl.x, e.z - g.pl.z) / M / 12, 0, .7), P(e.x, e.z)); break;
       case 'hit': { const V = HITFX[g.S.hitFx].vol; if (e.mel) { this.fx('thud', 'hit', .9); const h = g.S.heir; if (h === 'reader') this.fx('spark', 'hit', .9); else if (h === 'glove') this.fx('bump', 'hit', .8); } if (e.kill) this.fx('kill', 'hit', V); else if (e.d <= 0) this.fx('click', 'hit', .3); else if (e.broke) this.fx('crack', 'hit', .85 * V); else if (e.head) this.fx('head', 'hit', .8 * V); else this.fx(e.tier >= 0 ? 'shield' : 'body', 'hit', .75 * V); break; }
-      case 'hurt': { const a = Math.sin((e.yaw - g.view.yaw) * DEG) * .7; this.fx(e.flesh ? 'hurt' : 'zap', 'hit', e.flesh ? .95 : .7, a); if (e.broke) this.fx('broke', 'hit', 1, a * .4); break; } case 'die': this.fx(e.top ? 'doom' : 'thud', 'hit', e.top ? 1.35 : 1, 0, !e.top); break; case 'omen': if (e.n < 0) this.fx('crest', 'hit', 1.5, 0, false); else if (!this.muted) this.play(this.def('soul'), 'hit', .5 + e.n * .05, 2 ** (e.n * 2 / 12)); break;
+      case 'hurt': { const a = Math.sin((e.yaw - g.view.yaw) * DEG) * .7; this.fx(e.flesh ? 'hurt' : 'zap', 'hit', e.flesh ? .95 : .7, a); if (e.broke) this.fx('broke', 'hit', 1, a * .4); break; } case 'die': this.fx(e.top ? 'doom' : 'thud', 'hit', e.top ? 1.35 : 1, 0, !e.top); break; case 'clap': this.fx('clap', 'shot', 1.1); break; case 'omen': if (e.n < 0) this.fx('crest', 'hit', 1.5, 0, false); else if (!this.muted) this.play(this.def('soul'), 'hit', .5 + e.n * .05, 2 ** (e.n * 2 / 12)); break;
       case 'grab': this.fx('slap', 'shot', .6); break; case 'climb': this.fx('slap', 'shot', .35); break; case 'mb': if (e.ok) this.fx('boost', 'shot', .8); else if (e.by > 0) this.fx('back', 'ui', .5, 0, false); break; case 'kick': if (e.early) { if (g.sc.score === 'wb') this.fx('back', 'ui', .5, 0, false); } else { this.fx('slap', 'shot', .8); this.fx(e.ok ? 'boost' : 'jump', 'shot', e.ok ? .5 : .5); } break; case 'reach': this.fx('hurt', 'hit', 1); break; case 'tech': this.fx(e.ok ? 'ok' : 'back', 'ui', e.ok ? 1 : .5, 0, false); break;
       case 'magin': if (!g.gun.reloading) this.fx('clack', 'shot', .6); break; case 'dry': this.fx('click', 'shot', .8); break; case 'cycle': this.fx(e.s, 'shot', e.v, e.pan, false); break;
       case 'jump': this.fx('jump', 'shot', .5); break; case 'land': this.fx('land', 'shot', .7); break; case 'slide': this.fx('slide', 'shot', .6); break; case 'step': this.fx('step', 'shot', .75 * e.v); break; case 'pad': this.fx('pad', 'shot', .55, P(e.x, e.z)); break;

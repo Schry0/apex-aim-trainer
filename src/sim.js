@@ -630,12 +630,15 @@ class Game extends Mover {
   }
 
   // 被天榜猎杀击倒：躺两秒多，看它亮出魂环和猎杀标，这会儿不算时间；然后两边都满血满弹重新打
-  fall(t) { const p = this.pl; this.st.deaths++; this.down = { t: 0, by: t, left: Math.ceil(t.hp + t.sh), cam: omenSide(this, t) }; p.hp = p.sh = 0; p.vx = p.vz = 0; this.eshots.length = this.shots.length = 0; this.endClip(this.gun); this.on = false; this.ev.push({ k: 'die', left: this.down.left, top: true }); }
-  lie(dt) {
-    const D = this.down, n = Math.max(1, Math.ceil(dt / .004)), h = dt / n, was = D.t; D.t += dt; for (let i = 0; i < n; i++) { this.now += h; for (const t of this.targets) { if (!t.alive) continue; t.still(); t.hitT += h; t.age += h; t.crackT += h; t.fresh = false; t.wantC = 0; t.slide = 0; if (t.ground) { const k = Math.exp(-h / .07); t.vx *= k; t.vz *= k; } t.x += t.vx * h; t.z += t.vz * h; this.collide(t, 16, this.feet(t)); const fl = this.floorAt(t.x, t.z, t.y); if (!t.ground || t.y > fl + 1) { t.vy -= MOVE.g * h; t.y += t.vy * h; t.ground = false; if (t.y <= fl && t.vy <= 0) { t.y = fl; t.vy = 0; t.ground = true; } } t.crouch = clamp(t.crouch - h / .18, 0, 1); t.yaw += wrap180(180 - D.cam / DEG - t.yaw) * (1 - Math.exp(-h * 9)); t.look = -6; t.rig.step(t, h); t.build(); } } this.rest(dt);
-    for (let i = 0; i < OMEN.rings; i++) { const at = OMEN.ring + i * OMEN.gap; if (was < at && D.t >= at) this.ev.push({ k: 'omen', n: i }); } if (was < OMEN.mark && D.t >= OMEN.mark) this.ev.push({ k: 'omen', n: -1 }); if (D.t >= OMEN.all) this.rise();
+  fall(t) {
+    const p = this.pl, q = this.life || { at: t.born, n: 0 }, left = Math.ceil(t.hp + t.sh), dx = p.x - t.x, dz = p.z - t.z, far = Math.hypot(dx, dz) || 1; this.st.deaths++; this.row = (this.row || 0) + 1; const say = lineFor({ row: this.row, left, full: t.hpMax + t.shMax, shots: this.st.shots - q.n, sec: this.now - q.at, won: !!this.won, load: this.gun.reloading, run: (p.vx * dx + p.vz * dz) / far > 190 && far > 240 }, this.rng); this.won = false;
+    this.down = { t: 0, by: t, left, all: OMEN.all, say, cam: omenSide(this, t) }; t.act = actFor(say, this.rng); p.hp = p.sh = 0; p.vx = p.vz = 0; this.eshots.length = this.shots.length = 0; this.endClip(this.gun); this.on = false; this.ev.push({ k: 'die', left, top: true, say });
   }
-  rise() { const p = this.pl; this.down = null; p.got = 0; p.hp = 100; p.sh = SHIELDS[this.shield].v; p.hurtT = 9; for (const g of this.slots) { g.ammo = g.magMax; g.state = 'ready'; g.burst = 0; } for (const t of this.targets) if (t.alive) { t.refill(); t.gunT = null; this.place(t); t.fresh = true; } this.eshots.length = 0; this.ev.push({ k: 'rise' }); }
+  lie(dt) {
+    const D = this.down, n = Math.max(1, Math.ceil(dt / .004)), h = dt / n, was = D.t; D.t += dt; for (let i = 0; i < n; i++) { this.now += h; for (const t of this.targets) { if (!t.alive) continue; t.still(); t.hitT += h; t.age += h; t.crackT += h; t.fresh = false; t.wantC = 0; t.slide = 0; if (t.ground) { const k = Math.exp(-h / .07); t.vx *= k; t.vz *= k; } t.x += t.vx * h; t.z += t.vz * h; this.collide(t, 16, this.feet(t)); const fl = this.floorAt(t.x, t.z, t.y); if (!t.ground || t.y > fl + 1) { t.vy -= MOVE.g * h; t.y += t.vy * h; t.ground = false; if (t.y <= fl && t.vy <= 0) { t.y = fl; t.vy = 0; t.ground = true; } } t.act?.step(h); { const c = t.act ? t.act.low : 0; t.crouch += clamp(c - t.crouch, -h / .16, h / .16); } t.yaw += wrap180(180 - D.cam / DEG - t.yaw) * (1 - Math.exp(-h * 9)); t.look = -6; t.rig.step(t, h); t.build(); } } this.rest(dt);
+    for (let i = 0; i < OMEN.rings; i++) { const at = OMEN.ring + i * OMEN.gap; if (was < at && D.t >= at) this.ev.push({ k: 'omen', n: i }); } if (was < OMEN.mark && D.t >= OMEN.mark) this.ev.push({ k: 'omen', n: -1 }); for (const c of D.by.act?.k.claps || []) if (was < c && D.t >= c) this.ev.push({ k: 'clap' }); if (D.t >= D.all) this.rise();
+  }
+  rise() { const p = this.pl; this.down.by.act = null; this.down = null; this.life = { at: this.now, n: this.st.shots }; p.got = 0; p.hp = 100; p.sh = SHIELDS[this.shield].v; p.hurtT = 9; for (const g of this.slots) { g.ammo = g.magMax; g.state = 'ready'; g.burst = 0; } for (const t of this.targets) if (t.alive) { t.refill(); t.gunT = null; this.place(t); t.fresh = true; } this.eshots.length = 0; this.ev.push({ k: 'rise' }); }
   eyes(v) { if (this.down) omenEye(this, v); }
 
   // ── 开火 ──
@@ -736,7 +739,7 @@ class Game extends Mover {
     if (kill && t.kind === 'man') { const x = s.vx ?? t.x - this.pl.x, z = s.vz ?? t.z - this.pl.z, l = Math.hypot(x, z) || 1; this.fell(t, x / l, z / l); }
     this.ev.push({ k: 'hit', t, d, head: part === 0, leg: part === 2, tier, broke, kill, mel: !!s.mel, x: s.x, y: s.y, z: s.z, id: s.id });
     if (kill) {
-      if (t.g.fire) { this.ev.push({ k: 'won', got: this.pl.got }); this.pl.got = 0; }
+      if (t.g.fire) { const say = RANKS[t.g.rank]?.camp ? lineBack(this) : ''; this.ev.push({ k: 'won', got: this.pl.got, say }); this.pl.got = 0; this.row = 0; this.won = true; this.life = null; }
       st.kills++; if (st.ttk.length < 2000) { st.ttk.push(this.now - s.t - t.firstHit); st.react.push(this.now - t.born); } t.born = this.now;
       if (t.g.endless) t.refill(); else { t.alive = false; t.deadT = 0; if (t.g.fire) this.eshots.length = 0; }
     }

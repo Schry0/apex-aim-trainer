@@ -677,13 +677,19 @@ p.code { word-break: break-all; user-select: all; }
 .h-msg.in { animation: pop .16s ease-out; }
 .h-omen { inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 44%, transparent 36%, rgba(26, 0, 4, .5) 72%, rgba(8, 0, 2, .9) 100%); animation: gloom .3s ease-out; }
 .h-omen::after { content: ''; position: absolute; inset: 0; background: #0a0204; opacity: var(--o, 0); }
-.h-omen b, .h-omen p, .h-omen > i { position: absolute; left: 8%; margin: 0; white-space: nowrap; }
-.h-omen b { top: calc(50% - 1.1em); font-size: 3.3em; line-height: 1; letter-spacing: .08em; color: #fff; text-shadow: 0 0 .3em #ff1a2a, 0 0 .9em #ff1a2a; animation: slam .34s cubic-bezier(.2, .9, .3, 1.2) .5s backwards; }
-.h-omen p { top: calc(50% + .55em); font-size: 1.25em; color: #ffd9d2; animation: gloom .3s ease-out .66s backwards; }
-.h-omen > i { top: calc(50% + 3.1em); width: 13em; height: 3px; background: rgba(255, 255, 255, .18); }
-@media (max-aspect-ratio: 1/1) { .h-omen b { top: auto; bottom: 3em; } .h-omen p { top: auto; bottom: 5.6em; } .h-omen > i { top: auto; bottom: 5.6em; } }
+.h-omen b, .h-omen p, .h-omen > i { position: absolute; left: 6%; margin: 0; white-space: nowrap; }
+/* 他说的话：最显眼的一行。名字、还剩多少血放在左边，小一些 */
+.h-omen q { position: absolute; left: 50%; bottom: 9%; transform: translateX(-50%); width: max-content; max-width: 88%; font-size: 2.9em; font-weight: 700; line-height: 1.25; letter-spacing: .03em; text-align: center; text-wrap: balance; color: #fff; text-shadow: 0 .04em .1em rgba(0, 0, 0, .8), 0 0 .5em #ff1a2a, 0 0 1.2em rgba(255, 26, 42, .8); animation: bark .42s cubic-bezier(.16, .9, .3, 1) .56s backwards; }
+@keyframes bark { from { opacity: 0; transform: translateX(-50%) scale(1.22); letter-spacing: .2em; } }
+.h-say { left: 50%; bottom: 23%; transform: translateX(-50%); width: max-content; max-width: 86%; margin: 0; font-size: 1.35em; text-align: center; color: #fff; text-shadow: 0 1px 3px #000, 0 0 .6em rgba(0, 0, 0, .7); animation: gloom .25s ease-out .2s backwards; pointer-events: none; }
+.h-say b { margin-right: .6em; color: #ff8a7d; }
+.h-omen b { top: calc(50% - 1.1em); font-size: 2.3em; line-height: 1; letter-spacing: .08em; color: #fff; text-shadow: 0 0 .3em #ff1a2a, 0 0 .9em #ff1a2a; animation: slam .34s cubic-bezier(.2, .9, .3, 1.2) .5s backwards; }
+.h-omen p { top: calc(50% + .3em); font-size: 1.15em; color: #ffd9d2; animation: gloom .3s ease-out .66s backwards; }
+.h-omen > i { top: calc(50% + 2.4em); width: 11em; height: 3px; background: rgba(255, 255, 255, .18); }
+@media (max-aspect-ratio: 1/1) { .h-omen b { top: 9%; } .h-omen p { top: calc(9% + 3em); } .h-omen > i { top: calc(9% + 5.2em); } .h-omen q { bottom: 13%; font-size: 2.3em; } }
 .h-omen > i i { position: absolute; inset: 0; background: #ff2b33; transform: scaleX(var(--k, 1)); transform-origin: left; }
 .lying .hud-in > :not(.h-omen) { visibility: hidden; }
+#hud.lying ~ #touch:not(.ed) .tb:not([data-b=pause]) { opacity: 0; transition: opacity .15s; }
 @keyframes gloom { from { opacity: 0; } }
 @keyframes slam { from { opacity: 0; transform: translateX(-.4em) scale(1.35); } }
 .h-take { left: 50%; bottom: 24%; transform: translateX(-50%); display: flex; align-items: center; gap: .6em; padding: .45em .9em; background: rgba(20, 21, 24, .84); white-space: nowrap; }
