@@ -4,9 +4,11 @@
 
 [![点这里直接玩](docs/title.jpg)](https://schry0.github.io/apex-aim-trainer/)
 
-### 自己做皮肤、做地图：点一下就下载
+### 自己做皮肤、传家宝、手套和地图：点一下就下载
 
 - [⬇ **枪械皮肤制作包**](https://schry0.github.io/apex-aim-trainer/downloads/aimpex-skin-kit.zip)　提示词、23 把枪的白模、八款做好的皮肤、检查工具
+- [⬇ **传家宝制作包**](https://schry0.github.io/apex-aim-trainer/downloads/aimpex-heirloom-kit.zip)　提示词、四种动作的白模、四款做好的外观、检查工具
+- [⬇ **手套制作包**](https://schry0.github.io/apex-aim-trainer/downloads/aimpex-glove-kit.zip)　提示词、摊平的手的模板、两副做好的手套、检查工具
 - [⬇ **对战地图制作包**](https://schry0.github.io/apex-aim-trainer/downloads/aimpex-map-kit.zip)　提示词、四张做好的地图、检查工具
 
 把压缩包和里面的提示词交给别的 AI（ChatGPT、Claude 都行），它会还给你一个 `.json` 文件，在网页里导入马上就能用。先看包里的“0-先看我.txt”。
@@ -194,9 +196,9 @@ Switch 手柄：A、B 和 X、Y 的位置与 Xbox 相反。想让印着 A 的键
 
 自己做皮肤：下载最上面的[枪械皮肤制作包](https://schry0.github.io/apex-aim-trainer/downloads/aimpex-skin-kit.zip)，把整个包和里面的 `PROMPT.txt` 发给会写代码的 AI，它会交给你一个 `.json` 文件。在“皮肤 → 枪械 → 导入皮肤文件”里选这个文件，或者把它的回答整段粘贴进去。零件伸进手里、挡住准星、换弹时左手抓不到弹匣或者拉不到枪栓，这样的问题会一条一条列出来，点一下就能复制给它改。想改现成的皮肤，用包里的 `FIX.txt`。改了提示词、白模或者加了皮肤以后，用 `node kit/pack.mjs` 重新打包。
 
-手套：在“皮肤 → 手套”里选一副，右边能看到手背和手心。“照这副改颜色”会把它的花纹和颜色搬到“自己配”里接着改。拿枪、拿传家宝都会戴着；机器人的拳击手套是机械手，不戴手套。
+手套：在“皮肤 → 手套”里选一副，右边能看到手背和手心。“照这副改颜色”会把它的花纹和颜色搬到“自己配”里接着改。拿枪、拿传家宝都会戴着；机器人的拳击手套是机械手，不戴手套。想自己做一副，下载最上面的[手套制作包](https://schry0.github.io/apex-aim-trainer/downloads/aimpex-glove-kit.zip)交给 AI，做好的 `.json` 在同一页“导入手套文件”里打开。
 
-传家宝：在“皮肤 → 传家宝”里选一把，或者空手。每一把都有 11 套现成配色，三个部分也能单独换成任意颜色。键盘按 V、手柄按下右摇杆是近战，拿着枪也能打；收起枪以后，键盘按 N、手柄按 X 是拿起来看看；跑着的时候连着点，手里的东西会一直转。
+传家宝：在“皮肤 → 传家宝”里选一把，或者空手。每一把都有 11 套现成配色，三个部分也能单独换成任意颜色。键盘按 V、手柄按下右摇杆是近战，拿着枪也能打；收起枪以后，键盘按 N、手柄按 X 是拿起来看看；跑着的时候连着点，手里的东西会一直转。棒球棍、爪子刀、双刀和苦无还能换外观：自带四款，也能下载最上面的[传家宝制作包](https://schry0.github.io/apex-aim-trainer/downloads/aimpex-heirloom-kit.zip)交给 AI 做，做好的 `.json` 在同一页“导入外观文件”里打开。动作是现成的，只做样子。
 
 - 拳击手套：手背的屏幕会换表情，跑起来是爱心，打中是 KO，挨打了会晕。连着打，第三下两只拳头一起弹出去。
 - 苦无：挥一下会打开小传送门。检视的时候丢进一个门，再从另一个门里掉回手上。
@@ -394,7 +396,7 @@ npm test
 | `src/forge.js`、`src/models.js`、`src/acts.js` | 按零件清单搭枪的模型，掏枪、收枪、上膛的动作 |
 | `src/skins.js` | 枪械皮肤：自带的、自己导入的、每把枪穿着哪一款 |
 | `src/sights.js`、`src/cross.js` | 瞄具的模型，准星和分划怎么画 |
-| `downloads/` | 能直接下载的两个制作包，用 `node kit/pack.mjs` 和 `node kit/map/pack.mjs` 生成 |
+| `downloads/` | 能直接下载的四个制作包，用 `node kit/pack.mjs`、`kit/map/pack.mjs`、`kit/heir/pack.mjs`、`kit/glove/pack.mjs` 生成 |
 | `kit/`、`skins/` | 给别人做枪械皮肤用的工具：提示词、检查和出图、预览网页，还有做好的皮肤 |
 | `src/net.js` | 联机：房间码、加密、借公共服务找到对方，再直接连起来 |
 | `src/wire.js` | 联机：和一个人之间同时开几条路，挑最快的，丢了的马上补；中转码 |
@@ -403,6 +405,7 @@ npm test
 | `src/room.js` | 联机：主机当裁判，算血、算分、管重生和回合 |
 | `src/arena.js` | 联机：对战地图的格式和检查，别人的位置和动作 |
 | `src/match.js` | 联机：“对战”页、大厅、比分、战绩、打完的结果 |
+| `heirs/`、`gloves/`、`kit/heir/`、`kit/glove/`、`src/dress.js` | 自带的传家宝外观和手套；给别人做这两样用的提示词、白模、检查和出图工具；导入时的检查 |
 | `maps/`、`kit/map/` | 自带的对战地图；给别人做地图用的提示词、检查和出图工具 |
 | `src/store.js` | 本地存储、设置分享码、在线工坊、`profile.cfg` 和 `settings.cfg` 导入 |
 | `src/render.js`、`src/guns.js` | WebGL2 画面和枪械模型 |

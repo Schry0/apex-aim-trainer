@@ -91,7 +91,8 @@ const App = {
   // 枪的展示位置跟着版面走
   showGun(on) { if (this.mode !== 'menu') return; this.gunOn = !!on; this.vm.show = on; if (on === 'heir' || on === 'hand') this.arm(); else if (on) this.preview(); this.layout(); },
   // 传家宝、手套换了哪一样、什么颜色，把模型换上
-  arm() { const S = this.S; this.vm.mel.id = S.heir; this.R.setBlade(S.heir, S.skin[S.heir]); this.vm.mel.fit = this.R.blade.fit; this.R.setGlove(S.glove, S.own); },
+  vet9: { heir: vetHeir, glove: vetGlove },
+  arm() { const S = this.S; for (const k in HEIRON) delete HEIRON[k]; for (const [k, v] of Object.entries(S.heirOn)) { const q = wornOf(v), h = [...HEIR0, ...this.store.heirs].find(x => x.id === q[0] && x.base === k), c = h?.variants[q[1] - 1]; if (h) HEIRON[k] = { ...h, colors: c ? { ...h.colors, ...c.colors } : h.colors, key: v + h.parts.length }; } GLOVE9.L = this.store.gloves; this.vm.mel.id = S.heir; this.R.setBlade(S.heir, S.skin[S.heir]); this.vm.mel.fit = this.R.blade.fit; this.R.setGlove(S.glove, S.own); },
   // 皮肤页里看的是选中的那一把，不装瞄具，机瞄也看得到
   preview() { if (this.mode !== 'menu') return; this.putOn(); const s = this.page === 'gun' && !this.titled ? { w: WBYID[this.rack], o: OPTICS[0] } : this.selected(); this.R.setGun(s.w, s.o, false); this.gunKey = null; },
   get rack() { return this.racked ||= this.selected().w.id; }, set rack(id) { this.racked = id; },

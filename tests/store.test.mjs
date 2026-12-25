@@ -1,6 +1,6 @@
 // 单元测试：设置检查、成绩、配置导入、项目检查、分享码。node --test tests/store.test.mjs
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
-const src = ['lang', 'data', 'body', 'spec', 'move', 'sim', 'beat', 'tech', 'guns', 'forge', 'models', 'skins', 'cross', 'input', 'touch', 'store'].map(f => readFileSync(new URL(`../src/${f}.js`, import.meta.url), 'utf8')).join('\n');
+const src = ['lang', 'data', 'body', 'spec', 'move', 'sim', 'beat', 'tech', 'guns', 'forge', 'models', 'skins', 'dress', 'cross', 'input', 'touch', 'store'].map(f => readFileSync(new URL(`../src/${f}.js`, import.meta.url), 'utf8')).join('\n');
 const load = (init = {}) => { const ls = new Map(Object.entries(init).map(([k, v]) => ['aim.' + k, typeof v === 'string' ? v : JSON.stringify(v)])); const localStorage = { getItem: k => ls.get(k) ?? null, setItem: (k, v) => ls.set(k, String(v)) }; const X = new Function('localStorage', 'window', src + ';return{S_DEF,T_DEF,cleanS,cleanT,sensName,parseCfg,Store,cleanSpec,packSpec,unpackCode,SAMPLES,BUILTIN,GROUP0,SPEC0,LIMIT,AIS,SHAPES,SCORES,WEAPONS,Game,makeRng,toB64,sum4,resolveSens,OPTICS,mouseName,decText,nudge,OTHER,kbKey,kbAid,relOf,HEIRS,guessPad,KEYS,KEYMAX,OKKEY,putKey,stockKeys,cleanKeys,keyText,readBinds,packSet,unpackSet,packText,unlike,STAY,S_RANGE,TBTN,ACTS,SCENES,ASPECT,GLOVES,CLOTHS,smoothOf}')(localStorage, {}); return Object.assign(X, { ls }); };
 const X = load();
 test('设置：坏数据回到默认值，超范围的夹住', () => {

@@ -1,0 +1,6 @@
+// 手套制作包：node kit/glove/pack.mjs [输出.zip]，不写就放进 downloads。要有 Python 3、Pillow。改了提示词、手的形状或者加了例子以后要重新打一次
+import { execFileSync } from 'node:child_process'; import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { fileURLToPath } from 'node:url';
+const here = fileURLToPath(new URL('.', import.meta.url)), out = process.argv[2] || here + '../../downloads/aimpex-glove-kit.zip', D = mkdtempSync(tmpdir() + '/glove-kit-'), py = (...a) => execFileSync('python3', a, { stdio: ['ignore', 'pipe', 'inherit'] }).toString().trim(); mkdirSync(D + '/example');
+execFileSync('node', [here + 'white.mjs', D + '/white']); cpSync(here + 'START.txt', D + '/0-先看我.txt'); cpSync(here + 'PROMPT.txt', D + '/PROMPT.txt'); cpSync(here + 'glove_tool.py', D + '/glove_tool.py'); for (const f of readdirSync(here + '../../gloves')) cpSync(here + '../../gloves/' + f, D + '/example/' + f);
+console.log(py(D + '/glove_tool.py', 'template', D + '/white/template.png')); for (const f of readdirSync(D + '/example').filter(f => f.endsWith('.json'))) console.log(f, py(D + '/glove_tool.py', 'draw', `${D}/example/${f}`, `${D}/example/${f.replace('.json', '.png')}`).split('\n').at(-1));
+rmSync(D + '/__pycache__', { recursive: true, force: true }); console.log(py(here + '../zip.py', D, out)); rmSync(D, { recursive: true, force: true });

@@ -26,7 +26,7 @@ const S_DEF = {
   hurtFx: 2, hurtMove: 1, hitFx: 2,          // hitFx 打中别人时的反馈有多强：0 关，1 弱（以前的样子），2 标准，3 强，4 最强，数值在 cross.js 的 HITFX 里
  
   // 传家宝：拿哪一把，每一把各自的三种颜色
-  heir: 'claw', lunge: true, glove: 'tac', own: [...OWN], skin: Object.fromEntries(HEIRS.filter(h => h.c).map(h => [h.id, [...h.c]])), worn: {},          // worn 每把枪穿着哪款皮肤：{ r99: 'r99-raptor:1' }
+  heir: 'claw', lunge: true, glove: 'tac', own: [...OWN], skin: Object.fromEntries(HEIRS.filter(h => h.c).map(h => [h.id, [...h.c]])), heirOn: {}, worn: {},          // heirOn 每种传家宝用哪款导入的外观，写法和 worn 一样。worn 每把枪穿着哪款皮肤：{ r99: 'r99-raptor:1' }
  
   // 画面。asp 是对局画面的比例，bars 为真时比例不同就留黑边，否则拉伸铺满
   // gfx：auto 是自动选，0 到 3 是 GFX 里的第几档；auto0 是自动选出来的结果；scene 是哪个场景
@@ -69,7 +69,7 @@ function cleanS(raw) {
   if (!Object.hasOwn(ASPECT, s.asp)) s.asp = 'win'; s.gfx = [0, 1, 2, 3].includes(raw?.gfx) ? raw.gfx : 'auto'; s.auto0 = [0, 1, 2, 3].includes(s.auto0) ? s.auto0 : -1; if (!SCENES.some(x => x.id === s.scene)) s.scene = 'canyon'; if (!CAPS.includes(s.cap)) s.cap = 300;
   s.smoothMul = r3(s.smoothMul); if (s.smoothRecoil === 4 && s.smoothMul === 2.1) s.smoothRecoil = 5; s.mouse = r3(s.mouse); s.mouseAds = r3(s.mouseAds); s.mouseMul = s.mouseMul.map(v => r3(clamp(v, ...S_RANGE.mouseAds))); if (s.last !== 'kb' && s.last !== 'touch') s.last = 'pad';
   s.tMul = s.tMul.map(v => clamp(Math.round(v), ...S_RANGE.tAds)); if (!['swipe', 'stick'].includes(s.tMode)) s.tMode = 'swipe'; if (!['tap', 'hold', 'mix'].includes(s.tZoom)) s.tZoom = 'mix'; if (!['off', 'ads', 'on'].includes(s.gyro)) s.gyro = 'off'; const spot = raw?.tPos; s.tPos = Object.fromEntries(TBTN.filter(b => Array.isArray(spot?.[b.id]) && spot[b.id].length === 3 && spot[b.id].every(Number.isFinite)).map(b => { const [x, y, k] = spot[b.id]; return [b.id, [clamp(x, -2000, 2000), clamp(y, 0, 2000), clamp(k, .6, 1.8)]]; }));
-  if (!Object.hasOwn(HID, s.heir)) s.heir = S_DEF.heir; if (!Object.hasOwn(GID, s.glove)) s.glove = S_DEF.glove; s.own = OWN.map((c, i) => (i ? (/^#[0-9a-f]{6}$/i.test(s.own?.[i]) ? s.own[i].toLowerCase() : c) : CLOTHS.some(q => q[0] === s.own?.[0]) ? s.own[0] : c)); for (const k in s.skin) s.skin[k] = s.skin[k].map((c, i) => (/^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : S_DEF.skin[k][i]));
+  if (!Object.hasOwn(HID, s.heir)) s.heir = S_DEF.heir; if (!Object.hasOwn(GID, s.glove) && !/^my-\w{1,20}$/.test(s.glove) && !GLOVE0.some(g => g.id === s.glove)) s.glove = S_DEF.glove; s.heirOn = Object.fromEntries(Object.entries(isObj(raw?.heirOn) ? raw.heirOn : {}).filter(([k, v]) => Object.hasOwn(HAFT, k) && wornOf(v))); s.own = OWN.map((c, i) => (i ? (/^#[0-9a-f]{6}$/i.test(s.own?.[i]) ? s.own[i].toLowerCase() : c) : CLOTHS.some(q => q[0] === s.own?.[0]) ? s.own[0] : c)); for (const k in s.skin) s.skin[k] = s.skin[k].map((c, i) => (/^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : S_DEF.skin[k][i]));
   s.worn = Object.fromEntries(Object.entries(isObj(raw?.worn) ? raw.worn : {}).filter(([k, v]) => Object.hasOwn(WBYID, k) && wornOf(v)));
   // 有语言包以前的存档：之前看到的一直是简体，就接着用简体
   if (raw && typeof raw === 'object' && Object.keys(raw).length && !Object.hasOwn(raw, 'lang')) s.lang = 'zh'; else if (!LANGS.some(l => l.v === s.lang)) s.lang = 'auto';
@@ -122,7 +122,7 @@ const newId = () => Array.from({ length: 8 }, () => B64[Math.floor(Math.random()
 class Store {
   constructor() {
     this.S = cleanS(disk.get('s')); this.T = cleanT(disk.get('t')); this.hist = []; this.maps = {}; this.join(disk.get('h'), disk.get('m'));
-    this.stamp = disk.get('at') || 0; this.timers = {}; this.skins = cleanSkins(disk.get('k'));
+    this.stamp = disk.get('at') || 0; this.timers = {}; this.skins = cleanSkins(disk.get('k')); this.heirs = cleanOwn9(disk.get('k2'), vetHeir, 'heir'); this.gloves = cleanOwn9(disk.get('k3'), vetGlove, 'glove');
   }
   putRaw(k, v) { if (!/^[\w-]{1,24}$/.test(k) || !v || typeof v !== 'object') return; const t = Number.isFinite(v.t) ? v.t : 0; this.maps[k] = v.del ? { del: 1, t } : { t, rev: Number.isFinite(v.rev) ? v.rev : 1, spec: cleanSpec(v.spec), from: v.from && typeof v.from === 'object' && typeof v.from.k === 'string' ? { k: v.from.k.slice(0, 80), t: +v.from.t || 0 } : null }; }
   // 可能同时开着两个标签页：写之前先把硬盘上的内容并进来，不会用旧数据盖掉另一个标签页刚存的东西
@@ -141,6 +141,9 @@ class Store {
   // 自己导入的皮肤。同一个文件再导入一次就盖掉原来的；存不下返回空
   addSkin(s) { const id = 'my-' + shortHash(s.gun + s.name), L = [...this.skins.filter(x => x.id !== id), { id, ...s }]; if (L.length > OWNMAX || !disk.set('k', L)) { disk.set('k', this.skins); return ''; } this.skins = L; return id; }
   delSkin(id) { this.skins = this.skins.filter(x => x.id !== id); disk.set('k', this.skins); }
+  // 导入的传家宝外观和手套，做法一样。list 是 heirs 或者 gloves
+  addOwn(list, s) { const key = list === 'heirs' ? 'k2' : 'k3', id = 'my-' + shortHash((s.base || 'glove') + s.name), L = [...this[list].filter(x => x.id !== id), { id, ...s }]; if (L.length > OWNMAX || !disk.set(key, L)) { disk.set(key, this[list]); return ''; } this[list] = L; return id; }
+  delOwn(list, id) { this[list] = this[list].filter(x => x.id !== id); disk.set(list === 'heirs' ? 'k2' : 'k3', this[list]); }
   // 成绩
   add(r) { this.join(disk.get('h')); const old = this.bestOf(r.k); this.hist.push(r); this.trim(); disk.set('h', this.hist); this.onSave?.('save'); return old; }
   trim() { if (this.hist.length <= 800) return; const keep = new Set(); const best = {}; for (const r of this.hist) { const b = best[r.k]; if (!b || this.better(r, b)) best[r.k] = r; } for (const k in best) keep.add(best[k]); for (const r of this.hist.slice(-600)) keep.add(r); this.hist = this.hist.filter(r => keep.has(r)); }

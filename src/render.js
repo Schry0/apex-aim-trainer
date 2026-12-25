@@ -329,8 +329,8 @@ class Renderer {
   setGun(w, optic) { const k = w.id + optic.id + (WORN[w.id]?.key || ''); if (k === this.gunKey) return; const o = this.gunOf(w, optic); this.gunKey = k; this.gunMesh = o.m; this.gunInfo = o.g; }
   // 传家宝：拿的是哪把、什么颜色，变了才重新拼
   setBlade(id, c) {
-    const k = id + (c || ''); if (k === this.bladeKey) return; this.bladeKey = k; const mk = f => { const m = new Mesh(), info = f(m); return [this.vbo(new Float32Array(m.v)), info]; }; if (!this.blade) this.blade = { arm: mk(buildArm)[0], parts: {} };
-    const B = this.blade, C = c?.map(hex); this.drop(B.item); for (const p in B.parts) this.drop(B.parts[p]); B.item = B.info = null; B.parts = {}; B.glow = C ? C[2] : [1, 1, 1]; B.fit = HOLD[id] ? holdOf(id) : null; if (BUILD[id]) [B.item, B.info] = mk(m => BUILD[id](m, ...C)); for (const p in PIECES[id]) B.parts[p] = mk(m => PIECES[id][p](m, ...C))[0];
+    const W = HEIRON[id], k = id + (W ? W.key : c || ''); if (k === this.bladeKey) return; this.bladeKey = k; const mk = f => { const m = new Mesh(), info = f(m); return [this.vbo(new Float32Array(m.v)), info]; }; if (!this.blade) this.blade = { arm: mk(buildArm)[0], parts: {} };
+    const B = this.blade, C = c?.map(hex); this.drop(B.item); for (const p in B.parts) this.drop(B.parts[p]); B.item = B.info = null; B.parts = {}; B.glow = W ? hex(W.colors.glow) : C ? C[2] : [1, 1, 1]; B.fit = HOLD[id] ? holdOf(id) : null; if (W) return void ([B.item, B.info] = mk(m => buildHeir(m, id))); if (BUILD[id]) [B.item, B.info] = mk(m => BUILD[id](m, ...C)); for (const p in PIECES[id]) B.parts[p] = mk(m => PIECES[id][p](m, ...C))[0];
   }
   // 字形图集：只有数字和少量符号，给伤害数字、距离标记、准星刻度用
   atlas() {

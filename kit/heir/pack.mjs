@@ -1,0 +1,6 @@
+// 传家宝制作包：node kit/heir/pack.mjs [输出.zip]，不写就放进 downloads。要有 Python 3、numpy、Pillow。改了提示词、握把或者加了例子以后要重新打一次
+import { execFileSync } from 'node:child_process'; import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { fileURLToPath } from 'node:url';
+const here = fileURLToPath(new URL('.', import.meta.url)), out = process.argv[2] || here + '../../downloads/aimpex-heirloom-kit.zip', D = mkdtempSync(tmpdir() + '/heir-kit-'), py = (...a) => execFileSync('python3', a, { stdio: ['ignore', 'pipe', 'inherit'] }).toString().trim(); mkdirSync(D + '/example');
+execFileSync('node', [here + 'white.mjs', D + '/white']); cpSync(here + 'START.txt', D + '/0-先看我.txt'); cpSync(here + 'PROMPT.txt', D + '/PROMPT.txt'); cpSync(here + 'heir_tool.py', D + '/heir_tool.py'); cpSync(here + '../skin_tool.py', D + '/skin_tool.py'); for (const f of readdirSync(here + '../../heirs')) cpSync(here + '../../heirs/' + f, D + '/example/' + f);
+for (const d of ['white', 'example']) for (const f of readdirSync(`${D}/${d}`).filter(f => f.endsWith('.json'))) console.log(f, py(D + '/heir_tool.py', 'draw', `${D}/${d}/${f}`, `${D}/${d}/${f.replace('.json', '.png')}`).split('\n').at(-1));
+rmSync(D + '/__pycache__', { recursive: true, force: true }); console.log(py(here + '../zip.py', D, out)); rmSync(D, { recursive: true, force: true });

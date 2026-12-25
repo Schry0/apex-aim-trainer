@@ -56,7 +56,7 @@ function grit(kind) {
 // 照现成的一副接着改：花纹、中间、侧面，胶条取最鲜艳的那种
 const ownOf = G => { const q = c => { const v = hex(c); return Math.max(...v) - Math.min(...v); }; return [G.pat, G.c[0], G.c[2], [G.c[3], G.c[4], G.c[5]].reduce((a, b) => (q(b) > q(a) + .02 ? b : a))]; };
 // ── 自己配的那副：花纹和三种颜色，剩下的颜色从这三种里推出来 ──
-const gloveOf = (id, own) => { const G = GID[id] || GLOVES[0]; if (G.c) return G; const [p, a, s, r] = own, dim = (c, k) => '#' + hex(c).map(v => Math.round(255 * clamp(k < 0 ? v * (1 + k) : v + (1 - v) * k, 0, 1)).toString(16).padStart(2, '0')).join(''), dark = hex(a).reduce((q, v) => q + v, 0) < 1.5; return { pat: p, on: s === a ? 'same' : 'speck', c: [a, dim(a, dark ? .42 : -.45), s, r, dim(r, -.22), r, dim(s, .12), dim(a, -.4), dim(s, -.2)] }; };
+const GLOVE9 = { L: [] }, gloveOf = (id, own) => { const G = GID[id] || GLOVE0.find(x => x.id === id) || GLOVE9.L.find(x => x.id === id) || GLOVES[0]; if (G.c) return G; const [p, a, s, r] = own, dim = (c, k) => '#' + hex(c).map(v => Math.round(255 * clamp(k < 0 ? v * (1 + k) : v + (1 - v) * k, 0, 1)).toString(16).padStart(2, '0')).join(''), dark = hex(a).reduce((q, v) => q + v, 0) < 1.5; return { pat: p, on: s === a ? 'same' : 'speck', c: [a, dim(a, dark ? .42 : -.45), s, r, dim(r, -.22), r, dim(s, .12), dim(a, -.4), dim(s, -.2)] }; };
 
 // ── 一副手套。返回 [颜色, 高低和光泽] 两张画布 ──
 function paintGlove(id, own) {
@@ -112,5 +112,6 @@ function paintGlove(id, own) {
     // 袖口：搭扣带和一个方扣
     const S = trace([[-2.5, -3.86], [3.9, -3.86], [3.9, -3.1], [-2.5, -3.1]]); hide(S, G.on === 'same' ? cp : cs, 100); seam(trace([[-2.5, -3.86], [3.9, -3.86]]), .7); seam(trace([[-2.5, -3.1], [3.9, -3.1]]), .7); const K = trace([[-.3, -3.72], [.62, -3.72], [.62, -3.24], [-.3, -3.24]]); K.closePath(); fill(K, '#0c0d0f', 96, 40); line(a, K, .05, tone(ch, -.3)); high(K, .09, 50); hide(hem, ch, 90); seam(trace([[-2.5, -4.36], [3.9, -4.36]]), .7);
   });
+  if (G.back?.length) half(0, () => drawMarks(a, b, G, G.back)); if (G.palm?.length) half(1, () => drawMarks(a, b, G, G.palm));          // 别人画的图案
   a.globalCompositeOperation = 'multiply'; a.fillStyle = a.createPattern(grit(0), 'repeat'); a.fillRect(0, 0, GLOVE_W * 2, GLOVE_H); b.globalCompositeOperation = 'lighter'; b.fillStyle = b.createPattern(grit(1), 'repeat'); b.fillRect(0, 0, GLOVE_W * 2, GLOVE_H); return C;
 }
