@@ -9,7 +9,7 @@
 - [⬇ **枪械皮肤制作包**](https://schry0.github.io/apex-aim-trainer/downloads/aimpex-skin-kit.zip)　提示词、23 把枪的白模、九款做好的皮肤、检查工具
 - [⬇ **传家宝制作包**](https://schry0.github.io/apex-aim-trainer/downloads/aimpex-heirloom-kit.zip)　提示词、四种动作的白模、四款做好的外观、检查工具
 - [⬇ **手套制作包**](https://schry0.github.io/apex-aim-trainer/downloads/aimpex-glove-kit.zip)　提示词、摊平的手的模板、两副做好的手套、检查工具
-- [⬇ **开场动画制作包**](https://schry0.github.io/apex-aim-trainer/downloads/aimpex-intro-kit.zip)　提示词、会动的白模（人、枪、动作、地图）、现成的小引擎、16 秒的例子、预览和检查工具
+- [⬇ **开场动画制作包**](https://schry0.github.io/apex-aim-trainer/downloads/aimpex-intro-kit.zip)　提示词、会动的白模（人、枪、动作、地图）、现成的小引擎、18 秒的例子、预览和检查工具
 - [⬇ **对战地图制作包**](https://schry0.github.io/apex-aim-trainer/downloads/aimpex-map-kit.zip)　提示词、六张做好的地图、检查工具
 
 把压缩包和里面的提示词交给别的 AI（ChatGPT、Claude 都行），它会还给你一个 `.json` 文件（开场动画是一个 `.html`），在网页里导入马上就能用。先看包里的“0-先看我.txt”。

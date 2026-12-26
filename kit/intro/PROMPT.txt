@@ -6,6 +6,14 @@
 - 人物、枪、地图用包里的白模，都是 Aimpex 自己的。标志可以自己设计，不要三角形的 A。
 - 不用任何网上的图片、字体、音乐、声音。声音全部现场合成，stage.js 里有。
 
+【节奏可以这样排，也可以自己来】
+1 压着的开头，2 到 4 秒：一个人、一句话、大远景或者剪影，声音只有低音。
+2 一样东西的特写，1 秒多：枪、手套、标志，光扫过去。
+3 越切越快，3 到 5 个镜头：冲刺、滑铲、跳、交火、一脚踹飞。打中的那一下停半拍，再放慢。
+4 每个人单独亮相，一人不到 1 秒：背后一条鲜艳的色带，人一动就定住，名牌滑进来。
+5 站到一起：三个人的全家福，镜头慢慢移，说第二句话。
+6 最响的一下，砸出标题，留 2 秒以上，淡出。
+
 【交出来的东西】
 一个 .html 文件，小于 3 兆，双击就能看，不上网。做法：
 1. 复制 example/intro.html，改成你自己的（可以全部重写）。
@@ -33,7 +41,7 @@
   a.bone('head')、a.bone('handR')、a.muzzle().at                  头、手、枪口在哪，用来放特效
 枪：assets/gun-编号.js。r301、flatline、r99、wingman、pk、kraber、prowler、spitfire；r301-x、flatline-x 是带皮肤的，每个半兆多，最多用一把。
   S.prop('r301-x', { at: [0, 1.4, 0], yaw: 90, pitch: 0, roll: 0, size: 1 })   单独拍一把枪的特写
-动作（assets/clips.js，长什么样看 pics/clips.png，或者打开 models.html 转着看）：
+动作（assets/clips.js，长什么样看 pics/clips.jpg，或者打开 models.html 转着看）：
   循环的，走动的要让人按这个速度往前移，脚才不滑：walk 1.7 米每秒、jog 4.2、run 7.4、strafe 往右 4.2、back 往后 3.6；ready 瞄准、hold 枪口朝下站着
   放一遍的：hero 枪上肩叉腰、cross 抱胳膊、up 指天、come 勾手、wag 摇手指、clap 鼓掌、bow 鞠躬、shrug 摊手、dust 掸灰、kneel 单膝跪、grab 往前抓、squeeze 捏拳
   slide 冲刺接滑铲、jump 起跳落地、kick 走上去踹一脚、kicked 跪着被踹飞：这四段自己会移动，at 写的是起点，人会从那里走开；镜头要跟着他就用 a.bone('hips')

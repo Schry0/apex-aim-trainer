@@ -683,6 +683,7 @@ const WORDS = [
   ["狙击倍镜：6 倍、4–8 倍、4–10 倍", "狙擊倍鏡：6 倍、4–8 倍、4–10 倍", "Sniper scopes: 6x, 4x–8x and 4x–10x", "スナイパースコープ：6倍、4〜8倍、4〜10倍"],
   ["对战：左下角看得到队友，右下角画出你的两把枪", "對戰：左下角看得到隊友，右下角畫出你的兩把槍", "Online: your squad bottom left, your two guns bottom right", "対戦：左下に味方の状態、右下に自分の銃2丁を表示"],
   ["对战能打药了", "對戰能打藥了", "Online: healing items", "対戦：回復アイテムを追加"],
+  ["开场动画的例子加了人物亮相", "開場動畫的範例加了人物亮相", "Character introductions in the sample intro", "サンプルのオープニングに人物紹介を追加"],
   ["开场动画：制作包和试放", "開場動畫：製作包和試播", "Opening animation: a creation kit and a player", "オープニング：制作キットと試写"],
   ["新地图：密林峡谷", "新地圖：密林峽谷", "New map: Forest Gorge", "新マップ：密林の渓谷"],
   ["辅助瞄准：跟随的那圈变宽，照 Apex 的大小", "輔助瞄準：跟隨的那圈變寬，照 Apex 的大小", "Aim assist: a wider follow zone, sized like Apex", "エイムアシスト：追従する範囲を Apex と同じ大きさに拡大"],
