@@ -287,7 +287,7 @@ class Game extends Mover {
     this.pl = { x: this.home.x, y: 0, z: this.home.z, vx: 0, vy: 0, vz: 0, yaw: sy, pitch: 0, eye: MOVE.eye, crouch: 0, ground: true, sprinting: false, run: 0, moved: false, sliding: false, slideT: 0, slideCd: 0, boost: -1, crouchOn: false, duck: false, jumped: false, tired: false, jumpT: 9, landT: 9, airT: 9, ts: null, hp: 100, sh: SHIELDS[this.shield].v, slowCd: 0, hurtT: 9, bob: 0, land: 0,
       mt: null, wall: null, base: 0, att: 1e9, bump: 9, mtT: 9, mbT: 9, topT: 9, kickT: 9, mb: false, hands: false, dip: 0, tip: 0, got: 0, sg: null, shoveT: 0 };          // mt 正在翻的边；wall 正在爬的墙；base 能爬的范围从哪算起；att 上次抓墙的高度；bump 上次撞墙到现在多久；mb 是 MB 弹出去还没落地；dip、tip 镜头往下点和侧倾几度；hands 手没空拿枪
     this.cover = spec.boxes.map(boxOf); this.boxes = WALLS.concat(this.cover); this.map = spec.arena || null; if (this.map) fitArena(this, this.map, 1); this.pl.y = this.pl.base = this.home.y = this.floorAt(this.pl.x, this.pl.z, sh != null ? sh * M : 1e6);
-    this.shots = []; this.eshots = []; this.aa = { t: null, w: 0, on: false, e: 9, f: 0, dy: 0, dp: 0, R: 0, d: 0 }; this.over = false; this.on = false; this.elapsed = 0;
+    this.shots = []; this.eshots = []; this.aa = { t: null, w: 0, on: false, e: 9, f: 0, dy: 0, dp: 0, R: 0, d: 0, c: 0, go: { t: null, y: 0, p: 0 } }; this.over = false; this.on = false; this.elapsed = 0;
     this.foeErr = {}; this.foeLost = {}; this.st = { foe: [0, 0], shots: 0, hits: 0, heads: 0, dmg: 0, kills: 0, deaths: 0, reach: 0, missed: 0, ttk: [], react: [], onT: 0, aimT: 0, mags: [], errN: 0, err: 0, lagN: 0, lag: 0, errY: 0, mb: { n: 0, ok: 0, early: 0, late: 0, miss: 0, at: 0 }, wb: { n: 0, ok: 0, early: 0, low: 0, high: 0, held: 0, up: 0, top: 0 }, got: 0 };
     this.clip = { shots: 0, hits: 0, marks: [] }; this.view = { yaw: sy, pitch: 0 }; this.recIdx = 0; this.jumpTry = this.taps = this.fdt = this.holdT = 0; this.away = this.stow = this.trig = false; this.still = 9; this.mel = { t: 9, n: 0, hit: true, next: 0, want: 0, go: false, to: null, stun: 0, push: null };
     const lvl = spec.lvl >= 0 ? spec.lvl : T.lvl, w1 = WBYID[spec.weapon || T.weapon], w2 = WBYID[T.weapon2], op = (w, i) => this.opticFor(w, spec.optic >= 0 ? spec.optic : i);
@@ -402,7 +402,7 @@ class Game extends Mover {
     if (this.sc.walk && !pl.mt) for (const t of this.targets) if (t.alive && t.kind === 'man') this.shove(t, dt);
     const nx = pl.x, ny = pl.y + pl.eye, nz = pl.z;
     // 2 视角：摇杆 → 减速辅助 → 抵消后坐力 → 旋转辅助
-    const s = this.sens, A = aidOf(S, inp.touch ? 'tp' : !inp.pad); this.look.update(inp.rx, inp.ry, dt, s, gun.z, this.aa.on && this.aa.e < 1 && A.slow > 0);
+    const s = this.sens, dk = inp.touch ? 'tp' : !inp.pad, A = aidOf(S, dk); this.look.update(inp.rx, inp.ry, dt, s, gun.z, this.aa.on && this.aa.e < 1 && A.slow > 0);
     const moveT = stickT(Math.hypot(inp.lx, inp.ly), DZ_MOVE[S.dzMove].v, OUTER_DEFAULT);
     // 这一步视角要转多少度：摇杆是转速乘时间，鼠标直接就是移动量，开镜时按视野折算
     const mz = mdx || mdy ? lerp(1, (inp.touch ? touchZoom : mouseZoom)(S, gun.optic, gun.fov), gun.z) : 1;
@@ -414,19 +414,22 @@ class Game extends Mover {
     // 狙击镜（6 倍以上）、克莱伯、滋崩没有辅助瞄准：游戏的武器文件里就是关着的
     const able = (A.rot > 0 || A.slow > 0) && !this.away && !this.sack?.busy && !(this.sack?.glare > .35) && !gun.optic.far && !gun.w.raw && (!A.when || (A.when === 1) === gun.z > .5);
     const aa = this.scan(ex, ey, ez, pl.yaw + this.recoil.y, pl.pitch + this.recoil.p - pl.dip, A.ring, dt), active = able && aa.w > 0 && (Math.max(this.look.t, moveT) > A.min || (!inp.pad && this.still < .15) || !!inp.hold);
-    aa.on = active;
+    aa.on = active; aa.c = 0; if (!active) aa.go.t = null;
     if (active) {
-      const t = aa.t;
+      const t = aa.t; let mY = 0, mP = 0, free = 0;
+      // 这一步里，目标和你的相对移动让他在视野里走了几度
+      if (!t.fresh && (A.rot > 0 || A.cee)) { const h0 = this.feet(t, true) + aa.f * this.tall(t, true), h1 = this.feet(t) + aa.f * this.tall(t), a = t.px - ex, b = h0 - ey, c = t.pz - ez, d = t.x - nx, e = h1 - ny, f = t.z - nz; mY = wrap180((Math.atan2(d, -f) - Math.atan2(a, -c)) / DEG); mP = (Math.atan2(e, Math.hypot(d, f)) - Math.atan2(b, Math.hypot(a, c))) / DEG; }
+      // C 型：走得比这一档的门槛快就起作用（门槛上下几度里慢慢接上，速度抹平 0.03 秒，不会一跳一跳）。free 是推的方向和他走的方向有多顺
+      const cut = A.cee && !t.fresh ? cutOf(S, dk, gun.z > .5, gun.optic.key) : -1, W = aa.go;
+      if (cut > 0) { const q = W.t === t ? 1 - Math.exp(-dt / .03) : 1; W.t = t; W.y += (mY / dt - W.y) * q; W.p += (mP / dt - W.p) * q; const n = Math.hypot(W.y, W.p), l = Math.hypot(ry, rp), g = smooth(cut - 2, cut + 4, Math.atan(n * DEG) / DEG); aa.c = g * aa.s; free = n > 1e-6 && l > 1e-9 ? g * clamp((ry * W.y + rp * W.p) / (l * n), 0, 1) : 0; } else W.t = null;
       if (A.slow > 0) {
         // 减速：朝目标中心推时减得少，离开时减得多。在外圈里往回推，一点都不减，好让人马上追回来
         const l = Math.hypot(ry, rp), q = Math.hypot(aa.dy, aa.dp), along = l > 1e-9 && q > 1e-6 ? (ry * aa.dy + rp * aa.dp) / (l * q) : 0;
-        const k = 1 - A.slow * aa.s * lerp(1, .5 - .5 * smooth(.8, 1.2, aa.e), clamp(along, 0, 1) * smooth(.2, .6, aa.e)); ry *= k; rp *= k;
+        const k = 1 - A.slow * aa.s * lerp(1, .5 - .5 * smooth(.8, 1.2, aa.e), clamp(along, 0, 1) * smooth(.2, .6, aa.e)) * (1 - free); ry *= k; rp *= k;
       }
       if (A.rot > 0 && !t.fresh) {
         // 旋转：不会把准星拉向目标，只按强度跟上目标和你之间的相对角位移
-        const h0 = this.feet(t, true) + aa.f * this.tall(t, true), h1 = this.feet(t) + aa.f * this.tall(t), a = t.px - ex, b = h0 - ey, c = t.pz - ez, d = t.x - nx, e = h1 - ny, f = t.z - nz;
-        aY = wrap180((Math.atan2(d, -f) - Math.atan2(a, -c)) / DEG) * A.rot * aa.w;
-        aP = (Math.atan2(e, Math.hypot(d, f)) - Math.atan2(b, Math.hypot(a, c))) / DEG * A.rot * aa.w;
+        const rot = A.rot + (1 - A.rot) * A.cee * aa.c; aY = mY * rot * aa.w; aP = mP * rot * aa.w;
       }
     }
     const g = smoothOf(S);

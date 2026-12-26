@@ -44,11 +44,17 @@ const AA_SHOW = [0, 1, 2, 6, 3, 4, 5], AA_WHEN = ['开镜和腰射', '只在开�
 // 外圈气泡：内圈外面再大一圈，力度小得多，越往外越弱，到边上正好是 0。k 比内圈大几倍，w 刚出内圈的时候还剩几成。
 // 辅助瞄准的三圈（玩家在 Apex 里量出来的，叫 A、B、D）：B 是减速的那圈，最窄；A 是跟着目标走的那圈，和 B 一样高、比它宽 a；D 最大、很弱，比 B 宽 k，刚出 A 时还剩 w，到边上是零。宽多少用游戏单位（39.37 是一米）。关掉就是三圈并成一圈
 const RINGS = [{ n: '关', a: 0, k: 0, w: 0 }, { n: '小', a: 14, k: 34, w: .3 }, { n: '中', a: 28, k: 58, w: .35 }, { n: '大', a: 36, k: 78, w: .45 }];
+// 辅助瞄准的两种算法：原版，和“C 型”。C 型是原版再加一样：自己和对手的相对移动快过门槛、准星又在减速的那圈里，顺着他推就不减速，跟随也往满了补几成。
+// 门槛是引擎的灵敏度表里自带的一列（target_angle_vel_cutoff，一秒里扫过多少度；同一个引擎的 Titanfall 2，其余几列和上面的 SENS 一模一样）。-1 就是没有。
+// 玩家在 Apex 里比出来的强弱是 1 = 2 > 3 > 4 > 5 = 6 = 7 = 自定义，和开镜这一列对得上（5 档的 50 要贴得很近才碰得到）。补几成没有公布，是估计的
+const CUT = { hip: [20, 30, 50, 55, 60, 60, 60, -1], ads: [20, 20, 30, 35, 50, -1, -1, -1] }, AA_KINDS = ['原版', 'C 型（试用）'], CEE = [{ n: '弱', v: .2 }, { n: '中', v: .35 }, { n: '强', v: .5 }];
+// 现在这一档的门槛。键鼠和触屏滑动没有档位，按最常见的 4-3 算；触屏的摇杆用的是手柄的灵敏度
+const cutOf = (S, dk, ads, k) => (dk === true || (dk === 'tp' && S.tMode !== 'stick') ? (ads ? CUT.ads[2] : CUT.hip[3]) : S.sensMode === 'alc' ? -1 : ads ? CUT.ads[(S.sensMode === 'bug' ? S.bugBase : S.perOptic ? S.adsLv[k] : S.ads) - 1] : CUT.hip[S.look - 1]);
 const aaValue = (preset, custom) => AA_PRESETS[preset].v ?? custom / 100;
 // 按设置算出现在的辅助瞄准。rot 跟上几成，slow 转速慢掉几成，min 摇杆要推过多少才触发，when 对应 AA_WHEN。
 // dk 是哪种设备：false 手柄，true 键鼠，'tp' 触屏。三边的数值各存各的，名字的开头不同
 const AID = dk => (dk === 'tp' ? 'taa' : dk ? 'kaa' : 'aa');
-const aidOf = (S, dk) => { const q = AID(dk), kb = !!dk, off = S[q + 'Preset'] === 5 || (dk === 'tp' ? false : dk ? !S.kaa : S.sensMode === 'alc' && !S.alc.aa); return { rot: off || !S[q + 'Rot'] ? 0 : aaValue(S[q + 'Preset'], S[q + 'Custom']), slow: off ? 0 : S[q + 'Slow'] / 100, min: kb ? 0 : S.aaMin / 100, when: S[q + 'When'], ring: RINGS[off ? 0 : S[q + 'Out'] ?? 0] }; };
+const aidOf = (S, dk) => { const q = AID(dk), kb = !!dk, off = S[q + 'Preset'] === 5 || (dk === 'tp' ? false : dk ? !S.kaa : S.sensMode === 'alc' && !S.alc.aa); return { rot: off || !S[q + 'Rot'] ? 0 : aaValue(S[q + 'Preset'], S[q + 'Custom']), slow: off ? 0 : S[q + 'Slow'] / 100, min: kb ? 0 : S.aaMin / 100, when: S[q + 'When'], ring: RINGS[off ? 0 : S[q + 'Out'] ?? 0], cee: S[q + 'Kind'] === 1 ? CEE[S[q + 'Cee'] ?? 1].v : 0 }; };
 // 起飞的速度（单位/秒）。瓦尔基里的大招：慢升 1.33 秒再冲 5 秒，一共 150 米左右；喷气背包往上 436、横着 409.5，油够喷 6 秒；
 // 跳伞塔的绳子每秒 600，气球大约 150 米高。高度和时间是查到的，中间怎么加速是估计的
 const LIFT = { top: 5900, slow: 160, fast: 1190, up: 436.12, side: 409.5, fuel: 6, rope: 600 };
