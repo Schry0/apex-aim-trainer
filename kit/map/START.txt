@@ -12,5 +12,5 @@ Aimpex 对战地图制作包
 
 包里有什么
 PROMPT.txt     给 AI 的说明
-example/       五张做好的地图：.json 和画出来的图
+example/       六张做好的地图：.json 和画出来的图
 map_tool.py    检查和出图的工具，AI 自己会用

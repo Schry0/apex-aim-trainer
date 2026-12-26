@@ -7,7 +7,7 @@
 
 
 【压缩包里有什么】
-example/   五张做好的地图，每张一个 .json 和一张画出来的图。yard 小院、blue 蓝箱 比较小，newyear 新年广场、dust 沙二、dock 军港 大一些。写法、箱子的多少、疏密，都以它们为准，挑和你要做的大小接近的那张来参考
+example/   六张做好的地图，每张一个 .json 和一张画出来的图。yard 小院、blue 蓝箱 比较小，newyear 新年广场、forest 密林峡谷、dust 沙二、dock 军港 大一些。写法、箱子的多少、疏密，都以它们为准，挑和你要做的大小接近的那张来参考
 map_tool.py                 检查和出图工具，只要 Python、numpy、Pillow
 
 

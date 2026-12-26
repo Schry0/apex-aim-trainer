@@ -7,8 +7,8 @@ const HALL = [
   { code: 'DUEL22', name: '单挑一号', set: { n: 1, rule: 'round', goal: 5, time: 10, gear: 0 }, maps: ['blue', 'yard'] },
   { code: 'DUEL33', name: '单挑二号', set: { n: 1, rule: 'round', goal: 5, time: 10, gear: 1 }, maps: ['yard', 'blue'] },
   { code: 'TEAM22', name: '双人组队', set: { n: 2, rule: 'tdm', goal: 20, time: 10, gear: 1 }, maps: ['yard', 'newyear', 'dock'] },
-  { code: 'TEAM33', name: '三人组队', set: { n: 3, rule: 'tdm', goal: 30, time: 10, gear: 1 }, maps: ['dock', 'newyear', 'dust'] },
-  { code: 'TEAM55', name: '五人大乱斗', set: { n: 5, rule: 'tdm', goal: 50, time: 15, gear: 1 }, maps: ['dust', 'newyear', 'dock'] },
+  { code: 'TEAM33', name: '三人组队', set: { n: 3, rule: 'tdm', goal: 30, time: 10, gear: 1 }, maps: ['dock', 'forest', 'newyear', 'dust'] },
+  { code: 'TEAM55', name: '五人大乱斗', set: { n: 5, rule: 'tdm', goal: 50, time: 15, gear: 1 }, maps: ['dust', 'forest', 'newyear', 'dock'] },
 ];
 const IDLE9 = 240;          // 常开的房间里，几秒一动不动就请出去，把位置让给别人
 
