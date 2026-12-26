@@ -1119,3 +1119,5 @@ p.code { word-break: break-all; user-select: all; }
 .acc { align-items: center; } .acc span { font-weight: 700; margin-right: .6em; }
 /* 烟和闪光 */
 .q-fog, .q-glare { position: absolute; inset: 0; pointer-events: none; background: #a9afb5; } .q-glare { background: #fbfaf4; } .q-glare.dim { background: #17181b; }
+/* 开场动画 */
+.intro { position: fixed; inset: 0; z-index: 90; background: #000; } .intro iframe, .intro video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: contain; pointer-events: none; } .intro .btn { position: absolute; right: calc(1.4em + var(--sr)); bottom: calc(1.2em + var(--sb)); background: rgba(20, 21, 24, .55); }

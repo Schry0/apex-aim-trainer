@@ -4,14 +4,15 @@
 
 [![点这里直接玩](docs/title.jpg)](https://schry0.github.io/apex-aim-trainer/)
 
-### 自己做皮肤、传家宝、手套和地图：点一下就下载
+### 自己做皮肤、传家宝、手套、地图和开场动画：点一下就下载
 
 - [⬇ **枪械皮肤制作包**](https://schry0.github.io/apex-aim-trainer/downloads/aimpex-skin-kit.zip)　提示词、23 把枪的白模、九款做好的皮肤、检查工具
 - [⬇ **传家宝制作包**](https://schry0.github.io/apex-aim-trainer/downloads/aimpex-heirloom-kit.zip)　提示词、四种动作的白模、四款做好的外观、检查工具
 - [⬇ **手套制作包**](https://schry0.github.io/apex-aim-trainer/downloads/aimpex-glove-kit.zip)　提示词、摊平的手的模板、两副做好的手套、检查工具
+- [⬇ **开场动画制作包**](https://schry0.github.io/apex-aim-trainer/downloads/aimpex-intro-kit.zip)　提示词、会动的白模（人、枪、动作、地图）、现成的小引擎、16 秒的例子、预览和检查工具
 - [⬇ **对战地图制作包**](https://schry0.github.io/apex-aim-trainer/downloads/aimpex-map-kit.zip)　提示词、六张做好的地图、检查工具
 
-把压缩包和里面的提示词交给别的 AI（ChatGPT、Claude 都行），它会还给你一个 `.json` 文件，在网页里导入马上就能用。先看包里的“0-先看我.txt”。
+把压缩包和里面的提示词交给别的 AI（ChatGPT、Claude 都行），它会还给你一个 `.json` 文件（开场动画是一个 `.html`），在网页里导入马上就能用。先看包里的“0-先看我.txt”。
 
 用电脑上的 Chrome 或 Edge 打开，插上手柄，按任意键就开始。没有手柄就点一下鼠标，用键鼠玩。手机和平板直接点开，用触屏玩。不用登录，也不用安装。
 
@@ -78,6 +79,15 @@ Aimpex 是网页版的练枪工具，按 Apex Legends 的数值还原手柄的�
 第一次打开默认是近战跟枪、41bug 3.2。开始画面上按 Y（键盘按 Esc）进菜单，可以换训练、换枪、调灵敏度，下次打开会接着用上次的选择。菜单右上角的“主页”和暂停页的“回到主页”会回到这个画面。
 
 没有手柄时按键盘或点一下鼠标，就用键鼠玩；用手指点就是触屏。设置按设备分开放，都在顶栏的“操作设置”窗口里，对局中按暂停也能打开同一个窗口：“手柄”里有灵敏度、按键、摇杆和扳机、回报率、辅助瞄准，“键鼠”里有灵敏度、按键、回报率、辅助瞄准，“触屏”里有灵敏度、按钮和操作、辅助瞄准，各调各的。“触屏”页只在有触摸屏的设备上出现。
+
+### 开场动画
+
+“设置 → 开场动画”里能看例子，也能试放自己做的。想做一段，下载上面的开场动画制作包，整个交给 AI：
+
+- **会写代码的 AI** 照 `PROMPT.txt` 写出一个 `.html`。包里有五种体型的人、十把枪、二十三段动作、六张地图，还有一个小引擎，管镜头、光影、特效、字和合成的声音。整段动画是时间的函数，能停在任何一秒检查。
+- **会做视频的 AI** 照 `VIDEO.txt` 一个镜头一个镜头地生成，剪成一段 mp4。
+
+做好的文件小于 3 兆（视频 20 兆），放的时候关在 `sandbox` 里，碰不到设置和成绩，任何键都能跳过。现在打开游戏不会自动放，等选定了正式的再加上。
 
 ### 换设备：设置分享码
 
@@ -458,7 +468,7 @@ npm test
 | `src/forge.js`、`src/models.js`、`src/acts.js` | 按零件清单搭枪的模型，掏枪、收枪、上膛的动作 |
 | `src/skins.js` | 枪械皮肤：自带的、自己导入的、每把枪穿着哪一款 |
 | `src/sights.js`、`src/cross.js` | 瞄具的模型，准星和分划怎么画 |
-| `downloads/` | 能直接下载的四个制作包，用 `node kit/pack.mjs`、`kit/map/pack.mjs`、`kit/heir/pack.mjs`、`kit/glove/pack.mjs` 生成 |
+| `downloads/` | 能直接下载的五个制作包，用 `node kit/pack.mjs`、`kit/map/pack.mjs`、`kit/heir/pack.mjs`、`kit/glove/pack.mjs`、`kit/intro/pack.mjs` 生成 |
 | `kit/`、`skins/` | 给别人做枪械皮肤用的工具：提示词、检查和出图、预览网页，还有做好的皮肤 |
 | `src/net.js` | 联机：房间码、加密、借公共服务找到对方，再直接连起来 |
 | `src/wire.js` | 联机：和一个人之间同时开几条路，挑最快的，丢了的马上补；中转码 |
@@ -466,6 +476,7 @@ npm test
 | `relay/setup.sh` | 中转服务器的安装脚本 |
 | `src/serve.js` | 官方服务器：常开的房间、怎么连上去 |
 | `src/talk.js` | 打字：输入框、现成的话、房间里的聊天；几秒能说几句由裁判管，在 `src/guide.js` |
+| `kit/intro/`、`intro/demo.js`、`src/intro.js` | 开场动画：制作包（`bake.mjs` 从游戏里导出白模和动作，`stage.js` 是小引擎，`node kit/intro/pack.mjs` 重新打包）、打好的例子、游戏里的播放 |
 | `server/setup.sh`、`server/main.mjs` | 官方服务器的安装脚本和主程序：发网页、开房间、当裁判。裁判用的就是 `index.html` 里的那份代码 |
 | `server/cert.mjs`、`server/fresh.mjs`、`server/check.mjs`、`server/files.json` | 办证书、自己更新、换新版本前的试跑、每个文件的指纹（`npm run build` 会重写） |
 | `server/plug.mjs` | 外接的一层（账号系统这类自己的东西）从私有仓库里拿、试跑、换上 |

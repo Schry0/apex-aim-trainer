@@ -1,5 +1,5 @@
-// GitHub 首页上那四个一键下载的包：里面的东西齐不齐、是不是最新的、README 里的链接对不对。改了提示词、白模、皮肤、地图以后没重新打包，这里就过不了。node --test tests/kit.test.mjs
-import { test } from 'node:test'; import assert from 'node:assert/strict'; import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'; import { execFileSync } from 'node:child_process'; import { tmpdir } from 'node:os'; import { inflateRawSync } from 'node:zlib'; import { fileURLToPath } from 'node:url';
+// GitHub 首页上那五个一键下载的包：里面的东西齐不齐、是不是最新的、README 里的链接对不对。改了提示词、白模、皮肤、地图以后没重新打包，这里就过不了。node --test tests/kit.test.mjs
+import { test } from 'node:test'; import assert from 'node:assert/strict'; import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'; import { execFileSync } from 'node:child_process'; import { tmpdir } from 'node:os'; import { inflateRawSync } from 'node:zlib'; import { fileURLToPath } from 'node:url';
 const at = p => fileURLToPath(new URL('../' + p, import.meta.url)), rd = p => readFileSync(at(p));
 // 读压缩包：从最后的目录表里找每个文件
 const unzip = p => { const b = rd(p), F = new Map(); let e = b.length - 22; while (b.readUInt32LE(e) !== 0x06054b50) e--; let q = b.readUInt32LE(e + 16); for (let i = 0; i < b.readUInt16LE(e + 10); i++) { const m = b.readUInt16LE(q + 10), n = b.readUInt32LE(q + 20), l = b.readUInt16LE(q + 28), x = b.readUInt16LE(q + 30), c = b.readUInt16LE(q + 32), o = b.readUInt32LE(q + 42), name = b.toString('utf8', q + 46, q + 46 + l), s = o + 30 + b.readUInt16LE(o + 26) + b.readUInt16LE(o + 28), d = b.subarray(s, s + n); F.set(name, m ? inflateRawSync(d) : d); q += 46 + l + x + c; } return F; };
@@ -18,6 +18,13 @@ test('传家宝制作包、手套制作包：说明、提示词、工具、白�
     execFileSync('node', [at(`kit/${dir}/white.mjs`), D + '/white']); for (const f of whites) { assert.ok(z.get(`white/${f}.json`)?.equals(readFileSync(`${D}/white/${f}.json`)), f + ' 的白模变了，要重新打包'); assert.ok(png(z.get(`white/${f}.png`))); } assert.ok(/自己设计/.test(z.get('PROMPT.txt').toString()), '提示词里要写明造型自己设计'); rmSync(D, { recursive: true, force: true });
   }
 });
-test('首页最前面就有四个下载链接，点了就下；包不太大', () => {
-  const t = rd('README.md').toString(), A = ['aimpex-skin-kit.zip', 'aimpex-map-kit.zip', 'aimpex-heirloom-kit.zip', 'aimpex-glove-kit.zip']; for (const f of A) { const i = t.indexOf(f); assert.ok(i > 0 && i < t.indexOf('**繁體中文**'), '链接要放在最前面'); assert.ok(t.includes(`(https://schry0.github.io/apex-aim-trainer/downloads/${f})`)); assert.ok(rd('downloads/' + f).length < 4e6, f + ' 太大'); }
+test('开场动画制作包：提示词、引擎、例子、白模都在，而且是最新的；例子能通过检查', () => {
+  const z = unzip('downloads/aimpex-intro-kit.zip'), D = mkdtempSync(tmpdir() + '/intro-'); try { for (const f of ['PROMPT.txt', 'VIDEO.txt', 'stage.js', 'preview.html', 'models.html', 'intro_tool.py', 'example/intro.html']) same(z, f, 'kit/intro/' + f); assert.ok(z.get('0-先看我.txt')?.equals(rd('kit/intro/START.txt'))); for (const f of ['cast', 'guns', 'clips', 'example']) assert.ok(png(z.get(`pics/${f}.png`)), f);
+    execFileSync('node', [at('kit/intro/bake.mjs'), D], { stdio: 'ignore' }); const L = readdirSync(D); assert.ok(L.length >= 20); for (const f of L) assert.ok(z.get('assets/' + f)?.equals(readFileSync(`${D}/${f}`)), f + ' 的白模变了，要重新打包：node kit/intro/pack.mjs'); assert.equal([...z.keys()].filter(k => k.startsWith('assets/')).length, L.length, '包里多了旧白模');
+    let html = ''; new Function('AIMPEX_INTRO', rd('intro/demo.js').toString())(s => { html = s; }); assert.ok(html.length > 1e5 && html.length < 3e6 && !/<script[^>]+src=/.test(html), '游戏里的例子要是一个文件'); writeFileSync(D + '/d.html', html); execFileSync('python3', [at('kit/intro/intro_tool.py'), 'check', D + '/d.html'], { stdio: 'pipe' }); const src = rd('kit/intro/example/intro.html').toString(), cut = src.slice(src.lastIndexOf('<script>')); assert.ok(html.includes(cut.slice(0, 2000)), '例子改过了，要重新打包'); assert.ok(html.includes(rd('kit/intro/stage.js').toString().slice(0, 4000)), 'stage.js 改过了，要重新打包');
+    writeFileSync(D + '/bad.html', '<script>fetch("https://example.com"); Show.run({ length: 60 })</script>'); assert.throws(() => execFileSync('python3', [at('kit/intro/intro_tool.py'), 'check', D + '/bad.html'], { stdio: 'pipe' }), '会上网、太长的要拦下来');
+  } finally { rmSync(D, { recursive: true, force: true }); }
+});
+test('首页最前面就有五个下载链接，点了就下；包不太大', () => {
+  const t = rd('README.md').toString(), A = ['aimpex-skin-kit.zip', 'aimpex-map-kit.zip', 'aimpex-heirloom-kit.zip', 'aimpex-glove-kit.zip', 'aimpex-intro-kit.zip']; for (const f of A) { const i = t.indexOf(f); assert.ok(i > 0 && i < t.indexOf('**繁體中文**'), '链接要放在最前面'); assert.ok(t.includes(`(https://schry0.github.io/apex-aim-trainer/downloads/${f})`)); assert.ok(rd('downloads/' + f).length < 4e6, f + ' 太大'); }
 });

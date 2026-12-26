@@ -1,0 +1,61 @@
+你来给网页练枪游戏 Aimpex 做一段开场动画：玩家打开游戏，点“开始”以后先放它，然后进菜单。
+要的是英雄射击游戏开场片那种感觉：开头压着、越来越快、最后一下砸出标题。12 到 20 秒，最长 25 秒。
+
+【只能是原创的】
+- 只能学节奏和气氛，不能照搬 Apex Legends 或者别的游戏：不用他们的角色、标志、台词、镜头、音乐，也不要做得让人以为是官方的。
+- 人物、枪、地图用包里的白模，都是 Aimpex 自己的。标志可以自己设计，不要三角形的 A。
+- 不用任何网上的图片、字体、音乐、声音。声音全部现场合成，stage.js 里有。
+
+【交出来的东西】
+一个 .html 文件，小于 3 兆，双击就能看，不上网。做法：
+1. 复制 example/intro.html，改成你自己的（可以全部重写）。
+2. 打包：python3 intro_tool.py pack example/你的.html 你的成品.html
+   它会把 stage.js 和用到的白模都塞进一个文件，再检查一遍。写着“可以交了”才算完。
+3. 自己看一遍：用浏览器打开 preview.html，和游戏里放的环境一样，能拖到任何一秒。
+   能截图的话，用 example/你的.html#t=3.2 停在第 3.2 秒截一张，每个镜头至少看两张，看到穿模、脚滑、人出画、字看不清就改。
+
+【怎么写】
+整段动画是时间的函数：Show.run({ length, load(S), frame(S, t), cues })
+- load(S) 只做一次：铺地、放地图、建演员。frame(S, t) 画第 t 秒的样子，每一帧都从头写镜头、光、人、特效，不能靠上一帧的结果，也不要用 Math.random()，要随机用 rnd(编号)。
+- 单位：米、秒、度。x 往右，y 往上，-z 往屏幕里面。人的 yaw：0 脸朝 -z，90 朝 +x，180 朝 +z。人高约 1.8 米。
+- 分镜用 shots(S, t, [[0, 镜头一], [2.9, 镜头二], …], 总长)。每个镜头是 (S, 这个镜头过了几秒, 走了几成) => { … }
+
+常用的小工具：clamp、mix(a, b, 几成)、seg(t, 从, 到)、ease.in/out/io/back/slam、key([[秒, 值], …], t)、rnd(编号)、beat(排鼓)。
+
+布景（load 里做，frame 里用 S.use('名字', …) 决定这一帧出现哪几套）：
+  S.floor('名字', '#颜色')        一大片地
+  S.map('forest')                 整张地图，要先引用 assets/map-forest.js。有 blue 蓝箱、yard 小院、newyear 新年广场、forest 密林峡谷、dock 军港、dust 沙二。地图正中是原点
+  S.boxes('名字', [[x0, y0, z0, x1, y1, z1, '#颜色'], …])   自己搭的方块布景
+演员：
+  const a = S.actor('mid', { gun: 'r301', color: '#e0432f' })     体型 mid 标准、small 小个子、tall 高个子、wide 宽身板、big 大块头；先引用 assets/cast-体型.js（mid 一定要有）
+  S.draw(a.at(x, z, yaw, y).play('run', t))                       站在哪、朝哪、做哪段动作的第几秒
+  a.play('run', t, ['slide', 0, 几成])                            从一段动作过渡到另一段
+  a.bone('head')、a.bone('handR')、a.muzzle().at                  头、手、枪口在哪，用来放特效
+枪：assets/gun-编号.js。r301、flatline、r99、wingman、pk、kraber、prowler、spitfire；r301-x、flatline-x 是带皮肤的，每个半兆多，最多用一把。
+  S.prop('r301-x', { at: [0, 1.4, 0], yaw: 90, pitch: 0, roll: 0, size: 1 })   单独拍一把枪的特写
+动作（assets/clips.js，长什么样看 pics/clips.png，或者打开 models.html 转着看）：
+  循环的，走动的要让人按这个速度往前移，脚才不滑：walk 1.7 米每秒、jog 4.2、run 7.4、strafe 往右 4.2、back 往后 3.6；ready 瞄准、hold 枪口朝下站着
+  放一遍的：hero 枪上肩叉腰、cross 抱胳膊、up 指天、come 勾手、wag 摇手指、clap 鼓掌、bow 鞠躬、shrug 摊手、dust 掸灰、kneel 单膝跪、grab 往前抓、squeeze 捏拳
+  slide 冲刺接滑铲、jump 起跳落地、kick 走上去踹一脚、kicked 跪着被踹飞：这四段自己会移动，at 写的是起点，人会从那里走开；镜头要跟着他就用 a.bone('hips')
+  踹人不用自己摆：S.kick(踹的人, 被踹的人, { at: [x, z], yaw, t })，at 是被踹的人跪在哪，yaw 是踹的人朝哪边，第 0.84 秒踹到
+镜头：S.cam({ eye: [x, y, z], look: [x, y, z], fov: 40, roll: 0, shake: 0, t })。fov 越小越像长焦。shake 是手持的抖动
+光和天：S.sun、S.rim（轮廓光）、S.ambient、S.fog、S.sky，每一帧开头都会回到默认值，要什么自己写，写法看例子里的 dusk 和 dark
+后期：S.post.exposure 亮度、bloom 光晕、vignette 暗角、grain 颗粒、split 红蓝错位、flash 闪白、bars 上下黑边、color 0 是黑白
+特效：S.glow(在哪, 多大, 颜色, 多亮)、S.beam(从哪, 到哪, 多粗, 颜色)、S.smoke(在哪, 多大, 颜色, 多浓, 编号)、S.burst(在哪, 炸了几秒, {…})、S.motes(t, {…}) 飘着的火星和灰
+S.project([x, y, z]) 算出世界里的一点落在屏幕的几成，把字贴在人旁边时用。
+字：S.text('编号', { zh, tw, en, ja }, { x, y, size, weight, color, space, alpha, scale, blur, clip, … })。x、y 是屏幕的几成，size 是屏幕高度的几成。S.html('编号', '<svg…>', 'css') 放自己画的标志
+声音：cues 是 [第几秒, 名字, { note, len, vol, pan }]。kick snare hat tom boom clang riser whoosh sub shot click bass pad brass bell pluck；整段鼓用 ...beat(从, 到, 每分钟几拍, { kick: 'x...x...', … })
+
+【一定要做到】
+- 每一句话都有四种语言：zh 简体、tw 繁體（台湾用词）、en 英文、ja 日文。话要短，别超过两句。标题就是 AIMPEX。
+- 剪辑踩着鼓点切。前三分之一慢，中间每个镜头 0.8 到 1.6 秒，最后标题停 2 秒以上，让人看清，再淡出到黑。
+- 横屏、竖屏手机都看得到主角和字：主角放在中间三分之一里，字不要贴边。竖屏的时候 stage.js 会自己把视野放宽。
+- 一秒里闪白不超过两次。全屏大红大白来回闪不行，会让人难受。
+- 不要血腥。踹飞、打碎护甲、火星可以。
+- 普通笔记本要能跑 60 帧：一帧里人不超过 8 个，烟不超过 40 团，飘的点不超过 250 个。
+
+【不用 stage.js 也行】
+可以自己写画布或者 WebGL，只要是一个文件、不上网，并且和游戏说对暗号：准备好了 parent.postMessage({ aimpex: 'ready', length: 总秒数 }, '*')；收到 { aimpex: 'go', lang, vol } 才开始放、才出声；放完 parent.postMessage({ aimpex: 'done' }, '*')。
+
+【交的时候写清楚】
+每个镜头几秒到几秒、拍了什么；用了哪些白模；四种语言各写了什么；自己截图检查过哪几秒，改过什么。
