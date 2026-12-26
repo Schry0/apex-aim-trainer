@@ -51,8 +51,8 @@
 后期：S.post.exposure 亮度、bloom 光晕、vignette 暗角、grain 颗粒、split 红蓝错位、flash 闪白、bars 上下黑边、color 0 是黑白
 特效：S.glow(在哪, 多大, 颜色, 多亮)、S.beam(从哪, 到哪, 多粗, 颜色)、S.smoke(在哪, 多大, 颜色, 多浓, 编号)、S.burst(在哪, 炸了几秒, {…})、S.motes(t, {…}) 飘着的火星和灰
 S.project([x, y, z]) 算出世界里的一点落在屏幕的几成，把字贴在人旁边时用。
-字：S.text('编号', { zh, tw, en, ja }, { x, y, size, weight, color, space, alpha, scale, blur, clip, … })。x、y 是屏幕的几成，size 是屏幕高度的几成。S.html('编号', '<svg…>', 'css') 放自己画的标志
-声音：cues 是 [第几秒, 名字, { note, len, vol, pan }]。kick snare hat tom boom clang riser whoosh sub shot click bass pad brass bell pluck；整段鼓用 ...beat(从, 到, 每分钟几拍, { kick: 'x...x...', … })
+字：S.text('编号', { zh, tw, en, ja }, { x, y, size, weight, color, space, alpha, scale, blur, clip, … })。x、y 是屏幕的几成，size 是屏幕高度的几成。S.html('编号', '<svg…>', 'css') 放自己画的标志，例子里的标题就是这样画的；系统字体每台设备不一样，标题最好自己画
+声音：cues 是 [第几秒, 名字, { note, len, vol, pan }]。kick snare hat tom boom clang riser whoosh sub wind shot click bass pad brass bell pluck；整段鼓用 ...beat(从, 到, 每分钟几拍, { kick: 'x...x...', … })
 
 【一定要做到】
 - 每一句话都有四种语言：zh 简体、tw 繁體（台湾用词）、en 英文、ja 日文。话要短，别超过两句。标题就是 AIMPEX。
@@ -65,7 +65,7 @@ S.project([x, y, z]) 算出世界里的一点落在屏幕的几成，把字贴�
 玩家把出错的话发给你的时候，照着改，再交一次完整的文件。
 
 【不用 stage.js 也行】
-可以自己写画布或者 WebGL，只要是一个文件、不上网，并且和游戏说对暗号：准备好了 parent.postMessage({ aimpex: 'ready', length: 总秒数 }, '*')；收到 { aimpex: 'go', lang, vol } 才开始放、才出声；放完 parent.postMessage({ aimpex: 'done' }, '*')。
+可以自己写画布或者 WebGL，只要是一个文件、不上网，并且和游戏说对暗号：准备好了 parent.postMessage({ aimpex: 'ready', length: 总秒数 }, '*')；收到 { aimpex: 'go', lang, vol, calm } 才开始放、才出声，vol 是 0 到 1，calm 是 true 的时候不要晃、不要闪；放完 parent.postMessage({ aimpex: 'done' }, '*')。
 
 【交的时候写清楚】
 每个镜头几秒到几秒、拍了什么；用了哪些白模；四种语言各写了什么；自己截图检查过哪几秒，改过什么。

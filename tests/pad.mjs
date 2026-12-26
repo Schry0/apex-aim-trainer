@@ -6,12 +6,15 @@ export const PAD_INIT = id => {
   const pad = { id, index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0, touched: false })), vibrationActuator: { playEffect: (t, o) => { (window.__rumble ||= []).push(o); return Promise.resolve('complete'); } } };
   window.__pads = [pad, null, null, null]; window.__pad = pad; navigator.getGamepads = () => window.__pads;
 };
-export async function open(browser, { w = 1280, h = 720, pad = 'Xbox 360 Controller (XInput STANDARD GAMEPAD)', url = URL_, welcomed = true, dpr = 1, ctx = {}, init, web, title = false, lang, folds = true } = {}) {          // folds：把“高级控制”都打开，测试才点得到里面的东西
+// 装成开着省流量：不放开场动画，别的测试不用等它
+export const QUIET = () => Object.defineProperty(navigator, 'connection', { configurable: true, get: () => ({ saveData: true }) });
+export async function open(browser, { w = 1280, h = 720, pad = 'Xbox 360 Controller (XInput STANDARD GAMEPAD)', url = URL_, welcomed = true, dpr = 1, ctx = {}, init, web, title = false, lang, folds = true, intro = false } = {}) {          // folds：把“高级控制”都打开，测试才点得到里面的东西
   if (web) url = 'https://app.test/';          // 用网页地址打开（仍是本地内容）：反复刷新时，注入脚本会让 file:// 的存储偶尔读成空的
   const context = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, locale: 'zh-CN', ...ctx }), page = await context.newPage(), errors = [], net = [];
   page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') { const t = m.text(); if (!/GPU stall|swiftshader|GroupMarkerNotSet|Automatic fallback|AudioContext was not allowed/i.test(t))          // 模拟手柄不是真实操作，浏览器会拦住声音
       errors.push(m.type() + ': ' + t); } }); page.on('pageerror', e => errors.push('pageerror: ' + (e.stack || e.message))); page.on('request', r => { if (!/^(file|data|blob|about):/.test(r.url()) && !r.url().startsWith(url)) net.push(r.url()); });
   if (web) await page.route('https://app.test/**', r => { const v = /\/((?:voice|intro)\/[\w-]+\.js)$/.exec(r.request().url()); if (v && !existsSync(new URL('../' + v[1], import.meta.url))) return r.fulfill({ status: 404, body: '' }); return r.fulfill({ contentType: v ? 'text/javascript; charset=utf-8' : 'text/html; charset=utf-8', body: readFileSync(new URL(v ? '../' + v[1] : URL_, import.meta.url), 'utf8') }); });
+  if (!intro) await page.addInitScript(QUIET);
   if (pad) await page.addInitScript(PAD_INIT, pad); if (welcomed) await page.addInitScript(lang => { try { if (!localStorage.getItem('aim.s')) localStorage.setItem('aim.s', JSON.stringify({ welcomed: true, lang })); } catch { /* 沙盒 */ } }, lang); if (folds) await page.addInitScript(() => { try { if (!localStorage.getItem('aim.fold')) localStorage.setItem('aim.fold', '{"all":true}'); } catch { /* 沙盒 */ } }); if (init) await page.addInitScript(init);          // 不写 lang 就是老存档，界面保持简体中文
   await page.goto(url); try { await page.waitForFunction(() => window.__AIM__?.input && document.getElementById('boot').hidden, null, { timeout: 25000 }); } catch (e) { console.log('页面没有启动：', errors.slice(0, 5)); throw e; }
   if (!title) await page.evaluate(() => window.__AIM__.toMenu());          // 大部分测试从菜单开始，跳过开始画面

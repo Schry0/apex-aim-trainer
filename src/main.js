@@ -44,13 +44,15 @@ const App = {
 
   // ── 开始画面：打开网页先看到它，按任意键就开局；Y、Esc 或“更多训练和设置”进菜单 ──
   get titled() { return !$('title').hidden; },
-  title() { $('menu').hidden = true; Panels.title(); UI.open($('title'), null); this.hint(); this.layout(); },
+  title() { $('menu').hidden = true; Panels.title(); UI.open($('title'), null); this.hint(); this.layout(); clearTimeout(this.prepT); this.prepT = setTimeout(() => this.titled && Intro.prep(), 700); },
+  // 从开始画面往里走，第一次先放开场动画
+  first(f) { if (!Intro.open(f)) f(); },
   // 回到开始画面。正在练的那一局不要了，联机的房间还留着
   home() { if (this.titled) return; if (this.mode !== 'menu') this.quit(true); this.tab('train'); this.title(); },
   go() { const I = this.input; if (!I.pad && document.body.dataset.dev !== 'touch') { this.kbOk = true; I.dev = 'kb'; } this.play(); },
   // 手机竖着拿：按钮挤不下，先请玩家横过来。转不过来的可以选“就这样玩”
   get tall() { return this.tp && !this.tallOk && innerHeight > innerWidth && innerWidth < 600; },
-  leaveTitle() { UI.close($('title')); $('title').replaceChildren(); },
+  leaveTitle() { Intro.drop(); UI.close($('title')); $('title').replaceChildren(); },
   toMenu() { if (!this.titled) return; $('menu').hidden = false; this.leaveTitle(); this.render(); this.ask(); },
   // 第一次进菜单时问一次平时用的灵敏度
   ask() { if (!this.S.welcomed) Panels.welcome(); },
@@ -226,11 +228,11 @@ const App = {
   },
   toDev(d) { if (document.body.dataset.dev !== d) { document.body.dataset.dev = d; this.hint(); } },
   menuInput(t, dt) {
-    const I = this.input, b = I.pad ? I.anyHit : false; if (I.nav.length || b) { this.toDev('pad'); if (b) this.sfx.wake(); } if (this.grab) { for (let i = 0; i < 17; i++) if (I.hit(i)) { this.grab(i); break; } return; } if (this.cal) return this.cal(); if (this.ed?.on) return this.ed.pad(dt);
+    const I = this.input, b = I.pad ? I.anyHit : false; if (I.nav.length || b) { this.toDev('pad'); if (b) this.sfx.wake(); } if (Intro.on) { if (b) Intro.end(false); return; } if (this.grab) { for (let i = 0; i < 17; i++) if (I.hit(i)) { this.grab(i); break; } return; } if (this.cal) return this.cal(); if (this.ed?.on) return this.ed.pad(dt);
     if (b && this.want) { const { run, d } = this.want; this.want = null; if (UI.top === d.dlg) { d.shut(); return this.begin(run); } }
     // 手柄左边的菜单键：背包开着就关上，暂停的时候是打开背包，别的地方是切换全屏
     { const bk = I.btnOf('bag'); if (this.bagAt && UI.top === $('bag') && (I.hit(8) || bk > 7 && bk < 12 && I.hit(bk))) return this.closeBag(); if (I.hit(8)) { if (this.mode !== 'pause' || this.run?.watch) this.toggleFull(); else this.openBag(); return; } }
-    if (UI.top === $('title')) { if (b) { this.sfx.fx('ok'); if (I.hit(3)) this.toMenu(); else this.go(); } return; }
+    if (UI.top === $('title')) { if (b) { this.sfx.fx('ok'); if (I.hit(3)) this.first(() => this.toMenu()); else this.first(() => this.go()); } return; }
     const ry = I.pad ? I.ax[3] : 0; if (Math.abs(ry) > .3 && !this.live && !this.tick) { const b = UI.scroller(); if (b) b.scrollTop += (ry - Math.sign(ry) * .3) * 1700 * dt; }
     for (const [d, n] of I.nav) UI.dir(d, n); if (I.hit(this.okBtn())) UI.act(); if (I.hit(this.noBtn())) this.back(); if (I.hit(3) && UI.jump()) this.sfx.fx('move'); if (I.hit(4)) this.turn(-1); if (I.hit(5)) this.turn(1); if (I.hit(9)) { if (this.mode === 'pause') this.resume(); else if (this.mode === 'menu' && UI.top === $('menu') && this.page === 'vs') { if (this.room?.host) this.room.say({ k: 'go' }); } else if (this.mode === 'menu' && UI.top === $('menu')) this.play(); else if (this.mode === 'result') this.restart(); }
   },
@@ -297,6 +299,7 @@ const App = {
     } I.lost = false; I.end(); return true;
   },
   draw() {
+    if (Intro.on?.live) return;          // 在放开场动画，后面的画面看不见，不用画
     // 量刷新率时不画，但画面大小、页面或设置刚变过的要先画一次（seen 清空），免得还留着上一个画面
     const R = this.R, Z = this.size; if (this.pace.blind && this.seen === this.mode && R.w === Z[0] && R.h === Z[1]) return; this.seen = this.mode; R.resize(...Z); const S = this.S, g = this.mode === 'menu' ? null : this.game, a = 70 * fovScale(S.fov); const v = this.cam; if (g) { v.x = g.pl.x; v.y = g.pl.y + g.pl.eye - (calm.matches ? 0 : g.pl.land * 3) - this.vm.dip * 6; v.z = g.pl.z; v.yaw = g.view.yaw; v.pitch = g.view.pitch; v.roll = this.vm.roll; v.fov = vfov(lerp(a * (1 + .1 * smooth(0, 1, this.vm.wide)), g.gun.fov * fovScale(S.fov), g.gun.z)); } else { const t = this.t0 / 1000, m = calm.matches ? 0 : 1; v.x = 0; v.y = 74; v.z = 30; v.yaw = -4 + Math.sin(t * .07) * 5 * m; v.pitch = 2.5; v.roll = 0; v.fov = this.page === 'pix' && this.cat.pix === 'view' && !this.titled ? vfov(a) : 52; }
     g?.eyes(v); const f = this.fr; f.targets = !g ? this.demo.targets : g.net ? g.targets.concat(g.mates) : g.down?.win ? [g.down.foe, g.down.me] : g.targets; f.game = g; f.vm = g?.dead || g?.down ? null : g || this.gunIn ? this.vm : null; f.shift = g ? 0 : this.sx || 0; f.S = S; f.k = this.k; f.pull = g && this.hud.guide ? this.hud.pull : null; f.sway = g && this.hud.eye ? g.beat : null; f.stand = g ? this.stand : null; f.hot = g?.net && this.room ? this.R.carry.warm(this.R, g, this.room.P, this.room.me) : false; this.probe.begin(); this.R.draw(f); this.probe.end(); if (g?.net) { this.board.tags(g); this.hud.radar.place(g); }
@@ -323,18 +326,18 @@ const App = {
     const warm = () => { if (this.mode === 'menu') { this.arm(); this.R.skin(); } }; const idle = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 1500 }) : setTimeout(f, 60)), men = BODIES.flatMap(b => [[b, false], [b, true]]), dress = () => { const m = men.shift(); if (!m) return; suitOf(...m); idle(dress); }; setTimeout(() => idle(() => { warm(); idle(dress); }), 1200);
   },
   key(e) {
-    if (this.mode === 'play') return; const t = e.target, typing = t.tagName === 'TEXTAREA' || t.tagName === 'INPUT', D = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[e.key];
+    if (this.mode === 'play') return; if (Intro.on && !e.altKey && !e.ctrlKey && !e.metaKey) { if (/^(.|Enter|Escape|Tab|Backspace|Arrow\w+|Process)$/.test(e.key)) { e.preventDefault(); if (!e.repeat) { this.toDev('kb'); this.sfx.wake(); Intro.end(false); } } return; } const t = e.target, typing = t.tagName === 'TEXTAREA' || t.tagName === 'INPUT', D = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[e.key];
     // 正在改键：按什么就是什么，Esc 是取消
     if (this.grabKey) { e.preventDefault(); this.heldKey = e.code; if (e.code === 'Escape') this.back(); else if (!e.repeat) this.grabKey(e.code); return; } if (e.repeat && e.code === this.heldKey) return e.preventDefault(); this.heldKey = '';          // 刚绑好、还没松手的键不会在菜单里乱动
     if (typing) { if (e.key === 'Escape') { t.blur(); e.preventDefault(); } return; } if (e.altKey && e.key === 'Enter' && !this.grab && !this.cal) { e.preventDefault(); if (!e.repeat) this.toggleFull(); return; } if (e.metaKey || e.ctrlKey || e.altKey) return; if (!e.repeat && this.S.keys.bag.includes(e.code) && (this.bagAt ? UI.top === $('bag') : this.mode === 'pause' && e.code !== 'Tab')) { e.preventDefault(); this.toDev('kb'); if (this.bagAt) this.closeBag(); else this.openBag(); return; } if (UI.top === $('title')) return this.titleKey(e); if (this.grab || this.cal) { if (e.key === 'Escape') this.back(); return; } if (D) { this.toDev('kb'); UI.dir(D, e.repeat ? 12 : 0); e.preventDefault(); } else if (e.key === 'Enter' || e.key === ' ') { if (UI.cur()) { e.preventDefault(); if (e.repeat) return; this.toDev('kb'); this.sfx.wake(); UI.act(); } } else if (e.key === 'Escape') { this.back(); e.preventDefault(); } else if (e.key === 'q' || e.key === 'e') { this.turn(e.key === 'q' ? -1 : 1); }
   },
   // 开始画面上：Esc 进菜单，Tab 和回车照常选按钮，功能键不管，其余的键都算开始
   titleKey(e) {
-    const k = e.key; if (e.repeat || document.activeElement?.closest('claude-share') || !(k.length === 1 || /^(Enter|Escape|Arrow\w+|Process)$/.test(k))) return; e.preventDefault(); this.toDev('kb'); const c = (k === 'Enter' || k === ' ') && UI.cur(); if (c && c.dataset.k !== 'start') return c.click(); this.sfx.wake(); this.sfx.fx('ok'); if (k === 'Escape') this.toMenu(); else this.go();
+    const k = e.key; if (e.repeat || document.activeElement?.closest('claude-share') || !(k.length === 1 || /^(Enter|Escape|Arrow\w+|Process)$/.test(k))) return; e.preventDefault(); this.toDev('kb'); const c = (k === 'Enter' || k === ' ') && UI.cur(); if (c && c.dataset.k !== 'start') return c.click(); this.sfx.wake(); this.sfx.fx('ok'); if (k === 'Escape') this.first(() => this.toMenu()); else this.first(() => this.go());
   },
 };
 const IDLE = { lx: 0, ly: 0, rx: 0, ry: 0, fire: false, ads: false, pad: false };
-Object.assign(App, Match, Bag, { UI, Pages, Panels, BENCH, Room, Ref, ARENAS, vetArena, Rival, SAMPLES, GLOVES, paintGlove, sensName, mouseName, mouseCm, mouseZoom, OPTICS, resolveSens, parseCfg, packSpec, unpackCode, cleanSpec, packSet, unpackSet, S_DEF, STAY, forge, MODELS, LOCK, gripsOf, vetSkin, KILLS, hex, AMMO, CROSS0, WEAPONS, optsOf });          // 给自动测试用
+Object.assign(App, Match, Bag, { Intro, UI, Pages, Panels, BENCH, Room, Ref, ARENAS, vetArena, Rival, SAMPLES, GLOVES, paintGlove, sensName, mouseName, mouseCm, mouseZoom, OPTICS, resolveSens, parseCfg, packSpec, unpackCode, cleanSpec, packSet, unpackSet, S_DEF, STAY, forge, MODELS, LOCK, gripsOf, vetSkin, KILLS, hex, AMMO, CROSS0, WEAPONS, optsOf });          // 给自动测试用
 window.__AIM__ = App;
 // 页面更新后接着用：设置和成绩已经存好，只需要回到原来的标签页和没保存的项目
 const boot = d => { App.start(); if (!App.R) return; App.meet(); const t = d?.tab === 'sens' || TABS.some(q => q[0] === tabOf(d?.tab)); if (t) App.tab(d.tab); const inv = cleanCode(/room=([\w-]+)/.exec(location.hash)?.[1]); if (inv && (canLink() || App.srv)) { App.title(); App.leaveTitle(); $('menu').hidden = false; App.invite = inv; App.tab('vs'); App.invited(inv); return; } if (App.reopen(d?.ed || disk.get('d'))) return; if (t) App.ask(); else App.title(); }; const hot = window.claude?.hot;
