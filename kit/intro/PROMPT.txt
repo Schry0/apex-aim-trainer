@@ -15,11 +15,11 @@
 6 最响的一下，砸出标题，留 2 秒以上，淡出。
 
 【交出来的东西】
-一个 .html 文件，小于 3 兆，双击就能看，不上网。做法：
-1. 复制 example/intro.html，改成你自己的（可以全部重写）。
-2. 打包：python3 intro_tool.py pack example/你的.html 你的成品.html
-   它会把 stage.js 和用到的白模都塞进一个文件，再检查一遍。写着“可以交了”才算完。
-3. 自己看一遍：用浏览器打开 preview.html，和游戏里放的环境一样，能拖到任何一秒。
+一个 .html 文件，不上网。做法：
+1. 复制 example/intro.html，改成你自己的（可以全部重写）。stage.js 和白模照例子那样引用：<script src="../stage.js"></script>、<script src="../assets/cast-mid.js"></script>。不要改 stage.js。
+2. 不能跑命令：直接交这个 .html，十几 KB 就行。游戏里能直接试放，stage.js 和白模由游戏补上。整个文件都要给，不要省略。
+   能跑命令：python3 intro_tool.py pack example/你的.html 你的成品.html，会塞成一个双击就能看的文件（小于 3 兆），再检查一遍，写着“可以交了”才算完。
+3. 能开浏览器的话自己看一遍：用浏览器打开 preview.html，和游戏里放的环境一样，能拖到任何一秒。
    能截图的话，用 example/你的.html#t=3.2 停在第 3.2 秒截一张，每个镜头至少看两张，看到穿模、脚滑、人出画、字看不清就改。
 
 【怎么写】
@@ -61,6 +61,8 @@ S.project([x, y, z]) 算出世界里的一点落在屏幕的几成，把字贴�
 - 一秒里闪白不超过两次。全屏大红大白来回闪不行，会让人难受。
 - 不要血腥。踹飞、打碎护甲、火星可以。
 - 普通笔记本要能跑 60 帧：一帧里人不超过 8 个，烟不超过 40 团，飘的点不超过 250 个。
+
+玩家把出错的话发给你的时候，照着改，再交一次完整的文件。
 
 【不用 stage.js 也行】
 可以自己写画布或者 WebGL，只要是一个文件、不上网，并且和游戏说对暗号：准备好了 parent.postMessage({ aimpex: 'ready', length: 总秒数 }, '*')；收到 { aimpex: 'go', lang, vol } 才开始放、才出声；放完 parent.postMessage({ aimpex: 'done' }, '*')。
