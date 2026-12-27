@@ -28,7 +28,7 @@ function resolveSens(S, optic) {
     const a = S.alc, m = (a.perOptic ? a.mul[k] : 1) * zs;
     return { hip: [a.yaw, a.pitch, a.exYaw, a.exPitch, a.time / 100, a.delay / 100], ads: [a.aYaw * m, a.aPitch * m, a.aExYaw * m, a.aExPitch * m, a.aTime / 100, a.aDelay / 100], p: 1 + a.curve / 10, dz: a.dz / 100, outer: a.outer / 100, mul: a.perOptic ? a.mul[k] : 1, zs };
   }
-  const hip = SENS.hip[S.look - 1], base = { hip, p: CURVES[S.curve].p, dz: DZ_LOOK[S.dzLook].v, outer: OUTER_DEFAULT, zs };
+  const hip = SENS.hip[S.look - 1], base = { hip, p: CURVES[S.curve].p, pts: CURVES[S.curve].pts, dz: DZ_LOOK[S.dzLook].v, outer: OUTER_DEFAULT, zs };
   if (S.sensMode === 'bug') {
     // bug 灵敏度：数字灵敏度 4-1 / 4-2 / 4-3 打底，自定义视角控制已关闭，但其中的每倍镜倍率仍然生效
     const b = SENS.ads[S.bugBase - 1], mul = S.bugMul[S.bugBase - 1][k], m = mul * zs, e = (S.bugExtra ? mul : 1) * zs;
@@ -48,8 +48,8 @@ class Look {
     this.t = t;
     if (t <= 0) { this.edge = this.yaw = this.pitch = this.out = this.ramp = 0; return; }
     this.edge = t >= 1 && !held ? this.edge + dt : 0;
-    const nx = x / m, ny = y / m, c = Math.pow(t, s.p), q = z > .5 ? s.ads : s.hip;
-    const ramp = this.edge > 0 ? (q[4] > 0 ? clamp((this.edge - q[5]) / q[4], 0, 1) : this.edge > q[5] ? 1 : 0) : 0;
+    const nx = x / m, ny = y / m, c = lookOut(t, s), q = z > .5 ? s.ads : s.hip;
+    const ramp = this.edge > 0 ? (q[4] > 0 ? polyAt(ACCEL, clamp((this.edge - q[5]) / q[4], 0, 1)) : this.edge > q[5] ? 1 : 0) : 0;
     this.out = c; this.ramp = ramp;
     this.yaw = nx * (c * lerp(s.hip[0], s.ads[0], z) + ramp * lerp(s.hip[2], s.ads[2], z));
     this.pitch = ny * (c * lerp(s.hip[1], s.ads[1], z) + ramp * lerp(s.hip[3], s.ads[3], z));

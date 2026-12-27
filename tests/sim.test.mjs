@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 const src = ['lang', 'data', 'body', 'spec', 'move', 'sim', 'beat'].map(f => readFileSync(new URL(`../src/${f}.js`, import.meta.url), 'utf8')).join('\n');
-const X = new Function(src + ';return{CUT,cutOf,CEE,SENS,CURVES,WEAPONS,WBYID,OPTICS,RECOIL,BUILTIN,SAMPLES,GROUP0,SPEC0,cleanSpec,packSpec,unpackCode,resolveSens,Look,Recoil,Gun,Game,Target,recoilPath,ttk,zoomScale,vfov,fovScale,fovOf,realFov,ASPECT,makeRng,rofOf,M,wrap180,mouseMul,mouseZoom,mouseCm,MOVE,CLIMB,MANTLE,HIGH,pose,stockOf,optsOf,CLS,RHYTHM,shotTimes,swayAt,swayOf,Beat,smoothOf,LIFT,MEL,CYCLE,reloadTime,RANKS,RINGS,aidOf}')();
+const X = new Function(src + ';return{CUT,cutOf,CEE,ACCEL,AREA,polyAt,lookOut,SENS,CURVES,WEAPONS,WBYID,OPTICS,RECOIL,BUILTIN,SAMPLES,GROUP0,SPEC0,cleanSpec,packSpec,unpackCode,resolveSens,Look,Recoil,Gun,Game,Target,recoilPath,ttk,zoomScale,vfov,fovScale,fovOf,realFov,ASPECT,makeRng,rofOf,M,wrap180,mouseMul,mouseZoom,mouseCm,MOVE,CLIMB,MANTLE,HIGH,pose,stockOf,optsOf,CLS,RHYTHM,shotTimes,swayAt,swayOf,Beat,smoothOf,LIFT,MEL,CYCLE,reloadTime,RANKS,RINGS,aidOf}')();
 export const S0 = { sensMode: 'num', look: 4, ads: 3, curve: 0, dzLook: 1, dzMove: 1, perOptic: false, adsLv: [3, 3, 3, 3], bugBase: 1, bugMul: [[3.2, 3.2, 3.2, 3.2], [1.8, 1.8, 1.8, 1.8], [1, 1, 1, 1]], bugExtra: true, alc: { yaw: 160, pitch: 120, exYaw: 220, exPitch: 0, time: 33, delay: 0, aYaw: 110, aPitch: 75, aExYaw: 30, aExPitch: 30, aTime: 100, aDelay: 25, curve: 10, dz: 15, outer: 2, aa: true, perOptic: false, mul: [1, 1, 1, 1] }, aaPreset: 0, aaCustom: 30, aaSlow: 35, aaRot: true, aaWhen: 0, aaMin: 0, aaWide: false, smoothRecoil: 0, invX: false, invY: false, mouse: 1.5, mouseAds: 1, mousePer: false, mouseMul: [1, 1, 1, 1], dpi: 800, autoSprint: false, crouchToggle: false, autoReload: true, lunge: true, fov: 110 };
 const T0 = { weapon: 'r301', weapon2: 'wingman', optic: 1, optic2: 1, lvl: 3, shield: 3, infinite: false };
 const I0 = { lx: 0, ly: 0, rx: 0, ry: 0, fire: false, ads: false, pad: true };
@@ -22,8 +22,8 @@ test('bug 灵敏度：开镜转速 = 档位底数 × 倍率', () => {
 test('实际转过的角度：41bug 3.2 与 3.3，线性曲线，摇杆推满横向', () => {
   for (const [mul, rate, ex] of [[3.2, 112, 64], [3.3, 115.5, 66]]) {
     const g = game({ sensMode: 'bug', curve: 4, bugMul: [[mul, mul, mul, mul], [1, 1, 1, 1], [1, 1, 1, 1]] }); run(g, 1, { ads: true }); const y0 = g.pl.yaw; run(g, 1, { ads: true, rx: 1 });
-    // 延迟 0.05 秒后，额外转速在 0.5 秒内升满：1 秒内的积分 = 额外 × (0.25 + 0.45)
-    near(X.wrap180(g.pl.yaw - y0), rate + ex * .7, .6, `倍率 ${mul}`);
+    // 延迟 0.05 秒后，额外转速在 0.5 秒内照加速曲线升满（曲线下面的面积是 0.385）：1 秒内的积分 = 额外 × (0.5 × 0.385 + 0.45)
+    near(X.wrap180(g.pl.yaw - y0), rate + ex * .6425, .6, `倍率 ${mul}`);
     const h = game({ sensMode: 'bug', curve: 4, bugMul: [[mul, mul, mul, mul], [1, 1, 1, 1], [1, 1, 1, 1]] }); run(h, 1, { ads: true }); const p0 = h.pl.pitch; run(h, .4, { ads: true, ry: 1 }); near(h.pl.pitch - p0, rate * .4, .3, '上下');
   }
 });
@@ -109,7 +109,7 @@ test('减速：慢掉的比例和跟随强度无关；压在目标上时推满�
   const free = turn({ aaPreset: 5 }), pc = turn({}), con = turn({ aaPreset: 1 }); near(pc / free, .65, .02, '慢掉 35%'); near(con, pc, 1e-9, '主机一样'); near(turn({ aaSlow: 0 }), free, 1e-9, '调到 0 就没有'); near(turn({ aaSlow: 60 }) / free, .4, .03);
   // 腰射 4 档：240 加额外 220，0.3 秒加满。准星一直压在目标上
   const hold = S => { const g = game({ curve: 4, aaRot: false, ...S }, {}, at), t = g.targets[0]; run(g, .3); for (let i = 0; i < 120; i++) { g.update(1 / 240, { ...I0, rx: 1 }); g.pl.yaw = 0; g.pl.pitch = -3; } return [g.look.yaw, g.look.ramp, g, t]; };
-  assert.deepEqual(hold({ aaPreset: 5 }).slice(0, 2), [460, 1]); const [v, r, g] = hold({}); assert.deepEqual([v, r], [240, 0]); g.pl.yaw = 90; run(g, .15, { rx: 1 }); assert.ok(g.look.ramp > .4 && g.look.ramp < .55, '移开以后从头加：' + g.look.ramp); assert.deepEqual(hold({ aaSlow: 0 }).slice(0, 2), [460, 1], '减速关掉就不压');
+  assert.deepEqual(hold({ aaPreset: 5 }).slice(0, 2), [460, 1]); const [v, r, g] = hold({}); assert.deepEqual([v, r], [240, 0]); g.pl.yaw = 90; run(g, .15, { rx: 1 }); assert.ok(g.look.ramp > .27 && g.look.ramp < .36, '移开以后从头加：' + g.look.ramp); assert.deepEqual(hold({ aaSlow: 0 }).slice(0, 2), [460, 1], '减速关掉就不压');
 });
 // ── 移动。数值的来源写在 README ──
 const sp = g => Math.hypot(g.pl.vx, g.pl.vz), dir = g => Math.atan2(g.pl.vx, -g.pl.vz) * 180 / Math.PI, FAST = { ly: 1, sprintHit: true };
@@ -461,6 +461,21 @@ test('三个圈：减速的那圈最窄，跟随的那圈宽得多、里面是�
 test('外圈气泡：滑出去以后还跟着一点，力度是慢慢退的；躲到掩体后面马上没有；帧率不影响', () => {
   const slip = (out, fps = 240) => { const g = game({ aaOut: out }, { optic: 1 }, { walk: false, groups: [{ ...X.GROUP0, ai: 'still', near: 14, far: 14 }] }), t = g.targets[0]; run(g, .6, { ads: true }, fps); g.pl.yaw = Math.atan2(t.x - g.pl.x, -(t.z - g.pl.z)) * 180 / Math.PI; g.pl.pitch = -2; const y = g.pl.yaw; g.moveTarget = (q, dt) => { q.x += 170 * dt; q.build(); }; run(g, .8, { ads: true, rx: .2 }, fps); return g.pl.yaw - y; }, none = slip(0), L = [1, 2, 3].map(o => slip(o)); assert.ok(L[0] > none + .05 && L[1] > L[0] + .1 && L[2] > L[1], `多跟了多少度：关 ${none.toFixed(2)}，${L.map(v => v.toFixed(2))}`); alike('滑出去', fps => slip(2, fps), .4);
   const g = ringed(2), t = g.targets[0]; forceAt(g, .2); let w = g.aa.w, n = 0; const p = g.pl, look = e => { const hd = Math.hypot(t.x - p.x, t.z - p.z); return Math.atan2(t.x - p.x, -(t.z - p.z)) * 180 / Math.PI + Math.atan2(g.bubble(t, hd) * e, hd) * 180 / Math.PI; }; for (; n < 200 && w > .02; n++) { const v = g.scan(p.x, p.y + p.eye, p.z, look(4), -2, X.RINGS[2], 1 / 240).w; assert.ok(v <= w && w - v < .08, '一下子没有了'); w = v; } assert.ok(n > 40 && n < 160, `退完用了 ${(n / 240).toFixed(2)} 秒`); forceAt(g, .2); g.cover.push([-1e4, 0, (p.z + t.z) / 2 - 5, 1e4, 400, (p.z + t.z) / 2 + 5]); g.scan(p.x, p.y + p.eye, p.z, look(.2), -2, X.RINGS[2], 1 / 240); assert.equal(g.aa.t, null, '挡住了就没有');
+});
+// ── 灵敏度表、加速曲线、响应曲线：照游戏文件 ──
+test('1–8 档的转速、加速、延迟、门槛，和玩家从 Apex 的 VPK 里拆出来的表一格不差', () => {
+  // 每行：左右、上下、额外左右、额外上下、延迟、启动时间、门槛
+  const T = { hip: [[50, 50, 60, 0, .05, .5, 20], [80, 50, 150, 120, 0, .3, 30], [160, 120, 220, 0, 0, .33, 50], [240, 200, 220, 0, 0, .3, 55], [380, 240, 0, 0, 0, 0, 60], [450, 300, 0, 0, 0, 0, 60], [500, 500, 0, 0, 0, 0, 60], [500, 500, 0, 0, 0, 0, -1]], ads: [[35, 35, 20, 0, .05, .5, 20], [60, 50, 35, 35, 0, .5, 20], [110, 75, 30, 30, .25, 1, 30], [150, 80, 0, 0, 0, 0, 35], [200, 90, 0, 0, 0, 0, 50], [450, 300, 0, 0, 0, 0, -1], [500, 500, 0, 0, 0, 0, -1], [500, 500, 0, 0, 0, 0, -1]] };
+  for (const k in T) assert.deepEqual(X.SENS[k].map((s, i) => [s[0], s[1], s[2], s[3], s[5], s[4], X.CUT[k][i]]), T[k], k);
+});
+test('推满以后的额外转速先慢后快：三成时间到 15%，六成到 40%；离开圆边从头来；帧率不影响', () => {
+  near(X.AREA, .385, 1e-9); for (const [a, b] of [[0, 0], [.15, .075], [.3, .15], [.45, .275], [.6, .4], [.8, .7], [1, 1]]) near(X.polyAt(X.ACCEL, a), b, 1e-9);
+  // 43bug 开镜：延迟 0.25 秒，启动 1 秒，额外 30
+  const at = (sec, fps = 240) => { const g = game({ sensMode: 'bug', bugBase: 3, curve: 4, aaPreset: 5 }, {}, { groups: [] }); run(g, .6, { ads: true }, fps); run(g, sec, { ads: true, rx: 1 }, fps); return g.look.yaw; }; for (const [t, v] of [[.2, 110], [.55, 110 + 4.5], [.85, 110 + 12], [1.25, 140], [2, 140]]) for (const fps of [60, 240]) near(at(t, fps), v, .35, `${t} 秒，${fps} 帧`);
+});
+test('五条响应曲线：线性、传统平方、稳定三次方；精细推满才快；高速推四分之一就满；到头都是 100%', () => {
+  const f = (i, t) => X.lookOut(t, X.CURVES[i]); for (let i = 0; i < 5; i++) { near(f(i, 0), 0, 1e-9); near(f(i, 1), 1, 1e-9); let w = 0; for (let t = 0; t <= 1; t += .01) { const v = f(i, t); assert.ok(v >= w - 1e-9, X.CURVES[i].n + ' 不能往回掉'); w = v; } }
+  near(f(4, .5), .5, 1e-9); near(f(0, .5), .25, 1e-9); near(f(1, .5), .125, 1e-9); near(f(2, .1), .064, 1e-9); near(f(2, .5), (.4 + .2 * .4 / .88) ** 3, 1e-9); near(f(2, .98), .216, 1e-9); near(f(2, .99), 1, 1e-9); near(f(3, .125), .25, 1e-9); near(f(3, .25), 1, 1e-9); near(f(3, .6), 1, 1e-9); assert.ok(!X.CURVES.some(c => c.approx));
 });
 // ── C 型：近处互相横移时，顺着他推不减速，跟随补强一点；数字越小越容易，自定义没有 ──
 // 准星一直摆在人正中间，人每秒走 v 单位，推 rx：一步里视角转了几度（折成每秒）

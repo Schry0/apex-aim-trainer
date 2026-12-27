@@ -123,7 +123,7 @@ const Chart = {
   curve(node, get) {
     const s = svg('svg', { role: 'img', 'aria-label': $t('摇杆推动量与转速的关系') }), tip = el('div', 'tip'); tip.hidden = true; node.append(s, tip); let W = 0, H = 0, A = null, hover = -1; const L = 44, B = 26, Tp = 12, Rr = Math.max(46, 12 + Math.max(wide($t('腰射'), 15), wide($t('开镜'), 15)));
     const X = v => L + v * (W - L - Rr), Y = v => H - B - (v / A.max) * (H - B - Tp);
-    const at = (m, q) => { const t = stickT(m, A.r.dz, A.r.outer); return t > 0 ? Math.pow(t, A.r.p) * q : 0; };
+    const at = (m, q) => { const t = stickT(m, A.r.dz, A.r.outer); return t > 0 ? lookOut(t, A.r) * q : 0; };
     const draw = () => {
       W = node.clientWidth; H = node.clientHeight; if (W < 60 || H < 60) return; A = get(); const r = A.r, h = r.hip[0], a = r.ads[0], hx = r.hip[2], ax = r.ads[2], raw = Math.max(h + hx, a + ax, 40), st = [20, 25, 50, 100, 200, 250].find(k => raw / k <= 5) || 250; A.max = Math.ceil(raw / st) * st; s.setAttribute('viewBox', `0 0 ${W} ${H}`); const g = [];
       for (let v = 0; v <= A.max; v += st) g.push(svg('line', { x1: L, x2: W - Rr, y1: Y(v), y2: Y(v), class: 'gr' }), svg('text', { x: L - 8, y: Y(v) + 4, class: 'tk', 'text-anchor': 'end' }, String(v)));

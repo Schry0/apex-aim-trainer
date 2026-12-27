@@ -515,7 +515,29 @@ npm test
 
 例如 1 倍镜下，41bug 3.2 是 35 × 3.2 = 112°/秒，3.3 是 115.5°/秒。
 
-额外转速在游戏里是否也乘倍率，没有找到公开说明，所以做成了开关。校准方法：在游戏里用 41bug 3.2 开 1 倍镜，右摇杆向一侧推满，计时转一整圈。约 2.15 秒说明会乘，约 2.8 秒说明不乘。
+额外转速在游戏里是否也乘倍率，没有找到公开说明，所以做成了开关。校准方法：在游戏里用 41bug 3.2 开 1 倍镜，右摇杆向一侧推满，计时转一整圈。约 2.2 秒说明会乘，约 2.8 秒说明不乘。
+
+### 推满以后怎么加速，五条响应曲线是什么样
+
+都照游戏自己的文件。1 到 8 档的转速、额外转速、延迟、启动时间，再加 C 型辅瞄的门槛，一共 112 个数，和[玩家从 Apex 的 VPK 里拆出来的表](https://www.reddit.com/r/CompetitiveApex/comments/wvr1w8/values_for_standard_sensitivities_from_vpk_files/)（u/ChrisYooApproved，2022 年 8 月）逐个对过，全部一样。
+
+额外转速不是匀速加上去的，是先慢后快（`accelcurve.txt`）：
+
+| 启动时间过了 | 额外转速加到 |
+| --- | --- |
+| 30% | 15% |
+| 60% | 40% |
+| 100% | 100% |
+
+| 响应曲线 | 摇杆推了几成，转速到几成 |
+| --- | --- |
+| 线性 | 推多少转多少 |
+| 传统 | 推了几成的平方：推一半是 25% |
+| 稳定 | 三次方：推一半是 12.5% |
+| 精细 | 推 10% 是 6.4%，慢慢到推 98% 的 21.6%，推满一下子到 100% |
+| 高速 | 推 25% 就是 100%，这一小段里是平方 |
+
+上面那个帖子说 Apex 里也有这几条响应曲线的文件，但内容是从同一个引擎的 [Titanfall 2](https://github.com/Syampuuh/Titanfall2/tree/master/cfg/aimassist) 里抄的；两边的灵敏度表和加速曲线一模一样。
 
 ## 鼠标灵敏度怎么算
 
@@ -639,7 +661,7 @@ Chrome 和 Edge 能读到鼠标的原始数据，不受系统的“鼠标加速�
 
 | 内容 | 这里 | 依据 |
 | --- | --- | --- |
-| 什么时候起作用 | 对手在你视野里一秒扫过的角度超过门槛，并且准星在减速的那圈里。自己横移也算 | 引擎的灵敏度表里自带的一列 `target_angle_vel_cutoff`（[Titanfall 2 的文件](https://github.com/Syampuuh/Titanfall2/tree/master/cfg/aimassist)）。其余几列，每一档的转速和加速，和这里用的完全一样 |
+| 什么时候起作用 | 对手在你视野里一秒扫过的角度超过门槛，并且准星在减速的那圈里。自己横移也算 | 游戏的灵敏度表里自带的一列 `target_angle_vel_cutoff`，来自[玩家从 Apex 的 VPK 里拆出来的表](https://www.reddit.com/r/CompetitiveApex/comments/wvr1w8/values_for_standard_sensitivities_from_vpk_files/)（2022 年 8 月），[Titanfall 2 的文件](https://github.com/Syampuuh/Titanfall2/tree/master/cfg/aimassist)里也是一样的数 |
 | 腰射 1 到 8 档的门槛 | 20、30、50、55、60、60、60、没有 | 同上，`looksensitivity.txt` |
 | 开镜 1 到 8 档的门槛 | 20、20、30、35、50、没有、没有、没有 | 同上，`looksensitivity_zoomed.txt`。玩家在 Apex 里比出来的强弱是 [1=2>3>4>5=6=7=自定义](https://apexlegends-leaksnews.com/aassts/)，对得上；5 档的 50 要贴得很近才碰得到，所以几乎感觉不到 |
 | 自定义视角控制 | 没有 | [反汇编分析](https://github.com/ht1580/titanfall2-aim-assist-scale/blob/main/docs/AIM_ASSIST_VARIABLES.md)：自定义时这个数的单位没有换算，永远到不了 |
@@ -647,7 +669,7 @@ Chrome 和 Edge 能读到鼠标的原始数据，不受系统的“鼠标加速�
 | 起作用时的跟随 | 从 `m` 变成 `m + (1 − m) × 力度`，弱 0.2、中 0.35、强 0.5 | 公式来自[第 3 赛季样本的分析](https://github.com/ht1580/titanfall2-aim-assist-scale/blob/main/docs/AIM_ASSIST_COEFFICIENTS.md)，里面那一项什么时候变大，分析里没有查清，这里假定就是过了门槛的时候；力度没有公布，是估计的 |
 | 键鼠和触屏滑动 | 按 4-3 的门槛 | 没有档位，自己定的 |
 
-横移的人每秒走 4.4 米，站着打的话，41 和 42 bug 在 12 米以内起作用，43 bug 在 8 米以内；两边都在横移，还会更远一点。2026 年还有玩家逐帧量过，也说这一样会随[数字灵敏度、距离、双方移动的方向](https://note.com/0en/n/n58de671a89aa)变。但是门槛这一列来自 Titanfall 2，不是现在的 Apex，所以叫试用。
+横移的人每秒走 4.4 米，站着打的话，41 和 42 bug 在 12 米以内起作用，43 bug 在 8 米以内；两边都在横移，还会更远一点。2026 年还有玩家逐帧量过，也说这一样会随[数字灵敏度、距离、双方移动的方向](https://note.com/0en/n/n58de671a89aa)变。门槛是 Apex 自己文件里的数，但是过了门槛以后怎么变、补强多少是推断的，所以叫试用。
 
 ## 横移压枪怎么练
 
@@ -707,7 +729,7 @@ Chrome 和 Edge 能读到鼠标的原始数据，不受系统的“鼠标加速�
 ## 近似的部分
 
 - 投掷物的数值来自玩家编的百科，最近一次改是 2025 年 7 月，之后有没有变没有查到。爆炸离得远的时候剩多少伤害没有公开，这里在最边上剩一成；弹起来丢多少速度、火墙多高、离开火以后分几下烧，是估计的。
-- 精细、高速两条曲线，大死角，以及扳机死区的中等到最高三档。
+- 大死角，以及扳机死区的中等到最高三档。
 - 目标补偿的作用范围和边缘衰减，游戏没有公开。减速的 35%、额外转速会停，来自 Titanfall 2 的反汇编分析，没有在 Apex 里验证过。Titanfall 2 里抬头超过 50°、低头超过 65° 没有辅助，Apex 有没有同样的限制没有查到，这里没有做。
 - 2 倍以上瞄具的转速缩放。
 - 后坐力的力度来自较早赛季的公开脚本。左右方向按 31 赛季的横移节奏核对过，哈沃克、转换者、赫姆洛克和喷火有几段按它改过。复仇女神和 RE-45 没有公开的图案，方向按节奏来，力度是估计的。
@@ -789,7 +811,7 @@ Aimpex © 2026 Schry0。除了下面写明来自别处的，程序、模型、�
 
 ## 数据来源
 
-- 灵敏度和 bug 档：[预设灵敏度转 ALC](https://www.bilibili.com/opus/798742898028838914)、[线性转传统曲线](https://www.bilibili.com/opus/721183364891017222)、[手柄参数释义](https://game.3loumao.org/18658)、[bug 灵敏度问答](https://game.3loumao.org/654160819)、[41bug 设置方法](https://gl.ali213.net/html/2024-5/1401293.html)、[Recoil Trainer](https://recoil-trainer.com/guides/apex-sensitivity)、[4-1 线性设置](https://blog.sktdr.com/apex-pad-sensitivity-4-1-linear/)
+- 灵敏度和 bug 档：[Apex 灵敏度文件里的数值](https://www.reddit.com/r/CompetitiveApex/comments/wvr1w8/values_for_standard_sensitivities_from_vpk_files/)（u/ChrisYooApproved 从 VPK 里拆出来的）、[预设灵敏度转 ALC](https://www.bilibili.com/opus/798742898028838914)、[线性转传统曲线](https://www.bilibili.com/opus/721183364891017222)、[手柄参数释义](https://game.3loumao.org/18658)、[bug 灵敏度问答](https://game.3loumao.org/654160819)、[41bug 设置方法](https://gl.ali213.net/html/2024-5/1401293.html)、[Recoil Trainer](https://recoil-trainer.com/guides/apex-sensitivity)、[4-1 线性设置](https://blog.sktdr.com/apex-pad-sensitivity-4-1-linear/)
 - 游戏配置和脚本：[scripts_r5](https://github.com/Mauler125/scripts_r5)、[ApexConfigs](https://raw.githubusercontent.com/240hz/ApexConfigs/master/profile.cfg)、[yak autoexec](https://github.com/isaacyakl/yak-apex-legends-autoexec)
 - 武器：[老葛你又在打电动的 31 赛季数据表](https://docs.qq.com/sheet/DVHRMRG9Jdm5Udm10?tab=000149)（2026 年 12 月 10 日版，枪的数值以它为准）、[Apex Wiki](https://apexlegends.wiki.gg/wiki/Weapon)、[Cipher 补丁说明](https://www.ea.com/games/apex-legends/news/cipher-patch-notes)、[Marked 补丁说明](https://www.ea.com/games/apex-legends/apex-legends/news/marked-patch-notes)、[28.1 设计说明](https://www.ea.com/games/apex-legends/apex-legends/news/28-1-designers-notes)、[Showdown 补丁说明](https://www.ea.com/games/apex-legends/news/showdown-patch-notes)、[Shockwave 补丁说明](https://www.ea.com/games/apex-legends/apex-legends/news/shockwave-patch-notes)、[2026 年 12 月 9 日的更新](https://patched.gg/games/apex-legends/apex-legends-latest-update-12092026)
 - 狙击枪：Apex Wiki 的[充能步枪老版数值](https://apexlegends.wiki.gg/wiki/Charge_Rifle/Mobile)、[哨兵](https://apexlegends.wiki.gg/wiki/Sentinel)、[克莱伯](https://apexlegends.wiki.gg/wiki/Kraber_.50-Cal_Sniper)，[Dexerto 的老版充能步枪介绍](https://www.dexerto.com/apex-legends/apex-legends-charge-rifle-guide-tips-damage-stats-dps-1513811/)，metabot 的[长弓](https://metabot.gg/en/apex-legends/weapons/longbow)、[哨兵](https://metabot.gg/en/apex-legends/weapons/sentinel)、[克莱伯](https://metabot.gg/en/apex-legends/weapons/kraber)
